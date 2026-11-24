@@ -45,3 +45,27 @@ version-1 grants fail closed once enforcement changes. Compose web changes onto
 the then-approved runtime and preserve the freshly inventoried served files;
 the full main tree contains unrelated held candidates. This source note does
 not approve publication or supersede earlier production receipts.
+
+## Parental permission follow-up — local source, November 22, 2026
+
+Consent, privacy and Support copy now describe the user-selected under-13 and
+explicit-requirement policy, birth-date resolution, and native Account settings →
+Children's AI sharing. New gateway age/parent/verification refusal codes map to
+specific recovery messages. The website has no parent-account management shell;
+parents use the existing native parent account. Opening the web consent control
+still does not grant anything, and a child's own choice cannot replace parental
+approval. Backend `release/PARENTAL_AI_CONSENT_2026-11-22.md` defines the trusted
+records and coordinated release requirements. This source is not deployed.
+
+## Verification intake follow-up — local source, November 23, 2026
+
+Support and privacy copy now match the native missing-date entry, per-child
+verification request and trained-video-review process. A server-authorized
+reviewer records completed verification; the parent then separately approves AI
+sharing. Copy explains the account bindings, method, reviewer, case reference,
+disclosure/provider scope and decision history retained by this process.
+No identity documents or call recordings are collected by this flow. Native
+screens and backend operations remain unpublished; company approval, reviewer
+training/authorization, private case retention, provider evidence and signed
+device acceptance remain release prerequisites. Keep `[skip netlify]` and do
+not publish these descriptions ahead of the coordinated flow.
