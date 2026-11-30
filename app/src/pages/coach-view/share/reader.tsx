@@ -3,10 +3,11 @@ import { createRoot } from "react-dom/client";
 import { athleteCheckIn, CoachFollowUp } from "../CoachFollowUp";
 import { CoachStandings } from "../CoachStandings";
 import { CoachRoster } from "../CoachRoster";
-import { TeamResults, focusRoster, staffReminderHref } from "./TeamResults";
+import { TeamResults, focusRoster } from "./TeamResults";
 import { rosterName, type SharedTeam } from "./reportData";
 import { clickedAction, createUsage, usageEnabled } from "./usage";
 import { CoachInput } from "./CoachInput";
+import { connectStaffBridge, type StaffBridge } from "./staffBridge";
 import { coachDemo, coachNotesEnabled, createCoachNotes, createDemoNotes, localCoachNotes, type CoachNote } from "./coachNotes";
 import "./reader.css";
 import "../coach-view.scss";
@@ -81,7 +82,7 @@ function TeamInput({ team, teamIndex, teams, onSelectTeam, client, onClose }: {
     notes={notes} loading={loading} loadError={loadError} saveNote={saveNote} onClose={onClose}/>;
 }
 
-function TeamView({ teams, record, client, resultsLayout }: { teams: SharedTeam[]; resultsLayout: boolean; client: NotesClient | null; record: Awaited<ReturnType<typeof createUsage>> }) {
+function TeamView({ teams, record, client, resultsLayout, staffBridge }: { staffBridge?: StaffBridge; teams: SharedTeam[]; resultsLayout: boolean; client: NotesClient | null; record: Awaited<ReturnType<typeof createUsage>> }) {
   const [active, setActive] = useState(0);
   const staffHandsetRoster = localCoachNotes && !coachDemo && resultsLayout && teams.length === 1 &&
     document.getElementById("offline-report")?.hasAttribute("data-staff-handset-roster") === true;
@@ -118,7 +119,10 @@ function TeamView({ teams, record, client, resultsLayout }: { teams: SharedTeam[
       <div className="cv-header-inner">
         {coachDemo ? <div className="cv-demo-brand">{brand}<span>Coach demo · Sample data</span></div> : brand}
         <div className="cv-header-actions">
-          {staffHandsetRoster && <a className="cr-staff-shortcut" href={staffReminderHref}>Test reminder</a>}
+          {staffHandsetRoster && <button className="cr-staff-shortcut" type="button" onClick={() => {
+            const target = document.getElementById("cr-messages-heading");
+            target?.scrollIntoView({ block: "start" }); target?.focus({ preventScroll: true });
+          }}>Staff messages</button>}
           {!resultsLayout && <button className="cv-group cv-message-jump" aria-label="Message athletes" onClick={() => focusFollowUp(suffix(active))}>
             <span className="cv-label-wide">Message athletes</span><span className="cv-label-small">Messages</span>
           </button>}
@@ -127,7 +131,7 @@ function TeamView({ teams, record, client, resultsLayout }: { teams: SharedTeam[
         </div>
       </div>
     </header>
-    {resultsLayout ? <TeamResults teams={teams} active={active} onSelectTeam={selectTeam} record={record} staffHandsetRoster={staffHandsetRoster}/> :
+    {resultsLayout ? <TeamResults teams={teams} active={active} onSelectTeam={selectTeam} record={record} staffHandsetRoster={staffHandsetRoster} staffBridge={staffBridge}/> :
     <main className="insights-shell">
       {usageEnabled && <p className="cv-usage-note">PoseTek records demo opens and which controls are used. Player details and message text stay private.</p>}
       {multiple && <div role="tablist" aria-label="Your teams" className="cv-team-tabs">
@@ -153,14 +157,17 @@ function TeamView({ teams, record, client, resultsLayout }: { teams: SharedTeam[
 
 type ReportBundle = SharedTeam | { layout?: string; teams: SharedTeam[] };
 
-function showView(data: ReportBundle, client: NotesClient | null, record: Awaited<ReturnType<typeof createUsage>>) {
+function showView(data: ReportBundle, client: NotesClient | null, record: Awaited<ReturnType<typeof createUsage>>, staffBridge?: StaffBridge) {
   const teams = "teams" in data ? data.teams : [data];
   if (!teams.length) throw new Error("Report unavailable");
   const resultsLayout = data.layout === "roster-results" || (Boolean(client) && teams.length === 1);
-  createRoot(document.getElementById("root")!).render(<TeamView client={client} record={record} teams={teams} resultsLayout={resultsLayout}/>);
+  createRoot(document.getElementById("root")!).render(<TeamView client={client} record={record} teams={teams} resultsLayout={resultsLayout} staffBridge={staffBridge}/>);
 }
 
 async function openView() {
+  const staffBridge = localCoachNotes && !coachDemo && window.parent !== window &&
+    location.protocol === "http:" && location.hostname === "localhost" && /^\d+$/.test(location.port) &&
+    document.getElementById("offline-report")?.hasAttribute("data-staff-handset-roster") ? connectStaffBridge() : undefined;
   if (coachDemo) {
     const { snapshot, version } = JSON.parse(document.getElementById("coach-demo-data")!.textContent!);
     showView(snapshot, await createDemoNotes(version), () => {});
@@ -192,7 +199,7 @@ async function openView() {
   };
   document.addEventListener("visibilitychange", recordOpen);
   recordOpen();
-  showView(data, client, record);
+  showView(data, client, record, staffBridge);
 }
 openView().catch(() => {
   document.getElementById("status")!.textContent = coachDemo ? "The coach demo couldn’t open. Reload the page to try again." : "Open the complete private link shared with you to view your team.";

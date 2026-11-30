@@ -5,9 +5,10 @@ import { TeamAnalysis, type TeamAnalysisMode } from "./TeamAnalysis";
 import { CompactFollowUp, Milestone } from "./CompactFollowUp";
 import { athleteCheckIn, CoachFollowUp } from "../CoachFollowUp";
 import { assessmentTeam, hasScore, rosterName, type SharedAthlete, type SharedTeam } from "./reportData";
+import { StaffMessages } from "./StaffMessages";
+import type { StaffBridge } from "./staffBridge";
 import "./team-results.css";
 
-export const staffReminderHref = "Demo%20Player%20reminder.html";
 
 type RecordAction = Awaited<ReturnType<typeof createUsage>>;
 
@@ -76,8 +77,8 @@ function AthleteProfile({ athlete, tests, team }: { athlete: SharedAthlete; test
   </div>;
 }
 
-function RosterResults({ team, index, children, onOpen, staffHandsetRoster, expanded, onExpand }: {
-  team: SharedTeam; index: number; children: ReactNode; onOpen: () => void; staffHandsetRoster: boolean;
+function RosterResults({ team, index, children, onOpen, onMessage, expanded, onExpand }: {
+  team: SharedTeam; index: number; children: ReactNode; onOpen: () => void; onMessage?: (player: number | null) => void;
   expanded: boolean; onExpand: () => void;
 }) {
   const tests = [...new Set(team.athletes.flatMap(athlete => athlete.report?.metrics.map(metric => testName(metric.label)) ?? []))];
@@ -93,10 +94,10 @@ function RosterResults({ team, index, children, onOpen, staffHandsetRoster, expa
       <Chevron/>
     </button>
     <div id={`cr-players-${index}`} hidden={!expanded}>
-      {staffHandsetRoster && <a className="cr-staff-player" href={staffReminderHref}>
+      {onMessage && <button type="button" className="cr-staff-player" onClick={() => onMessage(null)}>
         <span className="cr-name"><strong>Demo Player</strong><small>Staff test</small></span>
         <span>Open reminder</span><Chevron/>
-      </a>}
+      </button>}
       <div className="cr-score-list" style={{ "--cr-count": Math.max(1, tests.length) } as CSSProperties}>
         <div className="cr-grid cr-labels" aria-hidden="true"><span>Player</span>
           {tests.map(test => <span key={test}>{test}</span>)}<span/></div>
@@ -118,6 +119,7 @@ function RosterResults({ team, index, children, onOpen, staffHandsetRoster, expa
               <Chevron/>
             </summary>
             <AthleteProfile athlete={athlete} team={team} tests={tests}/>
+            {onMessage && <button type="button" className="cr-profile-contact" onClick={() => onMessage(player)}>View messaging contact</button>}
           </details>;
         })}
         {team.athletes.length === 0 && <p className="cr-no-results">No players on this roster.</p>}
@@ -126,11 +128,19 @@ function RosterResults({ team, index, children, onOpen, staffHandsetRoster, expa
   </section>;
 }
 
-export function TeamResults({ teams, active, onSelectTeam, record, renderReminder, staffHandsetRoster = false }: {
-  teams: SharedTeam[]; active: number; onSelectTeam: (team: number) => void; record: RecordAction; staffHandsetRoster?: boolean; renderReminder?: (index: number) => ReactNode;
+export function TeamResults({ teams, active, onSelectTeam, record, renderReminder, staffHandsetRoster = false, staffBridge }: {
+  teams: SharedTeam[]; active: number; onSelectTeam: (team: number) => void; record: RecordAction; staffHandsetRoster?: boolean; staffBridge?: StaffBridge; renderReminder?: (index: number) => ReactNode;
 }) {
   const [mode, setMode] = useState<TeamAnalysisMode>("standings");
   const selectedTeam = teams[active];
+  const [messagePlayer, setMessagePlayer] = useState<number | null>(null);
+  function openMessageRecipient(player: number | null) {
+    setMessagePlayer(player);
+    requestAnimationFrame(() => {
+      focusHeading("cr-messages-heading");
+      document.getElementById("cr-message-recipient")?.focus({ preventScroll: true });
+    });
+  }
   const [expandedRosters, setExpandedRosters] = useState<Record<string, boolean>>({});
   const [periods, setPeriods] = useState<Record<string, string>>({});
   const assessments = selectedTeam.assessments ?? [];
@@ -150,7 +160,7 @@ export function TeamResults({ teams, active, onSelectTeam, record, renderReminde
       <button type="button" className="cr-section-jump" onClick={() => focusHeading("cr-messages-heading")}>Messages <span aria-hidden="true">↓</span></button>
       <button type="button" className="cr-section-jump" onClick={() => focusHeading("cr-follow-up-heading")}>Athlete follow-up <span aria-hidden="true">↓</span></button>
     </nav>
-    <RosterResults key={selectedTeam.team} team={roster} index={active} staffHandsetRoster={staffHandsetRoster}
+    <RosterResults key={selectedTeam.team} team={roster} index={active} onMessage={staffHandsetRoster ? openMessageRecipient : undefined}
       expanded={Boolean(expandedRosters[selectedTeam.team])}
       onExpand={() => setExpandedRosters(open => ({ ...open, [selectedTeam.team]: !open[selectedTeam.team] }))}
       onOpen={() => record("one-pager", active)}>
@@ -165,10 +175,8 @@ export function TeamResults({ teams, active, onSelectTeam, record, renderReminde
     <section className="cr-messages" aria-labelledby="cr-messages-heading">
       <h2 id="cr-messages-heading" tabIndex={-1}>Messages</h2>
       {teams.map((team, index) => <div key={team.team} hidden={index !== active}>
-        {staffHandsetRoster ? <div className="cr-staff-message">
-          <div><h3>Demo Player</h3><p>Only the staff test household can receive this reminder.</p></div>
-          <a className="cr-staff-shortcut" href={staffReminderHref}>Open Demo Player reminder <Chevron/></a>
-        </div> : team.athletes.length ? renderReminder?.(index) ?? <details className="cr-message-demo" open>
+        {staffHandsetRoster ? <StaffMessages athletes={team.athletes} player={messagePlayer}
+          onSelect={setMessagePlayer} bridge={staffBridge}/> : team.athletes.length ? renderReminder?.(index) ?? <details className="cr-message-demo" open>
           <summary>Try a team message <Chevron/></summary>
           <CoachFollowUp items={team.athletes.map(athlete => athleteCheckIn(athlete.name, "Team check-in"))}
             heading="Message athletes" idSuffix={`-review-${index}`}/>

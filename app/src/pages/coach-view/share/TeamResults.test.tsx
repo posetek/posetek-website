@@ -55,18 +55,22 @@ describe("coach team results", () => {
   it("adds the staff reminder to the opted-in roster without counting the demo athlete", () => {
     const html = renderToStaticMarkup(<TeamResults teams={[teams[0]]} active={0} onSelectTeam={() => {}} record={() => {}} staffHandsetRoster/>);
     const roster = html.split('<section class="cr-messages"')[0];
-    const row = roster.match(/<a class="cr-staff-player"[^>]*>[\s\S]+?<\/a>/)?.[0] ?? "";
-    expect(row).toContain('href="Demo%20Player%20reminder.html"');
+    const row = roster.match(/<button type="button" class="cr-staff-player"[^>]*>[\s\S]+?<\/button>/)?.[0] ?? "";
     expect(textContent(row)).toBe("Demo Player Staff test Open reminder");
     expect(roster.indexOf(row)).toBeLessThan(roster.indexOf('class="cr-score-list"'));
     expect(textContent(roster)).toContain("Team roster 1 player · 1 with results");
     expect(roster).toContain('aria-expanded="false" aria-controls="cr-players-0"');
-    expect(roster).toContain('<div id="cr-players-0" hidden=""><a class="cr-staff-player"');
+    expect(roster).toContain('<div id="cr-players-0" hidden=""><button type="button" class="cr-staff-player"');
     expect(html.match(/<details[^>]+class="cr-player"/g)).toHaveLength(1);
     expect(html).not.toContain("Try a team message");
     expect(render()).not.toContain("Demo Player");
     const messages = html.split('<section class="cr-messages"')[1].split('<section class="cr-follow-up"')[0];
-    expect(messages).toContain("Open Demo Player reminder");
+    expect(messages).toContain("Open staff messaging");
+    expect(messages).toContain('<option value="demo" selected="">Demo Player · Staff test</option>');
+    expect(messages).toContain('<option value="0">Example Runner</option>');
+    expect(roster).toContain("View messaging contact");
+    expect(messages).not.toContain("Simulate reminder");
+    expect(messages).not.toContain("Send reminder");
     expect(messages).not.toContain("Send to all");
   });
 
