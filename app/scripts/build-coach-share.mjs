@@ -115,6 +115,11 @@ if (Array.isArray(data.teams)) {
   selected = selectTeam(data);
 }
 if (data.layout === "roster-results") selected.layout = data.layout;
+const staffHandsetRoster = process.env.POSETEK_STAFF_HANDSET_ROSTER === "1";
+if (staffHandsetRoster && (process.env.VITE_COACH_NOTES !== "local" ||
+    selected.layout !== "roster-results" || (selected.teams?.length ?? 1) !== 1)) {
+  throw new Error("The staff reminder preview requires one offline roster-results team.");
+}
 const snapshot = JSON.stringify(selected);
 const privateDir = await mkdtemp(join(tmpdir(), "coach-share-"));
 const publishDir = join(privateDir, "publish");
@@ -145,5 +150,5 @@ if (process.env.VITE_COACH_NOTES === "1") {
   });
 } else if (process.env.VITE_COACH_NOTES === "local") {
   const { writeOfflineReview } = await import("./standalone-coach-review.mjs");
-  await writeOfflineReview(privateDir, publishDir, key, encrypted);
+  await writeOfflineReview(privateDir, publishDir, key, encrypted, { staffHandsetRoster });
 }

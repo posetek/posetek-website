@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { athleteCheckIn, CoachFollowUp } from "../CoachFollowUp";
 import { CoachStandings } from "../CoachStandings";
 import { CoachRoster } from "../CoachRoster";
-import { TeamResults, focusRoster } from "./TeamResults";
+import { TeamResults, focusRoster, staffReminderHref } from "./TeamResults";
 import { rosterName, type SharedTeam } from "./reportData";
 import { clickedAction, createUsage, usageEnabled } from "./usage";
 import { CoachInput } from "./CoachInput";
@@ -83,7 +83,9 @@ function TeamInput({ team, teamIndex, teams, onSelectTeam, client, onClose }: {
 
 function TeamView({ teams, record, client, resultsLayout }: { teams: SharedTeam[]; resultsLayout: boolean; client: NotesClient | null; record: Awaited<ReturnType<typeof createUsage>> }) {
   const [active, setActive] = useState(0);
-  const [inputOpen, setInputOpen] = useState(Boolean(client));
+  const staffHandsetRoster = localCoachNotes && !coachDemo && resultsLayout && teams.length === 1 &&
+    document.getElementById("offline-report")?.hasAttribute("data-staff-handset-roster") === true;
+  const [inputOpen, setInputOpen] = useState(Boolean(client) && !staffHandsetRoster);
   const trigger = useRef<HTMLButtonElement>(null);
   const multiple = teams.length > 1;
   const suffix = (index: number) => multiple ? `-${index}` : "";
@@ -116,6 +118,7 @@ function TeamView({ teams, record, client, resultsLayout }: { teams: SharedTeam[
       <div className="cv-header-inner">
         {coachDemo ? <div className="cv-demo-brand">{brand}<span>Coach demo · Sample data</span></div> : brand}
         <div className="cv-header-actions">
+          {staffHandsetRoster && <a className="cr-staff-shortcut" href={staffReminderHref}>Test reminder</a>}
           {!resultsLayout && <button className="cv-group cv-message-jump" aria-label="Message athletes" onClick={() => focusFollowUp(suffix(active))}>
             <span className="cv-label-wide">Message athletes</span><span className="cv-label-small">Messages</span>
           </button>}
@@ -124,7 +127,7 @@ function TeamView({ teams, record, client, resultsLayout }: { teams: SharedTeam[
         </div>
       </div>
     </header>
-    {resultsLayout ? <TeamResults teams={teams} active={active} onSelectTeam={selectTeam} record={record}/> :
+    {resultsLayout ? <TeamResults teams={teams} active={active} onSelectTeam={selectTeam} record={record} staffHandsetRoster={staffHandsetRoster}/> :
     <main className="insights-shell">
       {usageEnabled && <p className="cv-usage-note">PoseTek records demo opens and which controls are used. Player details and message text stay private.</p>}
       {multiple && <div role="tablist" aria-label="Your teams" className="cv-team-tabs">

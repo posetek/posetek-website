@@ -6,6 +6,8 @@ import { CompactFollowUp, Milestone } from "./CompactFollowUp";
 import { assessmentTeam, hasScore, rosterName, type SharedAthlete, type SharedTeam } from "./reportData";
 import "./team-results.css";
 
+export const staffReminderHref = "Demo%20Player%20reminder.html";
+
 type RecordAction = Awaited<ReturnType<typeof createUsage>>;
 
 function focusHeading(id: string) {
@@ -73,8 +75,8 @@ function AthleteProfile({ athlete, tests, team }: { athlete: SharedAthlete; test
   </div>;
 }
 
-function RosterResults({ team, index, children, onOpen }: {
-  team: SharedTeam; index: number; children: ReactNode; onOpen: () => void;
+function RosterResults({ team, index, children, onOpen, staffHandsetRoster }: {
+  team: SharedTeam; index: number; children: ReactNode; onOpen: () => void; staffHandsetRoster: boolean;
 }) {
   const tests = [...new Set(team.athletes.flatMap(athlete => athlete.report?.metrics.map(metric => testName(metric.label)) ?? []))];
   const playersWithResults = team.athletes.filter(athlete => athlete.report?.metrics.some(hasScore)).length;
@@ -83,6 +85,10 @@ function RosterResults({ team, index, children, onOpen }: {
       <h2 id={`cr-roster-${index}`} tabIndex={-1}>{rosterName(team)}</h2>
       <p><strong>{team.athletes.length}</strong> players <span aria-hidden="true">/</span> <strong>{playersWithResults}</strong> with results</p>
     </div>
+    {staffHandsetRoster && <a className="cr-staff-player" href={staffReminderHref}>
+      <span className="cr-name"><strong>Demo Player</strong><small>Staff test</small></span>
+      <span>Open reminder</span><Chevron/>
+    </a>}
     {children}
     <div className="cr-score-list" style={{ "--cr-count": Math.max(1, tests.length) } as CSSProperties}>
       <div className="cr-grid cr-labels" aria-hidden="true"><span>Player</span>
@@ -112,8 +118,8 @@ function RosterResults({ team, index, children, onOpen }: {
   </section>;
 }
 
-export function TeamResults({ teams, active, onSelectTeam, record, renderReminder }: {
-  teams: SharedTeam[]; active: number; onSelectTeam: (team: number) => void; record: RecordAction; renderReminder?: (index: number) => ReactNode;
+export function TeamResults({ teams, active, onSelectTeam, record, renderReminder, staffHandsetRoster = false }: {
+  teams: SharedTeam[]; active: number; onSelectTeam: (team: number) => void; record: RecordAction; staffHandsetRoster?: boolean; renderReminder?: (index: number) => ReactNode;
 }) {
   const [mode, setMode] = useState<TeamAnalysisMode>("standings");
   const selectedTeam = teams[active];
@@ -134,7 +140,7 @@ export function TeamResults({ teams, active, onSelectTeam, record, renderReminde
         onClick={() => { onSelectTeam(i); requestAnimationFrame(() => focusRoster(i)); }}>{rosterName(team)}</button>)}
       <button type="button" onClick={() => focusHeading("cr-follow-up-heading")}>Athlete follow-up <span aria-hidden="true">↓</span></button>
     </nav>
-    <RosterResults key={selectedTeam.team} team={roster} index={active} onOpen={() => record("one-pager", active)}>
+    <RosterResults key={selectedTeam.team} team={roster} index={active} staffHandsetRoster={staffHandsetRoster} onOpen={() => record("one-pager", active)}>
       {assessments.length > 0 && <div className="cr-chart-filters cr-history-filter" >
         <label>Player results<select aria-label="Player results" value={period?.id ?? ""} onChange={e => setPeriods({ ...periods, [selectedTeam.team]: e.target.value })}>
           <option value="">Latest results</option>{assessments.map(a => <option value={a.id} key={a.id}>{a.label}</option>)}
@@ -154,7 +160,8 @@ export function TeamResults({ teams, active, onSelectTeam, record, renderReminde
           }}>{rosterName(team)}</button>)}
       </div>}
       {teams.map((team, index) => <div key={team.team} id={`cr-team-activity-${index}`} hidden={index !== active}>
-        <CompactFollowUp team={team} index={index} reminder={renderReminder?.(index)}/>
+        <CompactFollowUp team={team} index={index} reminder={staffHandsetRoster ?
+          <a className="cr-staff-shortcut" href={staffReminderHref}>Open Demo Player reminder</a> : renderReminder?.(index)}/>
       </div>)}
     </section>
     {usageEnabled && <p className="cv-usage-note">PoseTek records demo opens and which controls are used. Player details and message text stay private.</p>}

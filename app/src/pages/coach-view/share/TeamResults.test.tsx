@@ -52,6 +52,20 @@ describe("coach team results", () => {
     }
   });
 
+  it("adds the staff reminder to the opted-in roster without counting the demo athlete", () => {
+    const html = renderToStaticMarkup(<TeamResults teams={[teams[0]]} active={0} onSelectTeam={() => {}} record={() => {}} staffHandsetRoster/>);
+    const roster = html.match(/<section class="cr-roster"[\s\S]+?<\/section>\s*<section class="cr-follow-up"/)?.[0] ?? "";
+    const row = roster.match(/<a class="cr-staff-player"[^>]*>[\s\S]+?<\/a>/)?.[0] ?? "";
+    expect(row).toContain('href="Demo%20Player%20reminder.html"');
+    expect(textContent(row)).toBe("Demo Player Staff test Open reminder");
+    expect(roster.indexOf(row)).toBeLessThan(roster.indexOf('class="cr-score-list"'));
+    expect(textContent(roster)).toContain("1 players / 1 with results");
+    expect(html.match(/<details[^>]+class="cr-player"/g)).toHaveLength(1);
+    expect(html).not.toContain("Try a team message");
+    expect(render()).not.toContain("Demo Player");
+    expect(render()).toContain("Try a team message");
+  });
+
   it("shows reviewed values and their dates without estimate badges and keeps failed tests unavailable", () => {
     const metrics = Array.from(render().matchAll(/<li class="cr-profile-metric">([\s\S]*?)<\/li>/g), match => textContent(match[1]));
     expect(metrics).toEqual(["Sprint 4.81 s Nov 23, 2026", "Vertical jump 18 in Nov 24, 2026", "Right dribble Unavailable"]);
