@@ -49,6 +49,18 @@ describe('coalescedRepRefresh', () => {
     expect(run).toHaveBeenCalledTimes(2);
   });
 
+  it('reports once per held-back burst so the page can show results are updating', () => {
+    const clock = fakeTimers(), run = vi.fn(), onSchedule = vi.fn();
+    const refresh = coalescedRepRefresh(run, { waitMs: 3_000, maxWaitMs: 15_000, timers: clock.timers, onSchedule });
+    refresh.signal(false);
+    expect(onSchedule).not.toHaveBeenCalled();
+    refresh.signal(false); refresh.signal(false); refresh.signal(true);
+    expect(onSchedule).toHaveBeenCalledOnce();
+    clock.advance(3_000);
+    refresh.signal(false);
+    expect(onSchedule).toHaveBeenCalledTimes(2);
+  });
+
   it('still refreshes during a steady stream of changes', () => {
     const clock = fakeTimers(), run = vi.fn();
     const refresh = coalescedRepRefresh(run, { waitMs: 3_000, maxWaitMs: 15_000, timers: clock.timers });

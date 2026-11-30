@@ -1,8 +1,34 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('./firebase', () => ({ default: {}, db: {} }));
+const fake = vi.hoisted(() => {
+  type Listener = { path: string; includeMetadataChanges: boolean; next: (snapshot: unknown) => void };
+  const listeners: Listener[] = [];
+  const catalogReads: string[] = [];
+  const listen = (path: string) => (options: { includeMetadataChanges?: boolean }, next: Listener['next']) => {
+    const listener = { path, includeMetadataChanges: options?.includeMetadataChanges === true, next };
+    listeners.push(listener);
+    return () => { listeners.splice(listeners.indexOf(listener), 1); };
+  };
+  const db = {
+    collection: (name: string) => ({
+      doc: (id: string) => ({ onSnapshot: listen(`${name}/${id}`) }),
+      orderBy: () => ({ limit: () => ({ onSnapshot: listen(`${name}:latestMedia`) }) }),
+      where: () => ({ get: async () => { catalogReads.push(name); return { docs: [{ id: 'DRB-001', data: () => ({ name: 'Cone weave' }) }] }; } }),
+    }),
+  };
+  // Like the SDK: a snapshot that only changes metadata (fromCache true -> false with the
+  // same documents) reaches a listener only when it asked for metadata changes.
+  const emit = (path: string, data: Record<string, unknown> | undefined, { fromCache = false, metadataOnly = false } = {}) => {
+    for (const listener of listeners.filter(l => l.path === path)) {
+      if (metadataOnly && !listener.includeMetadataChanges) continue;
+      listener.next({ metadata: { fromCache }, data: () => data, docs: data ? [{ data: () => data }] : [] });
+    }
+  };
+  return { db, listeners, catalogReads, emit };
+});
+vi.mock('./firebase', () => ({ default: {}, db: fake.db }));
 
-import { CATALOG_CACHE_MAX_AGE_MS, catalogStamp, decodeCatalogDocs, encodeCatalogDocs, readStoredCatalog, storeCatalog } from './drill-catalog-cache';
+import { CATALOG_CACHE_MAX_AGE_MS, catalogStamp, decodeCatalogDocs, encodeCatalogDocs, readStoredCatalog, storeCatalog, watchCachedCatalog } from './drill-catalog-cache';
 
 class FakeTimestamp {
   readonly seconds: number;
@@ -86,5 +112,24 @@ describe('stored catalog', () => {
     expect(() => storeCatalog('published', 'x', docs(), 0, full)).not.toThrow();
     expect(readStoredCatalog('published', 'x', 0, makeTimestamp, null)).toBeNull();
     expect(() => storeCatalog('published', 'x', docs(), 0, null)).not.toThrow();
+  });
+});
+
+describe('watchCachedCatalog', () => {
+  it('loads the catalog when the server only confirms stamps already in the persistent cache', async () => {
+    const receive = vi.fn();
+    const stop = watchCachedCatalog('published', receive, () => {});
+    // A page load that starts from the persistent cache: cached stamps first, then the
+    // server confirms them unchanged, which Firestore reports as a metadata-only change.
+    fake.emit('drillCatalogMeta/current', { catalogVersion: '1.0.4' }, { fromCache: true });
+    fake.emit('drillCatalog:latestMedia', { mediaPublishedAt: new FakeTimestamp(10, 0) }, { fromCache: true });
+    expect(receive).not.toHaveBeenCalled();
+    fake.emit('drillCatalogMeta/current', { catalogVersion: '1.0.4' }, { metadataOnly: true });
+    fake.emit('drillCatalog:latestMedia', { mediaPublishedAt: new FakeTimestamp(10, 0) }, { metadataOnly: true });
+    await vi.waitFor(() => expect(receive).toHaveBeenCalledOnce());
+    expect(receive.mock.calls[0][0]).toEqual([{ id: 'DRB-001', data: { name: 'Cone weave' } }]);
+    expect(fake.listeners.every(listener => listener.includeMetadataChanges)).toBe(true);
+    stop();
+    expect(fake.listeners).toHaveLength(0);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { CACHE_CLEAR_PENDING_KEY, RELOAD_DELAY_MS, enableAccountScopedCache } from './firestore-browser-cache';
+import { CACHE_CLEAR_PENDING_KEY, RELOAD_DELAY_MS, SIGN_OUT_FLUSH_MS, SignOutCancelledError, UNSYNCED_SIGN_OUT_PROMPT, enableAccountScopedCache, flushBeforeSignOut } from './firestore-browser-cache';
 
 function setup({ pending = false, clearFails = false, enableFails = false } = {}) {
   const calls: string[] = [];
@@ -86,5 +86,39 @@ describe('enableAccountScopedCache', () => {
     await t.settle();
     expect(t.values.get(CACHE_CLEAR_PENDING_KEY)).toBe('1');
     expect(t.db.enablePersistence).toHaveBeenCalled();
+  });
+});
+
+describe('flushBeforeSignOut', () => {
+  function flush({ wait, confirmed = false }: { wait: () => Promise<void>; confirmed?: boolean }) {
+    const delayed: { run: () => void; ms: number }[] = [], confirm = vi.fn(() => confirmed);
+    const result = flushBeforeSignOut({ waitForPendingWrites: wait }, { delay: (run, ms) => { delayed.push({ run, ms }); }, confirm });
+    return { result, delayed, confirm };
+  }
+
+  it('signs out at once when every write has reached the server', async () => {
+    const t = flush({ wait: async () => {} });
+    await expect(t.result).resolves.toBeUndefined();
+    expect(t.confirm).not.toHaveBeenCalled();
+  });
+
+  it('asks before discarding writes that could not sync in time, and stops when told to', async () => {
+    const t = flush({ wait: () => new Promise(() => {}) });
+    expect(t.delayed.map(d => d.ms)).toEqual([SIGN_OUT_FLUSH_MS]);
+    t.delayed[0].run();
+    await expect(t.result).rejects.toBeInstanceOf(SignOutCancelledError);
+    expect(t.confirm).toHaveBeenCalledWith(UNSYNCED_SIGN_OUT_PROMPT);
+  });
+
+  it('signs out anyway when the person accepts losing unsynced writes', async () => {
+    const t = flush({ wait: () => new Promise(() => {}), confirmed: true });
+    t.delayed[0].run();
+    await expect(t.result).resolves.toBeUndefined();
+  });
+
+  it('does not ask when the pending-write wait itself fails', async () => {
+    const t = flush({ wait: async () => { throw new Error('user changed'); } });
+    await expect(t.result).resolves.toBeUndefined();
+    expect(t.confirm).not.toHaveBeenCalled();
   });
 });

@@ -128,9 +128,13 @@ export function watchCachedCatalog(scope: CatalogScope, receive: (docs: CatalogD
     });
   };
   // A stamp from the local Firestore cache may be out of date; wait for the server's.
+  // When the server confirms an unchanged cached document, Firestore raises only a
+  // metadata change, so these listeners must ask for metadata changes or they would
+  // never see a server snapshot on a page load that starts from the persistent cache.
+  const serverConfirmed = { includeMetadataChanges: true };
   const stops = [
-    metaRef().onSnapshot(snapshot => { if (snapshot.metadata.fromCache) return; version = snapshot.data()?.catalogVersion; metaSeen = true; update(); }, fail),
-    latestMediaQuery().onSnapshot(snapshot => { if (snapshot.metadata.fromCache) return; media = snapshot.docs[0]?.data()?.mediaPublishedAt; mediaSeen = true; update(); }, fail),
+    metaRef().onSnapshot(serverConfirmed, snapshot => { if (snapshot.metadata.fromCache) return; version = snapshot.data()?.catalogVersion; metaSeen = true; update(); }, fail),
+    latestMediaQuery().onSnapshot(serverConfirmed, snapshot => { if (snapshot.metadata.fromCache) return; media = snapshot.docs[0]?.data()?.mediaPublishedAt; mediaSeen = true; update(); }, fail),
   ];
   return () => { stopped = true; stops.forEach(stop => stop()); };
 }

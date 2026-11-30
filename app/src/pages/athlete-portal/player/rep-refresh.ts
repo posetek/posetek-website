@@ -4,6 +4,8 @@
 // one rep can signal several times within seconds. Coalesce those signals:
 // the first server snapshot loads at once, later changes wait for a quiet
 // period, and a steady stream still refreshes at least every `maxWaitMs`.
+// `onSchedule` fires when a change is held back, so the page can say results
+// are updating instead of looking like the rep was missed.
 
 export const REP_REFRESH_WAIT_MS = 3_000;
 export const REP_REFRESH_MAX_WAIT_MS = 15_000;
@@ -20,7 +22,7 @@ const browserTimers: Timers = {
   now: () => Date.now(),
 };
 
-export function coalescedRepRefresh(run: () => void, { waitMs = REP_REFRESH_WAIT_MS, maxWaitMs = REP_REFRESH_MAX_WAIT_MS, timers = browserTimers } = {}) {
+export function coalescedRepRefresh(run: () => void, { waitMs = REP_REFRESH_WAIT_MS, maxWaitMs = REP_REFRESH_MAX_WAIT_MS, timers = browserTimers, onSchedule = () => {} } = {}) {
   let loaded = false, stopped = false, handle: unknown = null, firstPendingAt: number | null = null;
   const fire = () => {
     handle = null; firstPendingAt = null;
@@ -34,6 +36,7 @@ export function coalescedRepRefresh(run: () => void, { waitMs = REP_REFRESH_WAIT
       const at = timers.now();
       firstPendingAt ??= at;
       if (handle !== null) timers.clear(handle);
+      else onSchedule();
       handle = timers.set(fire, Math.max(0, Math.min(waitMs, firstPendingAt + maxWaitMs - at)));
     },
     stop() {

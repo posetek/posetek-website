@@ -48,3 +48,24 @@ export function enableAccountScopedCache(db: Firestore, auth: Auth, { storage, r
     owner = uid;
   });
 }
+
+// Signing out switches Firestore to the signed-out user and then clears the cache,
+// so any write still queued for the old account would be discarded. Give the queue
+// a moment to reach the server first; if it cannot (offline, slow network), let the
+// person decide instead of losing their changes silently.
+export const SIGN_OUT_FLUSH_MS = 4_000;
+export const UNSYNCED_SIGN_OUT_PROMPT = "Some of your changes haven't finished saving. Sign out anyway? Changes that haven't saved will be lost.";
+export class SignOutCancelledError extends Error {
+  constructor() { super("Sign out cancelled while changes are still saving."); this.name = "SignOutCancelledError"; }
+}
+type Flush = { waitForPendingWrites: () => Promise<void> };
+type FlushDependencies = { delay: (run: () => void, ms: number) => void; confirm: (message: string) => boolean; timeoutMs?: number };
+
+export async function flushBeforeSignOut(db: Flush, { delay, confirm, timeoutMs = SIGN_OUT_FLUSH_MS }: FlushDependencies): Promise<void> {
+  // A rejected wait means the queue belongs to no one any more; nothing is left to protect.
+  const flushed = await Promise.race([
+    db.waitForPendingWrites().then(() => true, () => true),
+    new Promise<boolean>(resolve => delay(() => resolve(false), timeoutMs)),
+  ]);
+  if (!flushed && !confirm(UNSYNCED_SIGN_OUT_PROMPT)) throw new SignOutCancelledError();
+}

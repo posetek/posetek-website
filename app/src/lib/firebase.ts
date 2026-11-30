@@ -5,7 +5,7 @@ import "firebase/compat/storage";
 import "firebase/compat/functions";
 import { configureIssueIdentity, instrumentIssueCallable } from "./user-issues";
 import { websiteEmulatorConfig } from "./firebase-emulator-config";
-import { enableAccountScopedCache } from "./firestore-browser-cache";
+import { enableAccountScopedCache, flushBeforeSignOut } from "./firestore-browser-cache";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBSfyXyhmD4kYGRSg-jOmGeLeOO8hX0-Gs",
@@ -40,10 +40,14 @@ if (emulator) {
   enableAccountScopedCache(db, authClient, { storage: (() => { try { return window.localStorage; } catch { return null; } })(),
     reload: () => window.location.reload(), delay: (run, ms) => { window.setTimeout(run, ms); } });
 }
+const flushOptions = { delay: (run: () => void, ms: number) => { setTimeout(run, ms); },
+  confirm: (message: string) => typeof window === "undefined" || window.confirm(message) };
 export const auth = new Proxy(authClient, { get(target, key) {
   const value = Reflect.get(target, key);
   if (typeof value !== "function") return value;
   const bound = value.bind(target);
+  // Every sign-out lets queued writes reach the server before the account's cache is cleared.
+  if (key === "signOut") return () => flushBeforeSignOut(db, flushOptions).then(() => bound());
   return /^(signInWithEmailAndPassword|createUserWithEmailAndPassword|sendPasswordResetEmail)$/.test(String(key)) ? instrumentIssueCallable(`auth_${String(key)}`, bound) : bound;
 } });
 configureIssueIdentity(() => auth.currentUser?.uid || null);
