@@ -37,6 +37,24 @@ describe("approved report history", () => {
   it("uses the organization's complete axis with explicit gaps, sizes and a separate speed measure", () => {
     const html = renderToStaticMarkup(<TeamAnalysis team={team} mode="pathway" onModeChange={() => {}}/>);
     for (const label of ["U8", "U9", "U10", "No published mean", "Under 5 players", "4.2 m/s", "Team age band", "No comparable team reference"]) expect(html).toContain(label);
-    expect(html.match(/class="cr-org-result"/g)).toHaveLength(1);
+    expect(html.match(/class="cr-age-bar"/g)).toHaveLength(1);
+    expect(html.match(/class="cr-age-gap"/g)).toHaveLength(2);
+    expect(html).toContain("Count unavailable");
+    expect(html).toContain("3 players");
+  });
+  it("puts a comparable team reference and recorded-age columns on the same vertical scale", () => {
+    const source = team.organizationPathway!;
+    const comparison: SharedTeam = { ...team, organizationPathway: { ...source, series: [{
+      ...source.series[0], ageBasis: "recorded-age", teamMean: 10, teamCount: 6, groups: [
+        { age: 11, status: "published", count: 5, mean: 4 },
+        { age: 12, status: "incompatible", count: 8, mean: null },
+      ],
+    }] } };
+    const html = renderToStaticMarkup(<TeamAnalysis team={comparison} mode="pathway" onModeChange={() => {}}/>);
+    expect(html).toContain('class="cr-average-line" style="bottom:100%"');
+    expect(html).toContain('class="cr-age-bar" style="height:40%"');
+    for (const label of ["Age 11", "4 m/s", "5 players", "Age 12", "Different protocol", "8 players", "10 m/s", "6 players"]) {
+      expect(html).toContain(label);
+    }
   });
 });

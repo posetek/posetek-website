@@ -77,7 +77,7 @@ function TeamInput({ team, teamIndex, teams, onSelectTeam, client, onClose }: {
     setNotes(previous => [saved, ...previous.filter(item => item.id !== saved.id)]);
     pending.current = null;
   }
-  return <CoachInput teamName={rosterName(team)} teams={teams} teamIndex={teamIndex} onSelectTeam={onSelectTeam} players={team.athletes.map(athlete => athlete.name)}
+  return <CoachInput teamName={rosterName(team)} teams={teams} teamIndex={teamIndex} onSelectTeam={onSelectTeam} players={team.athletes}
     notes={notes} loading={loading} loadError={loadError} saveNote={saveNote} onClose={onClose}/>;
 }
 

@@ -1,6 +1,4 @@
-import type { ReactNode } from "react";
 import { workoutMinutes } from "../../../lib/workout-duration";
-import { athleteCheckIn, CoachFollowUp } from "../CoachFollowUp";
 import { rosterName, type SharedTeam } from "./reportData";
 import "./compact-follow-up.css";
 
@@ -18,15 +16,14 @@ function timerText(activity: SharedTeam["athletes"][number]["activity"]) {
   return workoutMinutes(timerMinutes);
 }
 
-export function CompactFollowUp({ team, index, reminder }: { team: SharedTeam; index: number; reminder?: ReactNode }) {
+export function CompactFollowUp({ team, showCompletions = Boolean(team.assessments) }: { team: SharedTeam; showCompletions?: boolean }) {
   const name = rosterName(team);
-  const showCompletions = Boolean(reminder || team.assessments);
   return <section className="cr-team-activity" aria-label={`${name} activity`}>
     <div className="cr-activity-heading">
       <h3>{name}</h3>
       <span>{team.asOf ? `All time · As of ${team.asOf}` : "Activity history unavailable"}</span>
     </div>
-    {team.athletes.length ? <>
+    {team.athletes.length ?
       <div className="cr-activity-scroll" role="region" aria-label={`${name} follow-up roster`} tabIndex={0}>
         <table className={showCompletions ? "cr-activity-table cr-activity-with-workouts" : "cr-activity-table"} aria-label={`${name} athlete activity`}>
           <thead><tr>
@@ -45,11 +42,6 @@ export function CompactFollowUp({ team, index, reminder }: { team: SharedTeam; i
           )}</tbody>
         </table>
       </div>
-      {reminder ?? <details className="cr-message-demo" open>
-        <summary>Try a team message <span className="cr-chevron" aria-hidden="true">›</span></summary>
-        <CoachFollowUp items={team.athletes.map(athlete => athleteCheckIn(athlete.name, "Team check-in"))}
-          heading="Message athletes" idSuffix={`-review-${index}`}/>
-      </details>}
-    </> : <p className="cr-no-results">No players on this roster.</p>}
+    : <p className="cr-no-results">No players on this roster.</p>}
   </section>;
 }

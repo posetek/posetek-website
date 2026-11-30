@@ -19,7 +19,7 @@ export type OrganizationSeries = {
   description: string; groups: { age: number; count: number | null; mean: number | null; status: "published" | "unavailable" | "small-group" | "incompatible" }[];
   teamMean: number | null; teamCount: number | null;
 };
-export type SharedAthlete = Omit<RosterAthlete, "report"> & { report?: NonNullable<RosterAthlete["report"]> & { history?: HistoryEntry[] }; followUp: boolean; activity?: Milestones };
+export type SharedAthlete = Omit<RosterAthlete, "report"> & { position?: string; report?: NonNullable<RosterAthlete["report"]> & { history?: HistoryEntry[] }; followUp: boolean; activity?: Milestones };
 export const pathwayUnits = {
   "Vertical jump": "in", "Broad jump": "ft",
   "Left dribble": "s", "Right dribble": "s", "Sprint": "s", "Change of direction": "s",

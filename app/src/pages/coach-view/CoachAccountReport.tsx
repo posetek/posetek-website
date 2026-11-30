@@ -208,7 +208,7 @@ function TeamPage({
               teams={teamNames}
               teamIndex={choices.findIndex((t) => t.id === teamId)}
               onSelectTeam={(i) => choose(choices[i])}
-              players={result.report.athletes.map((a) => a.name)}
+              players={result.report.athletes}
               notes={indexNotes(result.notes, result.report.athletes)}
               saveNote={saveNote}
               onClose={() => {

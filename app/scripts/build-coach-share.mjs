@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "vite";
+import { positionLabel } from "../src/pages/athlete-portal/player/stats/stats-format.ts";
 import historyFields from "./coach-report-history.cjs";
 import { pathwayUnits } from "../src/pages/coach-view/share/reportData.ts";
 
@@ -20,9 +21,10 @@ function selectMetrics(metrics) {
     ({ label, result, average, count, percentile, band, date, estimated, source }));
 }
 
-function selectAthlete({ name, workouts, testingAttempts, followUp, report, activity }, assessments) {
+function selectAthlete({ name, position, positionCode, workouts, testingAttempts, followUp, report, activity }, assessments) {
   if (typeof followUp !== "boolean") throw new Error("Each roster entry needs a followUp flag.");
-  const athlete = { name, workouts, testingAttempts, followUp };
+  const role = positionLabel(positionCode) ? positionCode : position;
+  const athlete = { name, workouts, testingAttempts, followUp, ...(positionLabel(role) && { position: role }) };
   if (activity) {
     const { timerMinutes, timerRecords } = activity;
     if ((timerMinutes != null && (!Number.isFinite(timerMinutes) || timerMinutes < 0)) ||

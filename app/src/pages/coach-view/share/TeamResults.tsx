@@ -3,6 +3,7 @@ import { ordinal, testName, type Metric } from "../CoachStandings";
 import { type createUsage, usageEnabled } from "./usage";
 import { TeamAnalysis, type TeamAnalysisMode } from "./TeamAnalysis";
 import { CompactFollowUp, Milestone } from "./CompactFollowUp";
+import { athleteCheckIn, CoachFollowUp } from "../CoachFollowUp";
 import { assessmentTeam, hasScore, rosterName, type SharedAthlete, type SharedTeam } from "./reportData";
 import "./team-results.css";
 
@@ -75,45 +76,52 @@ function AthleteProfile({ athlete, tests, team }: { athlete: SharedAthlete; test
   </div>;
 }
 
-function RosterResults({ team, index, children, onOpen, staffHandsetRoster }: {
+function RosterResults({ team, index, children, onOpen, staffHandsetRoster, expanded, onExpand }: {
   team: SharedTeam; index: number; children: ReactNode; onOpen: () => void; staffHandsetRoster: boolean;
+  expanded: boolean; onExpand: () => void;
 }) {
   const tests = [...new Set(team.athletes.flatMap(athlete => athlete.report?.metrics.map(metric => testName(metric.label)) ?? []))];
   const playersWithResults = team.athletes.filter(athlete => athlete.report?.metrics.some(hasScore)).length;
   return <section className="cr-roster" id="cr-team-results" data-results-team={index} aria-labelledby={`cr-roster-${index}`}>
     <div className="cr-roster-heading">
       <h2 id={`cr-roster-${index}`} tabIndex={-1}>{rosterName(team)}</h2>
-      <p><strong>{team.athletes.length}</strong> players <span aria-hidden="true">/</span> <strong>{playersWithResults}</strong> with results</p>
     </div>
-    {staffHandsetRoster && <a className="cr-staff-player" href={staffReminderHref}>
-      <span className="cr-name"><strong>Demo Player</strong><small>Staff test</small></span>
-      <span>Open reminder</span><Chevron/>
-    </a>}
     {children}
-    <div className="cr-score-list" style={{ "--cr-count": Math.max(1, tests.length) } as CSSProperties}>
-      <div className="cr-grid cr-labels" aria-hidden="true"><span>Player</span>
-        {tests.map(test => <span key={test}>{test}</span>)}<span/></div>
-      {team.athletes.map((athlete, player) => {
-        const metrics = athlete.report?.metrics ?? [];
-        const scores = metrics.filter(hasScore);
-        const highlight = scores.find(metric => testName(metric.label) === "Sprint") ?? scores[0];
-        return <details key={player} className="cr-player" name="team-result-profiles">
-          <summary className="cr-grid" aria-label={`Open ${athlete.name} profile`}
-            onClick={event => { if (!event.currentTarget.parentElement?.hasAttribute("open")) onOpen(); }}>
-            <span className="cr-name"><strong>{athlete.name}</strong>
-              <small>{scores.length === 0 ? "No reviewed results" : `${scores.length} of ${tests.length} tests`}</small>
-            </span>
-            {tests.map(test => {
-              const metric = metrics.find(item => testName(item.label) === test);
-              return <span className="cr-score-cell" key={test}><ScoreCell metric={metric} fallbackDate={athlete.report?.date}/></span>;
-            })}
-            <span className="cr-mobile-score">{highlight && <><span>{testName(highlight.label)}</span><ScoreCell metric={highlight} fallbackDate={athlete.report?.date}/></>}</span>
-            <Chevron/>
-          </summary>
-          <AthleteProfile athlete={athlete} team={team} tests={tests}/>
-        </details>;
-      })}
-      {team.athletes.length === 0 && <p className="cr-no-results">No players on this roster.</p>}
+    <button type="button" className="cr-roster-toggle" aria-expanded={expanded} aria-controls={`cr-players-${index}`} onClick={onExpand}>
+      <span>Team roster</span>
+      <small>{team.athletes.length} {team.athletes.length === 1 ? "player" : "players"} · {playersWithResults} with results</small>
+      <Chevron/>
+    </button>
+    <div id={`cr-players-${index}`} hidden={!expanded}>
+      {staffHandsetRoster && <a className="cr-staff-player" href={staffReminderHref}>
+        <span className="cr-name"><strong>Demo Player</strong><small>Staff test</small></span>
+        <span>Open reminder</span><Chevron/>
+      </a>}
+      <div className="cr-score-list" style={{ "--cr-count": Math.max(1, tests.length) } as CSSProperties}>
+        <div className="cr-grid cr-labels" aria-hidden="true"><span>Player</span>
+          {tests.map(test => <span key={test}>{test}</span>)}<span/></div>
+        {team.athletes.map((athlete, player) => {
+          const metrics = athlete.report?.metrics ?? [];
+          const scores = metrics.filter(hasScore);
+          const highlight = scores.find(metric => testName(metric.label) === "Sprint") ?? scores[0];
+          return <details key={player} className="cr-player" name="team-result-profiles">
+            <summary className="cr-grid" aria-label={`Open ${athlete.name} profile`}
+              onClick={event => { if (!event.currentTarget.parentElement?.hasAttribute("open")) onOpen(); }}>
+              <span className="cr-name"><strong>{athlete.name}</strong>
+                <small>{scores.length === 0 ? "No reviewed results" : `${scores.length} of ${tests.length} tests`}</small>
+              </span>
+              {tests.map(test => {
+                const metric = metrics.find(item => testName(item.label) === test);
+                return <span className="cr-score-cell" key={test}><ScoreCell metric={metric} fallbackDate={athlete.report?.date}/></span>;
+              })}
+              <span className="cr-mobile-score">{highlight && <><span>{testName(highlight.label)}</span><ScoreCell metric={highlight} fallbackDate={athlete.report?.date}/></>}</span>
+              <Chevron/>
+            </summary>
+            <AthleteProfile athlete={athlete} team={team} tests={tests}/>
+          </details>;
+        })}
+        {team.athletes.length === 0 && <p className="cr-no-results">No players on this roster.</p>}
+      </div>
     </div>
   </section>;
 }
@@ -123,6 +131,7 @@ export function TeamResults({ teams, active, onSelectTeam, record, renderReminde
 }) {
   const [mode, setMode] = useState<TeamAnalysisMode>("standings");
   const selectedTeam = teams[active];
+  const [expandedRosters, setExpandedRosters] = useState<Record<string, boolean>>({});
   const [periods, setPeriods] = useState<Record<string, string>>({});
   const assessments = selectedTeam.assessments ?? [];
   const period = assessments.find(item => item.id === periods[selectedTeam.team]);
@@ -131,16 +140,20 @@ export function TeamResults({ teams, active, onSelectTeam, record, renderReminde
   const standings = period ? roster : assessmentTeam(selectedTeam, assessments[0]);
   return <main className="insights-shell cr-report">
     <div className="cr-heading">
-      <div><p>{selectedTeam.club}</p><h1 id="cr-results-heading">Team results</h1><p className="cr-instruction">Select a player for their full results.</p></div>
+      <div><p>{selectedTeam.club}</p><h1 id="cr-results-heading">Team results</h1><p className="cr-instruction">Open the team roster for individual results.</p></div>
       <dl className="cr-count"><dt>Players</dt><dd>{selectedTeam.athletes.length}</dd></dl>
     </div>
     <nav className="cr-jumps" aria-label="Report sections">
       {teams.length > 1 && teams.map((team, i) => <button key={team.team} type="button" aria-label={`Show ${rosterName(team)} roster`}
         aria-pressed={i === active} aria-controls="cr-team-results"
         onClick={() => { onSelectTeam(i); requestAnimationFrame(() => focusRoster(i)); }}>{rosterName(team)}</button>)}
-      <button type="button" onClick={() => focusHeading("cr-follow-up-heading")}>Athlete follow-up <span aria-hidden="true">↓</span></button>
+      <button type="button" className="cr-section-jump" onClick={() => focusHeading("cr-messages-heading")}>Messages <span aria-hidden="true">↓</span></button>
+      <button type="button" className="cr-section-jump" onClick={() => focusHeading("cr-follow-up-heading")}>Athlete follow-up <span aria-hidden="true">↓</span></button>
     </nav>
-    <RosterResults key={selectedTeam.team} team={roster} index={active} staffHandsetRoster={staffHandsetRoster} onOpen={() => record("one-pager", active)}>
+    <RosterResults key={selectedTeam.team} team={roster} index={active} staffHandsetRoster={staffHandsetRoster}
+      expanded={Boolean(expandedRosters[selectedTeam.team])}
+      onExpand={() => setExpandedRosters(open => ({ ...open, [selectedTeam.team]: !open[selectedTeam.team] }))}
+      onOpen={() => record("one-pager", active)}>
       {assessments.length > 0 && <div className="cr-chart-filters cr-history-filter" >
         <label>Player results<select aria-label="Player results" value={period?.id ?? ""} onChange={e => setPeriods({ ...periods, [selectedTeam.team]: e.target.value })}>
           <option value="">Latest results</option>{assessments.map(a => <option value={a.id} key={a.id}>{a.label}</option>)}
@@ -149,6 +162,19 @@ export function TeamResults({ teams, active, onSelectTeam, record, renderReminde
       </div>}
       <TeamAnalysis team={standings} mode={mode} onModeChange={setMode}/>
     </RosterResults>
+    <section className="cr-messages" aria-labelledby="cr-messages-heading">
+      <h2 id="cr-messages-heading" tabIndex={-1}>Messages</h2>
+      {teams.map((team, index) => <div key={team.team} hidden={index !== active}>
+        {staffHandsetRoster ? <div className="cr-staff-message">
+          <div><h3>Demo Player</h3><p>Only the staff test household can receive this reminder.</p></div>
+          <a className="cr-staff-shortcut" href={staffReminderHref}>Open Demo Player reminder <Chevron/></a>
+        </div> : team.athletes.length ? renderReminder?.(index) ?? <details className="cr-message-demo" open>
+          <summary>Try a team message <Chevron/></summary>
+          <CoachFollowUp items={team.athletes.map(athlete => athleteCheckIn(athlete.name, "Team check-in"))}
+            heading="Message athletes" idSuffix={`-review-${index}`}/>
+        </details> : <p className="cr-no-results">No players available to message.</p>}
+      </div>)}
+    </section>
     <section className="cr-follow-up" aria-labelledby="cr-follow-up-heading">
       <h2 id="cr-follow-up-heading" tabIndex={-1}>Athlete follow-up</h2>
       {teams.length > 1 && <div className="cr-activity-teams" role="group" aria-label="Activity roster">
@@ -160,8 +186,7 @@ export function TeamResults({ teams, active, onSelectTeam, record, renderReminde
           }}>{rosterName(team)}</button>)}
       </div>}
       {teams.map((team, index) => <div key={team.team} id={`cr-team-activity-${index}`} hidden={index !== active}>
-        <CompactFollowUp team={team} index={index} reminder={staffHandsetRoster ?
-          <a className="cr-staff-shortcut" href={staffReminderHref}>Open Demo Player reminder</a> : renderReminder?.(index)}/>
+        <CompactFollowUp team={team} showCompletions={Boolean(staffHandsetRoster || renderReminder || team.assessments)}/>
       </div>)}
     </section>
     {usageEnabled && <p className="cv-usage-note">PoseTek records demo opens and which controls are used. Player details and message text stay private.</p>}

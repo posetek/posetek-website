@@ -12,7 +12,7 @@ function renderRoster(activities: Activity[], signedInReport = false) {
       name: `Athlete ${i + 1}`, workouts: 8, testingAttempts: 6, followUp: true, activity,
     })),
   };
-  return renderToStaticMarkup(<CompactFollowUp team={team} index={1} reminder={signedInReport ? <p>Remind parents</p> : undefined}/>);
+  return renderToStaticMarkup(<CompactFollowUp team={team} showCompletions={signedInReport}/>);
 }
 
 const signedIn = { signedIn: true, firstWorkoutCompleted: true };
@@ -52,13 +52,10 @@ describe("compact athlete follow-up", () => {
     expect(html).not.toContain("Try a team message");
   });
 
-  it("labels the focusable roster by team and opens the simulated messaging disclosure by default", () => {
+  it("labels the focusable activity roster by team and dates its data", () => {
     const html = renderRoster([signedIn]);
     expect(html).toMatch(/<div class="cr-activity-scroll" role="region" aria-label="Example JV follow-up roster" tabindex="0">/i);
     expect(html).toContain("All time · As of 2026-11-25");
-    expect(html).toContain('<details class="cr-message-demo" open=""><summary>Try a team message');
-    expect(html).toContain("Demo messages stay in this tab.");
-    expect(html).toContain('id="cv-followup-review-1"');
   });
 
   it("reports an empty roster without offering a message", () => {

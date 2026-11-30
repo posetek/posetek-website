@@ -54,16 +54,39 @@ describe("coach team results", () => {
 
   it("adds the staff reminder to the opted-in roster without counting the demo athlete", () => {
     const html = renderToStaticMarkup(<TeamResults teams={[teams[0]]} active={0} onSelectTeam={() => {}} record={() => {}} staffHandsetRoster/>);
-    const roster = html.match(/<section class="cr-roster"[\s\S]+?<\/section>\s*<section class="cr-follow-up"/)?.[0] ?? "";
+    const roster = html.split('<section class="cr-messages"')[0];
     const row = roster.match(/<a class="cr-staff-player"[^>]*>[\s\S]+?<\/a>/)?.[0] ?? "";
     expect(row).toContain('href="Demo%20Player%20reminder.html"');
     expect(textContent(row)).toBe("Demo Player Staff test Open reminder");
     expect(roster.indexOf(row)).toBeLessThan(roster.indexOf('class="cr-score-list"'));
-    expect(textContent(roster)).toContain("1 players / 1 with results");
+    expect(textContent(roster)).toContain("Team roster 1 player · 1 with results");
+    expect(roster).toContain('aria-expanded="false" aria-controls="cr-players-0"');
+    expect(roster).toContain('<div id="cr-players-0" hidden=""><a class="cr-staff-player"');
     expect(html.match(/<details[^>]+class="cr-player"/g)).toHaveLength(1);
     expect(html).not.toContain("Try a team message");
     expect(render()).not.toContain("Demo Player");
-    expect(render()).toContain("Try a team message");
+    const messages = html.split('<section class="cr-messages"')[1].split('<section class="cr-follow-up"')[0];
+    expect(messages).toContain("Open Demo Player reminder");
+    expect(messages).not.toContain("Send to all");
+  });
+
+  it("keeps each team's simulated composer outside the collapsed roster", () => {
+    const html = render(1);
+    expect(html).toContain('<div id="cr-players-1" hidden="">');
+    const messages = html.split('<section class="cr-messages"')[1].split('<section class="cr-follow-up"')[0];
+    expect(messages).toContain('<details class="cr-message-demo" open=""><summary>Try a team message');
+    expect(messages).toContain('id="cv-followup-review-0"');
+    expect(messages).toContain('id="cv-followup-review-1"');
+    expect(messages).toContain("Demo messages stay in this tab.");
+  });
+
+  it("uses only the signed-in reminder workflow when one is provided", () => {
+    const component = (staffHandsetRoster: boolean) => <TeamResults teams={[teams[0]]} active={0} onSelectTeam={() => {}}
+      record={() => {}} staffHandsetRoster={staffHandsetRoster} renderReminder={() => <button>Review parent recipients</button>}/>;
+    const signedIn = renderToStaticMarkup(component(false));
+    expect(signedIn).toContain("Review parent recipients");
+    expect(signedIn).not.toContain("Try a team message");
+    expect(renderToStaticMarkup(component(true))).not.toContain("Review parent recipients");
   });
 
   it("shows reviewed values and their dates without estimate badges and keeps failed tests unavailable", () => {
