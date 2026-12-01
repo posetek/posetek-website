@@ -1,26 +1,19 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
-import { ordinal, testName, type Metric } from "../CoachStandings";
+import { CoachStandings, ordinal, testName, type Metric } from "../CoachStandings";
 import { type createUsage, usageEnabled } from "./usage";
 import { TeamAnalysis, type TeamAnalysisMode } from "./TeamAnalysis";
 import { CompactFollowUp, Milestone } from "./CompactFollowUp";
+import { CoachRoster } from "../CoachRoster";
 import { athleteCheckIn, CoachFollowUp } from "../CoachFollowUp";
 import { assessmentTeam, hasScore, rosterName, type SharedAthlete, type SharedTeam } from "./reportData";
-import { StaffMessages } from "./StaffMessages";
+import { ReportMessages, StaffMessages } from "./StaffMessages";
 import type { StaffBridge } from "./staffBridge";
+import { ReportDialog, SectionCards, type ReportNavigation } from "./ReportNavigation";
 import "./team-results.css";
+import "./report-home.css";
 
 
 type RecordAction = Awaited<ReturnType<typeof createUsage>>;
-
-function focusHeading(id: string) {
-  const heading = document.getElementById(id);
-  heading?.scrollIntoView({ block: "start" });
-  heading?.focus({ preventScroll: true });
-}
-
-export function focusRoster(index: number) {
-  focusHeading(`cr-roster-${index}`);
-}
 
 const shortDateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 const fullDateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
@@ -77,16 +70,13 @@ function AthleteProfile({ athlete, tests, team }: { athlete: SharedAthlete; test
   </div>;
 }
 
-function RosterResults({ team, index, children, onOpen, onMessage, expanded, onExpand }: {
-  team: SharedTeam; index: number; children: ReactNode; onOpen: () => void; onMessage?: (player: number | null) => void;
+function RosterResults({ team, index, children, onOpen, onMessage, staffHandsetRoster, expanded, onExpand }: {
+  team: SharedTeam; index: number; children: ReactNode; onOpen: () => void; onMessage: (player: number | null) => void; staffHandsetRoster: boolean;
   expanded: boolean; onExpand: () => void;
 }) {
   const tests = [...new Set(team.athletes.flatMap(athlete => athlete.report?.metrics.map(metric => testName(metric.label)) ?? []))];
   const playersWithResults = team.athletes.filter(athlete => athlete.report?.metrics.some(hasScore)).length;
-  return <section className="cr-roster" id="cr-team-results" data-results-team={index} aria-labelledby={`cr-roster-${index}`}>
-    <div className="cr-roster-heading">
-      <h2 id={`cr-roster-${index}`} tabIndex={-1}>{rosterName(team)}</h2>
-    </div>
+  return <section className="cr-roster" id="cr-team-results" data-results-team={index} aria-label={`${rosterName(team)} results`}>
     {children}
     <button type="button" className="cr-roster-toggle" aria-expanded={expanded} aria-controls={`cr-players-${index}`} onClick={onExpand}>
       <span>Team roster</span>
@@ -94,7 +84,7 @@ function RosterResults({ team, index, children, onOpen, onMessage, expanded, onE
       <Chevron/>
     </button>
     <div id={`cr-players-${index}`} hidden={!expanded}>
-      {onMessage && <button type="button" className="cr-staff-player" onClick={() => onMessage(null)}>
+      {staffHandsetRoster && <button type="button" className="cr-staff-player" onClick={() => onMessage(null)}>
         <span className="cr-name"><strong>Demo Player</strong><small>Staff test</small></span>
         <span>Open reminder</span><Chevron/>
       </button>}
@@ -119,7 +109,7 @@ function RosterResults({ team, index, children, onOpen, onMessage, expanded, onE
               <Chevron/>
             </summary>
             <AthleteProfile athlete={athlete} team={team} tests={tests}/>
-            {onMessage && <button type="button" className="cr-profile-contact" onClick={() => onMessage(player)}>View messaging contact</button>}
+            <button type="button" className="cr-profile-contact" onClick={() => onMessage(player)}>View messaging contact</button>
           </details>;
         })}
         {team.athletes.length === 0 && <p className="cr-no-results">No players on this roster.</p>}
@@ -128,75 +118,69 @@ function RosterResults({ team, index, children, onOpen, onMessage, expanded, onE
   </section>;
 }
 
-export function TeamResults({ teams, active, onSelectTeam, record, renderReminder, staffHandsetRoster = false, staffBridge }: {
-  teams: SharedTeam[]; active: number; onSelectTeam: (team: number) => void; record: RecordAction; staffHandsetRoster?: boolean; staffBridge?: StaffBridge; renderReminder?: (index: number) => ReactNode;
+export function TeamResults({ teams, active, onSelectTeam, record, navigation, renderInput, renderReminder, staffHandsetRoster = false, staffBridge, legacyResults = false }: {
+  teams: SharedTeam[]; active: number; onSelectTeam: (team: number) => void; record: RecordAction;
+  navigation: ReportNavigation; renderInput?: () => ReactNode; renderReminder?: (index: number) => ReactNode;
+  staffHandsetRoster?: boolean; staffBridge?: StaffBridge; legacyResults?: boolean;
 }) {
   const [mode, setMode] = useState<TeamAnalysisMode>("standings");
-  const selectedTeam = teams[active];
-  const [messagePlayer, setMessagePlayer] = useState<number | null>(null);
+  const team = teams[active];
+  const [messagePlayer, setMessagePlayer] = useState<number | null>();
   function openMessageRecipient(player: number | null) {
     setMessagePlayer(player);
-    requestAnimationFrame(() => {
-      focusHeading("cr-messages-heading");
-      document.getElementById("cr-message-recipient")?.focus({ preventScroll: true });
-    });
+    navigation.open("messages");
   }
   const [expandedRosters, setExpandedRosters] = useState<Record<string, boolean>>({});
   const [periods, setPeriods] = useState<Record<string, string>>({});
-  const assessments = selectedTeam.assessments ?? [];
-  const period = assessments.find(item => item.id === periods[selectedTeam.team]);
-  const roster = assessmentTeam(selectedTeam, period);
+  const assessments = team.assessments ?? [];
+  const period = assessments.find(item => item.id === periods[team.team]);
+  const roster = assessmentTeam(team, period);
   // Latest scores can span different protocols. The standings always belong to one assessment.
-  const standings = period ? roster : assessmentTeam(selectedTeam, assessments[0]);
+  const standings = period ? roster : assessmentTeam(team, assessments[0]);
   return <main className="insights-shell cr-report">
-    <div className="cr-heading">
-      <div><p>{selectedTeam.club}</p><h1 id="cr-results-heading">Team results</h1><p className="cr-instruction">Open the team roster for individual results.</p></div>
-      <dl className="cr-count"><dt>Players</dt><dd>{selectedTeam.athletes.length}</dd></dl>
+    <div inert={navigation.section !== null}>
+      <header className="cr-heading">
+        <div><p>{team.club}</p><h1>{rosterName(team)}</h1></div>
+        <dl className="cr-count"><dt>Players</dt><dd>{team.athletes.length}</dd></dl>
+      </header>
+      {teams.length > 1 && <div className="cr-team-picker" role="group" aria-label="Choose report team">
+        {teams.map((choice, i) => <button type="button" key={choice.team} aria-pressed={i === active}
+          onClick={() => { setMessagePlayer(undefined); onSelectTeam(i); }}>{rosterName(choice)}</button>)}
+      </div>}
+      <SectionCards canAddNotes={Boolean(renderInput)} open={section => {
+        setMessagePlayer(undefined);
+        if (section === "messages") record("messages", active);
+        navigation.open(section);
+      }}/>
+      {usageEnabled && <p className="cv-usage-note">PoseTek records demo opens and which controls are used. Player details and message text stay private.</p>}
     </div>
-    <nav className="cr-jumps" aria-label="Report sections">
-      {teams.length > 1 && teams.map((team, i) => <button key={team.team} type="button" aria-label={`Show ${rosterName(team)} roster`}
-        aria-pressed={i === active} aria-controls="cr-team-results"
-        onClick={() => { onSelectTeam(i); requestAnimationFrame(() => focusRoster(i)); }}>{rosterName(team)}</button>)}
-      <button type="button" className="cr-section-jump" onClick={() => focusHeading("cr-messages-heading")}>Messages <span aria-hidden="true">↓</span></button>
-      <button type="button" className="cr-section-jump" onClick={() => focusHeading("cr-follow-up-heading")}>Athlete follow-up <span aria-hidden="true">↓</span></button>
-    </nav>
-    <RosterResults key={selectedTeam.team} team={roster} index={active} onMessage={staffHandsetRoster ? openMessageRecipient : undefined}
-      expanded={Boolean(expandedRosters[selectedTeam.team])}
-      onExpand={() => setExpandedRosters(open => ({ ...open, [selectedTeam.team]: !open[selectedTeam.team] }))}
-      onOpen={() => record("one-pager", active)}>
-      {assessments.length > 0 && <div className="cr-chart-filters cr-history-filter" >
-        <label>Player results<select aria-label="Player results" value={period?.id ?? ""} onChange={e => setPeriods({ ...periods, [selectedTeam.team]: e.target.value })}>
-          <option value="">Latest results</option>{assessments.map(a => <option value={a.id} key={a.id}>{a.label}</option>)}
-        </select></label>
-        <small>{period ? "Only validated scores from this assessment appear below." : "Each test shows its most recent validated score."}</small>
-      </div>}
-      <TeamAnalysis team={standings} mode={mode} onModeChange={setMode}/>
-    </RosterResults>
-    <section className="cr-messages" aria-labelledby="cr-messages-heading">
-      <h2 id="cr-messages-heading" tabIndex={-1}>Messages</h2>
-      {teams.map((team, index) => <div key={team.team} hidden={index !== active}>
-        {staffHandsetRoster ? <StaffMessages athletes={team.athletes} player={messagePlayer}
-          onSelect={setMessagePlayer} bridge={staffBridge}/> : team.athletes.length ? renderReminder?.(index) ?? <details className="cr-message-demo" open>
-          <summary>Try a team message <Chevron/></summary>
-          <CoachFollowUp items={team.athletes.map(athlete => athleteCheckIn(athlete.name, "Team check-in"))}
-            heading="Message athletes" idSuffix={`-review-${index}`}/>
-        </details> : <p className="cr-no-results">No players available to message.</p>}
-      </div>)}
-    </section>
-    <section className="cr-follow-up" aria-labelledby="cr-follow-up-heading">
-      <h2 id="cr-follow-up-heading" tabIndex={-1}>Athlete follow-up</h2>
-      {teams.length > 1 && <div className="cr-activity-teams" role="group" aria-label="Activity roster">
-        {teams.map((team, i) => <button key={team.team} type="button" aria-pressed={i === active} aria-controls={`cr-team-activity-${i}`}
-          onClick={event => {
-            const button = event.currentTarget;
-            onSelectTeam(i);
-            requestAnimationFrame(() => button.scrollIntoView({ block: "nearest" }));
-          }}>{rosterName(team)}</button>)}
-      </div>}
-      {teams.map((team, index) => <div key={team.team} id={`cr-team-activity-${index}`} hidden={index !== active}>
-        <CompactFollowUp team={team} showCompletions={Boolean(staffHandsetRoster || renderReminder || team.assessments)}/>
-      </div>)}
-    </section>
-    {usageEnabled && <p className="cv-usage-note">PoseTek records demo opens and which controls are used. Player details and message text stay private.</p>}
+    {navigation.section === "input" && renderInput ? renderInput() : navigation.section && (
+      <ReportDialog key={navigation.section} section={navigation.section} team={rosterName(team)} close={navigation.close}>
+        {navigation.section === "input" && <p>Coaching notes are unavailable on this read-only report.</p>}
+        {navigation.section === "results" && (legacyResults
+          ? <><CoachStandings athletes={team.athletes}/><CoachRoster athletes={team.athletes}/></>
+          : <RosterResults key={team.team} team={roster} index={active} onMessage={openMessageRecipient} staffHandsetRoster={staffHandsetRoster}
+              expanded={Boolean(expandedRosters[team.team])}
+              onExpand={() => setExpandedRosters(open => ({ ...open, [team.team]: !open[team.team] }))}
+              onOpen={() => record("one-pager", active)}>
+              {assessments.length > 0 && <div className="cr-chart-filters cr-history-filter">
+                <label>Player results<select aria-label="Player results" value={period?.id ?? ""}
+                  onChange={e => setPeriods({ ...periods, [team.team]: e.target.value })}>
+                  <option value="">Latest results</option>{assessments.map(a => <option value={a.id} key={a.id}>{a.label}</option>)}
+                </select></label>
+                <small>{period ? "Only validated scores from this assessment appear below." : "Each test shows its most recent validated score."}</small>
+              </div>}
+              <TeamAnalysis team={standings} mode={mode} onModeChange={setMode}/>
+            </RosterResults>)}
+        {navigation.section === "messages" && (staffHandsetRoster
+          ? <StaffMessages key={team.team} athletes={team.athletes} player={messagePlayer} onSelect={setMessagePlayer} bridge={staffBridge}/>
+          : <ReportMessages key={team.team} athletes={team.athletes} player={messagePlayer} onSelect={setMessagePlayer}>
+            {team.athletes.length > 0 && (renderReminder?.(active) ?? <CoachFollowUp
+              items={team.athletes.map(athlete => athleteCheckIn(athlete.name, legacyResults && athlete.followUp
+                ? "No app activity or completed workout recorded in the seven-day window." : "Team check-in"))} heading="Message athletes" idSuffix={`-review-${active}`}/>)}
+          </ReportMessages>)}
+        {navigation.section === "activity" && <CompactFollowUp team={team} showCompletions/>}
+      </ReportDialog>
+    )}
   </main>;
 }

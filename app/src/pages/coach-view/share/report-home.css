@@ -1,0 +1,55 @@
+.cr-report .cr-heading { align-items: end; padding-block: .5rem 1.35rem; }
+.cr-report .cr-heading h1 { text-wrap: balance; }
+.cr-team-picker { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: 1rem; }
+.cr-team-picker button, .cr-dialog-close {
+  min-height: 44px; padding: .4rem .9rem; border: 1px solid var(--cr-line); border-radius: 6px;
+  background: var(--cr-panel); color: var(--cr-ink); font: inherit; font-weight: 600; cursor: pointer;
+}
+.cr-team-picker [aria-pressed="true"] { background: var(--lime); color: #102009; border-color: var(--lime); }
+.cr-cards { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .75rem; margin-top: 1.25rem; }
+.cr-cards button {
+  display: grid; grid-template-columns: minmax(0,1fr) auto; align-content: center; column-gap: .65rem; row-gap: .3rem;
+  min-height: clamp(7rem,12vw,10rem); padding: clamp(1rem,2.5vw,2rem); border: 1px solid var(--cr-line);
+  border-radius: 10px; background: #10241a; color: var(--cr-ink); cursor: pointer; text-align: left; font: inherit;
+}
+.cr-cards strong { font-size: clamp(1.2rem,2.6vw,1.8rem); font-weight: 680; line-height: 1.12; letter-spacing: -.035em; }
+.cr-cards span { grid-column: 1; color: var(--cr-muted); font-size: .9rem; line-height: 1.4; }
+.cr-cards svg { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: var(--lime); }
+.cr-cards button:is(:focus-visible,:hover) { border-color: var(--lime); background: #182d20; }
+.cr-dialog {
+  width: min(66rem, calc(100% - 2.5rem)); max-height: min(90dvh,58rem); padding: 0;
+  margin: auto; border: 1px solid var(--cr-line); border-radius: 14px;
+  background: #0d1e15; color: var(--cr-ink); font: inherit; overflow: hidden;
+}
+.cr-dialog[open] { display: flex; flex-direction: column; }
+.cr-dialog::backdrop { background: rgb(3 10 6 / 82%); }
+.cr-dialog--messages, .cr-dialog--activity, .cr-dialog--input { max-width: 52rem; }
+.cr-dialog-head {
+  flex: none; display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: 1.1rem clamp(1rem, 3vw, 2rem); border-bottom: 1px solid var(--cr-line);
+}
+.cr-dialog-head p { color: var(--cr-muted); font-size: .85rem; }
+.cr-dialog-head h2 { font-size: clamp(1.55rem,3vw,2.1rem); line-height: 1.1; letter-spacing: -.035em; }
+.cr-dialog-head h2:focus { outline: none; }
+.cr-dialog-close:hover { border-color: var(--cr-muted); }
+.cr-dialog-body { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: clamp(.9rem, 2.5vw, 2rem); }
+.cr-dialog .cr-roster { margin: 0; padding: 0; box-shadow: none; border: none; background: none; }
+.cr-dialog .cr-team-activity { max-width: none; }
+.cr-dialog .cr-activity-heading { margin-top: 0; }
+.cr-dialog .cr-activity-scroll { max-height: 52dvh; }
+@media (max-width: 600px) {
+  .cr-cards { grid-template-columns: 1fr; gap: .5rem; margin-top: 1rem; }
+  .cr-cards button { min-height: 5.1rem; padding: .85rem 1rem; }
+  .cr-dialog { width: calc(100% - 1rem); max-height: calc(100dvh - 1.25rem); border-radius: 10px; }
+  .cr-dialog-head { padding: .7rem .9rem; }
+  .cr-dialog-body { padding: .8rem; }
+}
+@media (max-width: 520px) {
+  .cr-dialog .cr-activity-with-workouts { table-layout: auto; font-size: .82rem; }
+  .cr-dialog .cr-activity-with-workouts thead th:first-child { width: auto; }
+  .cr-dialog .cr-activity-with-workouts :is(th,td):not(:first-child) { overflow-wrap: normal; }
+  .cr-dialog .cr-activity-with-workouts thead th { font-size: .75rem; }
+}
+@media (max-width: 360px) {
+  .cr-dialog .cr-activity-with-workouts :is(th,td) { padding-inline: 2px; }
+}

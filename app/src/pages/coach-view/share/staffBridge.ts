@@ -9,7 +9,8 @@ export type StaffState = {
   mode: "rehearsal" | "live"; reminder: string; last4: string; companyNumber: string | null;
   deliveryStatus: "ready" | "sending" | "accepted" | "sent" | "delivered" | "failed" | "unknown";
   canSend: boolean; stopped: boolean;
-  replies: { id: string; body: string }[];
+  requestedAt?: number | null;
+  replies: { id: string; body: string; receivedAt?: number; forwarded?: boolean; command?: string | null }[];
   contacts?: { rosterDigest: string; checkedAt?: string; rows: ContactRow[] };
 };
 export type StaffBridge = { state(): Promise<StaffState>; send(): Promise<StaffState> };
@@ -64,15 +65,42 @@ export async function rosterDigest(athletes: SharedAthlete[]) {
   return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
+export function contactRow(state: StaffState | null, digest: string, player: number) {
+  const contacts = state?.contacts;
+  if (!digest || contacts?.rosterDigest !== digest || !Array.isArray(contacts.rows)) return undefined;
+  const matches = contacts.rows.filter(item => item.index === player);
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
 export function recipientStatus(state: StaffState | null, digest: string, player: number) {
   const noCoverage = { player: "Unconfirmed", guardian: "Unconfirmed" };
-  const contacts = state?.contacts;
-  if (!digest || contacts?.rosterDigest !== digest || !Array.isArray(contacts.rows)) return noCoverage;
-  const matches = contacts.rows.filter(item => item.index === player);
-  if (matches.length !== 1) return noCoverage;
-  const row = matches[0];
+  const row = contactRow(state, digest, player);
+  if (!row) return noCoverage;
   return {
     player: { recorded: "Player number on file", missing: "No player number on file", placeholder: "Placeholder number", conflict: "Needs review" }[row.playerContactStatus] ?? noCoverage.player,
     guardian: { missing: "No guardian contact on file", recorded: "Guardian contact on file", verified: "Verified guardian contact", placeholder: "Placeholder number", conflict: "Needs review" }[row.guardianContactStatus] ?? noCoverage.guardian,
   };
+}
+
+export type ThreadEntry = { key: string; source: "outgoing" | "forwarded"; body: string; label: string; at?: number };
+
+function timestamp(value?: number | null) {
+  return typeof value === "number" && Number.isFinite(new Date(value).getTime()) ? value : undefined;
+}
+
+export function demoThread(state: StaffState | null): ThreadEntry[] {
+  if (!state) return [];
+  const events: ThreadEntry[] = [];
+  if (state.deliveryStatus !== "ready") {
+    const simulated = state.mode === "rehearsal";
+    const completed = ["accepted", "sent", "delivered"].includes(state.deliveryStatus);
+    const label = simulated && completed ? "Simulated reminder" : simulated ? "Simulation requested" : "Reminder requested";
+    events.push({ key: "staff-reminder", source: "outgoing", body: state.reminder, label, at: timestamp(state.requestedAt) });
+  }
+  for (const reply of state.replies) {
+    if (!reply || reply.forwarded !== true || reply.command || typeof reply.id !== "string" || typeof reply.body !== "string") continue;
+    events.push({ key: "reply-" + reply.id, source: "forwarded", body: reply.body, label: "Forwarded by Vacaville Admin", at: timestamp(reply.receivedAt) });
+  }
+  // The pilot provides replies in received order and only accepts ordinary replies after its outgoing claim.
+  return events;
 }

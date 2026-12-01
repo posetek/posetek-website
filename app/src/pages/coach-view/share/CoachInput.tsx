@@ -17,6 +17,7 @@ interface CoachInputProps {
   loadError?: string;
   loading?: boolean;
   authenticated?: boolean;
+  firstInput?: boolean;
 }
 
 const prompts = {
@@ -32,7 +33,7 @@ function Chevron() {
 }
 
 export function CoachInput({
-  teamName, teams, teamIndex = 0, onSelectTeam, players, notes, saveNote, onClose, loadError, loading, authenticated,
+  teamName, teams, teamIndex = 0, onSelectTeam, players, notes, saveNote, onClose, loadError, loading, authenticated, firstInput = true,
 }: CoachInputProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -171,7 +172,7 @@ export function CoachInput({
       {coachDemo && <p className="coach-input__local-note">Notes stay in this browser.</p>}
       {!pendingExit && <button className="coach-input__close" aria-label="Close Coaches Input" type="button"
         onClick={() => requestExit("results")} disabled={busy}>
-        <svg viewBox="0 0 24 24" height="18" width="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="m6 6 12 12m0-12L6 18"/></svg>
+        Close
       </button>}
     </header>
     <div className="coach-input__body">
@@ -210,7 +211,7 @@ export function CoachInput({
               <p>{note.detail}</p>
             </li>)}</ul>
           </details>}
-          <button className="coach-input__secondary coach-input__exit" type="button" onClick={() => requestExit("results")}>View team results <Chevron/></button>
+          <button className="coach-input__secondary coach-input__exit" type="button" onClick={() => requestExit("results")}>{firstInput ? "View team results" : "Back to report"} <Chevron/></button>
         </> : <form onSubmit={submit}>
           <div className="coach-input__selected">
             <div><p className="coach-input__team">{activeTeamName}</p><strong>{athlete?.name}</strong>{role && <span className="coach-input__position">{role}</span>}</div>

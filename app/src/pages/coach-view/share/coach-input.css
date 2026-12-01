@@ -28,8 +28,12 @@
 }
 .coach-input :is(h2, h3):focus { outline: none; }
 .coach-input__header {
-  position: relative;
-  padding: 1.5rem 4rem 0 1.5rem;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #101c16;
+  padding: 1.3rem 5.5rem .75rem 1.5rem;
+  border-bottom: 1px solid var(--input-line);
 }
 .coach-input h2 {
   margin: 0;
@@ -45,10 +49,10 @@
   right: .75rem;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
+  min-width: 3.5rem;
+  min-height: 44px;
+  padding: .3rem .65rem;
+  border: 1px solid var(--input-line);
   border-radius: 8px;
   background: transparent;
   color: var(--input-muted);
@@ -224,7 +228,7 @@
 .coach-input__discard button { margin-top: .5rem; }
 @media (max-width: 550px) {
   .coach-input { max-height: 92dvh; border-radius: 12px; }
-  .coach-input__header { padding: 1rem 3.75rem 0 1rem; }
+  .coach-input__header { padding: 1.1rem 4.75rem .8rem 1rem; }
   .coach-input__body { padding: .875rem 1rem 1rem; }
   .coach-input .coach-input__close { top: .5rem; right: .5rem; }
 }

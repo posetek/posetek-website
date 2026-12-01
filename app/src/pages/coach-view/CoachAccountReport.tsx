@@ -3,7 +3,8 @@ import { Link, useSearchParams } from "react-router-dom";
 import { auth, db } from "../../lib/firebase";
 import { clubCall } from "../../lib/organization-data";
 import { CoachInput } from "./share/CoachInput";
-import { focusRoster, TeamResults } from "./share/TeamResults";
+import { TeamResults } from "./share/TeamResults";
+import { useReportNavigation, type ReportNavigation } from "./share/ReportNavigation";
 import type { CoachNote } from "./share/coachNotes";
 import type { SharedTeam } from "./share/reportData";
 import { CoachParentReminders } from "./CoachParentReminders";
@@ -34,7 +35,9 @@ function TeamPage({
   choices,
   choose,
   uid,
+  navigation,
 }: {
+  navigation: ReportNavigation;
   scope: TeamChoice;
   choices: TeamChoice[];
   choose: (team: TeamChoice) => void;
@@ -43,11 +46,9 @@ function TeamPage({
   const { organizationId, id: teamId } = scope;
   const [result, setResult] = useState<ReportResponse>();
   const [error, setError] = useState("");
-  const [inputOpen, setInputOpen] = useState(true);
   const [attempt, setAttempt] = useState(0);
   const pending = useRef<Omit<SavedNote, "createdAt"> | null>(null);
   const generation = useRef(0);
-  const trigger = useRef<HTMLButtonElement>(null);
   const invalidate = useCallback(() => ++generation.current, []);
   const refresh = useCallback(() => {
     ++generation.current;
@@ -158,16 +159,6 @@ function TeamPage({
           </Link>
           <div className="cv-header-actions">
             {teamSelect}
-            {result?.hasApprovedSnapshot && (
-              <button
-                className="cv-input-trigger"
-                ref={trigger}
-                onClick={() => setInputOpen(true)}
-                aria-haspopup="dialog"
-              >
-                Coaches Input
-              </button>
-            )}
           </div>
         </div>
       </header>
@@ -192,6 +183,21 @@ function TeamPage({
               active={0}
               onSelectTeam={() => {}}
               record={() => {}}
+              navigation={navigation}
+              renderInput={() => (
+                <CoachInput
+                  authenticated
+                  teamName={scope.name}
+                  teams={teamNames}
+                  teamIndex={choices.findIndex((t) => t.id === teamId)}
+                  onSelectTeam={(i) => choose(choices[i])}
+                  players={result.report.athletes}
+                  notes={indexNotes(result.notes, result.report.athletes)}
+                  saveNote={saveNote}
+                  onClose={navigation.close}
+                  firstInput={navigation.firstInput}
+                />
+              )}
               renderReminder={() => (
                 <CoachParentReminders
                   organizationId={organizationId}
@@ -199,22 +205,6 @@ function TeamPage({
                   athletes={result.report.athletes.map(({ id, name }) => ({ id, name }))}
                 />
               )}
-            />
-          )}
-          {result.hasApprovedSnapshot && inputOpen && (
-            <CoachInput
-              authenticated
-              teamName={scope.name}
-              teams={teamNames}
-              teamIndex={choices.findIndex((t) => t.id === teamId)}
-              onSelectTeam={(i) => choose(choices[i])}
-              players={result.report.athletes}
-              notes={indexNotes(result.notes, result.report.athletes)}
-              saveNote={saveNote}
-              onClose={() => {
-                setInputOpen(false);
-                requestAnimationFrame(() => focusRoster(0));
-              }}
             />
           )}
           <footer className="ca-footer">
@@ -246,6 +236,7 @@ function AssignedTeams({
   teamId: string;
   choose: (team: TeamChoice) => void;
 }) {
+  const navigation = useReportNavigation(true);
   const [choices, setChoices] = useState<TeamChoice[]>();
   const [error, setError] = useState(false);
   const [attempt, retry] = useState(0);
@@ -284,7 +275,7 @@ function AssignedTeams({
       </main>
     );
   const team = teamId ? choices.find((t) => t.id === teamId) : choices.length === 1 ? choices[0] : undefined;
-  if (team) return <TeamPage key={team.id} uid={uid} choices={choices} scope={team} choose={choose} />;
+  if (team) return <TeamPage key={team.organizationId + "/" + team.id} navigation={navigation} uid={uid} choices={choices} scope={team} choose={choose} />;
   return (
     <main className="ca-state">
       <h1>My teams</h1>
