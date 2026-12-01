@@ -1,5 +1,14 @@
 # AI consent version 2 — source candidate
 
+**December 1 review publication:** commit `8445fb6` contains the parent-form copy
+and tests; no website runtime changed in this follow-up. The owner authorized
+commit/push/PR preparation and directed us to assume Nolan's permission/provider
+work complete for this scope. That assumption does not record independent evidence
+verification or enable a production flow. Coordinated backend/native release and
+signed-device acceptance remain required. Keep `[skip netlify]` on the commit and
+PR title to suppress branch deployment and Deploy Preview creation; no deployment
+or App Store action is authorized.
+
 **Current status (November 21):** the owner approved a temporary represented-athlete
 AI restriction for the release candidate. The account control now says permission
 covers the caller's own canonical athlete profile; staff, coaches and linked parents
