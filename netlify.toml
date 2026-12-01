@@ -180,3 +180,19 @@
     X-Frame-Options = "DENY"
     X-Robots-Tag = "noindex, nofollow, noarchive, nosnippet"
     Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://us-central1-kickai-69dd0.cloudfunctions.net https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; img-src 'self' data:; font-src 'self'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+
+# team-plans:start
+# Unlisted team plan pages (app/team-plans). The random segment under /plans/ is their only key and never
+# enters Git. Keep this block last: for the same header key the later rule wins over /*.html, /*.js and /*.css.
+[[headers]]
+  for = "/plans/*"
+  [headers.values]
+    Cache-Control = "private, no-store, max-age=0"
+    Netlify-CDN-Cache-Control = "no-store"
+    Referrer-Policy = "no-referrer"
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    X-Robots-Tag = "noindex, nofollow, noarchive, nosnippet"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+    Content-Security-Policy = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; media-src https://firebasestorage.googleapis.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+# team-plans:end
