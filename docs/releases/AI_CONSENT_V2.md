@@ -60,7 +60,10 @@ records and coordinated release requirements. This source is not deployed.
 ## Verification intake follow-up — local source, November 23, 2026
 
 Support and privacy copy now match the native missing-date entry, per-child
-verification request and trained-video-review process. A server-authorized
+verification request and parent-form review process in the November 30 local
+patch. Form evidence must be
+matched to the current parent and child; it does not itself grant AI permission.
+Email/payment confirmation is deferred. A server-authorized
 reviewer records completed verification; the parent then separately approves AI
 sharing. Copy explains the account bindings, method, reviewer, case reference,
 disclosure/provider scope and decision history retained by this process.
