@@ -1,3 +1,4 @@
+import { openReportDialog } from "./reportDialog";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 const sections = {
@@ -53,13 +54,10 @@ export function ReportDialog({ section, team, close, children }: {
   useEffect(() => {
     const element = dialog.current;
     if (!element) return;
-    const priorOverflow = document.body.style.overflow;
-    element.showModal();
-    document.body.style.overflow = "hidden";
+    const closeDialog = openReportDialog(element);
     heading.current?.focus({ preventScroll: true });
     return () => {
-      element.close();
-      document.body.style.overflow = priorOverflow;
+      closeDialog();
     };
   }, []);
   const title = sections[section].title;

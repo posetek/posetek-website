@@ -1,3 +1,4 @@
+import { openReportDialog } from "./reportDialog";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { categories, coachDemo, localCoachNotes, type Category, type CoachNote } from "./coachNotes";
 import { positionLabel } from "../../athlete-portal/player/stats/stats-format";
@@ -91,13 +92,10 @@ export function CoachInput({
     const element = dialog.current;
     if (!element) return;
     const priorFocus = document.activeElement;
-    const originalOverflow = document.body.style.overflow;
-    element.showModal();
-    document.body.style.overflow = "hidden";
+    const closeDialog = openReportDialog(element);
     heading.current?.focus({ preventScroll: true });
     return () => {
-      element.close();
-      document.body.style.overflow = originalOverflow;
+      closeDialog();
       if (priorFocus instanceof HTMLElement && priorFocus.isConnected) priorFocus.focus({ preventScroll: true });
     };
   }, []);

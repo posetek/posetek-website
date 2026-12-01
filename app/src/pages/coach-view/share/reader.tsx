@@ -90,8 +90,7 @@ function showView(data: ReportBundle, client: NotesClient | null, record: Awaite
 }
 
 async function openView() {
-  const staffBridge = localCoachNotes && !coachDemo && window.parent !== window &&
-    location.protocol === "http:" && location.hostname === "localhost" && /^\d+$/.test(location.port) &&
+  const staffBridge = localCoachNotes && !coachDemo &&
     document.getElementById("offline-report")?.hasAttribute("data-staff-handset-roster") ? connectStaffBridge() : undefined;
   if (coachDemo) {
     const { snapshot, version } = JSON.parse(document.getElementById("coach-demo-data")!.textContent!);

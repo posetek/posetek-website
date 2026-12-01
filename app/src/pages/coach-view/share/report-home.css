@@ -53,3 +53,6 @@
 @media (max-width: 360px) {
   .cr-dialog .cr-activity-with-workouts :is(th,td) { padding-inline: 2px; }
 }
+
+.cr-review-shade { position: fixed; inset: 0; z-index: 12; background: rgb(3 10 6 / 82%); }
+.cr-page dialog.cr-annotatable-dialog { position: fixed; inset: 0; z-index: 13; margin: auto; }

@@ -15,8 +15,43 @@ export type StaffState = {
 };
 export type StaffBridge = { state(): Promise<StaffState>; send(): Promise<StaffState> };
 
-// Only the authenticated operator shell can perform these two fixed actions. The report has no network access.
-export function connectStaffBridge(): StaffBridge {
+export function isTopLevelStaffReview() {
+  return import.meta.env.VITE_COACH_NOTES === "local" && window.top === window && location.protocol === "http:" && location.hostname === "localhost" &&
+    /^\d+$/.test(location.port) && location.pathname === "/report" &&
+    document.getElementById("offline-report")?.hasAttribute("data-staff-handset-roster") === true;
+}
+
+function isStaffState(state: StaffState | undefined): state is StaffState {
+  return Boolean(state && ["rehearsal", "live"].includes(state.mode) &&
+    /^\d{4}$/.test(state.last4) && typeof state.reminder === "string" &&
+    (state.mode !== "live" || (typeof state.companyNumber === "string" && /^\+1[2-9]\d{9}$/.test(state.companyNumber))) &&
+    ["ready", "sending", "accepted", "sent", "delivered", "failed", "unknown"].includes(state.deliveryStatus) &&
+    typeof state.stopped === "boolean" && typeof state.canSend === "boolean" && Array.isArray(state.replies));
+}
+
+function readerBridge(): StaffBridge {
+  async function request(send = false): Promise<StaffState> {
+    const token = sessionStorage.getItem("posetek-staff-reader-session");
+    if (!token || !/^[0-9a-f]{64}$/.test(token)) throw new Error("Reopen the private staff launcher.");
+    const headers = new Headers({ Authorization: `Bearer ${token}` });
+    if (send) headers.set("Content-Type", "application/json");
+    const response = await fetch(send ? "/api/send" : "/api/coach", {
+      method: send ? "POST" : "GET", headers, body: send ? "{}" : undefined, mode: "cors",
+      credentials: "omit", cache: "no-store", redirect: "error", referrerPolicy: "no-referrer",
+      signal: AbortSignal.timeout(18000),
+    });
+    if (!response.ok) throw new Error("Reopen the private staff launcher.");
+    const state = await response.json();
+    if (!isStaffState(state)) throw new Error("Staff session unavailable");
+    return state;
+  }
+  return { state: () => request(), send: () => request(true) };
+}
+
+export function connectStaffBridge(): StaffBridge | undefined {
+  if (isTopLevelStaffReview()) return readerBridge();
+  if (window.parent === window || location.protocol !== "http:" || location.hostname !== "localhost" ||
+      !/^\d+$/.test(location.port) || location.pathname !== "/report-document") return undefined;
   const operatorOrigin = "http://127.0.0.1:" + window.location.port;
   let sequence = 0;
   const connection = new Promise<MessagePort>((resolve, reject) => {
@@ -45,11 +80,7 @@ export function connectStaffBridge(): StaffBridge {
         window.clearTimeout(timeout);
         port.removeEventListener("message", receive);
         const state: StaffState | undefined = event.data.state;
-        if (event.data.error || !state || !["rehearsal", "live"].includes(state.mode) ||
-            !/^\d{4}$/.test(state.last4) || typeof state.reminder !== "string" ||
-            (state.mode === "live" && (typeof state.companyNumber !== "string" || !/^\+1[2-9]\d{9}$/.test(state.companyNumber))) ||
-            !["ready", "sending", "accepted", "sent", "delivered", "failed", "unknown"].includes(state.deliveryStatus) ||
-            typeof state.stopped !== "boolean" || typeof state.canSend !== "boolean" || !Array.isArray(state.replies)) {
+        if (event.data.error || !isStaffState(state)) {
           reject(new Error("Staff session unavailable"));
         } else resolve(state);
       }
