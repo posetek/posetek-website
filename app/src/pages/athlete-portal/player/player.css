@@ -84,6 +84,7 @@
   &:has(.chat-composer :focus) .player-bottom-nav { display: none; }
   .player-preview-note { border: 1px dashed #ffffff44; padding: 8px 12px; font-size: 12px; border-radius: 10px; color: #c2d5ca; }
   .player-error { background: #68372d55; border: 1px solid #df947766; border-radius: 12px; padding: 14px; color: #ffd5bd; }
+  .player-updating { border: 1px solid #ffffff22; padding: 8px 12px; font-size: 12px; border-radius: 10px; color: #c2d5ca; }
   .player-profile-hero { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 12px; }
   .player-profile-hero .portal-card { margin: 0; padding: 16px; }
   .player-identity h1 { font-size: 26px; margin-bottom: 8px; overflow-wrap: anywhere; }

@@ -11,6 +11,7 @@ import { Suspense, lazy } from "react";
 import type { ReactNode } from "react";
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { auth } from "../../lib/firebase";
+import { SignOutCancelledError } from "../../lib/firestore-browser-cache";
 import { legacyAdminWorkspacePath, legacyOrganizationsPath } from "./lib/adminNavigation";
 import { useAdminScrollRestoration } from "./lib/useAdminNavigation";
 import { useAdminSession } from "./lib/session";
@@ -76,7 +77,8 @@ function AdminConsole({ session, preview = false }: { session: AdminSession; pre
 
   async function signOut() {
     if (preview) return;
-    await auth.signOut();
+    try { await auth.signOut(); }
+    catch (error) { if (error instanceof SignOutCancelledError) return; throw error; }
     navigate("/signin", { replace: true });
   }
 

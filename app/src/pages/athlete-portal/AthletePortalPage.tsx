@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import "../../styles/pose-portal.css";
 import { auth, cloud } from "../../lib/firebase";
+import { SignOutCancelledError } from "../../lib/firestore-browser-cache";
 import type { ProvisionalEstimate } from "../../lib/provisional-estimates";
 import AthleteStats from "../../components/athlete-stats/AthleteStats";
 import { DRILLS, drillByKey } from "./lib/drills";
@@ -358,7 +359,9 @@ export default function AthletePortalPage() {
               {/* The signed-in account cannot open this profile: sign out and come back here with another one. */}
               {access !== "shared" && <button type="button" className="primary-cta" id="switchAccountButton" onClick={() => {
                 const returnTo = encodeURIComponent(`${window.location.pathname}${window.location.search}`);
-                void auth.signOut().finally(() => { window.location.href = `/signin?returnTo=${returnTo}`; });
+                const leave = () => { window.location.href = `/signin?returnTo=${returnTo}`; };
+                // Stay on the page when the athlete keeps unsaved changes instead of signing out.
+                void auth.signOut().then(leave, error => { if (!(error instanceof SignOutCancelledError)) leave(); });
               }}>Sign in with a different account</button>}
             </div>
           )}
