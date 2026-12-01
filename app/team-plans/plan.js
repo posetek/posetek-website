@@ -152,7 +152,7 @@
       var i = kv.indexOf('=');
       if (i < 1) return;
       var k = kv.slice(0, i), v;
-      try { v = decodeURIComponent(kv.slice(i + 1)); } catch (e) { return; }
+      try { v = decodeURIComponent(kv.slice(i + 1)); } catch { return; }
       if ((k === 'open' || k === 'video' || k === 'date' || k === 'type') && v) out[k] = v;
     });
     return out;
@@ -330,14 +330,14 @@
       video: state.video && state.video.btn.getAttribute('data-drill'),
       date: state.date, type: state.type
     });
-    try { history.replaceState(null, '', window.location.pathname + window.location.search + hash); } catch (e) { /* file:// */ }
+    try { history.replaceState(null, '', window.location.pathname + window.location.search + hash); } catch { /* file:// */ }
   }
 
   function closeVideo() {
     var v = state.video;
     if (!v) return;
     state.video = null;
-    try { v.video.pause(); v.video.removeAttribute('src'); v.video.load(); } catch (e) { /* already gone */ }
+    try { v.video.pause(); v.video.removeAttribute('src'); v.video.load(); } catch { /* already gone */ }
     if (v.box.parentNode) v.box.parentNode.removeChild(v.box);
     v.btn.setAttribute('aria-expanded', 'false');
   }
