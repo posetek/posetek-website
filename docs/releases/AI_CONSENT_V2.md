@@ -9,6 +9,18 @@ signed-device acceptance remain required. Keep `[skip netlify]` on the commit an
 PR title to suppress branch deployment and Deploy Preview creation; no deployment
 or App Store action is authorized.
 
+**December 1 dependency qualification:** the review branch raises the React
+Router minimum to 7.18.5 (locked at 7.18.7), and patches transitive
+`websocket-driver`/`websocket-extensions` to 0.8.3/0.3.0. This resolves the new
+router and websocket audit findings without adding exceptions or changing
+Firebase SDK versions. A clean Node 22 install, all 2,985 website unit tests and
+TypeScript and the application/Astro build pass; the dependency gate reports
+zero findings. All seven local Chromium guest checks pass, including sign-in,
+account-dialog navigation and privacy reload, with external traffic blocked. The
+initial hosted application/marketing compile checks passed, but hosted browser
+checks did not start because Ubuntu downloads exhausted the job timeout. Final validation
+belongs to draft PR #188; no hosted or signed-device acceptance is claimed.
+
 **Current status (November 21):** the owner approved a temporary represented-athlete
 AI restriction for the release candidate. The account control now says permission
 covers the caller's own canonical athlete profile; staff, coaches and linked parents
