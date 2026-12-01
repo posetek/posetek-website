@@ -20,8 +20,11 @@ const previousFiles = new Map(previous.files.map(file => [file.path, file]));
 // Netlify CLI regenerates its protected /netlify.toml artifact for every deploy.
 // Preserve user-serving application files here; audit effective config separately.
 const platformConfig = inventory.find(file => file.path === '/netlify.toml');
+// The unlisted team plan pages are keyed by a random path segment, and this file is committed to a public
+// repository, so their paths are never recorded here. Releases carry /plans/* forward from the published deploy.
+const unlistedPlans = path => path.toLowerCase() === '/plans' || path.toLowerCase().startsWith('/plans/');
 const files = inventory.filter(file => file.path !== '/index.html' && file.path !== '/netlify.toml' && !file.path.startsWith('/marketing/assets/')
-  && file.path !== '/coaches' && !file.path.startsWith('/coaches/'))
+  && file.path !== '/coaches' && !file.path.startsWith('/coaches/') && !unlistedPlans(file.path))
   .map(file => {
     const previousFile = previousFiles.get(file.path);
     return { path: file.path, sha: file.sha, size: file.size,
@@ -81,4 +84,4 @@ const manifest = { deploymentId, sourceCommit: null, url, applicationPath: '/app
     note: 'Protected Netlify CLI-generated metadata. Effective redirects and headers must be verified before release; this is not a served application asset.' } } : {}), files };
 await writeFile(previousPath, JSON.stringify(manifest, null, 2) + '\n');
 console.log(JSON.stringify({ deploymentId, inventoryFiles: inventory.length, preservedFiles: files.length,
-  preservedBytes: files.reduce((sum, file) => sum + file.size, 0), applicationSha1: appEntry.sha, excluded: ['/', '/index.html', '/coaches/*', '/marketing/assets/*', '/netlify.toml (CLI-generated metadata)'] }, null, 2));
+  preservedBytes: files.reduce((sum, file) => sum + file.size, 0), applicationSha1: appEntry.sha, excluded: ['/', '/index.html', '/coaches/*', '/marketing/assets/*', '/plans/* (unlisted; carried from the published deploy)', '/netlify.toml (CLI-generated metadata)'] }, null, 2));
