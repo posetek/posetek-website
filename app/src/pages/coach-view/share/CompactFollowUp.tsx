@@ -49,7 +49,7 @@ export function CompactFollowUp({ team, showCompletions = Boolean(team.assessmen
         <h3>{name}</h3>
         <span>{team.asOf ? `All time · As of ${team.asOf}` : "Activity history unavailable"}</span>
       </div>
-      {team.athletes.length ? <>
+      {team.athletes.length || (staffPilot && onDemoReminder) ? <>
         <div ref={roster} className="cr-activity-scroll" role="region" aria-label={`${name} follow-up roster`} tabIndex={0}>
           <table className={showCompletions ? "cr-activity-table cr-activity-with-workouts" : "cr-activity-table"} aria-label={`${name} athlete activity`}>
             <thead><tr>
@@ -59,7 +59,14 @@ export function CompactFollowUp({ team, showCompletions = Boolean(team.assessmen
               <th scope="col">Workout timer</th>
               <th scope="col" className="cr-activity-action">Message</th>
             </tr></thead>
-            <tbody>{team.athletes.map((athlete, i) =>
+            <tbody>
+              {staffPilot && onDemoReminder && <tr className="cr-activity-demo-row">
+                <th scope="row" colSpan={showCompletions ? 4 : 3}>
+                  <strong>Demo Player</strong><small>Staff handset test</small>
+                </th>
+                <td className="cr-activity-action"><button type="button" aria-label="Send text to Demo Player" onClick={onDemoReminder}>Send text</button></td>
+              </tr>}
+              {team.athletes.map((athlete, i) =>
               <tr className="cr-activity-row" key={i}>
                 <th scope="row">{athlete.name}</th>
                 <td data-label="Signed in"><Milestone value={athlete.activity?.signedIn}/></td>
@@ -72,12 +79,9 @@ export function CompactFollowUp({ team, showCompletions = Boolean(team.assessmen
             )}</tbody>
           </table>
         </div>
-        <div className="cr-follow-bulk"><button type="button" onClick={e => compose(e, "all")}>Send to All</button></div>
+        {team.athletes.length === 0 && <p className="cr-no-results">No team players are on this roster.</p>}
+        {team.athletes.length > 0 && <div className="cr-follow-bulk"><button type="button" onClick={e => compose(e, "all")}>Send to All</button></div>}
       </> : <p className="cr-no-results">No players on this roster.</p>}
-      {staffPilot && onDemoReminder && <div className="cr-follow-demo">
-        <span><strong>Demo Player</strong><small>Staff handset test</small></span>
-        <button type="button" onClick={onDemoReminder}>Open Demo Player reminder</button>
-      </div>}
     </div>
     {rosterChanged ? <div className="cr-follow-compose">
       <p role="status">The roster changed. Choose the recipients again.</p>

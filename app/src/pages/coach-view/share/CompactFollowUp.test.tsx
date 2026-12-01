@@ -68,10 +68,12 @@ describe("compact athlete follow-up", () => {
     expect(html).not.toContain("<textarea");
   });
 
-  it("keeps the opted-in demo reminder outside the real activity table and bulk selection", () => {
+  it("places the opted-in demo at the start of the roster, separate from real activity and bulk recipients", () => {
     const staff = renderRoster([signedIn], true, true);
-    expect(staff).toContain("Open Demo Player reminder");
-    expect(staff.indexOf("Open Demo Player reminder")).toBeGreaterThan(staff.indexOf("Send to All"));
+    expect(staff).toContain('aria-label="Send text to Demo Player">Send text</button>');
+    expect(staff.indexOf("cr-activity-demo-row")).toBeLessThan(staff.indexOf('class="cr-activity-row"'));
+    expect(staff.indexOf("Send text to Demo Player")).toBeLessThan(staff.indexOf("</tbody>"));
+    expect(renderRoster([], true, true)).not.toContain("Send to All");
     expect(staff.match(/class="cr-activity-row"/g)).toHaveLength(1);
     expect(renderRoster([signedIn], true)).not.toContain("Demo Player");
   });

@@ -9,10 +9,19 @@ export type StaffState = {
   mode: "rehearsal" | "live"; reminder: string; last4: string; companyNumber: string | null;
   deliveryStatus: "ready" | "sending" | "accepted" | "sent" | "delivered" | "failed" | "unknown";
   canSend: boolean; stopped: boolean;
+  liveReadiness?: { staffConsent: boolean; senderApproved: boolean; credentialConfigured: boolean; liveEnabled: boolean };
   requestedAt?: number | null;
   replies: { id: string; body: string; receivedAt?: number; forwarded?: boolean; command?: string | null }[];
   contacts?: { rosterDigest: string; checkedAt?: string; rows: ContactRow[] };
 };
+export function staffSendReady(state: StaffState, mode: StaffState["mode"]) {
+  if (state.mode !== mode || state.canSend !== true || state.stopped || state.deliveryStatus !== "ready") return false;
+  if (mode === "rehearsal") return true;
+  const gates = state.liveReadiness;
+  return gates?.staffConsent === true && gates.senderApproved === true &&
+    gates.credentialConfigured === true && gates.liveEnabled === true;
+}
+
 export type StaffBridge = { state(): Promise<StaffState>; send(): Promise<StaffState> };
 
 export function isTopLevelStaffReview() {

@@ -1,8 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { ReportMessages, StaffMessages } from "./StaffMessages";
+import { ReportMessages, StaffMessages, StaffTextPanel } from "./StaffMessages";
 import { describe, expect, it } from "vitest";
 import type { SharedAthlete } from "./reportData";
-import { demoThread, recipientStatus, rosterDigest, type StaffState } from "./staffBridge";
+import { demoThread, recipientStatus, rosterDigest, staffSendReady, type StaffState } from "./staffBridge";
 
 const athletes: SharedAthlete[] = ["Example Runner", "Example Keeper"].map(name => ({ name, followUp: false, testingAttempts: 0, workouts: 0 }));
 const session: StaffState = {
@@ -74,5 +74,49 @@ describe("coach conversations", () => {
     expect(html).toContain("<summary>Team messages</summary>");
     expect(html).not.toContain("Demo Player");
     expect(html).not.toContain("Open staff messaging");
+  });
+});
+
+
+describe("the staff handset send panel", () => {
+  const gates = { staffConsent: true, senderApproved: true, credentialConfigured: true, liveEnabled: true };
+  const live: StaffState = { ...session, mode: "live", companyNumber: "+12025550111", liveReadiness: gates };
+  const panel = (state: StaffState) => renderToStaticMarkup(<StaffTextPanel state={state} blocked={false} onSend={() => {}}/>);
+
+  it("shows the fixed live draft even after a completed rehearsal and labels that receipt separately", () => {
+    const html = panel({ ...session, deliveryStatus: "accepted", requestedAt: 2000, canSend: false, liveReadiness: {
+      staffConsent: false, senderApproved: true, credentialConfigured: false, liveEnabled: false,
+    } });
+    const [real, simulated] = html.split('aria-label="Staff rehearsal"');
+    expect(real).toContain(session.reminder);
+    expect(real).toContain("Waiting for staff consent and the sending credential.");
+    expect(real).toContain('disabled="">Send staff text</button>');
+    expect(real).not.toContain("Simulated reminder");
+    expect(simulated).toContain("Simulated reminder");
+    expect(simulated).not.toContain("Simulate reminder</button>");
+  });
+
+  it("permits a fresh live click only with current readiness, no earlier claim and every independent gate", () => {
+    expect(staffSendReady(live, "live")).toBe(true);
+    expect(panel(live)).toContain('type="button">Send staff text</button>');
+    expect(panel(live)).not.toContain("Simulate reminder");
+    for (const key of Object.keys(gates)) {
+      expect(staffSendReady({ ...live, liveReadiness: { ...gates, [key]: false } }, "live")).toBe(false);
+    }
+    for (const unavailable of [{ ...live, liveReadiness: undefined }, { ...live, canSend: false }, { ...live, stopped: true }, session]) {
+      expect(staffSendReady(unavailable, "live")).toBe(false);
+    }
+    expect(staffSendReady(live, "rehearsal")).toBe(false);
+    expect(staffSendReady(session, "rehearsal")).toBe(true);
+  });
+
+  it("shows actual live receipt states without displaying a second send action", () => {
+    for (const [deliveryStatus, label] of Object.entries({ accepted: "Accepted by Telnyx", sent: "Sent to carrier", delivered: "Delivered", unknown: "Delivery unconfirmed" }) as [StaffState["deliveryStatus"], string][]) {
+      const html = panel({ ...live, deliveryStatus, requestedAt: 2000, canSend: false });
+      expect(html).toContain(label);
+      expect(html).toContain('dateTime="1970-01-01T00:00:02.000Z"');
+      expect(html).not.toContain(">Send staff text</button>");
+      expect(html).not.toContain("Rehearsal");
+    }
   });
 });

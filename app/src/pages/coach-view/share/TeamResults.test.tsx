@@ -75,7 +75,7 @@ describe("coach team results", () => {
     const html = renderToStaticMarkup(<TeamResults teams={[teams[0]]} active={0} navigation={navigation("results")} onSelectTeam={() => {}} record={() => {}} staffHandsetRoster/>);
     const roster = html.slice(html.indexOf('<section class="cr-roster"'));
     const row = roster.match(/<button type="button" class="cr-staff-player"[^>]*>[\s\S]+?<\/button>/)?.[0] ?? "";
-    expect(textContent(row)).toBe("Demo Player Staff test Open reminder");
+    expect(textContent(row)).toBe("Demo Player Staff test Send text");
     expect(roster.indexOf(row)).toBeLessThan(roster.indexOf('class="cr-score-list"'));
     expect(textContent(roster)).toContain("Team roster 1 player · 1 with results");
     expect(roster).toContain('aria-expanded="false" aria-controls="cr-players-0"');

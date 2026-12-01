@@ -85,9 +85,9 @@ function RosterResults({ team, index, children, onOpen, onMessage, staffHandsetR
       <Chevron/>
     </button>
     <div id={`cr-players-${index}`} hidden={!expanded}>
-      {staffHandsetRoster && <button type="button" className="cr-staff-player" onClick={() => onMessage(null)}>
+      {staffHandsetRoster && <button type="button" className="cr-staff-player" aria-label="Send text to Demo Player" onClick={() => onMessage(null)}>
         <span className="cr-name"><strong>Demo Player</strong><small>Staff test</small></span>
-        <span>Open reminder</span><Chevron/>
+        <span>Send text</span><Chevron/>
       </button>}
       <div className="cr-score-list" style={{ "--cr-count": Math.max(1, tests.length) } as CSSProperties}>
         <div className="cr-grid cr-labels" aria-hidden="true"><span>Player</span>

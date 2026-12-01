@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { SharedAthlete } from "./reportData";
-import { contactRow, demoThread, recipientStatus, rosterDigest, type StaffBridge, type StaffState, type ThreadEntry } from "./staffBridge";
+import { contactRow, demoThread, recipientStatus, rosterDigest, staffSendReady, type StaffBridge, type StaffState, type ThreadEntry } from "./staffBridge";
 import "./message-threads.css";
 
 const staffReportLauncher = "Open%20staff%20report.html";
@@ -97,12 +97,61 @@ export function ReportMessages({ children, ...props }: MessageProps & { children
   </Conversations>;
 }
 
+function liveStatus(state: StaffState) {
+  if (state.mode === "live" && state.deliveryStatus !== "ready") return delivery[state.deliveryStatus];
+  if (state.mode === "live" && state.stopped) return "Live reminders stopped for this handset.";
+  if (staffSendReady(state, "live")) return "Ready for your first staff text.";
+  const gates = state.liveReadiness;
+  if (!gates) return "Live sending is unavailable in this session.";
+  const missing = [
+    gates.staffConsent !== true && "staff consent",
+    gates.senderApproved !== true && "sender approval",
+    gates.credentialConfigured !== true && "the sending credential",
+  ].filter((entry): entry is string => typeof entry === "string");
+  if (missing.length) return "Waiting for " + new Intl.ListFormat("en", { type: "conjunction" }).format(missing) + ".";
+  return state.mode === "rehearsal" || !gates.liveEnabled ? "Waiting for the live staff session." : "Live sending is unavailable.";
+}
+
+export function StaffTextPanel({ state, blocked, onSend }: {
+  state: StaffState; blocked: boolean; onSend: (mode: StaffState["mode"]) => void;
+}) {
+  const isLive = state.mode === "live";
+  const hasLiveReceipt = isLive && state.deliveryStatus !== "ready";
+  return <>
+    <section className="cr-live-text" aria-label="Live staff text">
+      <h4>Live staff text</h4>
+      <p>To staff handset ending in <strong>{state.last4}</strong></p>
+      {isLive && <p>From PoseTek · {state.companyNumber}</p>}
+      {!hasLiveReceipt && <blockquote>{state.reminder}</blockquote>}
+      <p className="cr-send-status" role="status">{liveStatus(state)}</p>
+      {!hasLiveReceipt && <button className="cr-reminder-send" type="button"
+        disabled={blocked || !staffSendReady(state, "live")} onClick={() => onSend("live")}>Send staff text</button>}
+      {hasLiveReceipt && state.stopped && <p>Live reminders stopped for this handset.</p>}
+      {hasLiveReceipt && <ThreadHistory entries={demoThread(state)}/>}
+    </section>
+    {!isLive && <section className="cr-rehearsal" aria-label="Staff rehearsal">
+      <h4>Rehearsal · No SMS delivery</h4>
+      <p className="cr-send-status">{state.stopped ? "Rehearsal stopped" : rehearsal[state.deliveryStatus]}</p>
+      <ThreadHistory entries={demoThread(state)} empty="No rehearsal messages yet"/>
+      {state.deliveryStatus === "ready" && <button className="cr-refresh-message" type="button"
+        disabled={blocked || !staffSendReady(state, "rehearsal")} onClick={() => onSend("rehearsal")}>Simulate reminder</button>}
+    </section>}
+  </>;
+}
+
 export function StaffMessages({ athletes, player, onSelect, bridge }: MessageProps & { bridge?: StaffBridge }) {
   const [state, setState] = useState<StaffState | null>(null);
   const [digest, setDigest] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const pending = useRef(false);
+  const view = useRef({ active: false });
+  const [notice, setNotice] = useState("");
+  useLayoutEffect(() => {
+    const current = { active: true };
+    view.current = current;
+    return () => { current.active = false; };
+  }, [player, bridge]);
   useEffect(() => {
     let active = true;
     rosterDigest(athletes).then(value => { if (active) setDigest(value); }).catch(() => {});
@@ -116,15 +165,28 @@ export function StaffMessages({ athletes, player, onSelect, bridge }: MessagePro
     return () => { active = false; };
   }, [bridge]);
 
-  async function update(send: boolean) {
-    if (!bridge || pending.current || (send && (player !== null || !state?.canSend || state.stopped || error))) return;
+  async function update(mode?: StaffState["mode"]) {
+    if (!bridge || pending.current || (mode && (player !== null || !state || !staffSendReady(state, mode) || error))) return;
+    const currentView = view.current;
     pending.current = true;
     setBusy(true);
     setError("");
+    setNotice("");
+    let sendStarted = false;
     try {
-      setState(await (send ? bridge.send() : bridge.state()));
+      const fresh = await bridge.state();
+      if (!currentView.active) return;
+      if (!mode) { setState(fresh); return; }
+      if (!state || !staffSendReady(fresh, mode) || fresh.last4 !== state.last4 ||
+          fresh.companyNumber !== state.companyNumber || fresh.reminder !== state.reminder) {
+        setState(fresh);
+        setNotice("The staff session changed. Review the current text and status.");
+        return;
+      }
+      sendStarted = true;
+      setState(await bridge.send());
     } catch {
-      setError(send ? "The send outcome is unconfirmed. Refresh status before trying again." : "Couldn’t load the staff session. Refresh to check its status.");
+      setError(sendStarted ? "The send outcome is unconfirmed. Refresh status before trying again." : "Couldn’t load the staff session. Refresh to check its status.");
     } finally { pending.current = false; setBusy(false); }
   }
   const entries = demoThread(state);
@@ -148,20 +210,13 @@ export function StaffMessages({ athletes, player, onSelect, bridge }: MessagePro
           <p className="cr-contact-checked">Family messaging is held during the staff test.</p>
         </>;
       }
-      return <>
-        <p className="cr-recipient-role">Recipient · Staff handset{state && <> ending in <strong>{state.last4}</strong></>}</p>
-        <ThreadHistory entries={entries} empty={empty}/>
-        {state && <div className="cr-recipient-detail">
-          <p>{state.mode === "rehearsal" ? "Rehearsal · No SMS delivery" : "From PoseTek · " + state.companyNumber}</p>
-          {state.deliveryStatus === "ready" && <><h4>Reminder draft</h4><blockquote>{state.reminder}</blockquote></>}
-          <p className="cr-send-status" role="status">{state.stopped ? "Reminders stopped" : (state.mode === "rehearsal" ? rehearsal : delivery)[state.deliveryStatus]}</p>
-          {bridge && <button className="cr-reminder-send" type="button" disabled={busy || state.canSend !== true || state.stopped || Boolean(error)}
-            onClick={() => update(true)}>{state.mode === "live" ? "Send reminder" : "Simulate reminder"}</button>}
-        </div>}
-      </>;
+      return state
+        ? <StaffTextPanel state={state} blocked={!bridge || busy || Boolean(error)} onSend={mode => { void update(mode); }}/>
+        : <p className="cr-thread-empty" role="status">{bridge && !error ? "Checking staff text status…" : "Open the connected staff report to check the live text."}</p>;
     }}/>
+    {notice && <p role="status">{notice}</p>}
     {error && <p role="alert">{error}</p>}
-    {bridge ? <button className="cr-refresh-message" type="button" disabled={busy || (!state && !error)} onClick={() => update(false)}>Refresh status</button>
+    {bridge ? <button className="cr-refresh-message" type="button" disabled={busy || (!state && !error)} onClick={() => update()}>Refresh status</button>
       : <a className="cr-staff-shortcut" href={staffReportLauncher}>Open staff messaging</a>}
   </div>;
 }

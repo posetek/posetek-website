@@ -49,3 +49,11 @@
   .cr-conversations .cr-thread-contact { gap: 8px; padding-inline: 4px; }
   .cr-thread-contact time { max-width: 5.5rem; font-size: .75rem; }
 }
+
+.cr-live-text { margin-block: .5rem 1.2rem; border-inline-start: 3px solid var(--lime); padding: .35rem 0 .35rem .85rem; }
+.cr-live-text h4, .cr-rehearsal h4 { margin: 0 0 .25rem; font-size: 1rem; }
+.cr-live-text p, .cr-rehearsal p { margin: .25rem 0; }
+.cr-live-text blockquote { margin: .65rem 0; color: var(--cr-ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.cr-live-text .cr-send-status, .cr-rehearsal .cr-send-status { color: var(--cr-muted); font-size: .875rem; }
+.cr-rehearsal { padding-top: .75rem; border-block-start: 1px solid var(--cr-line); }
+.cr-rehearsal h4 { color: var(--cr-muted); font-size: .9rem; }

@@ -107,9 +107,13 @@
     color: var(--cr-muted); font-size: .72rem; line-height: 1.2; }
 }
 
-.cr-follow-demo { display: flex; align-items: center; justify-content: space-between; gap: .5rem;
-  padding-top: .75rem; margin-top: .75rem; border-top: 1px solid var(--cr-line); }
-.cr-follow-demo strong, .cr-follow-demo small { display: block; }
-.cr-follow-demo small { color: var(--cr-muted); }
-.cr-follow-demo button { min-height: 44px; padding: .3rem; border: none; background: transparent; color: var(--lime);
-  font: inherit; font-size: .85rem; text-decoration: underline; text-underline-offset: .2rem; cursor: pointer; }
+.cr-activity-demo-row { background: #172b1c; }
+.cr-activity-demo-row th { color: var(--cr-ink); }
+.cr-activity-demo-row th > * { display: block; }
+.cr-activity-demo-row small { color: var(--cr-muted); font-size: .75rem; font-weight: 400; }
+.cr-activity-demo-row + .cr-activity-row > * { border-top: 1px solid var(--cr-line); }
+@media (max-width: 600px) {
+  .cr-activity-demo-row { display: flex; align-items: center; justify-content: space-between; padding: .4rem .5rem; }
+  .cr-activity-table .cr-activity-demo-row > * { width: auto; height: auto; padding: 0; }
+  .cr-activity-demo-row .cr-activity-action button { white-space: nowrap; }
+}
