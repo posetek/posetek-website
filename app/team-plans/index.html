@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#081816">
+<meta name="format-detection" content="telephone=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; media-src https://firebasestorage.googleapis.com; base-uri 'none'; form-action 'none'">
+<title>PoseTek</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="{{BASE}}plan.css">
+<script src="{{BASE}}plan.js" defer></script>
+</head>
+<body>
+<header class="bar">
+  <nav class="switch" aria-label="Team">
+    <a href="{{BASE}}varsity/" data-team="varsity">Varsity</a>
+    <a href="{{BASE}}jv/" data-team="jv">JV</a>
+  </nav>
+  <h1 id="month"></h1>
+</header>
+<main>
+  <section id="calendar" aria-labelledby="month"></section>
+  <section id="day" class="strip" aria-live="polite" hidden></section>
+  <p id="status" class="status" role="status" hidden></p>
+  <ul id="players" class="players" aria-label="Players"></ul>
+</main>
+</body>
+</html>
