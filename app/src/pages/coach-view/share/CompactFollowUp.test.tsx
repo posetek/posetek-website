@@ -1,24 +1,25 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { followUpMembers } from "./FollowUpComposer";
 import { CompactFollowUp } from "./CompactFollowUp";
 import type { SharedTeam } from "./reportData";
 
 type Activity = SharedTeam["athletes"][number]["activity"];
 
-function renderRoster(activities: Activity[], signedInReport = false) {
+function renderRoster(activities: Activity[], signedInReport = false, staffPilot = false) {
   const team: SharedTeam = {
     team: "Example JV — Example Coach", club: "Example School", asOf: "2026-11-25",
     athletes: activities.map((activity, i) => ({
       name: `Athlete ${i + 1}`, workouts: 8, testingAttempts: 6, followUp: true, activity,
     })),
   };
-  return renderToStaticMarkup(<CompactFollowUp team={team} showCompletions={signedInReport}/>);
+  return renderToStaticMarkup(<CompactFollowUp team={team} showCompletions={signedInReport} staffPilot={staffPilot} onDemoReminder={() => {}}/>);
 }
 
 const signedIn = { signedIn: true, firstWorkoutCompleted: true };
 
 describe("compact athlete follow-up", () => {
-  it("shows only sign-in and the actual workout timer beside each player", () => {
+  it("shows sign-in and the actual workout timer beside each player and its message control", () => {
     const html = renderRoster([
       { ...signedIn, timerMinutes: 12.5, timerRecords: 2 },
       { ...signedIn, timerMinutes: 0, timerRecords: 1 },
@@ -29,7 +30,7 @@ describe("compact athlete follow-up", () => {
       { ...signedIn, timerRecords: 1, timerMinutes: null },
     ]);
     const rows = [...html.matchAll(/<tr class="cr-activity-row">([\s\S]*?)<\/tr>/g)]
-      .map(match => match[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
+      .map(match => match[1].replace(/<td class="cr-activity-action">[\s\S]*?<\/td>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
     expect(rows).toEqual([
       "Athlete 1 Yes 12.5 min",
       "Athlete 2 Yes 0 min",
@@ -47,8 +48,8 @@ describe("compact athlete follow-up", () => {
   it("shows verified completions separately from timer minutes in the signed-in report", () => {
     const html = renderRoster([{ ...signedIn, timerMinutes: 12, timerRecords: 2 }, undefined], true);
     expect(html).toContain(">Workouts completed</th>");
-    expect(html).toContain("<td>8</td><td>12 min</td>");
-    expect(html).toContain("<td>Unconfirmed</td><td>Unconfirmed</td>");
+    expect(html).toContain('<td data-label="Workouts completed">8</td><td data-label="Workout timer">12 min</td>');
+    expect(html).toContain('<td data-label="Workouts completed">Unconfirmed</td><td data-label="Workout timer">Unconfirmed</td>');
     expect(html).not.toContain("Try a team message");
   });
 
@@ -58,10 +59,38 @@ describe("compact athlete follow-up", () => {
     expect(html).toContain("All time · As of 2026-11-25");
   });
 
+  it("targets each real row and places the team action below the full roster", () => {
+    const html = renderRoster([signedIn, undefined], true);
+    expect(html).toContain('aria-label="Send Message to Athlete 1">Send Message</button>');
+    expect(html).toContain('aria-label="Send Message to Athlete 2">Send Message</button>');
+    expect(html).toContain(">Send to All</button>");
+    expect(html.indexOf("</table>")).toBeLessThan(html.indexOf("Send to All"));
+    expect(html).not.toContain("<textarea");
+  });
+
+  it("keeps the opted-in demo reminder outside the real activity table and bulk selection", () => {
+    const staff = renderRoster([signedIn], true, true);
+    expect(staff).toContain("Open Demo Player reminder");
+    expect(staff.indexOf("Open Demo Player reminder")).toBeGreaterThan(staff.indexOf("Send to All"));
+    expect(staff.match(/class="cr-activity-row"/g)).toHaveLength(1);
+    expect(renderRoster([signedIn], true)).not.toContain("Demo Player");
+  });
+
+  it("binds a selected row to the ordered source IDs even when two player names match", () => {
+    const first = { id: "A", name: "Same name" }, second = { id: "B", name: "Same name" };
+    const team = [first, second];
+    expect(followUpMembers(team, 1)).toEqual([second]);
+    expect(followUpMembers([second, first], 1)).not.toEqual(followUpMembers(team, 1));
+    expect(followUpMembers(team, "all")).toEqual([first, second]);
+    expect(followUpMembers(team, 2)).toEqual([]);
+    expect(followUpMembers(team, -1)).toEqual([]);
+  });
+
   it("reports an empty roster without offering a message", () => {
     const html = renderRoster([]);
     expect(html).toContain("No players on this roster.");
     expect(html).not.toContain("<table");
     expect(html).not.toContain("<details");
+    expect(html).not.toContain("Send to All");
   });
 });

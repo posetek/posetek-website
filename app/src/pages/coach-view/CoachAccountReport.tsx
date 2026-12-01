@@ -7,6 +7,8 @@ import { TeamResults } from "./share/TeamResults";
 import { useReportNavigation, type ReportNavigation } from "./share/ReportNavigation";
 import type { CoachNote } from "./share/coachNotes";
 import type { SharedTeam } from "./share/reportData";
+import { vacavilleId } from "../coach-reminders/reminders";
+import type { FollowUpAudience } from "./share/FollowUpComposer";
 import { CoachParentReminders } from "./CoachParentReminders";
 import "../../styles/pose-portal.css";
 import "../insights/insights.scss";
@@ -129,6 +131,10 @@ function TeamPage({
     );
     pending.current = null;
   }
+  const reminders = (audience?: FollowUpAudience) => result && (
+    <CoachParentReminders organizationId={organizationId} teamId={teamId}
+      athletes={result.report.athletes.map(({ id, name }) => ({ id, name }))} audience={audience}/>
+  );
   const teamNames = choices.map((c) =>
     choices.some((t) => t.id !== c.id && t.name === c.name) ? c.club + " · " + c.name : c.name,
   );
@@ -198,13 +204,9 @@ function TeamPage({
                   firstInput={navigation.firstInput}
                 />
               )}
-              renderReminder={() => (
-                <CoachParentReminders
-                  organizationId={organizationId}
-                  teamId={teamId}
-                  athletes={result.report.athletes.map(({ id, name }) => ({ id, name }))}
-                />
-              )}
+              renderReminder={() => reminders()}
+              followUpPlayerIds={result.report.athletes.map(a => a.id)}
+              renderFollowUpReminder={organizationId === vacavilleId ? (_, audience) => reminders(audience) : undefined}
             />
           )}
           <footer className="ca-footer">

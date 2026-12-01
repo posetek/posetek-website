@@ -2,6 +2,7 @@ import { useState, type CSSProperties, type ReactNode } from "react";
 import { CoachStandings, ordinal, testName, type Metric } from "../CoachStandings";
 import { type createUsage, usageEnabled } from "./usage";
 import { TeamAnalysis, type TeamAnalysisMode } from "./TeamAnalysis";
+import type { FollowUpAudience } from "./FollowUpComposer";
 import { CompactFollowUp, Milestone } from "./CompactFollowUp";
 import { CoachRoster } from "../CoachRoster";
 import { athleteCheckIn, CoachFollowUp } from "../CoachFollowUp";
@@ -118,9 +119,11 @@ function RosterResults({ team, index, children, onOpen, onMessage, staffHandsetR
   </section>;
 }
 
-export function TeamResults({ teams, active, onSelectTeam, record, navigation, renderInput, renderReminder, staffHandsetRoster = false, staffBridge, legacyResults = false }: {
+export function TeamResults({ teams, active, onSelectTeam, record, navigation, renderInput, renderReminder, renderFollowUpReminder, followUpPlayerIds, staffHandsetRoster = false, staffBridge, legacyResults = false }: {
   teams: SharedTeam[]; active: number; onSelectTeam: (team: number) => void; record: RecordAction;
   navigation: ReportNavigation; renderInput?: () => ReactNode; renderReminder?: (index: number) => ReactNode;
+  followUpPlayerIds?: readonly string[];
+  renderFollowUpReminder?: (index: number, audience: FollowUpAudience) => ReactNode;
   staffHandsetRoster?: boolean; staffBridge?: StaffBridge; legacyResults?: boolean;
 }) {
   const [mode, setMode] = useState<TeamAnalysisMode>("standings");
@@ -179,7 +182,9 @@ export function TeamResults({ teams, active, onSelectTeam, record, navigation, r
               items={team.athletes.map(athlete => athleteCheckIn(athlete.name, legacyResults && athlete.followUp
                 ? "No app activity or completed workout recorded in the seven-day window." : "Team check-in"))} heading="Message athletes" idSuffix={`-review-${active}`}/>)}
           </ReportMessages>)}
-        {navigation.section === "activity" && <CompactFollowUp team={team} showCompletions/>}
+        {navigation.section === "activity" && <CompactFollowUp key={team.team} team={team} showCompletions staffPilot={staffHandsetRoster} playerIds={followUpPlayerIds}
+          onDemoReminder={staffHandsetRoster ? () => openMessageRecipient(null) : undefined}
+          renderComposer={staffHandsetRoster ? undefined : audience => renderFollowUpReminder?.(active, audience)}/>}
       </ReportDialog>
     )}
   </main>;
