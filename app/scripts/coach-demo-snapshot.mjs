@@ -4,7 +4,7 @@ export const coachDemoVersion = 1;
 
 const startDate = "2026-04-13";
 const endDate = "2026-04-14";
-const comparisonMinimum = 5;
+const percentileMinimum = 5;
 const squads = [
   { name: "Varsity", size: 24, ages: [16, 17, 15, 16, 17, 17, 18, 16] },
   { name: "JV", size: 18, ages: [14, 15, 14, 16, 15, 15] },
@@ -56,7 +56,7 @@ function metricFor(player, test, index, peers) {
     estimated: (player.number * 5 + index) % 17 === 0,
     date: (player.number + index) % 4 === 0 ? startDate : endDate,
   };
-  if (peers.length < comparisonMinimum) return metric;
+  if (peers.length < percentileMinimum) return metric;
   const worse = peers.filter(other => test.unit === "s" ? other > value : other < value).length;
   const ties = peers.filter(other => other === value).length;
   const rank = 100 * (worse + ties / 2) / peers.length;
@@ -78,9 +78,8 @@ function pathwayFor(test, index, program, peers) {
   return {
     test: test.label, unit: test.unit,
     groups: [...byAge.entries()].sort(([a], [b]) => a - b)
-      .filter(([, values]) => values.length >= comparisonMinimum)
       .map(([age, values]) => ({ age, count: values.length, mean: chartMean(values) })),
-    teamCount: peers.length, teamMean: peers.length >= comparisonMinimum ? chartMean(peers) : null,
+    teamCount: peers.length, teamMean: peers.length ? chartMean(peers) : null,
   };
 }
 

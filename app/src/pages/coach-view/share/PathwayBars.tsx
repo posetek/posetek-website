@@ -4,7 +4,7 @@ type AgeGroup = Omit<OrganizationSeries["groups"][number], "status"> & {
   status?: OrganizationSeries["groups"][number]["status"];
 };
 const numbers = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
-const gaps = { unavailable: "No published mean", "small-group": "Under 5 players", incompatible: "Different protocol" };
+const gaps = { unavailable: "No published mean", "small-group": "Mean not reported", incompatible: "Different protocol" };
 
 export function PathwayBars({ groups, unit, basis, teamMean, label }: {
   groups: AgeGroup[]; unit: OrganizationSeries["unit"]; basis: OrganizationSeries["ageBasis"];

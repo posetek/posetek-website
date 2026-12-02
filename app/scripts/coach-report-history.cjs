@@ -13,8 +13,42 @@ function unique(values, message) {
   if (new Set(values).size !== values.length) throw new Error(message);
 }
 
-function selectReportContext({ assessments, organizationPathway }) {
+const timedStations = new Set(["Left dribble", "Right dribble", "Sprint", "Change of direction"]);
+
+function selectOrganizationSeries(row, scoped) {
+  const { test, ageBasis, unit, description, groups, teamMean, teamCount, metric, protocolKey, protocolLabel } = row;
+  const minimum = scoped ? 1 : 5;
+  if (!string(test) || !["team-band", "recorded-age"].includes(ageBasis) ||
+      !["s", "m/s", "in", "ft", "mph", "m", "cm"].includes(unit) || !string(description, 500) ||
+      !Array.isArray(groups) || groups.length > 30 ||
+      !(teamCount === null || (Number.isSafeInteger(teamCount) && teamCount >= 0)) ||
+      !(teamMean === null || (Number.isFinite(teamMean) && teamMean > 0 && teamCount >= minimum))) {
+    throw new Error("Invalid organization test series.");
+  }
+  const timing = metric === "completionTime";
+  if (timing ? (!scoped || !timedStations.has(test) || unit !== "s" || !string(protocolKey) || protocolKey.trim() !== protocolKey || !string(protocolLabel)) :
+      (metric !== undefined || protocolKey !== undefined || protocolLabel !== undefined || (scoped && unit === "s"))) {
+    throw new Error("A completion-time series needs a gender-scoped test, seconds and its timing protocol.");
+  }
+  const points = groups.map(({ age, mean, count, status }) => {
+    if (!Number.isInteger(age) || age < 4 || age > 30 ||
+        !(count === null || (Number.isSafeInteger(count) && count >= 0)) ||
+        !["published", "unavailable", "small-group", "incompatible"].includes(status) ||
+        (status === "published" ? (!Number.isFinite(mean) || mean <= 0 || count == null || count < minimum) : mean !== null) ||
+        (status === "small-group" && !(count > 0 && count < 5))) throw new Error("Invalid organization age group.");
+    return { age, count, mean, status };
+  }).sort((a, b) => a.age - b.age);
+  unique(points.map(row => row.age), "Repeated organization age group.");
+  return { test, ageBasis, unit, description, groups: points, teamMean, teamCount,
+    ...(timing && { metric, protocolKey, protocolLabel }) };
+}
+
+function selectReportContext({ gender, assessments, organizationPathway }) {
   const out = {};
+  if (gender !== undefined) {
+    if (!["boys", "girls"].includes(gender)) throw new Error("Invalid report team gender.");
+    out.gender = gender;
+  }
   if (assessments != null) {
     if (!Array.isArray(assessments) || assessments.length > 256) throw new Error("Invalid assessments.");
     out.assessments = assessments.map(({ id, label, startDate, endDate }) => {
@@ -26,29 +60,25 @@ function selectReportContext({ assessments, organizationPathway }) {
     unique(out.assessments.map(row => row.id), "Repeated assessment.");
   }
   if (organizationPathway != null) {
-    const { through, series } = organizationPathway;
-    if (!testDate(through) || !Array.isArray(series) || series.length > 120) throw new Error("Invalid organization pathway.");
-    const selected = series.map(({ test, ageBasis, unit, description, groups, teamMean, teamCount }) => {
-      if (!string(test) || !["team-band", "recorded-age"].includes(ageBasis) ||
-          !["s", "m/s", "in", "ft", "mph", "m", "cm"].includes(unit) || !string(description, 500) ||
-          !Array.isArray(groups) || groups.length > 30 ||
-          !(teamCount === null || (Number.isSafeInteger(teamCount) && teamCount >= 0)) ||
-          !(teamMean === null || (Number.isFinite(teamMean) && teamMean > 0 && teamCount >= 5))) {
-        throw new Error("Invalid organization test series.");
+    const { through, series, gender: cohortGender, twoMarkerTests } = organizationPathway;
+    const scoped = cohortGender !== undefined;
+    // Each verified timing setup has a separate series for both age groupings.
+    const seriesLimit = scoped ? 256 : 120;
+    if (!testDate(through) || !Array.isArray(series) || series.length > seriesLimit || (scoped && cohortGender !== gender)) {
+      throw new Error("Invalid organization pathway or team gender mismatch.");
+    }
+    const selected = series.map(row => selectOrganizationSeries(row, scoped));
+    unique(selected.map(row => JSON.stringify([row.test, row.ageBasis, row.unit, row.metric, row.protocolKey])), "Repeated organization test series.");
+    if (twoMarkerTests !== undefined) {
+      if (!scoped || !Array.isArray(twoMarkerTests) || twoMarkerTests.length > timedStations.size ||
+          twoMarkerTests.some(test => !timedStations.has(test) || !selected.some(row => row.test === test)) ||
+          selected.some(row => row.metric === "completionTime" && !twoMarkerTests.includes(row.test))) {
+        throw new Error("Invalid two-marker station inventory.");
       }
-      const points = groups.map(({ age, mean, count, status }) => {
-        if (!Number.isInteger(age) || age < 4 || age > 30 ||
-            !(count === null || (Number.isSafeInteger(count) && count >= 0)) ||
-            !["published", "unavailable", "small-group", "incompatible"].includes(status) ||
-            (status === "published" ? (!Number.isFinite(mean) || mean <= 0 || count == null || count < 5) : mean !== null) ||
-            (status === "small-group" && !(count > 0 && count < 5))) throw new Error("Invalid organization age group.");
-        return { age, count, mean, status };
-      }).sort((a, b) => a.age - b.age);
-      unique(points.map(row => row.age), "Repeated organization age group.");
-      return { test, ageBasis, unit, description, groups: points, teamMean, teamCount };
-    });
-    unique(selected.map(row => JSON.stringify([row.test, row.ageBasis, row.unit])), "Repeated organization test series.");
-    out.organizationPathway = { through, series: selected };
+      unique(twoMarkerTests, "Repeated two-marker station.");
+    }
+    out.organizationPathway = { through, ...(scoped && { gender: cohortGender }),
+      ...(twoMarkerTests !== undefined && { twoMarkerTests: [...twoMarkerTests] }), series: selected };
   }
   return out;
 }

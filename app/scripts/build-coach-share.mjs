@@ -59,14 +59,14 @@ function isTestDate(value) {
   return Number.isFinite(time.getTime()) && time.toISOString().slice(0, 10) === value;
 }
 
-// Each point represents at least five athletes of a recorded age in the same testing group.
+// An age-group mean represents one or more tested athletes in the same testing group.
 function selectPathway(series, dated) {
   if (!Array.isArray(series)) throw new Error("Expected a list of test comparisons.");
   const seen = new Set();
   return series.map(({ date, test, unit, groups, teamCount, teamMean }) => {
     if (!Object.hasOwn(pathwayUnits, test) || pathwayUnits[test] !== unit || (dated ? !isTestDate(date) : date != null) ||
         !Array.isArray(groups) || !Number.isSafeInteger(teamCount) || teamCount < 0 ||
-        (teamMean !== null && (teamCount < 5 || !Number.isFinite(teamMean) || teamMean <= 0))) {
+        (teamMean !== null && (teamCount < 1 || !Number.isFinite(teamMean) || teamMean <= 0))) {
       throw new Error("Invalid test comparison.");
     }
     const key = dated ? date + "/" + test : test;
@@ -74,7 +74,7 @@ function selectPathway(series, dated) {
     seen.add(key);
     const points = groups.map(({ age, count, mean }) => {
       if (!Number.isSafeInteger(age) || age < 5 || age > 24 || !Number.isSafeInteger(count) ||
-          count < 5 || !Number.isFinite(mean) || mean <= 0) throw new Error("Invalid age comparison group.");
+          count < 1 || !Number.isFinite(mean) || mean <= 0) throw new Error("Invalid age comparison group.");
       return { age, count, mean };
     }).sort((a, b) => a.age - b.age);
     if (new Set(points.map(point => point.age)).size !== points.length) throw new Error("Duplicate age in a testing session.");
@@ -82,9 +82,9 @@ function selectPathway(series, dated) {
   });
 }
 
-function selectTeam({ team, shortName, club, asOf, athletes, pathway, testingWindow, assessments, organizationPathway }) {
+function selectTeam({ team, shortName, club, asOf, athletes, gender, pathway, testingWindow, assessments, organizationPathway }) {
   if (!team || !club || !asOf || !Array.isArray(athletes)) throw new Error("Incomplete team snapshot.");
-  const context = historyFields.selectReportContext({ assessments, organizationPathway });
+  const context = historyFields.selectReportContext({ gender, assessments, organizationPathway });
   const selected = { team, shortName, club, asOf, athletes: athletes.map(a => selectAthlete(a, context.assessments)), ...context };
   if (testingWindow != null) {
     const { startDate, endDate } = testingWindow;

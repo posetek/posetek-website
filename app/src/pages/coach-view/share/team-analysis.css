@@ -177,6 +177,20 @@
 .cr-org-filters label { min-width: 0; }
 .cr-org-filters select { width: 100%; min-width: 0; }
 .cr-org-description { line-height: 1.4; margin: .4rem 0 .8rem; }
+.cr-pathway-time {
+  display: inline-flex;
+  align-items: center;
+  gap: .625rem;
+  min-height: 44px;
+  margin-bottom: .35rem;
+  padding-inline: .25rem .75rem;
+  color: var(--cr-ink);
+  font-size: .9rem;
+  cursor: pointer;
+}
+.cr-pathway-time input { width: 1.125rem; height: 1.125rem; margin: 0; accent-color: var(--lime); }
+.cr-pathway-time:has(input:focus-visible) { outline: 2px solid var(--lime); outline-offset: 2px; }
+.cr-timing-protocol { font-size: .9rem; font-weight: 600; }
 .cr-history-filter select, .cr-org-filters select { min-height: 44px; }
 @media (max-width: 580px) {
   .cr-analysis-toolbar .cr-chart-filters { flex-wrap: wrap; align-items: end; }

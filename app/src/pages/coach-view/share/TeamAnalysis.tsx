@@ -78,7 +78,7 @@ function PathwayChart({ series, teamName, club }: { series: TeamTestComparison; 
     </p>
     <p className="cr-pathway-axis">{axis}</p>
     <PathwayBars groups={groups} unit={unit} basis="recorded-age" teamMean={teamMean} label="School averages by age"/>
-    <p className="cr-age-axis">Recorded age (years) · At least 5 players per age group</p>
+    <p className="cr-age-axis">Recorded age (years)</p>
   </div>;
 }
 

@@ -14,11 +14,32 @@ type Milestones = {
 };
 export type Assessment = { id: string; label: string; startDate: string; endDate: string };
 export type HistoryEntry = { assessmentId: string; notes: string[]; metrics: Metric[] };
+export type TeamGender = "boys" | "girls";
 export type OrganizationSeries = {
-  test: string; ageBasis: "team-band" | "recorded-age"; unit: "s" | "m/s" | "in" | "ft" | "mph" | "m" | "cm";
+  test: string; ageBasis: "team-band" | "recorded-age";
   description: string; groups: { age: number; count: number | null; mean: number | null; status: "published" | "unavailable" | "small-group" | "incompatible" }[];
   teamMean: number | null; teamCount: number | null;
-};
+} & (
+  | { metric?: undefined; unit: "s" | "m/s" | "in" | "ft" | "mph" | "m" | "cm" }
+  | { metric: "completionTime"; unit: "s"; protocolKey: string; protocolLabel: string }
+);
+
+/** Resolve one measurement and course within the selected station and age grouping. */
+export function organizationMeasure(rows: OrganizationSeries[], basis: OrganizationSeries["ageBasis"],
+  choice: { unit: string; protocolKey: string; completionTime: boolean }) {
+  const measurements = rows.filter(row => row.ageBasis === basis && !row.metric);
+  const times = rows.filter(row => row.metric === "completionTime");
+  const protocols = new Map(times.map(row => [row.protocolKey, row.protocolLabel]));
+  function measuredPlayers(row: OrganizationSeries) {
+    return row.groups.reduce((total, group) => total + (group.status === "published" ? group.count ?? 0 : 0), 0);
+  }
+  const groupedTimes = times.filter(row => row.ageBasis === basis).sort((a, b) =>
+    Number(b.teamMean != null) - Number(a.teamMean != null) || measuredPlayers(b) - measuredPlayers(a));
+  const protocol = protocols.has(choice.protocolKey) ? choice.protocolKey : (groupedTimes[0] ?? times[0])?.protocolKey;
+  const selected = choice.completionTime ? groupedTimes.find(row => row.protocolKey === protocol)
+    : measurements.find(row => row.unit === choice.unit) ?? measurements[0];
+  return { measurements, protocols, protocol, selected };
+}
 export type SharedAthlete = Omit<RosterAthlete, "report"> & { position?: string; report?: NonNullable<RosterAthlete["report"]> & { history?: HistoryEntry[] }; followUp: boolean; activity?: Milestones };
 export const pathwayUnits = {
   "Vertical jump": "in", "Broad jump": "ft",
@@ -37,7 +58,8 @@ export type TestingWindow = { startDate: string; endDate: string; pathway: TeamT
 export type SharedTeam = {
   layout?: string; team: string; shortName?: string; club: string; asOf: string; athletes: SharedAthlete[];
   pathway?: TeamAgeSeries[]; testingWindow?: TestingWindow; assessments?: Assessment[];
-  organizationPathway?: { through: string; series: OrganizationSeries[] };
+  gender?: TeamGender;
+  organizationPathway?: { through: string; gender?: TeamGender; twoMarkerTests?: string[]; series: OrganizationSeries[] };
 };
 
 const windowDateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
