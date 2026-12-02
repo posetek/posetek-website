@@ -30,6 +30,16 @@ describe("account entry destinations", () => {
     expect(route("player")).toBe("/athlete?player=canonical-player&userType=player&view=stats");
     expect(route("pending")).toBe("/join");
   });
+  it("restores a selected dashboard preview after administrator sign-in", () => {
+    const preview = "/organization/leader?organizationId=club-a";
+    expect(route("admin", preview + "&irrelevant=x")).toBe(origin + preview);
+    for (const role of ["leader", "manager", "coach", "player", "pending", "independent"] as const) {
+      expect(route(role, preview)).toBe(route(role));
+    }
+    for (const target of ["/organization/leader", preview + "&organizationId=b", "/organization/leader?organizationId=a%2Fb"]) {
+      expect(route("admin", target)).toBe("/admin");
+    }
+  });
   it.each(["/admin", "/admin/access", "/admin/user-issues?issue=" + "a".repeat(64), "/admin/accounts/player/example?workoutSource=personalWorkoutLogs&workoutLog=log-1"])("preserves the admin destination only for administrators: %s", target => {
     expect(route("admin", target)).toBe(origin + target);
     for (const role of ["coach", "manager", "independent", "player", "pending"] as const) expect(route(role, target)).toBe(route(role));

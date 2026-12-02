@@ -105,9 +105,11 @@ export function checkReport(report: LeaderReport, expected: LeaderQuery) {
   return report;
 }
 
-export async function getLeaderReport(query: LeaderQuery) {
+export async function getLeaderReport(query: LeaderQuery, adminPreview = false) {
   const { organizationId, teamId, startDate, endDate } = query;
-  const result = await cloud.httpsCallable("getOrganizationLeaderReport", { timeout: 540_000 })({ organizationId, ...(teamId ? { teamId } : {}), startDate, endDate });
+  const result = await cloud.httpsCallable("getOrganizationLeaderReport", { timeout: 540_000 })({
+    organizationId, ...(teamId ? { teamId } : {}), startDate, endDate, ...(adminPreview ? { adminPreview: true } : {}),
+  });
   return checkReport(result.data as LeaderReport, query);
 }
 

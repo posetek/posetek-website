@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { clubCall } from "../../lib/organization-data";
+import { getAdminLeaderPreviewAccess, getOrganizationLeaderAccess } from "../../lib/organization-leader-access";
 import { checkReport, getLeaderReport, getRecoveryPlayers, reportDates, validReportDates } from "./leaderReport";
 import type { CoachOutreach, LeaderQuery, LeaderReport, Metrics } from "./leaderReport";
 import { CoachActivity, CoachRanking, TeamActivity } from "./LeaderActivity";
@@ -43,6 +44,21 @@ describe("organization leader report contract", () => {
     expect(checkReport(scoped, scoped)).toBe(scoped);
     expect(() => checkReport({ ...scoped, teamRows: [{ ...report.teamRows[0], teamId: null }] }, scoped)).toThrow();
     expect(() => checkReport({ ...scoped, coachActivity: { ...report.coachActivity, outreach: [{ ...coach, teamId: "other" }] } }, scoped)).toThrow();
+  });
+  it("requires confirmation of the requested club and explicit preview role", async () => {
+    const preview = { role: "admin-preview", organizationId: "club-a", organizationName: "Club A" };
+    mockedCall.mockResolvedValueOnce(preview);
+    await expect(getAdminLeaderPreviewAccess("club-a")).resolves.toEqual(preview);
+    expect(mockedCall).toHaveBeenCalledWith("getOrganizationLeaderAccess", { organizationId: "club-a", adminPreview: true });
+    for (const invalid of [{ ...preview, role: "leader" }, { ...preview, organizationId: "other" }]) {
+      mockedCall.mockResolvedValueOnce(invalid);
+      await expect(getAdminLeaderPreviewAccess("club-a")).rejects.toThrow();
+    }
+    mockedCall.mockResolvedValueOnce(preview);
+    await expect(getOrganizationLeaderAccess()).rejects.toThrow();
+    invoke.mockResolvedValueOnce({ data: report });
+    await expect(getLeaderReport(query, true)).resolves.toBe(report);
+    expect(invoke).toHaveBeenCalledWith({ organizationId: "club-a", startDate: query.startDate, endDate: query.endDate, adminPreview: true });
   });
   it("retrieves player choices separately, without using club administration data", async () => {
     mockedCall.mockResolvedValueOnce({ organizationId: "other", players: [] });

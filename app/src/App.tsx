@@ -1,6 +1,7 @@
 import { Suspense, lazy } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { coachWorkspacePath } from "./lib/coach-navigation";
+import { ORGANIZATION_LEADER_PATH, readAdminLeaderOrganization } from "./lib/organization-leader-path";
 import UsageTracking from "./lib/insight-usage/UsageTracking";
 import UserIssueBoundary, { UserIssueCapture } from "./components/UserIssueBoundary";
 import "./pages/support/user-issues.scss";
@@ -33,6 +34,15 @@ function CoachWorkspaceAlias() {
   return <Navigate to={coachWorkspacePath(location.search)} replace />;
 }
 
+function LeaderRoute() {
+  const { search } = useLocation();
+  const organizationId = readAdminLeaderOrganization(search);
+  if (!organizationId && new URLSearchParams(search).has("organizationId")) {
+    return <Navigate to={ORGANIZATION_LEADER_PATH} replace />;
+  }
+  return <OrganizationLeaderEntry key={JSON.stringify(organizationId)} adminOrganizationId={organizationId ?? undefined} />;
+}
+
 // Every page answers on BOTH its clean route and its legacy *.html URL so links
 // already in the wild (emails, texts, the mobile app, unported legacy pages)
 // keep working. Query strings (?share=…, ?player=…, ?returnTo=…) pass through
@@ -54,7 +64,7 @@ export default function App() {
           <Route path="/feed" element={<FeedPage />} />
           <Route path="/feed.html" element={<FeedPage />} />
 
-          <Route path="/organization/leader" element={<OrganizationLeaderEntry />} />
+          <Route path={ORGANIZATION_LEADER_PATH} element={<LeaderRoute />} />
           <Route path="/organization" element={<OrganizationPage />} />
           <Route path="/join" element={<StaffInvitePage />} />
 

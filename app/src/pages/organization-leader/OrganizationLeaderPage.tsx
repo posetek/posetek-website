@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import AccountRecoveryWorkspace from "../../components/AccountRecoveryWorkspace";
 import { auth } from "../../lib/firebase";
+import { adminDirectoryPath } from "../admin/lib/adminNavigation";
 import Icon from "../admin/views/AdminWorkspaceIcon";
 import { dateInZone } from "../insights/lib/expandedQuery";
 import LeaderCharts, { type ChartView } from "./LeaderCharts";
@@ -9,7 +10,7 @@ import { formatDay, getLeaderReport, getRecoveryPlayers, LEADER_TIMEZONE, report
 import type { Dates, LeaderReport, Team } from "./leaderReport";
 import "./organization-leader.scss";
 
-type LeaderProps = { uid: string; organizationId: string; organizationName: string };
+type LeaderProps = { uid: string; organizationId: string; organizationName: string; adminPreview?: boolean };
 const sections = [
   { id: "overview", label: "Overview", icon: "space_dashboard" },
   { id: "teams", label: "Teams and workouts", icon: "fitness_center" },
@@ -96,7 +97,7 @@ function LeaderRecovery({ uid, organizationId, organizationName }: LeaderProps) 
 }
 
 function LeaderWorkspace(props: LeaderProps) {
-  const { uid, organizationId, organizationName } = props;
+  const { uid, organizationId, organizationName, adminPreview = false } = props;
   const [view, setView] = useState<Section>("overview");
   const [chartView, setChartView] = useState<ChartView>("players");
   const [teamId, setTeamId] = useState<string | null>(null);
@@ -105,7 +106,7 @@ function LeaderWorkspace(props: LeaderProps) {
   const [signOutError, setSignOutError] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const { startDate, endDate } = dates;
-  const load = useCallback(() => getLeaderReport({ organizationId, teamId, startDate, endDate }), [organizationId, teamId, startDate, endDate]);
+  const load = useCallback(() => getLeaderReport({ organizationId, teamId, startDate, endDate }, adminPreview), [organizationId, teamId, startDate, endDate, adminPreview]);
   const keepTeamOptions = useCallback((data: LeaderReport | null) => setKnownTeams(data?.teams ?? []), []);
   const report = useLeaderRead(uid, JSON.stringify([organizationId, teamId, startDate, endDate]), load, keepTeamOptions);
   useEffect(() => { heading.current?.focus({ preventScroll: true }); }, [view]);
@@ -117,8 +118,8 @@ function LeaderWorkspace(props: LeaderProps) {
   return <div className="pt-organization-leader" data-clarity-mask="true">
     <a className="leader-skip" href="#leader-main">Skip to dashboard</a>
     <aside className="leader-rail">
-      <div className="leader-brand"><img src="/brand/posetek-p.svg" alt="" width="36" height="36"/><div><strong>PoseTek</strong><small>Organization leader</small></div></div>
-      <nav aria-label="Organization leader navigation">{sections.map(section => <button type="button" key={section.id}
+      <div className="leader-brand"><img src="/brand/posetek-p.svg" alt="" width="36" height="36"/><div><strong>PoseTek</strong><small>{adminPreview ? "Admin preview · Read only" : "Organization leader"}</small></div></div>
+      <nav aria-label="Organization leader navigation">{sections.filter(section => !adminPreview || section.id !== "recovery").map(section => <button type="button" key={section.id}
         aria-current={view === section.id ? "page" : undefined} onClick={() => {
           if (section.id !== view && (section.id === "teams" || section.id === "overview")) setChartView(section.id === "teams" ? "workouts" : "players");
           setView(section.id);
@@ -126,11 +127,12 @@ function LeaderWorkspace(props: LeaderProps) {
     </aside>
     <div className="leader-body">
       <header className="leader-toolbar"><span><Icon name="domain"/><strong>{organizationName}</strong><Icon name="chevron_right"/>{sections.find(item => item.id === view)!.label}</span>
-        <button className="leader-signout" type="button" onClick={() => { setSignOutError(false); void auth.signOut().catch(() => setSignOutError(true)); }}><Icon name="logout"/>Sign out</button></header>
+        {adminPreview ? <a className="leader-signout" href={adminDirectoryPath({ orgId: organizationId })}>Back to Admin</a>
+          : <button className="leader-signout" type="button" onClick={() => { setSignOutError(false); void auth.signOut().catch(() => setSignOutError(true)); }}><Icon name="logout"/>Sign out</button>}</header>
       <main id="leader-main" tabIndex={-1}>
         <h1 ref={heading} tabIndex={-1}>{title}</h1>
         {signOutError && <p role="alert">Sign-out could not be completed. Please try again.</p>}
-        {view === "recovery" ? <LeaderRecovery {...props}/> : <>
+        {view === "recovery" && !adminPreview ? <LeaderRecovery {...props}/> : <>
           <ReportFilters refresh={report.retry} loading={!report.data && !report.error} teams={report.data?.teams ?? knownTeams} teamId={teamId} onTeam={setTeamId} dates={dates} onDates={setDates} today={dateInZone(new Date(), LEADER_TIMEZONE)}/>
           {!report.data ? <LoadStatus error={report.error} retry={report.retry} loading="Loading organization report…"/> : <>
             {view !== "coaches" && <><HeadlineMetrics totals={report.data.totals}/>
@@ -146,5 +148,5 @@ function LeaderWorkspace(props: LeaderProps) {
 }
 
 export default function OrganizationLeaderPage(props: LeaderProps) {
-  return <LeaderWorkspace key={JSON.stringify([props.uid, props.organizationId])} {...props}/>;
+  return <LeaderWorkspace key={JSON.stringify([props.uid, props.organizationId, !!props.adminPreview])} {...props}/>;
 }
