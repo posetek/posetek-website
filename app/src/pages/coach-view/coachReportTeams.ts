@@ -4,7 +4,8 @@ import { clubCall } from "../../lib/organization-data";
 export type TeamChoice = { id: string; name: string; organizationId: string; club: string };
 export const teamKey = (team: TeamChoice) => team.organizationId + "/" + team.id;
 
-export function selectedReportTeam(choices: TeamChoice[], organizationId: string, teamId: string) {
+export function selectedReportTeam(choices: TeamChoice[], organizationId: string, teamId: string, complete = true) {
+  if (!complete && !(organizationId && teamId)) return undefined;
   const scoped = organizationId ? choices.filter(team => team.organizationId === organizationId) : choices;
   const matches = teamId ? scoped.filter(team => team.id === teamId) : scoped;
   return matches.length === 1 ? matches[0] : undefined;
@@ -14,7 +15,7 @@ export function selectedReportTeam(choices: TeamChoice[], organizationId: string
 // coach returns to this page. Only a still-current response may replace the chooser.
 export function watchReportTeams(
   uid: string, orgId: string, loading: () => void,
-  ready: (teams: TeamChoice[]) => void, failed: () => void,
+  ready: (teams: TeamChoice[], complete: boolean) => void, failed: () => void,
 ) {
   let open = true;
   let generation = 0;
@@ -46,14 +47,14 @@ export function watchReportTeams(
           const remaining = assigned?.filter(team => team.organizationId !== club || allowed.has(team.id));
           if (assigned && remaining && remaining.length !== assigned.length) {
             assigned = remaining;
-            ready(remaining);
+            ready(remaining, false);
           }
           void refresh(false);
         }, () => { void refresh(); });
         memberships.set(club, stop);
       }
       assigned = teams;
-      ready(teams);
+      ready(teams, true);
     } catch {
       if (current() && request === generation) { assigned = undefined; failed(); }
     }

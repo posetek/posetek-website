@@ -36,6 +36,9 @@ it("opens one assigned team, offers a choice for two, and resolves duplicate tea
   expect(selectedReportTeam([boys, other], "", "boys")).toBeUndefined();
   expect(selectedReportTeam([boys, other], "another", "boys")).toBe(other);
   expect(selectedReportTeam([boys, girls], "another", "boys")).toBeUndefined();
+  expect(selectedReportTeam([girls], "club", "", false)).toBeUndefined();
+  expect(selectedReportTeam([girls], "", "girls", false)).toBeUndefined();
+  expect(selectedReportTeam([girls], "club", "girls", false)).toBe(girls);
 });
 
 it("updates an open two-team chooser after membership changes and discards an older in-flight result", async () => {
@@ -43,7 +46,7 @@ it("updates an open two-team chooser after membership changes and discards an ol
   mocks.observe.mockReturnValue(stop);
   mocks.call.mockResolvedValueOnce({ teams: [boys, girls] });
   cleanup = watchReportTeams("coach", "club", loading, ready, failed);
-  await vi.waitFor(() => expect(ready).toHaveBeenCalledWith([boys, girls]));
+  await vi.waitFor(() => expect(ready).toHaveBeenCalledWith([boys, girls], true));
   const receive = mocks.observe.mock.calls[0][1];
   receive({ data: authoritative.data, metadata: { fromCache: true, hasPendingWrites: false } });
   expect(mocks.call).toHaveBeenCalledTimes(1);
@@ -52,7 +55,7 @@ it("updates an open two-team chooser after membership changes and discards an ol
   receive(authoritative);
   mocks.call.mockResolvedValueOnce({ teams: [girls] });
   receive({ ...authoritative, data: () => membership(["girls"]) });
-  expect(ready).toHaveBeenLastCalledWith([girls]);
+  expect(ready).toHaveBeenLastCalledWith([girls], false);
   await vi.waitFor(() => expect(ready).toHaveBeenCalledTimes(3));
   resolveInitial({ teams: [boys, girls] });
   await Promise.resolve();
@@ -69,9 +72,9 @@ it("discovers new access after returning to an empty chooser and ignores a respo
   mocks.observe.mockReturnValue(vi.fn());
   mocks.call.mockResolvedValueOnce({ teams: [] }).mockResolvedValueOnce({ teams: [girls] });
   cleanup = watchReportTeams("coach", "", vi.fn(), ready, failed);
-  await vi.waitFor(() => expect(ready).toHaveBeenCalledWith([]));
+  await vi.waitFor(() => expect(ready).toHaveBeenCalledWith([], true));
   window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
-  await vi.waitFor(() => expect(ready).toHaveBeenLastCalledWith([girls]));
+  await vi.waitFor(() => expect(ready).toHaveBeenLastCalledWith([girls], true));
   let resolveNew!: (value: unknown) => void;
   mocks.call.mockReturnValueOnce(new Promise(resolve => { resolveNew = resolve; }));
   document.dispatchEvent(new Event("visibilitychange"));

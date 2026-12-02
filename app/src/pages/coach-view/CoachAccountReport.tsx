@@ -242,11 +242,12 @@ function AssignedTeams({
 }) {
   const navigation = useReportNavigation(true);
   const [choices, setChoices] = useState<TeamChoice[]>();
+  const [complete, setComplete] = useState(false);
   const [error, setError] = useState(false);
   const [attempt, retry] = useState(0);
   useEffect(() => watchReportTeams(uid, orgId,
     () => { setChoices(undefined); setError(false); },
-    teams => { setChoices(teams); setError(false); },
+    (teams, confirmed) => { setChoices(teams); setComplete(confirmed); setError(false); },
     () => { setChoices(undefined); setError(true); },
   ), [orgId, uid, attempt]);
   if (error)
@@ -270,7 +271,7 @@ function AssignedTeams({
         Checking your team access…
       </main>
     );
-  const team = selectedReportTeam(choices, orgId, teamId);
+  const team = selectedReportTeam(choices, orgId, teamId, complete);
   if (team) return <TeamPage key={teamKey(team)} navigation={navigation} uid={uid} choices={choices} scope={team} choose={choose} />;
   return (
     <main className="ca-state">
