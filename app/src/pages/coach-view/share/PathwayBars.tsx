@@ -50,7 +50,15 @@ export function PathwayBars({ groups, unit, basis, teamMean, label }: {
         {(highest > 0 ? [0, .5, 1] : [0]).map(ratio =>
           <span key={ratio} style={{ bottom: ratio * 100 + "%" }}>{numbers.format(ratio * ceiling)}</span>)}
       </div>
-      <div ref={viewport} className="cr-age-scroll" role="region" aria-label={label} aria-describedby={overflows ? hint : undefined} tabIndex={overflows ? 0 : undefined}>
+      <div ref={viewport} className="cr-age-scroll" role="region" aria-label={label} aria-describedby={overflows ? hint : undefined} tabIndex={overflows ? 0 : undefined}
+        onKeyDown={event => {
+          if (!overflows || event.target !== event.currentTarget || event.altKey || event.ctrlKey || event.metaKey ||
+              (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
+          event.preventDefault();
+          const plot = event.currentTarget;
+          const step = (grid.current?.offsetWidth ?? plot.clientWidth) / Math.max(1, groups.length);
+          plot.scrollLeft += event.key === "ArrowRight" ? step : -step;
+        }}>
         <div ref={grid} className="cr-age-grid" style={{ minWidth: rows.length * 4.8 + "rem" }}>
           <ul className="cr-age-columns" aria-label={label}>
             {rows.map(({ age, mean, count, status }) => <li className="cr-age-column" key={age} data-age={age} data-status={status}>
