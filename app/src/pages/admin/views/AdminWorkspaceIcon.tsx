@@ -1,5 +1,8 @@
 // Small local SVGs keep essential navigation usable before external fonts load.
 const paths: Record<string, string> = {
+  download: "M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5",
+  history: "M3 11a9 9 0 1 1 2.6 7.4M3 4v7h7M12 7v5l3 2",
+  check: "m5 12 4 4L19 6",
   refresh: "M20 10a8 8 0 1 0-1 7M20 3v7h-7",
   delete: "M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7",
   add: "M12 4v16M4 12h16",

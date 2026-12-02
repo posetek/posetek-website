@@ -18,6 +18,7 @@ vi.mock('../../../lib/useReadOnlyReport', () => ({ useReadOnlyReport: () => {
   ++f.loads;
   return { kind: 'ready', data: { plan: null, plans: [], logs: [], adjustments: [], checkedAt: 0 }, refreshing: false, stale: false };
 } }));
+vi.mock('./D1ReferralCard', () => ({ default: () => { f.panels.push('d1-referral'); return <p>D1 referral fixture</p>; } }));
 vi.mock('./AdminResults', () => ({ default: () => { f.panels.push('results'); return <p>Recorded results fixture</p>; } }));
 vi.mock('./PlayerAiIncidents', () => ({ default: () => { f.panels.push('ai-incidents'); return <p>AI incidents fixture</p>; } }));
 vi.mock('./PlayerWorkoutHistory', () => ({ PlayerWorkoutHistoryContent: () => { f.panels.push('workouts'); return <p>Workout activity fixture</p>; } }));
@@ -34,7 +35,7 @@ beforeEach(() => { f.panels = []; f.loads = 0; });
 describe('full-width player workspace', () => {
   it.each(['results', 'workouts', 'profile', 'ai-incidents'] as const)('mounts only the selected %s panel', panel => {
     const html = render(panel);
-    expect(f.panels).toEqual(panel === 'profile' ? [] : [panel]);
+    expect(f.panels).toEqual(panel === 'profile' ? ['d1-referral'] : [panel]);
     // The summary has one common bounded organization validation; only the active evidence panel adds a reader.
     expect(f.loads).toBe(['profile', 'workouts'].includes(panel) ? 2 : 1);
     expect(html.match(/role="tabpanel"/g)).toHaveLength(1);

@@ -6,8 +6,8 @@ import { ADMIN_WORKSPACE_GROUPS, adminWorkspaceContext, findAdminTools } from ".
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), summary, [tabindex="0"]';
 
-export default function AdminHeader({ ready, email, uid = "", preview = false, onSignOut }: {
-  ready: boolean; email?: string; uid?: string; preview?: boolean; onSignOut: () => void;
+export default function AdminHeader({ ready, email, uid = "", preview = false, referralReviewCount, onSignOut }: {
+  ready: boolean; email?: string; uid?: string; preview?: boolean; referralReviewCount?: number; onSignOut: () => void;
 }) {
   const location = useLocation(), toolPath = useAdminToolLinks(uid);
   const route = location.pathname + location.search;
@@ -112,6 +112,7 @@ export default function AdminHeader({ ready, email, uid = "", preview = false, o
               {group.tools.map(tool => (
                 <NavLink key={tool.path} to={toolPath(tool.path)} onClick={() => dismiss(false)} className={({ isActive }) => `admin-section-link${isActive ? " active" : ""}`}>
                   <Icon name={tool.icon} /><span>{tool.label}</span>
+                  {tool.path === "/admin/academy-referrals" && referralReviewCount !== undefined && referralReviewCount > 0 && <span className="admin-workspace__review-count" aria-label={`${referralReviewCount} ${referralReviewCount === 1 ? 'player needs' : 'players need'} review`} title="Qualifying players awaiting approval or rejection">{referralReviewCount}</span>}
                 </NavLink>
               ))}
             </section>

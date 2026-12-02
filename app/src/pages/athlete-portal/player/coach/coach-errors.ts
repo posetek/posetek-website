@@ -19,6 +19,9 @@ export function coachErrorMessage(code: string | undefined, now = new Date()): s
   switch (code) {
     case 'ai_consent_required': return 'AI sharing is off. Turn it on in Account settings to use this feature.';
     case 'ai_athlete_consent_required': return 'AI for another athlete is unavailable until athlete or guardian permission can be verified.';
+    case 'ai_age_required': return 'A valid birth date is needed before using AI. In the PoseTek app, open Account settings → AI sharing to enter a missing date, or contact PoseTek Support to correct it.';
+    case 'ai_parental_consent_required': return 'Your parent or legal guardian must verify their authority with PoseTek and approve AI sharing for you in their Account settings.';
+    case 'ai_parental_verification_required': return 'Contact PoseTek Support to verify parental authority before approving AI sharing.';
     case 'unauthenticated': return 'Your session expired. Sign in again to continue.';
     case 'app_check_failed': return "Device verification failed. Check your connection and this build's App Check setup before trying again.";
     case 'permission_denied': return "You don't have access to this athlete's data.";
