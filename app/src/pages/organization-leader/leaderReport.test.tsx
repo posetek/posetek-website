@@ -1,0 +1,118 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import { clubCall } from "../../lib/organization-data";
+import { checkReport, getLeaderReport, getRecoveryPlayers, reportDates, validReportDates } from "./leaderReport";
+import type { CoachOutreach, LeaderQuery, LeaderReport, Metrics } from "./leaderReport";
+import { CoachActivity, CoachRanking, TeamActivity } from "./LeaderActivity";
+
+const { invoke, callable } = vi.hoisted(() => {
+  const invoke = vi.fn();
+  return { invoke, callable: vi.fn(() => invoke) };
+});
+vi.mock("../../lib/firebase", () => ({ cloud: { httpsCallable: callable } }));
+vi.mock("../../lib/organization-data", () => ({ clubCall: vi.fn() }));
+const mockedCall = vi.mocked(clubCall);
+const query: LeaderQuery = { organizationId: "club-a", teamId: null, startDate: "2026-11-25", endDate: "2026-12-01" };
+const totals: Metrics = { roster: 12, activePlayers: 8, returningPlayers: 2, collectedPlayers: 10, activeMinutes: 87,
+  workoutsStarted: 8, workoutsCompleted: 7, recordedMinutes: 87, estimatedMinutes: 13 };
+const coach: CoachOutreach = { coachUid: "coach-a", coachName: "Coach A", teamId: "team-a", teamName: "Team A", rosterPlayers: 12,
+  sentPlayers: 9, deliveredPlayers: 7, unavailablePlayers: 3, lastSentAtMs: Date.parse("2026-11-30T00:15:00Z"), coverage: "complete" };
+const report: LeaderReport = { ...query, organizationName: "Club A", teams: [{ id: "team-a", name: "Team A" }],
+  totals, teamRows: [{ ...totals, teamName: "Team A", teamId: "team-a" }], coachActivity: { outreach: [coach], ranking: [] } };
+beforeEach(() => vi.clearAllMocks());
+
+describe("organization leader report contract", () => {
+  it("uses the previous seven and previous 365 local calendar dates including today", () => {
+    expect(reportDates(7, "2026-12-01")).toEqual({ startDate: "2026-11-25", endDate: "2026-12-01" });
+    expect(reportDates(365, "2026-12-01").startDate).toBe("2025-12-02");
+    expect(validReportDates({ startDate: "2025-12-01", endDate: "2026-01-01" }, "2026-12-01")).toBe(false);
+    expect(validReportDates({ startDate: "2026-11-01", endDate: "2026-11-01" }, "2026-12-01")).toBe(true);
+    for (const bad of ["2026-02-30", "tomorrow", "2026-12-02"]) expect(validReportDates({ startDate: bad, endDate: bad }, "2026-12-01")).toBe(false);
+  });
+  it("requests only the explicitly scoped leader callable and checks the echo", async () => {
+    invoke.mockResolvedValue({ data: report });
+    await expect(getLeaderReport(query)).resolves.toBe(report);
+    expect(callable).toHaveBeenCalledWith("getOrganizationLeaderReport", { timeout: 540_000 });
+    expect(invoke).toHaveBeenCalledWith({ organizationId: "club-a", startDate: query.startDate, endDate: query.endDate });
+    for (const patch of [{ organizationId: "other" }, { teamId: "team-a" }, { startDate: "2026-01-01" }, { endDate: "2026-12-09" }]) {
+      expect(() => checkReport({ ...report, ...patch }, query)).toThrow();
+    }
+  });
+  it("rejects incorrectly scoped embedded teams for a single-team request", () => {
+    const scoped = { ...report, teamId: "team-a" };
+    expect(checkReport(scoped, scoped)).toBe(scoped);
+    expect(() => checkReport({ ...scoped, teamRows: [{ ...report.teamRows[0], teamId: null }] }, scoped)).toThrow();
+    expect(() => checkReport({ ...scoped, coachActivity: { ...report.coachActivity, outreach: [{ ...coach, teamId: "other" }] } }, scoped)).toThrow();
+  });
+  it("retrieves player choices separately, without using club administration data", async () => {
+    mockedCall.mockResolvedValueOnce({ organizationId: "other", players: [] });
+    await expect(getRecoveryPlayers("club-a")).rejects.toThrow();
+    mockedCall.mockResolvedValueOnce({ organizationId: "club-a", players: [] });
+    await expect(getRecoveryPlayers("club-a")).resolves.toEqual([]);
+    expect(mockedCall).toHaveBeenCalledWith("getOrganizationLeaderRecoveryPlayers", { organizationId: "club-a" });
+  });
+});
+
+describe("organization leader evidence", () => {
+  it("puts distinct sent players against the roster and separates confirmed deliveries and unavailable players", () => {
+    const html = renderToStaticMarkup(<CoachActivity dates={query} rows={[coach]}/>);
+    expect(html).toContain("9 of 12");
+    expect(html).toContain("7 confirmed delivered");
+    expect(html).toMatch(/data-label="Unavailable for messaging">3/);
+    expect(html).toContain("4:15 PM");
+  });
+  it("labels prior sends and preserves the difference between zero, partial and unavailable coverage", () => {
+    const html = (data: Partial<CoachOutreach>) => renderToStaticMarkup(<CoachActivity dates={query} rows={[{ ...coach, ...data }]}/>);
+    expect(html({ sentPlayers: 0, deliveredPlayers: 0, lastSentAtMs: Date.parse("2026-11-18T00:00:00Z") })).toContain("Before selected period");
+    expect(html({ sentPlayers: 0, deliveredPlayers: 0 })).toContain("0 of 12");
+    expect(html({ sentPlayers: 0, deliveredPlayers: 0, coverage: "partial" })).not.toContain("0 of 12");
+    expect(html({ coverage: "unavailable" })).toContain("Tracking unavailable");
+    expect(html({ coverage: "unavailable", sentPlayers: null, deliveredPlayers: null })).not.toContain("9 of 12");
+    expect(html({ coverage: "unavailable" })).toContain("At least 9 of 12");
+    expect(html({ coverage: "partial", coverageStartDate: "2026-11-28" })).toContain("At least 9 of 12");
+  });
+  it("ranks only measured coaches, and keeps observed partial minutes separate", () => {
+    const html = renderToStaticMarkup(<CoachRanking rows={[
+      { coachUid: "a", coachName: "Coach A", coverage: "complete", activeMinutes: 10 },
+      { coachUid: "b", coachName: "Coach B", coverage: "partial", activeMinutes: 25 },
+      { coachUid: "c", coachName: "Coach C", coverage: "complete", activeMinutes: 15 },
+      { coachUid: "d", coachName: "Coach D", coverage: "unavailable", activeMinutes: null },
+    ]}/>);
+    expect(html.indexOf("Coach C")).toBeLessThan(html.indexOf("Coach A"));
+    expect(html.indexOf("Coach B")).toBeGreaterThan(html.indexOf("</ol>"));
+    expect(html).toContain("25 min observed");
+    expect(html).toContain("Tracking unavailable");
+  });
+  it("shows organization totals and unassigned players and qualifies incomplete usage", () => {
+    const html = renderToStaticMarkup(<TeamActivity rows={[...report.teamRows, { ...totals, teamId: null, teamName: "Unassigned" }]} clubTotals={totals} onTeam={() => {}}/>);
+    expect(html).toContain("8 of 12 (67%)");
+    expect(html).toContain("10 of 12 (83%)");
+    expect(html).toContain("Organization total"); expect(html).toContain("Unassigned players");
+    const absent = renderToStaticMarkup(<TeamActivity rows={[{ ...report.teamRows[0], collectedPlayers: 0, activePlayers: 0 }]} onTeam={() => {}}/>);
+    expect(absent).toMatch(/data-label="Player activity"><strong>Unavailable/);
+  });
+  it("keeps known unavailability and missing eligibility history visible on the same row", () => {
+    const html = renderToStaticMarkup(<CoachActivity dates={query} rows={[{ ...coach, unavailablePlayers: 2, eligibilityUnknownPlayers: 1 }]}/>);
+    expect(html).toMatch(/data-label="Unavailable for messaging">2/);
+    expect(html).toContain("1 with unknown eligibility");
+  });
+  it("distinguishes unavailable sources from a genuine empty coach list and hides incomplete metrics", () => {
+    const outreach = renderToStaticMarkup(<CoachActivity dates={query} rows={[]} unavailable/>);
+    expect(outreach).toContain("Coach outreach is unavailable");
+    expect(outreach).not.toContain("No coach assignments");
+    const time = renderToStaticMarkup(<CoachRanking rows={[]} unavailable/>);
+    expect(time).toContain("Coach time tracking is unavailable");
+    const incomplete = { ...report.teamRows[0], usageComplete: false, workoutsComplete: false };
+    const html = renderToStaticMarkup(<TeamActivity rows={[incomplete]} onTeam={() => {}}/>);
+    expect(html).not.toContain("8 of 12"); expect(html).not.toContain("7 completed");
+    expect(html).toContain("Unavailable");
+  });
+  it("exposes each observed interval when coverage and assignment histories have gaps", () => {
+    const spans = [{ startDate: "2026-11-25", endDate: "2026-11-26" }, { startDate: "2026-11-29", endDate: "2026-12-01" }];
+    const html = renderToStaticMarkup(<CoachActivity dates={query} rows={[{ ...coach, coverage: "partial", coverageRanges: spans, assignmentRanges: spans }]}/>);
+    expect(html).toContain("Partial tracking · 2 intervals");
+    expect(html).toContain("Assignment observed · 2 intervals");
+    expect(html).toContain("Nov 25, 2026 – Nov 26, 2026"); expect(html).toContain("Nov 29, 2026 – Dec 1, 2026");
+    expect(html).not.toContain("Nov 25, 2026 – Dec 1, 2026");
+  });
+});

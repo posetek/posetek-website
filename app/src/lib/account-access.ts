@@ -87,6 +87,7 @@ export type ActiveAccountAccess = { kind: "active"; role: Exclude<AccountRole, "
 export type AccountAccess = ActiveAccountAccess | { kind: "activation"; reason: "admin-unverified" | "unlinked" | "staff-inactive" };
 export interface AccessUser { uid: string; reload(): Promise<void>; getIdTokenResult(force: boolean): Promise<{ claims: Record<string, unknown> }> }
 export interface AccessDependencies {
+  leader(): Promise<import("./organization-leader-access").LeaderAccess>;
   isCurrent(): boolean;
   context(): Promise<{ role: string; organization: { id: string; name: string } | null }>;
   coach(uid: string): Promise<{ data(): Record<string, unknown> | undefined } | null>;
@@ -105,6 +106,17 @@ export async function resolveAccountAccess(user: AccessUser, deps: AccessDepende
   if ((club.role === "coach" || club.role === "manager") && club.organization?.id) {
     return { kind: "active", role: club.role, organizationId: club.organization.id, organizationName: club.organization.name };
   }
+  let leaderLookupFailure: { error: unknown } | undefined;
+  if (club.role === "none") {
+    try {
+      const leader = await deps.leader(); current();
+      if (leader.role === "leader") return { kind: "active", ...leader };
+    } catch (error) {
+      current();
+      // Existing coach and player identities can still sign in during leader-service rollout.
+      leaderLookupFailure = { error };
+    }
+  }
   const coach = await deps.coach(user.uid); current();
   if (coach) {
     const data = coach.data() || {};
@@ -112,11 +124,14 @@ export async function resolveAccountAccess(user: AccessUser, deps: AccessDepende
     return { kind: "active", role: "independent" };
   }
   const player = await deps.player(user.uid); current();
-  return player ? { kind: "active", role: "player", playerId: player.id } : { kind: "activation", reason: "unlinked" };
+  if (player) return { kind: "active", role: "player", playerId: player.id };
+  if (leaderLookupFailure) throw leaderLookupFailure.error;
+  return { kind: "activation", reason: "unlinked" };
 }
 export async function loadAccountAccess(user: AccessUser, isCurrent: () => boolean): Promise<AccountAccess> {
   const [{ db }, { getClubContext }, { findCoach, findPlayer }] = await Promise.all([import("./firebase"), import("./organization-data"), import("./identity")]);
-  return resolveAccountAccess(user, { isCurrent, context: getClubContext, coach: uid => findCoach(db, uid), player: uid => findPlayer(db, uid) });
+  const { getOrganizationLeaderAccess } = await import("./organization-leader-access");
+  return resolveAccountAccess(user, { isCurrent, leader: getOrganizationLeaderAccess, context: getClubContext, coach: uid => findCoach(db, uid), player: uid => findPlayer(db, uid) });
 }
 export function matchesAccessLink(link: Pick<AccountAccessLink, "targetUID" | "purpose" | "role" | "organizationId">, uid: string, access: AccountAccess): access is ActiveAccountAccess {
   if (uid !== link.targetUID || access.kind !== "active") return false;

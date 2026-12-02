@@ -22,6 +22,9 @@ describe("account entry destinations", () => {
   it("uses current role homes without a return request", () => {
     expect(route("admin")).toBe("/admin");
     expect(route("manager")).toBe("/organization");
+    expect(route("leader")).toBe("/organization/leader");
+    expect(route("leader", "/admin/accounts")).toBe("/organization/leader");
+    expect(route("manager", "/organization/leader")).toBe("/organization");
     expect(route("coach")).toBe("/insights");
     expect(route("independent")).toBe("/insights");
     expect(route("player")).toBe("/athlete?player=canonical-player&userType=player&view=stats");

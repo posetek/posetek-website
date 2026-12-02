@@ -86,6 +86,7 @@ it("does not mutate unrelated callable or positional auth contracts and keeps re
   await instrumentIssueCallable("auth_signInWithEmailAndPassword", transport)("a@example.com", "password");
   expect(transport.mock.calls[1]).toEqual(["a@example.com", "password"]);
   expect(instrumentIssueCallable("submitUserIssue", transport)).toBe(transport);
+  expect(instrumentIssueCallable("recordCoachPageActivity", transport)).toBe(transport);
 });
 it("keeps a requested preview athlete separate from the reporting account for server authorization", async () => {
   const transport = vi.fn(async (_data: any) => { throw { code: "functions/unavailable" }; });

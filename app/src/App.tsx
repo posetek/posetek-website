@@ -8,6 +8,7 @@ import "./pages/support/user-issues.scss";
 const HomePage = lazy(() => import("./pages/home/HomePage"));
 const LandingPage = lazy(() => import("./pages/landing/LandingPage"));
 const FeedPage = lazy(() => import("./pages/feed/FeedPage"));
+const OrganizationLeaderEntry = lazy(() => import("./pages/organization/OrganizationLeaderEntry"));
 const OrganizationPage = lazy(() => import("./pages/organization/OrganizationPage"));
 const StaffInvitePage = lazy(() => import("./pages/staff-invite/StaffInvitePage"));
 const AthletePortalPage = lazy(() => import("./pages/athlete-portal/AthletePortalPage"));
@@ -53,6 +54,7 @@ export default function App() {
           <Route path="/feed" element={<FeedPage />} />
           <Route path="/feed.html" element={<FeedPage />} />
 
+          <Route path="/organization/leader" element={<OrganizationLeaderEntry />} />
           <Route path="/organization" element={<OrganizationPage />} />
           <Route path="/join" element={<StaffInvitePage />} />
 
