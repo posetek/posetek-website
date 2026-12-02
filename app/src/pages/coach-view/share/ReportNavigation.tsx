@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } fro
 
 const sections = {
   input: { title: "Coaches Input", detail: "Choose what each player works on next." },
-  results: { title: "Team Results", detail: "Compare test scores and explore the roster." },
+  results: { title: "Team Results", detail: "View the roster and testing history." },
   activity: { title: "Athlete Follow Up", detail: "Check app activity and message players or the team." },
 } as const;
 export type ReportSection = keyof typeof sections;
@@ -49,13 +49,20 @@ export function useReportNavigation(hasInput: boolean): ReportNavigation {
   return { section, firstInput, open, close, reportRef };
 }
 
-export function SectionCards({ open, canAddNotes }: { open: (section: ReportSection) => void; canAddNotes: boolean }) {
+export function SectionCards({ open, canAddNotes, tested, players }: {
+  open: (section: ReportSection) => void; canAddNotes: boolean; tested: number; players: number;
+}) {
   return <nav className="cr-cards" aria-label="Report sections">
     {(Object.keys(sections) as ReportSection[]).map(section => {
       const { title, detail } = sections[section];
+      let description: string = detail;
+      if (section === "input" && !canAddNotes) description = "Read-only report";
+      if (section === "results" && tested) {
+        description = players === 1 ? "View this player’s test scores." : `Compare scores for ${tested} of ${players} players.`;
+      }
       return <button id={`cr-card-${section}`} key={section} type="button" aria-haspopup="dialog" aria-label={title}
         aria-describedby={`cr-card-detail-${section}`} onClick={() => open(section)}>
-        <strong>{title}</strong><span id={`cr-card-detail-${section}`}>{section === "input" && !canAddNotes ? "Read-only report" : detail}</span>
+        <strong>{title}</strong><span id={`cr-card-detail-${section}`}>{description}</span>
         <ReportChevron/>
       </button>;
     })}
@@ -78,8 +85,9 @@ export function ReportDialog({ section, teamPicker, teamTab, close, children }: 
   return <dialog ref={dialog} className={`cr-dialog cr-dialog--${section}`} aria-labelledby="cr-dialog-heading"
     onCancel={event => { event.preventDefault(); close(); }}>
     <header className="cr-dialog-head">
-      <div><h2 ref={heading} tabIndex={-1} id="cr-dialog-heading">{title}</h2>{teamPicker}</div>
+      <h2 ref={heading} tabIndex={-1} id="cr-dialog-heading">{title}</h2>
       <button type="button" className="cr-dialog-close" aria-label={`Close ${title}`} onClick={close}>Close</button>
+      {teamPicker}
     </header>
     <div className="cr-dialog-body" id="cr-panel-content" role={teamTab ? "tabpanel" : undefined} aria-labelledby={teamTab}>{children}</div>
   </dialog>;

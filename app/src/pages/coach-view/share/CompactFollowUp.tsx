@@ -105,8 +105,8 @@ export function CompactFollowUp({ team, showCompletions = Boolean(team.assessmen
                   <th scope="row">{renderConversation ? <button type="button" className="cr-activity-name" data-follow-up={i}
                     aria-label={`Open conversation with ${athlete.name}`} onClick={e => compose(e, i, true)}>{athlete.name}</button> : athlete.name}</th>
                   <td data-label="Signed in"><Milestone value={athlete.activity?.signedIn}/></td>
-                  {showCompletions && <td data-label="Workouts completed">{athlete.activity?.firstWorkoutCompleted == null ? "Unconfirmed" : athlete.workouts}</td>}
-                  <td data-label="Workout timer">{timerText(athlete.activity)}</td>
+                  {showCompletions && <td data-label="Workouts done">{athlete.activity?.firstWorkoutCompleted == null ? "Unconfirmed" : athlete.workouts}</td>}
+                  <td data-label="Timer">{timerText(athlete.activity)}</td>
                   <td className="cr-activity-action">
                     <button type="button" aria-label={`Send Message to ${athlete.name}`} onClick={e => compose(e, i)}>Send Message</button>
                   </td>

@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { organizationMeasure, rosterName, type OrganizationSeries, type SharedTeam } from "./reportData";
 import { PathwayBars } from "./PathwayBars";
+import { ReportChevron } from "./ReportChevron";
 
 const numbers = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 const basisLabels = { "team-band": "Team age band", "recorded-age": "Age at testing" };
@@ -60,12 +61,17 @@ export function OrganizationPathway({ team }: { team: SharedTeam }) {
       }}>{tests.map(name => <option key={name}>{name}</option>)}</select></label>
       <label>Group by<select aria-label="Group by" value={basis} onChange={e => setBasis(e.target.value as OrganizationSeries["ageBasis"])}>{bases.map(b => <option value={b} key={b}>{basisLabels[b]}</option>)}</select></label>
       {!timing && measurements.length > 1 && <label>Measure<select aria-label="Measure" value={selected?.unit} onChange={e => setUnit(e.target.value)}>{measurements.map(r => <option key={r.unit} value={r.unit}>{units[r.unit]}</option>)}</select></label>}
-      {timing && protocols.size > 1 && <label>Timing protocol<select value={protocol} onChange={e => setProtocol(e.target.value)}>
-        {Array.from(protocols, ([key, label]) => <option key={key} value={key}>{label}</option>)}
-      </select></label>}
+      {supportsTime && <label className="cr-pathway-time"><input type="checkbox" checked={timing}
+        aria-controls={chartId} onChange={e => setShowTime(e.target.checked)}/>Show completion time</label>}
+      {timing && protocol && protocols.size > 1 && <label className="cr-protocol-picker">Timing protocol
+        <span className="cr-protocol-field">
+          <span className="cr-protocol-value" aria-hidden="true">{protocols.get(protocol)}<ReportChevron/></span>
+          <select aria-label="Timing protocol" value={protocol} onChange={e => setProtocol(e.target.value)}>
+            {Array.from(protocols, ([key, label]) => <option key={key} value={key}>{label}</option>)}
+          </select>
+        </span>
+      </label>}
     </div>
-    {supportsTime && <label className="cr-pathway-time"><input type="checkbox" checked={timing}
-      aria-controls={chartId} onChange={e => setShowTime(e.target.checked)}/>Show completion time</label>}
     <div id={chartId}>
       {selected ? <ComparisonChart series={selected} team={team} cohort={cohort} showProtocolName={protocols.size === 1}/> :
         <p className="cr-chart-note">{!timing ? "No speed comparison has been published for this test and age grouping." :

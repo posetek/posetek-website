@@ -257,18 +257,22 @@ export function CoachInput({
               {option}<span aria-hidden="true" className="coach-input__radio"/>
             </button>)}
           </div>
-          {category && <div className="coach-input__entry">
-            <label htmlFor="coach-input-detail">{saved ? "Edit coaching note" : "Coaching note"}</label>
-            <p id="coach-input-hint">In one sentence, what should they work on?</p>
-            <textarea id="coach-input-detail" ref={field} aria-describedby="coach-input-hint" value={detail}
-              onChange={event => setDetail(event.target.value)} required maxLength={1000} disabled={busy}
-              placeholder={prompts[category]} rows={3}/>
-            {saveError && <p className="coach-input__error" role="alert">{saveError}</p>}
-            {!coachDemo && <p className="coach-input__privacy">{authenticated ? "This note is private to your coach account." : localCoachNotes ? "Offline preview. Notes are saved in this browser." : "Anyone with this report link can read saved notes."}</p>}
-            <button className="coach-input__primary" type="submit" disabled={!dirty || !detail.trim() || busy || loading || !!loadError}>
-              {busy ? "Saving…" : saved ? "Save changes" : "Save note"}
-            </button>
-          </div>}
+          {category && <>
+            <div className="coach-input__entry">
+              <label htmlFor="coach-input-detail">{saved ? "Edit coaching note" : "Coaching note"}</label>
+              <p id="coach-input-hint">In one sentence, what should they work on?</p>
+              <textarea id="coach-input-detail" ref={field} aria-describedby={coachDemo ? "coach-input-hint" : "coach-input-hint coach-input-privacy"} value={detail}
+                onChange={event => setDetail(event.target.value)} required maxLength={1000} disabled={busy}
+                placeholder={prompts[category]} rows={3}/>
+              {saveError && <p className="coach-input__error" role="alert">{saveError}</p>}
+              {!coachDemo && <p id="coach-input-privacy" className="coach-input__privacy">{authenticated ? "This note is private to your coach account." : localCoachNotes ? "Offline preview. Notes are saved in this browser." : "Anyone with this report link can read saved notes."}</p>}
+            </div>
+            <div className="coach-input__save-bar">
+              <button className="coach-input__primary" type="submit" disabled={!dirty || !detail.trim() || busy || loading || !!loadError}>
+                {busy ? "Saving…" : saved ? "Save changes" : "Save note"}
+              </button>
+            </div>
+          </>}
         </form>}
       </>}
     </div>

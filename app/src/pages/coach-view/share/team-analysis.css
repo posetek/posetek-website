@@ -145,6 +145,7 @@
 }
 .cr-average-line { position: absolute; inset-inline: 0; border-top: 2px dashed var(--cr-chart-line); filter: drop-shadow(0 1px 0 #203c38); pointer-events: none; }
 .cr-analysis .cr-age-axis { margin: 3px 0 0 2.25rem; text-align: center; }
+.cr-analysis .cr-age-scroll-hint { margin: .2rem 0 0 2.25rem; color: var(--cr-muted); font-size: .8125rem; }
 @media (max-width: 700px) {
   .cr-chart-filters { flex: 1 0 100%; gap: 8px; }
   .cr-chart-filters label, .cr-chart-window { flex: 1; min-width: 0; }
@@ -177,12 +178,11 @@
 .cr-org-filters label { min-width: 0; }
 .cr-org-filters select { width: 100%; min-width: 0; }
 .cr-org-description { line-height: 1.4; margin: .4rem 0 .8rem; }
-.cr-pathway-time {
+.cr-org-filters label.cr-pathway-time {
   display: inline-flex;
   align-items: center;
   gap: .625rem;
   min-height: 44px;
-  margin-bottom: .35rem;
   padding-inline: .25rem .75rem;
   color: var(--cr-ink);
   font-size: .9rem;
@@ -190,6 +190,32 @@
 }
 .cr-pathway-time input { width: 1.125rem; height: 1.125rem; margin: 0; accent-color: var(--lime); }
 .cr-pathway-time:has(input:focus-visible) { outline: 2px solid var(--lime); outline-offset: 2px; }
+.cr-protocol-picker { grid-column: 1 / -1; }
+.cr-protocol-field { position: relative; }
+.cr-protocol-value {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: .875rem;
+  min-height: 44px;
+  padding: .45rem .875rem .45rem .75rem;
+  border: 1px solid #48664c;
+  border-radius: 4px;
+  background: #182c20;
+  color: var(--cr-ink);
+  font-size: .875rem;
+  font-weight: 550;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.cr-protocol-value .cr-chevron { color: currentColor; transform: rotate(90deg); }
+/* Keep the platform picker and keyboard behavior while its selected label wraps. */
+.cr-chart-filters .cr-protocol-field select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.cr-protocol-field:has(select:focus-visible) .cr-protocol-value { outline: 2px solid var(--lime); outline-offset: -2px; }
+@media (forced-colors: active) {
+  .cr-protocol-value { color: ButtonText; background: ButtonFace; border-color: ButtonText; }
+  .cr-protocol-field:has(select:focus-visible) .cr-protocol-value { outline-color: Highlight; }
+}
 .cr-timing-protocol { font-size: .9rem; font-weight: 600; }
 .cr-history-filter select, .cr-org-filters select { min-height: 44px; }
 @media (max-width: 580px) {

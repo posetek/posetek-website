@@ -48,8 +48,8 @@ describe("compact athlete follow-up", () => {
   it("shows verified completions separately from timer minutes in the signed-in report", () => {
     const html = renderRoster([{ ...signedIn, timerMinutes: 12, timerRecords: 2 }, undefined], true);
     expect(html).toContain(">Workouts completed</th>");
-    expect(html).toContain('<td data-label="Workouts completed">8</td><td data-label="Workout timer">12 min</td>');
-    expect(html).toContain('<td data-label="Workouts completed">Unconfirmed</td><td data-label="Workout timer">Unconfirmed</td>');
+    expect(html).toContain('<td data-label="Workouts done">8</td><td data-label="Timer">12 min</td>');
+    expect(html).toContain('<td data-label="Workouts done">Unconfirmed</td><td data-label="Timer">Unconfirmed</td>');
     expect(html).not.toContain("Try a team message");
   });
 

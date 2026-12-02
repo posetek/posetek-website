@@ -268,3 +268,17 @@
   .coach-input__check { color: Highlight; }
 }
 .coach-input__presets[hidden] { display: none; }
+.coach-input__save-bar { padding-top: .25rem; }
+@media (max-width: 550px) {
+  .coach-input__save-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin-inline: -1rem;
+    padding: .5rem 1rem max(.5rem, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--input-line);
+    background: #101c16;
+  }
+  .coach-input:has(.coach-input__save-bar) { scroll-padding-bottom: 4.5rem; }
+  .coach-input__entry textarea { scroll-margin-block: .5rem 4.5rem; }
+}

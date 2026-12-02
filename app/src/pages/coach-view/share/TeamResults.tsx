@@ -68,12 +68,16 @@ function AthleteProfile({ athlete, tests, team }: { athlete: SharedAthlete; test
   </div>;
 }
 
+function countTestedPlayers(team: SharedTeam) {
+  return team.athletes.filter(athlete => athlete.report?.metrics.some(hasScore)).length;
+}
+
 function RosterResults({ team, index, children, onOpen, onMessage, staffHandsetRoster, expanded, onExpand }: {
   team: SharedTeam; index: number; children: ReactNode; onOpen: () => void; onMessage: (player: number | null) => void; staffHandsetRoster: boolean;
   expanded: boolean; onExpand: () => void;
 }) {
   const tests = [...new Set(team.athletes.flatMap(athlete => athlete.report?.metrics.map(metric => testName(metric.label)) ?? []))];
-  const playersWithResults = team.athletes.filter(athlete => athlete.report?.metrics.some(hasScore)).length;
+  const playersWithResults = countTestedPlayers(team);
   return <section className="cr-roster" id="cr-team-results" data-results-team={index} aria-label={`${rosterName(team)} results`}>
     {children}
     <button type="button" className="cr-roster-toggle" aria-expanded={expanded} aria-controls={`cr-players-${index}`} onClick={onExpand}>
@@ -160,7 +164,7 @@ export function TeamResults({ teams, active, onSelectTeam, teamChoices, record, 
       </header>
       <div id="cr-home-content" role={choices.names.length === 2 ? "tabpanel" : undefined}
         aria-labelledby={choices.names.length === 2 ? "cr-home-content-tab-" + choices.active : undefined}>
-        <SectionCards canAddNotes={Boolean(renderInput)} open={section => {
+        <SectionCards tested={countTestedPlayers(team)} players={team.athletes.length} canAddNotes={Boolean(renderInput)} open={section => {
           setRecipient(undefined);
           navigation.open(section);
         }}/>

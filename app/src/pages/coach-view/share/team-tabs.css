@@ -32,7 +32,7 @@
 .cr-team-tabs [role="tab"]:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
 .cr-team-select { display: grid; gap: .2rem; font-size: .8rem; color: #c2d1c7; }
 .cr-team-select select { min-height: 44px; max-width: 100%; color: #f3f7f4; background: #14271d; font: inherit; }
-.cr-heading .cr-team-choice, .cr-dialog-head .cr-team-tabs, .cr-dialog-head .cr-team-select { margin-top: .7rem; }
+.cr-heading .cr-team-choice { margin-top: .7rem; }
 .cr-report .cr-heading:has(.cr-team-choice) { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
 .cr-team-choice { grid-column: 1 / -1; }
 @media (max-width: 540px) {

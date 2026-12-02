@@ -7,13 +7,17 @@
 .cr-cards { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: .75rem; margin-top: 1.25rem; }
 .cr-cards button {
   display: grid; grid-template-columns: minmax(0,1fr) auto; align-content: start; column-gap: .65rem; row-gap: .3rem;
-  min-height: clamp(7rem,12vw,10rem); padding: clamp(1rem,2.5vw,2rem); border: 1px solid var(--cr-line);
+  min-height: clamp(6.5rem,8vw,8.5rem); padding: clamp(1rem,2vw,1.5rem); border: 1px solid var(--cr-line);
   border-radius: 10px; background: #10241a; color: var(--cr-ink); cursor: pointer; text-align: left; font: inherit;
 }
 .cr-cards strong { font-size: clamp(1.2rem,2.6vw,1.8rem); font-weight: 680; line-height: 1.12; letter-spacing: -.035em; }
 .cr-cards span { grid-column: 1; color: var(--cr-muted); font-size: .9rem; line-height: 1.4; }
 .cr-cards svg { grid-column: 2; grid-row: 1; align-self: center; color: var(--lime); }
-.cr-cards button:is(:focus-visible,:hover) { border-color: var(--lime); background: #182d20; }
+.cr-cards button:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
+@media (hover: hover) {
+  .cr-cards button:hover { border-color: var(--lime); background: #182d20; }
+}
+.cr-cards button:active { background: #213a28; border-color: var(--lime); }
 .cr-dialog {
   width: min(66rem, calc(100% - 2.5rem)); max-height: min(90dvh,58rem); padding: 0;
   margin: auto; border: 1px solid var(--cr-line); border-radius: 14px;
@@ -23,9 +27,10 @@
 .cr-dialog::backdrop { background: rgb(3 10 6 / 82%); }
 .cr-dialog--activity, .cr-dialog--input { max-width: 52rem; }
 .cr-dialog-head {
-  flex: none; display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .5rem 1rem;
   padding: 1.1rem clamp(1rem, 3vw, 2rem); border-bottom: 1px solid var(--cr-line);
 }
+.cr-dialog-head :is(.cr-team-tabs,.cr-team-select) { grid-column: 1 / -1; justify-self: start; }
 .cr-dialog-head h2 { font-size: clamp(1.55rem,3vw,2.1rem); line-height: 1.1; letter-spacing: -.035em; }
 .cr-dialog-head h2:focus { outline: none; }
 .cr-dialog-close:hover { border-color: var(--cr-muted); }
