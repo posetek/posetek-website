@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { OrganizationSeries } from "./reportData";
 
 type AgeGroup = Omit<OrganizationSeries["groups"][number], "status"> & {
@@ -15,6 +15,21 @@ export function PathwayBars({ groups, unit, basis, teamMean, label }: {
   const grid = useRef<HTMLDivElement>(null);
   const [overflows, setOverflows] = useState(false);
   const hint = useId();
+  useLayoutEffect(() => {
+    const scroll = viewport.current;
+    if (!scroll || scroll.scrollWidth <= scroll.clientWidth + 1) return;
+    const bounds = scroll.getBoundingClientRect();
+    const bars = Array.from(scroll.querySelectorAll<HTMLElement>(".cr-age-bar"));
+    const centers = bars.map(bar => {
+      const rect = bar.getBoundingClientRect();
+      return rect.left + rect.width / 2;
+    });
+    // Start a new series on measured data when the current window is entirely
+    // gaps. Manual scrolling stays in charge until the series changes again.
+    if (centers.length && !centers.some(center => center >= bounds.left && center <= bounds.right)) {
+      scroll.scrollLeft += centers[0] - bounds.left - bounds.width / 2;
+    }
+  }, [groups]);
   useEffect(() => {
     const scroll = viewport.current;
     if (!scroll || !grid.current) return;
