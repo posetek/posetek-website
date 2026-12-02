@@ -6,21 +6,23 @@ import { useAccountLoad } from "../admin/lib/useAccountLoad";
 import { staffName } from "../admin/lib/accountHierarchy";
 import { dateLabel, usePrivateAction, vacavilleId } from "./reminders";
 import { AdminDisclosure } from "./ReminderAdmin";
+import { issueCoachInvitation, type OpenCoachInvitation } from "./coachInvitations";
+import type { IssuedAccessLink } from "../../lib/access-link-issuer";
 
 type Enrollment = { id: string; label: string; status: string; teamIds: string[]; expiresAtMillis: number };
 type Coverage = { configured: boolean; heldTeamIds: string[]; partialHoldTeamIds: string[] };
-type Issued = { id: string; activationUrl: string; expiresAtMillis: number };
-export function CoachAccessPanel({ context }: { context: ClubContext }) {
+type CoachAccessProps = { context: ClubContext; onNamedIssued: (link: IssuedAccessLink) => void };
+export function CoachAccessPanel({ context, onNamedIssued }: CoachAccessProps) {
   if (context.organization?.id !== vacavilleId || !["manager", "admin"].includes(context.role)) return null;
   return (
     <section className="coach-reminders" aria-label="Coach account invitations">
-      <AdminDisclosure title="Coach invitations and team coverage">
-        <EnrollmentManager key={auth.currentUser?.uid} context={context} />
+      <AdminDisclosure title="Invite a coach and manage team coverage">
+        <EnrollmentManager key={auth.currentUser?.uid} context={context} onNamedIssued={onNamedIssued} />
       </AdminDisclosure>
     </section>
   );
 }
-function EnrollmentManager({ context }: { context: ClubContext }) {
+function EnrollmentManager({ context, onNamedIssued }: CoachAccessProps) {
   // Use the Staff directory's current read on open or a parent update. An explicit
   // refresh also rechecks memberships and named invitations changed elsewhere.
   const [directoryRevision, setDirectoryRevision] = useState(0);
@@ -36,9 +38,9 @@ function EnrollmentManager({ context }: { context: ClubContext }) {
   }, [context, directoryRevision]);
   const { state, refresh } = useAccountLoad(load);
   const { busy, error, run } = usePrivateAction();
-  const [label, setLabel] = useState(""),
-    [teams, setTeams] = useState<string[]>([]),
-    [issued, setIssued] = useState<Issued | null>(null),
+  const [coach, setCoach] = useState({ firstName: "", lastName: "", email: "" });
+  const [teams, setTeams] = useState<string[]>([]),
+    [issued, setIssued] = useState<(OpenCoachInvitation & { coachName: string }) | null>(null),
     [notice, setNotice] = useState("");
   const request = useRef<{ signature: string; id: string } | null>(null);
   const directory = state.kind === "ready" ? state.data : undefined;
@@ -50,33 +52,27 @@ function EnrollmentManager({ context }: { context: ClubContext }) {
   const canInvite = coverage?.configured && selectedTeams.length > 0;
   function issue() {
     if (!canInvite) return;
-    const signature = JSON.stringify([label.trim(), [...selectedTeams].sort()]);
+    const signature = JSON.stringify([coach.firstName.trim(), coach.lastName.trim(), coach.email.trim(), [...selectedTeams].sort()]);
     if (!request.current || request.current.signature !== signature)
       request.current = { signature, id: crypto.randomUUID() };
     const requestId = request.current.id;
     setNotice("");
     void run(
-      () =>
-        clubCall<Issued>("createCoachEnrollmentLink", {
-          organizationId: vacavilleId,
-          label: label.trim(),
-          teamIds: selectedTeams,
-          requestId,
-        }),
-      (link) => {
-        setIssued(link);
-        setLabel("");
+      () => issueCoachInvitation(coach, selectedTeams, requestId),
+      (result) => {
+        setIssued(result.kind === "open" ? { ...result.link, coachName: [coach.firstName.trim(), coach.lastName.trim()].filter(Boolean).join(" ") } : null);
+        setCoach({ firstName: "", lastName: "", email: "" });
         setTeams([]);
         request.current = null;
-        refresh();
+        if (result.kind === "named") onNamedIssued(result.link);
+        else refresh();
       },
     );
   }
   return (
     <>
       <p>
-        Invite each new coach once and select all their teams. For a coach who already has club access,
-        use Edit access in the staff list to change their teams or deactivate their access.
+        Select all teams for this coach and share one private link. To change a current coach’s teams, use Edit access in the staff list.
       </p>
       <form
         onSubmit={(e) => {
@@ -87,9 +83,16 @@ function EnrollmentManager({ context }: { context: ClubContext }) {
         <fieldset disabled={busy}>
           <legend>New coach invitation</legend>
           <label>
-            Coach name
-            <input required maxLength={80} value={label} onChange={(e) => setLabel(e.target.value)} />
+            First name
+            <input required maxLength={100} value={coach.firstName} onChange={e => setCoach({ ...coach, firstName: e.target.value })} />
           </label>
+          <label>{coach.email.trim() ? "Last name" : "Last name (optional)"}
+            <input required={Boolean(coach.email.trim())} maxLength={100} value={coach.lastName} onChange={e => setCoach({ ...coach, lastName: e.target.value })} />
+          </label>
+          <label>Coach email (optional)
+            <input type="email" maxLength={254} autoComplete="off" spellCheck={false} value={coach.email} onChange={e => setCoach({ ...coach, email: e.target.value })} />
+          </label>
+          <small>Enter an email to use for sign-in, or leave it blank for the coach to enter their own. New coaches choose their own password.</small>
           <div className="reminder-players">
             {availableTeams.map((t) => (
               <label key={t.id}>
@@ -106,14 +109,14 @@ function EnrollmentManager({ context }: { context: ClubContext }) {
               </label>
             ))}
           </div>
-          <button type="submit" disabled={!canInvite || !label.trim()}>
-            Create private invitation
+          <button type="submit" disabled={!canInvite || !coach.firstName.trim() || Boolean(coach.email.trim() && !coach.lastName.trim())}>
+            Create coach link
           </button>
         </fieldset>
       </form>
       {issued && (
         <fieldset>
-          <legend>Share privately with the coach</legend>
+          <legend>Share privately with {issued.coachName}</legend>
           <label>
             Invitation link
             <input
@@ -124,6 +127,9 @@ function EnrollmentManager({ context }: { context: ClubContext }) {
             />
           </label>
           <small>Expires {dateLabel(issued.expiresAtMillis)}.</small>
+          <button type="button" disabled={busy} onClick={() => {
+            void run(() => navigator.clipboard.writeText(issued.activationUrl), () => setNotice("Coach link copied."));
+          }}>Copy link</button>
           <button type="button" onClick={() => setIssued(null)}>
             Done
           </button>

@@ -102,16 +102,16 @@ export default function DirectoryManagement({ org, tab, state, choose, source, o
         </tr>)}</tbody></table> : <p className="admin-empty">No teams yet. Add a team to assign players and coaches.</p>}
       </>}
       {tab === "staff" && <>
-        <CoachAccessPanel context={context}/>
+        <CoachAccessPanel context={context} onNamedIssued={link => { mutation.setIssued(link); invalidateClubContext(); }}/>
         {context.organization?.id === vacavilleId && ["admin", "manager"].includes(context.role) &&
           <Link className="quiet-button" to={adminMessagingPath(context.organization.id, state.preview)}>Open Messaging inbox</Link>}
-        <div className="directory-toolbar"><p className="directory-result-count">{context.staff.length} staff accounts</p><button className="primary-cta" disabled={mutation.busy} onClick={event => begin({ kind: "invite" }, event.currentTarget)}>Add staff</button><button className="quiet-button" aria-label="Refresh staff" onClick={refresh}>Refresh</button></div>
+        <div className="directory-toolbar"><p className="directory-result-count">{context.staff.length} staff accounts</p><button className="primary-cta" disabled={mutation.busy} onClick={event => begin({ kind: "invite" }, event.currentTarget)}>{org?.id === vacavilleId ? "Add organization admin" : "Add staff"}</button><button className="quiet-button" aria-label="Refresh staff" onClick={refresh}>Refresh</button></div>
         {context.staff.length ? <table className="directory-management-table"><thead><tr><th scope="col">Staff</th><th scope="col">Role & access</th><th scope="col">Teams</th><th scope="col">Actions</th></tr></thead><tbody>{context.staff.map(member => <tr key={member.userUID}>
           <td data-label="Staff"><Link to={directoryCoachPath(member.userUID, state)}><strong>{staffName(member)}</strong></Link><span className="directory-player-email">{member.email || "No email on file"}</span></td>
           <td data-label="Role & access">{member.role === "manager" ? "Organization admin" : "Coach"}<span className="directory-player-email">{accessStatusLabel(member.status)}</span></td>
           <td data-label="Teams">{member.role === "manager" ? "All teams" : context.teams.filter(team => member.teamIds.includes(team.id)).map(team => team.name).join(", ") || "No teams assigned"}</td>
           <td data-label="Actions"><button className="quiet-button small" disabled={mutation.busy} onClick={event => begin({ kind: "access", member }, event.currentTarget)}>Edit access</button></td>
-        </tr>)}</tbody></table> : <p className="admin-empty">No staff have activated access yet. Add staff to create a private activation link.</p>}
+        </tr>)}</tbody></table> : <p className="admin-empty">No staff have activated access yet.</p>}
         <h3 className="directory-section-heading">Activation links</h3><p className="admin-note">Share links directly. Creating or replacing a link sends no email.</p>
         <DirectoryInvitations invitations={context.invitations} busy={mutation.busy} onAction={begin} />
         <Link className="quiet-button" to="/admin/access">PoseTek admin access & recovery</Link>
@@ -147,7 +147,8 @@ function ManagementForm({ action, context, org, busy, cancel, submit, setError, 
 }) {
   const [name, setName] = useState(action.kind === "team" ? action.name || "" : "");
   const [website, setWebsite] = useState(context?.organization?.websiteUrl || "");
-  const [invite, setInvite] = useState({ firstName: "", lastName: "", email: "", role: "coach" as "coach" | "manager", teamIds: [] as string[] });
+  const managerOnly = org?.id === vacavilleId;
+  const [invite, setInvite] = useState({ firstName: "", lastName: "", email: "", role: (managerOnly ? "manager" : "coach") as "coach" | "manager", teamIds: [] as string[] });
   const [member, setMember] = useState(action.kind === "access" ? { ...action.member, teamIds: [...action.member.teamIds] } : null);
   const form = useRef<HTMLFormElement | null>(null);
   useEffect(() => { form.current?.querySelector<HTMLElement>("input,select,button")?.focus(); }, []);
@@ -163,13 +164,13 @@ function ManagementForm({ action, context, org, busy, cancel, submit, setError, 
     if (action.kind === "replace") return submit(() => clubCall<IssuedAccessLink>("replaceClubStaffInvitation", { organizationId, invitationId: action.invitation.id }), "Replacement link ready. The previous link no longer works. No email was sent.", result => onIssued(result as IssuedAccessLink));
     if (action.kind === "revoke") return submit(() => clubCall("revokeClubStaffInvitation", { organizationId, invitationId: action.invitation.id }), "Activation link revoked.", () => onIssued(null));
   };
-  const title = action.kind === "organization" ? "Add organization" : action.kind === "team" ? action.teamId ? "Rename team" : "Add team" : action.kind === "invite" ? "Add staff" : action.kind === "access" ? "Edit staff access" : action.kind === "logo" ? "Organization logo" : action.kind === "replace" ? "Replace activation link?" : "Revoke activation link?";
+  const title = action.kind === "organization" ? "Add organization" : action.kind === "team" ? action.teamId ? "Rename team" : "Add team" : action.kind === "invite" ? (managerOnly ? "Add organization admin" : "Add staff") : action.kind === "access" ? "Edit staff access" : action.kind === "logo" ? "Organization logo" : action.kind === "replace" ? "Replace activation link?" : "Revoke activation link?";
   return <form className="directory-form" ref={form} aria-label={title} onSubmit={onSubmit}><h3>{title}</h3><fieldset disabled={busy}>
     {(action.kind === "organization" || action.kind === "team") && <label>{action.kind === "organization" ? "Organization name" : "Team name"}<input required maxLength={120} value={name} onChange={event => setName(event.target.value)} /></label>}
     {action.kind === "logo" && <><p>Import the logo from the organization’s official website.</p><label>Official website<input required type="url" value={website} onChange={event => setWebsite(event.target.value)} placeholder="https://…" /></label></>}
-    {action.kind === "invite" && <><p>Organization admins can access every team. Coaches receive access to the teams selected here. You get a private activation link to share directly.</p><div className="directory-form-grid">
+    {action.kind === "invite" && <><p>{managerOnly ? "An organization admin can access every team. Share their activation link directly." : "Organization admins can access every team. Coaches receive access to the teams selected here. You get a private activation link to share directly."}</p><div className="directory-form-grid">
       <label>First name<input required maxLength={100} value={invite.firstName} onChange={event => setInvite({ ...invite, firstName: event.target.value })} /></label><label>Last name<input required maxLength={100} value={invite.lastName} onChange={event => setInvite({ ...invite, lastName: event.target.value })} /></label>
-      <label>Email<input required type="email" autoComplete="off" spellCheck={false} value={invite.email} onChange={event => setInvite({ ...invite, email: event.target.value })} /></label><label>Role<select value={invite.role} onChange={event => setInvite({ ...invite, role: event.target.value as "coach" | "manager" })}><option value="coach">Coach</option><option value="manager">Organization admin</option></select></label>
+      <label>Email<input required type="email" autoComplete="off" spellCheck={false} value={invite.email} onChange={event => setInvite({ ...invite, email: event.target.value })} /></label>{!managerOnly && <label>Role<select value={invite.role} onChange={event => setInvite({ ...invite, role: event.target.value as "coach" | "manager" })}><option value="coach">Coach</option><option value="manager">Organization admin</option></select></label>}
     </div>{invite.role === "coach" && <TeamChoices teams={context?.teams || []} selected={invite.teamIds} change={teamIds => setInvite({ ...invite, teamIds })} />}</>}
     {action.kind === "access" && member && <><p>{staffName(member)} · {member.email}</p>{member.role === "coach" && <TeamChoices teams={context?.teams || []} selected={member.teamIds} change={teamIds => setMember({ ...member, teamIds })} />}
       <label>Access status<select value={member.status} onChange={event => setMember({ ...member, status: event.target.value })}><option value="active">Active</option><option value="inactive">Inactive</option>{!["active", "inactive"].includes(member.status) && <option value={member.status} disabled>{accessStatusLabel(member.status)}</option>}</select></label></>}
