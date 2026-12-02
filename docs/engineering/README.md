@@ -173,6 +173,7 @@ For future work, keep source integration separate from exact-artifact promotion.
 | Task | Working guide | Evidence and decisions |
 | --- | --- | --- |
 | Find any of the 42 components and its readiness boundary | [Complete component map](COMPONENT_MAP.md) | [Rollout evidence](MAIN_ROLLOUT.md), [approved decisions](APPROVED_PLAN_20261007.md) |
+| Plan organization leader reporting and player sign-in help | [Organization leader dashboard](ORGANIZATION_LEADER_DASHBOARD.md) | [Interactive dashboard design](previews/organization-leader-dashboard.html) |
 | Make an ordinary change; run checks | [Development and validation](DEVELOPMENT_AND_VALIDATION.md) | [Website workflow](WORKFLOW.md), [implementation status](IMPLEMENTATION_STATUS.md) |
 | Review a PR, dependency finding, or budget failure | [Security and review](SECURITY_AND_REVIEW.md) | [Reviewer contract](REVIEWER_REPORT_CONTRACT.md), [exception registry](EXCEPTIONS.md) |
 | Stage, release, recover, or test native/device behavior | [Release and operations](RELEASE_AND_OPERATIONS.md) | [Activation checklist](ACTIVATION_CHECKLIST.md), [rollout record](MAIN_ROLLOUT.md) |
