@@ -8,7 +8,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const dir = path.join(root, 'app/src/contracts/backend/v1');
 test('backend client bundle is data-only, allowlisted and hash pinned', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json')));
-  const names = ['D1Benchmarks.json', 'athlete-profile-spec.json', 'scoring-vectors.json', 'workout-vectors.json', 'history-vectors.json'];
+  const names = ['D1Benchmarks.json', 'athlete-profile-spec.json', 'scoring-vectors.json', 'workout-vectors.json', 'history-vectors.json', 'd1-scoring-vectors.json'];
   assert.equal(manifest.schemaVersion, 1);
   assert.equal(manifest.sourceRepository, 'posetek/posetek-backend');
   assert.match(manifest.importedFrom.commit, /^[0-9a-f]{40}$/);
