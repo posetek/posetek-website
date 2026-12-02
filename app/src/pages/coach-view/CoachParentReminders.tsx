@@ -1,34 +1,30 @@
 import { useCallback, useRef, useState } from "react";
 import { clubCall } from "../../lib/organization-data";
+import { followUpMembers, type FollowUpAudience } from "./share/FollowUpComposer";
 import { auth } from "../../lib/firebase";
 import { useAccountLoad } from "../admin/lib/useAccountLoad";
 import { dateLabel, usePrivateAction, vacavilleId } from "../coach-reminders/reminders";
 import type { Campaign, ParentReply, ReminderAthlete, ReminderPreview } from "../coach-reminders/reminders";
 import "../coach-reminders/reminders.css";
 
-type Props = { organizationId: string; teamId: string; athletes: ReminderAthlete[] };
+type Props = { organizationId: string; teamId: string; athletes: ReminderAthlete[]; audience: FollowUpAudience };
 type Preview = ReminderPreview & { selected: string[]; draft: string; requestId: string };
 export function CoachParentReminders(props: Props) {
   if (props.organizationId !== vacavilleId) return null;
-  return <ParentReminders key={JSON.stringify([auth.currentUser?.uid, props.teamId])} {...props} />;
+  return <ParentReminders key={JSON.stringify([auth.currentUser?.uid, props.teamId, props.audience])} {...props} />;
 }
-function ParentReminders({ teamId, athletes }: Props) {
-  const [selected, setSelected] = useState<string[]>([]);
+function ParentReminders({ teamId, athletes, audience }: Props) {
+  const teamMessage = audience === "all";
+  const [selected, setSelected] = useState<string[]>(() => followUpMembers(athletes, audience).map(a => a.id));
   const [body, setBody] = useState("");
   const intent = useRef<{ signature: string; id: string } | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [notice, setNotice] = useState("");
-  const [composing, setComposing] = useState(false);
+  const [composing, setComposing] = useState(true);
+  const [historyVersion, setHistoryVersion] = useState(0);
   const { busy, error, run } = usePrivateAction();
-  const load = useCallback(async () => {
-    const [{ reminders }, { replies }] = await Promise.all([
-      clubCall<{ reminders: Campaign[] }>("listCoachReminders", { teamId }),
-      clubCall<{ replies: ParentReply[] }>("listCoachParentReplies", { teamId }),
-    ]);
-    return { reminders, replies };
-  }, [teamId]);
-  const history = useAccountLoad(load);
   const playerIds = selected.filter((id) => athletes.some((a) => a.id === id));
+  const tooMany = playerIds.length > 80;
   const ready =
     preview &&
     preview.draft === body.trim() &&
@@ -43,7 +39,7 @@ function ParentReminders({ teamId, athletes }: Props) {
   }
   function checkRecipients() {
     const draft = body.trim();
-    if (!draft || !playerIds.length) return;
+    if (!draft || !playerIds.length || tooMany) return;
     const signature = JSON.stringify([teamId, [...playerIds].sort(), draft]);
     if (intent.current?.signature !== signature) intent.current = { signature, id: crypto.randomUUID() };
     const requestId = intent.current.id;
@@ -79,25 +75,13 @@ function ParentReminders({ teamId, athletes }: Props) {
         setSelected([]);
         setComposing(false);
         intent.current = null;
-        setNotice("Reminder queued. Refresh delivery status below.");
-        history.refresh();
+        setNotice("Reminder queued.");
+        setHistoryVersion(v => v + 1);
       },
     );
   }
   return (
     <section className="coach-reminders" aria-label="Parent reminders">
-      <header>
-        <h2>Parent reminders</h2>
-        <button
-          className="primary-cta"
-          type="button"
-          aria-expanded={composing}
-          onClick={() => setComposing(!composing)}
-          disabled={busy}
-        >
-          {composing ? "Close draft" : "Remind parents"}
-        </button>
-      </header>
       {composing && (
         <form
           onSubmit={(e) => {
@@ -106,33 +90,36 @@ function ParentReminders({ teamId, athletes }: Props) {
           }}
         >
           <fieldset disabled={busy}>
-            <legend>Choose players</legend>
+            <legend>Parent reminder</legend>
+            {teamMessage && <details className="cr-compose-audience" open={athletes.length > 80 || undefined}>
+              <summary>Recipients · {playerIds.length} of {athletes.length} players</summary>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={athletes.length > 0 && playerIds.length === athletes.length}
+                  onChange={(e) => changeSelection(e.target.checked ? athletes.map((a) => a.id) : [])}
+                />{" "}
+                Entire team
+              </label>
+              <div className="reminder-players">
+                {athletes.map((a) => (
+                  <label key={a.id}>
+                    <input
+                      type="checkbox"
+                      checked={playerIds.includes(a.id)}
+                      onChange={(e) =>
+                        changeSelection(
+                          e.target.checked ? [...playerIds, a.id] : playerIds.filter((id) => id !== a.id),
+                        )
+                      }
+                    />
+                    {a.name}
+                  </label>
+                ))}
+              </div>
+            </details>}
             <label>
-              <input
-                type="checkbox"
-                checked={athletes.length > 0 && playerIds.length === athletes.length}
-                onChange={(e) => changeSelection(e.target.checked ? athletes.map((a) => a.id) : [])}
-              />{" "}
-              Entire team
-            </label>
-            <div className="reminder-players">
-              {athletes.map((a) => (
-                <label key={a.id}>
-                  <input
-                    type="checkbox"
-                    checked={playerIds.includes(a.id)}
-                    onChange={(e) =>
-                      changeSelection(
-                        e.target.checked ? [...playerIds, a.id] : playerIds.filter((id) => id !== a.id),
-                      )
-                    }
-                  />
-                  {a.name}
-                </label>
-              ))}
-            </div>
-            <label>
-              Reminder text
+              Message
               <textarea
                 rows={3}
                 required
@@ -144,7 +131,9 @@ function ParentReminders({ teamId, athletes }: Props) {
                 }}
               />
             </label>
-            <button type="submit" disabled={!body.trim() || !playerIds.length}>
+            {tooMany && <p role="status">Select up to 80 players for one reminder.</p>}
+            {!playerIds.length && <p role="status">Choose at least one player to preview this reminder.</p>}
+            <button type="submit" disabled={!body.trim() || !playerIds.length || tooMany}>
               Preview recipients and text
             </button>
           </fieldset>
@@ -186,6 +175,21 @@ function ParentReminders({ teamId, athletes }: Props) {
       )}
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}
+      {teamMessage && <ReminderHistory key={historyVersion} teamId={teamId}/>}
+    </section>
+  );
+}
+
+function ReminderHistory({ teamId }: { teamId: string }) {
+  const load = useCallback(async () => {
+    const [{ reminders }, { replies }] = await Promise.all([
+      clubCall<{ reminders: Campaign[] }>("listCoachReminders", { teamId }),
+      clubCall<{ replies: ParentReply[] }>("listCoachParentReplies", { teamId }),
+    ]);
+    return { reminders, replies };
+  }, [teamId]);
+  const history = useAccountLoad(load);
+  return <>
       <header>
         <h3>Recent reminders and replies</h3>
         <button type="button" onClick={history.refresh}>
@@ -218,6 +222,5 @@ function ParentReminders({ teamId, athletes }: Props) {
           ))}
         </>
       )}
-    </section>
-  );
+  </>;
 }

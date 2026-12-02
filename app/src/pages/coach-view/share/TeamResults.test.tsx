@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { TeamResults } from "./TeamResults";
-import type { SharedTeam } from "./reportData";
+import type { ReportNavigation, ReportSection } from "./ReportNavigation";
+import { staffRosterIndex, type SharedTeam } from "./reportData";
 
 const teams: SharedTeam[] = [
   {
@@ -31,8 +32,12 @@ const teams: SharedTeam[] = [
   },
 ];
 
-function render(active = 0) {
-  return renderToStaticMarkup(<TeamResults teams={teams} active={active} onSelectTeam={() => {}} record={() => {}}/>);
+const navigation = (section: ReportSection | null): ReportNavigation => ({
+  section, firstInput: false, open: () => {}, close: () => {}, reportRef: { current: null },
+});
+function render(active = 0, section: ReportSection | null = "results") {
+  return renderToStaticMarkup(<TeamResults teams={teams} active={active} navigation={navigation(section)}
+    onSelectTeam={() => {}} record={() => {}}/>);
 }
 
 function textContent(html: string) {
@@ -40,16 +45,83 @@ function textContent(html: string) {
 }
 
 describe("coach team results", () => {
+  it("offers exactly three section choices on the home screen and mounts no report detail until opened", () => {
+    const html = render(0, null);
+    expect([...html.matchAll(/aria-haspopup="dialog" aria-label="([^"]+)"/g)].map(match => match[1])).toEqual(
+      ["Coaches Input", "Team Results", "Athlete Follow Up"]);
+    expect(html).not.toMatch(/<dialog|class="cr-player"|cv-followup|cr-activity-table|cr-thread-roster/);
+  });
+  it("shows one scoped activity dialog with the three distinct activity measures", () => {
+    const html = render(1, "activity");
+    expect(html.match(/<dialog/g)).toHaveLength(1);
+    expect(html).toContain('aria-label="Close Athlete Follow Up"');
+    for (const label of ["Signed in", "Workouts completed", "Workout timer", "Example Finisher"]) expect(html).toContain(label);
+    expect(html).not.toContain("Example Runner");
+    expect(html).not.toContain('class="cr-player"');
+  });
   it.each([0, 1])("shows profiles and counts only for the selected team %i", active => {
     const html = render(active);
     expect(html.match(/class="cr-roster"/g)).toHaveLength(1);
     expect(html).toContain(`id="cr-team-results" data-results-team="${active}"`);
     expect(html).toContain(`<dl class="cr-count"><dt>Players</dt><dd>${teams[active].athletes.length}</dd></dl>`);
     for (const [i, team] of teams.entries()) {
-      expect(html).toContain(`aria-label="Show ${team.shortName} roster" aria-pressed="${i === active}" aria-controls="cr-team-results"`);
+      expect(html).toContain(`aria-selected="${i === active}" tabindex="${i === active ? 0 : -1}">${team.shortName}</button>`);
       for (const athlete of team.athletes) expect(html.includes(`aria-label="Open ${athlete.name} profile"`)).toBe(i === active);
-      expect(html).toContain(`id="cr-team-activity-${i}"${i === active ? "" : ' hidden=""'}>`);
+      expect(html).not.toContain("cr-activity-table");
     }
+  });
+
+  it("limits the staff demo to a uniquely bound team in multi-team offline reports", () => {
+    expect(staffRosterIndex(teams, teams[0].team)).toBe(0);
+    expect(staffRosterIndex(teams, teams[1].team)).toBe(1);
+    expect(staffRosterIndex(teams.slice(0, 1), undefined)).toBe(0);
+    for (const invalid of [null, "", "unknown", 0, teams[0].shortName]) {
+      expect(staffRosterIndex(teams, invalid)).toBe(-1);
+      expect(staffRosterIndex(teams.slice(0, 1), invalid)).toBe(-1);
+    }
+    expect(staffRosterIndex(teams, undefined)).toBe(-1);
+    expect(staffRosterIndex([teams[0], teams[0]], teams[0].team)).toBe(-1);
+    for (const section of ["results", "activity"] as const) {
+      for (const [index, team] of teams.entries()) {
+        const html = renderToStaticMarkup(<TeamResults teams={teams} active={index} onSelectTeam={() => {}}
+          record={() => {}} navigation={navigation(section)} staffHandsetRoster={index === staffRosterIndex(teams, teams[0].team)}/>);
+        expect(html.includes("Demo Player")).toBe(index === 0);
+        expect(html).toContain(`id="cr-panel-content-tab-${index}" aria-controls="cr-panel-content" aria-selected="true"`);
+        for (const athlete of team.athletes) expect(html).toContain(athlete.name);
+      }
+    }
+  });
+
+  it("adds the staff reminder to the opted-in roster without counting the demo athlete", () => {
+    const html = renderToStaticMarkup(<TeamResults teams={[teams[0]]} active={0} navigation={navigation("results")} onSelectTeam={() => {}} record={() => {}} staffHandsetRoster/>);
+    const roster = html.slice(html.indexOf('<section class="cr-roster"'));
+    const row = roster.match(/<button type="button" class="cr-staff-player"[^>]*>[\s\S]+?<\/button>/)?.[0] ?? "";
+    expect(textContent(row)).toBe("Demo Player Staff test Send text");
+    expect(roster.indexOf(row)).toBeLessThan(roster.indexOf('class="cr-score-list"'));
+    expect(textContent(roster)).toContain("Team roster 1 player · 1 with results");
+    expect(roster).toContain('aria-expanded="false" aria-controls="cr-players-0"');
+    expect(roster).toContain('<div id="cr-players-0" hidden=""><button type="button" class="cr-staff-player"');
+    expect(html.match(/<details[^>]+class="cr-player"/g)).toHaveLength(1);
+    expect(html).not.toContain("Try a team message");
+    expect(render()).not.toContain("Demo Player");
+    const messages = renderToStaticMarkup(<TeamResults teams={[teams[0]]} active={0} navigation={navigation("activity")}
+      onSelectTeam={() => {}} record={() => {}} staffHandsetRoster/>);
+    expect(messages).toContain('aria-label="Send text to Demo Player"');
+    expect(messages).toContain('aria-label="Open conversation with Example Runner"');
+    expect(messages).toContain('aria-label="Send Message to Example Runner"');
+    expect(roster).toContain("View messaging contact");
+    expect(messages).not.toMatch(/Messaging roster|Open staff messaging|Simulate reminder|>Send reminder<|>Team messages</);
+  });
+
+  it("offers individual conversations and a single team compose action on the active roster", () => {
+    const messages = render(1, "activity");
+    expect(messages).not.toContain('<summary>Team messages</summary>');
+    expect(messages.match(/>Send to All<\/button>/g)).toHaveLength(1);
+    expect(messages).toContain('aria-label="Send Message to Example Finisher"');
+    expect(messages).toContain('aria-label="Open conversation with Example Finisher"');
+    expect(messages).not.toContain("Example Runner");
+    expect(messages.match(/class="cr-activity-table/g)).toHaveLength(1);
+    expect(messages).not.toMatch(/Messaging roster|cv-followup-review|class="cr-roster"/);
   });
 
   it("shows reviewed values and their dates without estimate badges and keeps failed tests unavailable", () => {
@@ -69,7 +141,7 @@ describe("coach team results", () => {
         },
       }],
     };
-    const html = renderToStaticMarkup(<TeamResults teams={[legacy]} active={0} onSelectTeam={() => {}} record={() => {}}/>);
+    const html = renderToStaticMarkup(<TeamResults teams={[legacy]} active={0} navigation={navigation("results")} onSelectTeam={() => {}} record={() => {}}/>);
     const summary = html.match(/<summary class="cr-grid"[^>]*>([\s\S]*?)<\/summary>/)?.[1] ?? "";
     expect(textContent(summary)).toContain("1 of 2 tests");
     expect(textContent(summary)).toContain("Vertical jump 15 in");

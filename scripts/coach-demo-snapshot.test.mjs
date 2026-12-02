@@ -66,7 +66,7 @@ test("each team comparison uses its displayed scores, including ties and the dir
   }
 });
 
-test("age pathways pool each player once across teams and suppress small groups", () => {
+test("age pathways pool each player once across teams and include every measured age group", () => {
   const { teams } = createCoachDemoSnapshot();
   const ageCycles = [[16, 17, 15, 16, 17, 17, 18, 16], [14, 15, 14, 16, 15, 15]];
   const athletes = teams.flatMap((t, teamIndex) => t.athletes.map((athlete, i) => ({
@@ -78,7 +78,7 @@ test("age pathways pool each player once across teams and suppress small groups"
     for (const age of [14, 15, 16, 17, 18]) {
       const scores = athletes.filter(p => p.age === age).map(p => p.athlete.report.metrics[i].result)
         .filter(value => value !== null).map(Number.parseFloat);
-      if (scores.length < 5) continue;
+      if (!scores.length) continue;
       const scale = series.unit === "s" ? 100 : 10;
       const mean = scores.reduce((sum, n) => sum + Math.round(n * scale), 0) / scores.length / scale;
       expected.push({ age, count: scores.length, mean: Number(mean.toFixed(2)) });

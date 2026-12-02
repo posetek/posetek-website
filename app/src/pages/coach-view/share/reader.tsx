@@ -1,56 +1,21 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { athleteCheckIn, CoachFollowUp } from "../CoachFollowUp";
-import { CoachStandings } from "../CoachStandings";
-import { CoachRoster } from "../CoachRoster";
-import { TeamResults, focusRoster } from "./TeamResults";
-import { rosterName, type SharedTeam } from "./reportData";
-import { clickedAction, createUsage, usageEnabled } from "./usage";
+import { TeamResults } from "./TeamResults";
+import { useReportNavigation } from "./ReportNavigation";
+import { rosterName, staffRosterIndex, type SharedTeam } from "./reportData";
+import { clickedAction, createUsage } from "./usage";
 import { CoachInput } from "./CoachInput";
-import { coachDemo, coachNotesEnabled, createCoachNotes, createDemoNotes, localCoachNotes, type CoachNote } from "./coachNotes";
+import { connectStaffBridge, type StaffBridge } from "./staffBridge";
+import { coachDemo, coachNotesEnabled, createCoachNotes, createDemoNotes, localCoachNotes, sameNoteContent, type CoachNote, type CoachNoteDraft } from "./coachNotes";
 import "./reader.css";
 import "../coach-view.scss";
 import "./team-report.css";
 
 
-function focusFollowUp(idSuffix: string) {
-  const heading = document.getElementById(`team-follow-up${idSuffix}`);
-  heading?.scrollIntoView({ block: "start" });
-  heading?.focus({ preventScroll: true });
-}
-
-function TeamPanel({ team, suffix }: { team: SharedTeam; suffix: string }) {
-  const [teamLabel, coachLabel] = team.team.split(" — ");
-  const reportCount = team.athletes.filter(athlete => athlete.report).length;
-  const recipients = team.athletes.map(athlete => athleteCheckIn(
-    athlete.name,
-    athlete.followUp
-      ? "No app activity or completed workout recorded in the seven-day window."
-      : "Team check-in",
-  ));
-
-  return <>
-      <section className="insights-heading cv-team-heading">
-        <div><p className="eyebrow">{team.club}</p><h1>{teamLabel}</h1>
-          <p className="cv-team-byline">{coachLabel && <span>{coachLabel}</span>}<span>Snapshot {team.asOf}</span></p>
-        </div>
-        <dl className="cv-report-totals">
-          <div><dt>Players</dt><dd>{team.athletes.length}</dd></div>
-          <div><dt>One-pagers</dt><dd>{reportCount}</dd></div>
-        </dl>
-      </section>
-      <CoachStandings athletes={team.athletes}/>
-      <div className="cv-report-details">
-        <CoachRoster athletes={team.athletes} groupName={`coach-roster${suffix}`}/>
-        <CoachFollowUp items={recipients} idSuffix={suffix} heading="Athlete follow-up"/>
-      </div>
-  </>;
-}
-
 type NotesClient = Awaited<ReturnType<typeof createCoachNotes>>;
 
-function TeamInput({ team, teamIndex, teams, onSelectTeam, client, onClose }: {
-  team: SharedTeam; teamIndex: number; teams: string[]; onSelectTeam: (index: number) => void; client: NotesClient; onClose: () => void;
+function TeamInput({ team, teamIndex, teams, onSelectTeam, client, onClose, firstInput }: {
+  team: SharedTeam; teamIndex: number; teams: string[]; onSelectTeam: (index: number) => void; client: NotesClient; onClose: () => void; firstInput: boolean;
 }) {
   const [notes, setNotes] = useState<CoachNote[]>([]);
   const [loading, setLoading] = useState(true);
@@ -66,9 +31,9 @@ function TeamInput({ team, teamIndex, teams, onSelectTeam, client, onClose }: {
     return () => { active = false; };
   }, [client, teamIndex, team]);
 
-  async function saveNote(input: Pick<CoachNote, "player" | "category" | "detail">) {
+  async function saveNote(input: CoachNoteDraft) {
     let note = pending.current;
-    if (!note || note.player !== input.player || note.category !== input.category || note.detail !== input.detail) {
+    if (!note || note.player !== input.player || !sameNoteContent(note, input)) {
       note = { ...input, id: crypto.randomUUID(), createdAt: new Date().toISOString() };
       pending.current = note;
     }
@@ -77,30 +42,20 @@ function TeamInput({ team, teamIndex, teams, onSelectTeam, client, onClose }: {
     setNotes(previous => [saved, ...previous.filter(item => item.id !== saved.id)]);
     pending.current = null;
   }
-  return <CoachInput teamName={rosterName(team)} teams={teams} teamIndex={teamIndex} onSelectTeam={onSelectTeam} players={team.athletes.map(athlete => athlete.name)}
-    notes={notes} loading={loading} loadError={loadError} saveNote={saveNote} onClose={onClose}/>;
+  return <CoachInput teamName={rosterName(team)} teams={teams} teamIndex={teamIndex} onSelectTeam={onSelectTeam} players={team.athletes}
+    notes={notes} loading={loading} loadError={loadError} saveNote={saveNote} onClose={onClose} firstInput={firstInput}/>;
 }
 
-function TeamView({ teams, record, client, resultsLayout }: { teams: SharedTeam[]; resultsLayout: boolean; client: NotesClient | null; record: Awaited<ReturnType<typeof createUsage>> }) {
+function TeamView({ teams, record, client, resultsLayout, staffTeamIndex, staffBridge }: { staffTeamIndex: number; staffBridge?: StaffBridge; teams: SharedTeam[]; resultsLayout: boolean; client: NotesClient | null; record: Awaited<ReturnType<typeof createUsage>> }) {
   const [active, setActive] = useState(0);
-  const [inputOpen, setInputOpen] = useState(Boolean(client));
-  const trigger = useRef<HTMLButtonElement>(null);
-  const multiple = teams.length > 1;
-  const suffix = (index: number) => multiple ? `-${index}` : "";
+  const staffHandsetRoster = active === staffTeamIndex;
+  const navigation = useReportNavigation(Boolean(client));
   function selectTeam(i: number) {
     if (i !== active) record("team", i);
     setActive(i);
   }
-  function navigate(event: KeyboardEvent, index: number) {
-    const next = { ArrowRight: (index + 1) % teams.length, ArrowLeft: (index + teams.length - 1) % teams.length,
-      Home: 0, End: teams.length - 1 }[event.key];
-    if (next == null) return;
-    event.preventDefault();
-    selectTeam(next);
-    document.getElementById(`team-tab-${next}`)?.focus();
-  }
   const brand = <strong className="portal-brand"><span aria-hidden="true" className="portal-brand-mark">P</span> POSETEK</strong>;
-  return <div className={`pt-pose portal-body pt-insights is-coach-workspace cv-page${resultsLayout ? " cr-page" : ""}`}
+  return <div className="pt-pose portal-body pt-insights is-coach-workspace cv-page cr-page"
     onClickCapture={e => {
       if (!(e.target instanceof Element)) return;
       const action = clickedAction(e.target);
@@ -115,46 +70,26 @@ function TeamView({ teams, record, client, resultsLayout }: { teams: SharedTeam[
     <header className="portal-header">
       <div className="cv-header-inner">
         {coachDemo ? <div className="cv-demo-brand">{brand}<span>Coach demo · Sample data</span></div> : brand}
-        <div className="cv-header-actions">
-          {!resultsLayout && <button className="cv-group cv-message-jump" aria-label="Message athletes" onClick={() => focusFollowUp(suffix(active))}>
-            <span className="cv-label-wide">Message athletes</span><span className="cv-label-small">Messages</span>
-          </button>}
-          {client && <button className="cv-input-trigger" ref={trigger} aria-haspopup="dialog"
-            onClick={() => setInputOpen(true)}>Coaches Input</button>}
-        </div>
       </div>
     </header>
-    {resultsLayout ? <TeamResults teams={teams} active={active} onSelectTeam={selectTeam} record={record}/> :
-    <main className="insights-shell">
-      {usageEnabled && <p className="cv-usage-note">PoseTek records demo opens and which controls are used. Player details and message text stay private.</p>}
-      {multiple && <div role="tablist" aria-label="Your teams" className="cv-team-tabs">
-        {teams.map((team,i) => <button key={team.team} role="tab" id={`team-tab-${i}`}
-          aria-controls={`team-panel-${i}`} aria-selected={i === active} tabIndex={i === active ? 0 : -1}
-          onKeyDown={event => navigate(event,i)} onClick={() => selectTeam(i)}>{team.team.split(" — ")[0]}</button>)}
-      </div>}
-      {teams.map((team,i) => <div key={team.team} role={multiple ? "tabpanel" : undefined}
-        id={`team-panel-${i}`} aria-labelledby={multiple ? `team-tab-${i}` : undefined} hidden={active !== i}>
-        <TeamPanel team={team} suffix={suffix(i)}/>
-      </div>)}
-    </main>}
-    {client && inputOpen && <TeamInput key={active} team={teams[active]} teamIndex={active} teams={teams.map(rosterName)} onSelectTeam={selectTeam} client={client}
-      onClose={() => {
-        setInputOpen(false);
-        requestAnimationFrame(() => {
-          if (resultsLayout) focusRoster(active);
-          else trigger.current?.focus({ preventScroll: true });
-        });
-      }}/>}
+    <TeamResults teams={teams} active={active} onSelectTeam={selectTeam} record={record}
+      staffHandsetRoster={staffHandsetRoster} staffBridge={staffHandsetRoster ? staffBridge : undefined} navigation={navigation} legacyResults={!resultsLayout}
+      renderInput={client ? () => <TeamInput key={active} team={teams[active]} teamIndex={active} teams={teams.map(rosterName)}
+        onSelectTeam={selectTeam} client={client} onClose={navigation.close} firstInput={navigation.firstInput}/> : undefined}/>
   </div>;
 }
 
-type ReportBundle = SharedTeam | { layout?: string; teams: SharedTeam[] };
+type ReportBundle = (SharedTeam | { layout?: string; teams: SharedTeam[] }) & { staffHandsetTeam?: unknown };
 
 function showView(data: ReportBundle, client: NotesClient | null, record: Awaited<ReturnType<typeof createUsage>>) {
   const teams = "teams" in data ? data.teams : [data];
   if (!teams.length) throw new Error("Report unavailable");
   const resultsLayout = data.layout === "roster-results" || (Boolean(client) && teams.length === 1);
-  createRoot(document.getElementById("root")!).render(<TeamView client={client} record={record} teams={teams} resultsLayout={resultsLayout}/>);
+  const localStaffReport = localCoachNotes && !coachDemo && resultsLayout &&
+    document.getElementById("offline-report")?.hasAttribute("data-staff-handset-roster");
+  const staffTeamIndex = localStaffReport ? staffRosterIndex(teams, data.staffHandsetTeam) : -1;
+  createRoot(document.getElementById("root")!).render(<TeamView client={client} record={record} teams={teams}
+    resultsLayout={resultsLayout} staffTeamIndex={staffTeamIndex} staffBridge={staffTeamIndex >= 0 ? connectStaffBridge() : undefined}/>);
 }
 
 async function openView() {

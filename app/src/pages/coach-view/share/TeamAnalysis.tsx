@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import { ordinal, testName } from "../CoachStandings";
 import { formatTestingWindow, hasScore, rosterName, type SharedTeam, type TeamAgeSeries, type TeamTestComparison } from "./reportData";
 import { OrganizationPathway } from "./OrganizationPathway";
+import { PathwayBars } from "./PathwayBars";
 import "./team-analysis.css";
 
 export type TeamAnalysisMode = "standings" | "pathway";
@@ -65,9 +66,6 @@ function playerCount(count: number) {
 
 function PathwayChart({ series, teamName, club }: { series: TeamTestComparison; teamName: string; club: string }) {
   const { groups, teamMean, teamCount, unit } = series;
-  const maximum = Math.max(...groups.map(group => group.mean), teamMean ?? 0);
-  const increment = 10 ** Math.floor(Math.log10(maximum)) / 2;
-  const ceiling = maximum > 0 ? Math.ceil(maximum / increment) * increment : 1;
   const axis = {
     s: "Mean time (seconds) · Lower is faster",
     in: "Mean jump height (inches) · Higher is better",
@@ -79,24 +77,8 @@ function PathwayChart({ series, teamName, club }: { series: TeamTestComparison; 
         <> <strong>{numberFormat.format(teamMean)} {unit}</strong> · {playerCount(teamCount)}</>}</span>
     </p>
     <p className="cr-pathway-axis">{axis}</p>
-    <div className="cr-age-plot">
-      <div className="cr-age-ruler" aria-hidden="true">
-        {[0, .5, 1].map(ratio => <span key={ratio} style={{ bottom: ratio * 100 + "%" }}>{numberFormat.format(ratio * ceiling)}</span>)}
-      </div>
-      <div className="cr-age-grid">
-        <ul className="cr-age-columns" aria-label="School averages by age">
-          {groups.map(({ age, mean, count }) =>
-            <li className="cr-age-column" key={age} data-age={age}>
-              <div className="cr-age-label"><b>Age {age}</b><small>{playerCount(count)}</small></div>
-              <div className="cr-age-bar" style={{ height: mean / ceiling * 100 + "%" }}>
-                <strong className="cr-age-value">{numberFormat.format(mean)} {unit}</strong>
-              </div>
-            </li>)}
-        </ul>
-        {teamMean != null && <div aria-hidden="true" className="cr-average-line" style={{ bottom: teamMean / ceiling * 100 + "%" }}/>}
-      </div>
-    </div>
-    <p className="cr-age-axis">Recorded age (years) · At least 5 players per age group</p>
+    <PathwayBars groups={groups} unit={unit} basis="recorded-age" teamMean={teamMean} label="School averages by age"/>
+    <p className="cr-age-axis">Recorded age (years)</p>
   </div>;
 }
 
@@ -134,7 +116,10 @@ export function TeamAnalysis({ team, mode, onModeChange }: {
   } else if (!isPathway && rows.length) {
     chart = <StandingsChart rows={rows} pooled={Boolean(testingWindow)}/>;
   } else {
-    chart = <p className="cr-chart-note">{isPathway ? "No age-group averages were published for this team." : "No published percentiles for this team."}</p>;
+    const hasPlayerScores = team.athletes.some(athlete => athlete.report?.metrics.some(hasScore));
+    chart = <p className="cr-chart-note">{isPathway ? "No age-group averages available." : hasPlayerScores
+      ? "Individual scores are in the roster below. Team percentiles are unavailable for this assessment."
+      : "No team percentiles available."}</p>;
   }
   return <section className="cr-analysis" aria-label={teamName + " analysis"}>
     <div className="cr-analysis-toolbar">
@@ -146,7 +131,7 @@ export function TeamAnalysis({ team, mode, onModeChange }: {
         {test && <label>Test<select aria-label="Test" value={test} onChange={e => setSelection({ test: e.target.value, date })}>
           {tests.map(name => <option key={name}>{name}</option>)}
         </select></label>}
-        {testingWindow && <div className="cr-chart-window"><span>Testing window</span><strong>{period}</strong></div>}
+        {testingWindow && <div className="cr-chart-window"><span>{isPathway ? "Testing dates" : "Standings dates"}</span><strong>{period}</strong></div>}
         {test && date && <label>Session<select aria-label="Session" value={date} onChange={e => setSelection({ test, date: e.target.value })}>
           {dates.map(day => <option key={day} value={day}>{showDate(day)}</option>)}
         </select></label>}

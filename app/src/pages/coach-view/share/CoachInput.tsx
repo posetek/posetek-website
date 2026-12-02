@@ -1,5 +1,12 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { categories, coachDemo, localCoachNotes, type Category, type CoachNote } from "./coachNotes";
+import { openReportDialog } from "./reportDialog";
+import { TeamTabs } from "./TeamTabs";
+import { ReportChevron } from "./ReportChevron";
+import { ordinal } from "../CoachStandings";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { categories, coachDemo, localCoachNotes, type Category, type CoachNote, type CoachNoteDraft } from "./coachNotes";
+import { positionLabel } from "../../athlete-portal/player/stats/stats-format";
+import { hasScore, type SharedAthlete } from "./reportData";
+import { trainingFocusOptions, type TrainingOption } from "./trainingFocus";
 import "./coach-input.css";
 
 interface CoachInputProps {
@@ -7,29 +14,46 @@ interface CoachInputProps {
   teams?: string[];
   teamIndex?: number;
   onSelectTeam?: (index: number) => void;
-  players: string[];
+  players: SharedAthlete[];
   notes: CoachNote[];
-  saveNote: (input: { player: number; category: Category; detail: string }) => Promise<void>;
+  saveNote: (input: CoachNoteDraft) => Promise<void>;
   onClose: () => void;
   loadError?: string;
   loading?: boolean;
   authenticated?: boolean;
+  firstInput?: boolean;
 }
 
-const prompts = {
-  Technique: "Open up your first touch toward space.",
-  Speed: "Drive through the first three steps after a turn.",
-  Strength: "Stay balanced through shoulder contact.",
-  Fitness: "Hold the same pace through the final sprint.",
-} satisfies Record<Category, string>;
+const suggestedLetters = ["A", "B"] as const;
+type Choice = typeof suggestedLetters[number] | "C";
 
-function Chevron() {
-  return <svg className="coach-input__chevron" aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"
-    fill="none" stroke="currentColor" strokeWidth="1.6"><path d="m6 3 5 5-5 5"/></svg>;
+function FocusChoice({ option, letter, selected, busy, choose }: {
+  option?: TrainingOption; letter: Choice; selected: boolean; busy: boolean; choose: () => void;
+}) {
+  const id = `coach-focus-${letter}`;
+  const score = option?.score;
+  return <button type="button" disabled={busy} aria-pressed={selected} onClick={choose}
+    aria-controls={letter === "C" ? "coach-input-manual-presets" : undefined}
+    aria-expanded={letter === "C" ? selected : undefined}
+    aria-labelledby={id + "-letter " + id + "-title"} aria-describedby={id + "-direction" + (option ? " " + id + "-evidence" : "")}>
+    <span className="coach-input__choice-heading">
+      <span className="coach-input__letter" id={id + "-letter"}>{letter}</span>
+      <strong id={id + "-title"}>{option?.focus ?? "Custom focus"}</strong>
+      {selected && <svg className="coach-input__check" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"
+        fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m3 8 3 3 7-7"/></svg>}
+    </span>
+    <span className="coach-input__direction" id={id + "-direction"}>{option?.direction ?? "Choose a category for your own focus."}</span>
+    {option && <span className="coach-input__evidence" id={id + "-evidence"}>
+      {score ? <>
+        <span className="coach-input__measurement"><span>{score.test}</span> <b>{score.result}</b></span>
+        <span className="coach-input__comparison">{score.estimated && "Estimated scale · "}{score.rank == null ? "Unranked" : `${ordinal(score.rank)} team percentile`}</span>
+      </> : option.detail}
+    </span>}
+  </button>;
 }
 
 export function CoachInput({
-  teamName, teams, teamIndex = 0, onSelectTeam, players, notes, saveNote, onClose, loadError, loading, authenticated,
+  teamName, teams, teamIndex = 0, onSelectTeam, players, notes, saveNote, onClose, loadError, loading, authenticated, firstInput = true,
 }: CoachInputProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -39,26 +63,56 @@ export function CoachInput({
   const keepEditing = useRef<HTMLButtonElement>(null);
   const saving = useRef(false);
   const [player, setPlayer] = useState<number | null>(null);
-  const [category, setCategory] = useState<Category | null>(null);
+  const [choice, setChoice] = useState<Choice | "saved" | null>(null);
+  const [customCategory, setCustomCategory] = useState<Category | null>(null);
   const [detail, setDetail] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [saveError, setSaveError] = useState("");
   const [pendingExit, setPendingExit] = useState<"results" | "roster" | null>(null);
   const teamOptions = teams && teams.length > 1 && onSelectTeam ? teams : [];
+  const activeTeamTab = teamOptions.length === 2 ? `cr-input-players-tab-${teamIndex}` : undefined;
   const activeTeamName = teams?.[teamIndex] || teamName;
 
-  useEffect(() => {
+  const latest = new Map<number, CoachNote>();
+  for (const note of notes) {
+    const previous = latest.get(note.player);
+    if (!previous || Date.parse(note.createdAt) > Date.parse(previous.createdAt)) latest.set(note.player, note);
+  }
+  const saved = player === null ? undefined : latest.get(player);
+  const athlete = player === null ? undefined : players[player];
+  const role = positionLabel(athlete?.position);
+  const suggestions = athlete ? trainingFocusOptions(athlete) : [];
+  const suggestion = choice === "A" || choice === "B" ? suggestions[suggestedLetters.indexOf(choice)] : undefined;
+  const focus = choice === "saved" ? saved?.focus : suggestion?.focus;
+  const category = choice === "saved" ? saved?.category : suggestion?.category ?? (choice === "C" ? customCategory : null);
+  const dirty = category !== (saved?.category ?? null) || focus !== saved?.focus || detail.trim() !== (saved?.detail ?? "").trim();
+
+  function choosePlayer(index: number) {
+    const previous = latest.get(index);
+    const match = previous?.focus ? trainingFocusOptions(players[index]).findIndex(option =>
+      option.category === previous.category && option.focus === previous.focus) : -1;
+    setPlayer(index);
+    setChoice(previous ? (suggestedLetters[match] ?? (previous.focus ? "saved" : "C")) : null);
+    setCustomCategory(match < 0 ? previous?.category ?? null : null);
+    setDetail(previous?.detail ?? "");
+    setMessage("");
+    setSaveError("");
+  }
+
+  function chooseFocus(next: Choice) {
+    setChoice(next);
+    setSaveError("");
+  }
+
+  useLayoutEffect(() => {
     const element = dialog.current;
     if (!element) return;
     const priorFocus = document.activeElement;
-    const originalOverflow = document.body.style.overflow;
-    element.showModal();
-    document.body.style.overflow = "hidden";
+    const closeDialog = openReportDialog(element);
     heading.current?.focus({ preventScroll: true });
     return () => {
-      element.close();
-      document.body.style.overflow = originalOverflow;
+      closeDialog();
       if (priorFocus instanceof HTMLElement && priorFocus.isConnected) priorFocus.focus({ preventScroll: true });
     };
   }, []);
@@ -68,16 +122,13 @@ export function CoachInput({
   }, [player]);
 
   useEffect(() => {
-    if (category !== null) field.current?.focus();
-  }, [category]);
-
-  useEffect(() => {
     if (pendingExit) keepEditing.current?.focus();
   }, [pendingExit]);
 
   function returnToRoster() {
     setPlayer(null);
-    setCategory(null);
+    setChoice(null);
+    setCustomCategory(null);
     setDetail("");
     setSaveError("");
     requestAnimationFrame(() => {
@@ -93,7 +144,7 @@ export function CoachInput({
 
   function requestExit(destination: "results" | "roster") {
     if (saving.current) return;
-    if (detail.trim()) setPendingExit(destination);
+    if (dirty && (saved || detail.trim())) setPendingExit(destination);
     else leave(destination);
   }
 
@@ -113,13 +164,13 @@ export function CoachInput({
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (player === null || !category || !detail.trim() || saving.current || loading || loadError) return;
+    if (player === null || !category || !dirty || !detail.trim() || saving.current || loading || loadError) return;
     saving.current = true;
     setBusy(true);
     setSaveError("");
     try {
-      await saveNote({ player, category, detail: detail.trim() });
-      setMessage(`Note saved for ${players[player]}.`);
+      await saveNote({ player, category, detail: detail.trim(), ...(focus && { focus }) });
+      setMessage(`Input saved for ${players[player].name}.`);
       returnToRoster();
     } catch {
       setSaveError("Your note couldn’t be saved. Try again.");
@@ -133,78 +184,90 @@ export function CoachInput({
     onCancel={event => { event.preventDefault(); if (pendingExit) resumeDraft(); else requestExit("results"); }}>
     <header className="coach-input__header">
       {coachDemo && <p className="coach-input__sample">Coach demo · Sample data</p>}
-      <h2 id="coach-input-title" ref={heading} tabIndex={-1} aria-describedby={player === null && teamOptions.length > 0 ? "coach-input-active-team" : undefined}>Coaches Input</h2>
+      <h2 id="coach-input-title" ref={heading} tabIndex={-1} aria-describedby={player === null ? activeTeamTab : undefined}>Coaches Input</h2>
       {coachDemo && <p className="coach-input__local-note">Notes stay in this browser.</p>}
       {!pendingExit && <button className="coach-input__close" aria-label="Close Coaches Input" type="button"
         onClick={() => requestExit("results")} disabled={busy}>
-        <svg viewBox="0 0 24 24" height="18" width="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="m6 6 12 12m0-12L6 18"/></svg>
+        Close
       </button>}
     </header>
     <div className="coach-input__body">
       {pendingExit ? <section className="coach-input__discard" aria-labelledby="coach-discard-title">
         <h3 id="coach-discard-title">Discard this note?</h3>
-        <p>Your note for {player !== null && players[player]} hasn’t been saved.</p>
+        <p>Your note for {athlete?.name} hasn’t been saved.</p>
         <button type="button" className="coach-input__primary" ref={keepEditing} onClick={resumeDraft}>Keep editing</button>
         <button type="button" className="coach-input__secondary" onClick={() => leave(pendingExit)}>Discard note</button>
       </section> : <>
         {loadError && <p className="coach-input__error" role="alert">{loadError}</p>}
         {player === null ? <>
-          {teamOptions.length > 0 && <div className="coach-input__teams" role="group" aria-label="Choose a team">
-            {teamOptions.map((name, index) => <button type="button" key={index} aria-pressed={teamIndex === index}
-              id={teamIndex === index ? "coach-input-active-team" : undefined}
-              onClick={() => { if (index !== teamIndex) onSelectTeam?.(index); }}>{name}</button>)}
-          </div>}
-          {teamOptions.length === 0 && <p className="coach-input__team">{activeTeamName}</p>}
+          {teamOptions.length > 0 && <TeamTabs names={teamOptions} active={teamIndex} onSelect={i => onSelectTeam?.(i)}
+            label="Choose input team" controls="cr-input-players"/>}
           <div className="coach-input__section-heading">
             <h3>Choose a player</h3><span>{players.length} {players.length === 1 ? "player" : "players"}</span>
           </div>
-          {players.length ? <div className="coach-input__roster" ref={roster} role="group" aria-label={`${activeTeamName} roster`} onKeyDown={navigateRoster}>
-            {players.map((name, index) => <button key={index} type="button" className="coach-input__player" data-player={index}
-              onClick={() => { setPlayer(index); setMessage(""); }}>
-              <span>{name}</span><Chevron/>
+          {players.length ? <div id="cr-input-players" className="coach-input__roster" ref={roster}
+            role={activeTeamTab ? "tabpanel" : "group"} aria-labelledby={activeTeamTab}
+            aria-label={activeTeamTab ? undefined : `${activeTeamName} roster`} onKeyDown={navigateRoster}>
+            {players.map(({ name }, index) => <button key={index} type="button" className="coach-input__player" data-player={index}
+              disabled={loading} onClick={() => choosePlayer(index)}>
+              <span>{name}</span>
+              {!loading && !loadError && (latest.has(index) ?
+                <span className="coach-input__row-status">Up to date</span> :
+                <span className="coach-input__row-status"><b aria-hidden="true">!</b> Needs input</span>)}
+              <ReportChevron/>
             </button>)}
-          </div> : <p className="coach-input__empty">No players on this roster yet.</p>}
+          </div> : <p id="cr-input-players" className="coach-input__empty" role={activeTeamTab ? "tabpanel" : undefined}
+            aria-labelledby={activeTeamTab}>No players on this roster yet.</p>}
           <div role="status" className="coach-input__status">{message || (loading ? "Loading saved notes…" : "")}</div>
           {notes.length > 0 && <details className="coach-input__history">
             <summary>Saved notes <span>({notes.length})</span></summary>
             <ul>{notes.map(note => <li key={note.id}>
-              <strong>{players[note.player]}</strong><span>{note.category}</span>
+              <strong>{players[note.player]?.name}</strong><span>{note.category}{note.focus && ` · ${note.focus}`}</span>
               <p>{note.detail}</p>
             </li>)}</ul>
           </details>}
-          <button className="coach-input__secondary coach-input__exit" type="button" onClick={() => requestExit("results")}>View team results <Chevron/></button>
-        </> : <form onSubmit={submit}>
+          <button className="coach-input__secondary coach-input__exit" type="button" onClick={() => requestExit("results")}>
+            {!firstInput && <ReportChevron direction="back"/>}{firstInput ? "View team results" : "Back to report"}{firstInput && <ReportChevron/>}
+          </button>
+        </> : <form id="coach-input-form" onSubmit={submit}>
           <div className="coach-input__selected">
-            <div><p className="coach-input__team">{activeTeamName}</p><strong>{players[player]}</strong></div>
+            <div><strong>{athlete?.name}</strong>{role && <span className="coach-input__position">{role}</span>}</div>
             <button className="coach-input__change" onClick={() => requestExit("roster")} disabled={busy} type="button">Change player</button>
           </div>
-          <h3 className="coach-input__question" id="coach-input-focus" tabIndex={-1} ref={focusHeading}>Choose a focus</h3>
-          <div className="coach-input__presets" role="group" aria-labelledby="coach-input-focus">
-            {categories.map(option => <button key={option} type="button" aria-pressed={category === option} disabled={busy}
-              onClick={() => { setCategory(option); setSaveError(""); }}>
+          <h3 className="coach-input__question" id="coach-input-focus" tabIndex={-1} ref={focusHeading}>Choose a training focus</h3>
+          {athlete && !athlete.report?.metrics.some(hasScore) &&
+            <p className="coach-input__baseline">No test scores available.</p>}
+          <div className="coach-input__suggestions" role="group" aria-labelledby="coach-input-focus">
+            {suggestedLetters.map((letter, index) => <FocusChoice key={letter} letter={letter} option={suggestions[index]}
+              selected={choice === letter} busy={busy} choose={() => chooseFocus(letter)}/>)}
+            <FocusChoice letter="C" selected={choice === "C"} busy={busy} choose={() => chooseFocus("C")}/>
+          </div>
+          <div className="coach-input__presets" id="coach-input-manual-presets" hidden={choice !== "C"} role="group" aria-label="Custom focus category">
+            {categories.map(option => <button key={option} type="button" aria-pressed={customCategory === option} disabled={busy}
+              onClick={() => {
+                setCustomCategory(option); setSaveError("");
+              }}>
               {option}<span aria-hidden="true" className="coach-input__radio"/>
             </button>)}
           </div>
-          {category && <div className="coach-input__entry">
-            <label htmlFor="coach-input-detail">Add a coaching note</label>
+          {choice && <div className="coach-input__entry">
+            {choice === "saved" && <p>Saved focus · {focus}</p>}
+            <label htmlFor="coach-input-detail">{saved ? "Edit coaching note" : "Coaching note"}</label>
             <p id="coach-input-hint">In one sentence, what should they work on?</p>
-            <textarea id="coach-input-detail" ref={field} aria-describedby="coach-input-hint" value={detail}
+            <textarea id="coach-input-detail" ref={field} aria-describedby={coachDemo ? "coach-input-hint" : "coach-input-hint coach-input-privacy"} value={detail}
               onChange={event => setDetail(event.target.value)} required maxLength={1000} disabled={busy}
-              placeholder={prompts[category]} rows={3} enterKeyHint="done"
-              onKeyDown={event => {
-                if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                  event.preventDefault();
-                  event.currentTarget.form?.requestSubmit();
-                }
-              }}/>
+              rows={3}/>
             {saveError && <p className="coach-input__error" role="alert">{saveError}</p>}
-            {!coachDemo && <p className="coach-input__privacy">{authenticated ? "This note is private to your coach account." : localCoachNotes ? "Offline preview. Notes are saved in this browser." : "Anyone with this report link can read saved notes."}</p>}
-            <button className="coach-input__primary" type="submit" disabled={!detail.trim() || busy || loading || !!loadError}>
-              {busy ? "Saving…" : "Save note"}
-            </button>
+            {!coachDemo && <p id="coach-input-privacy" className="coach-input__privacy">{authenticated ? "This note is private to your coach account." : localCoachNotes ? "Offline preview. Notes are saved in this browser." : "Anyone with this report link can read saved notes."}</p>}
           </div>}
         </form>}
       </>}
     </div>
+    {!pendingExit && player !== null && choice && <div className="coach-input__save-bar">
+      <button className="coach-input__primary" type="submit" form="coach-input-form"
+        disabled={!category || !dirty || !detail.trim() || busy || loading || !!loadError}>
+        {busy ? "Saving…" : saved ? "Save changes" : "Save note"}
+      </button>
+    </div>}
   </dialog>;
 }

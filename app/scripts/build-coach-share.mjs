@@ -4,8 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "vite";
+import { positionLabel } from "../src/pages/athlete-portal/player/stats/stats-format.ts";
 import historyFields from "./coach-report-history.cjs";
-import { pathwayUnits } from "../src/pages/coach-view/share/reportData.ts";
+import { pathwayUnits, staffRosterIndex } from "../src/pages/coach-view/share/reportData.ts";
 
 // One private input file per team. Only fields displayed by the share reader are sealed.
 function milestone(value) {
@@ -20,9 +21,10 @@ function selectMetrics(metrics) {
     ({ label, result, average, count, percentile, band, date, estimated, source }));
 }
 
-function selectAthlete({ name, workouts, testingAttempts, followUp, report, activity }, assessments) {
+function selectAthlete({ name, position, positionCode, workouts, testingAttempts, followUp, report, activity }, assessments) {
   if (typeof followUp !== "boolean") throw new Error("Each roster entry needs a followUp flag.");
-  const athlete = { name, workouts, testingAttempts, followUp };
+  const role = positionLabel(positionCode) ? positionCode : position;
+  const athlete = { name, workouts, testingAttempts, followUp, ...(positionLabel(role) && { position: role }) };
   if (activity) {
     const { timerMinutes, timerRecords } = activity;
     if ((timerMinutes != null && (!Number.isFinite(timerMinutes) || timerMinutes < 0)) ||
@@ -57,14 +59,14 @@ function isTestDate(value) {
   return Number.isFinite(time.getTime()) && time.toISOString().slice(0, 10) === value;
 }
 
-// Each point represents at least five athletes of a recorded age in the same testing group.
+// An age-group mean represents one or more tested athletes in the same testing group.
 function selectPathway(series, dated) {
   if (!Array.isArray(series)) throw new Error("Expected a list of test comparisons.");
   const seen = new Set();
   return series.map(({ date, test, unit, groups, teamCount, teamMean }) => {
     if (!Object.hasOwn(pathwayUnits, test) || pathwayUnits[test] !== unit || (dated ? !isTestDate(date) : date != null) ||
         !Array.isArray(groups) || !Number.isSafeInteger(teamCount) || teamCount < 0 ||
-        (teamMean !== null && (teamCount < 5 || !Number.isFinite(teamMean) || teamMean <= 0))) {
+        (teamMean !== null && (teamCount < 1 || !Number.isFinite(teamMean) || teamMean <= 0))) {
       throw new Error("Invalid test comparison.");
     }
     const key = dated ? date + "/" + test : test;
@@ -72,7 +74,7 @@ function selectPathway(series, dated) {
     seen.add(key);
     const points = groups.map(({ age, count, mean }) => {
       if (!Number.isSafeInteger(age) || age < 5 || age > 24 || !Number.isSafeInteger(count) ||
-          count < 5 || !Number.isFinite(mean) || mean <= 0) throw new Error("Invalid age comparison group.");
+          count < 1 || !Number.isFinite(mean) || mean <= 0) throw new Error("Invalid age comparison group.");
       return { age, count, mean };
     }).sort((a, b) => a.age - b.age);
     if (new Set(points.map(point => point.age)).size !== points.length) throw new Error("Duplicate age in a testing session.");
@@ -80,9 +82,9 @@ function selectPathway(series, dated) {
   });
 }
 
-function selectTeam({ team, shortName, club, asOf, athletes, pathway, testingWindow, assessments, organizationPathway }) {
+function selectTeam({ team, shortName, club, asOf, athletes, gender, pathway, testingWindow, assessments, organizationPathway }) {
   if (!team || !club || !asOf || !Array.isArray(athletes)) throw new Error("Incomplete team snapshot.");
-  const context = historyFields.selectReportContext({ assessments, organizationPathway });
+  const context = historyFields.selectReportContext({ gender, assessments, organizationPathway });
   const selected = { team, shortName, club, asOf, athletes: athletes.map(a => selectAthlete(a, context.assessments)), ...context };
   if (testingWindow != null) {
     const { startDate, endDate } = testingWindow;
@@ -115,6 +117,15 @@ if (Array.isArray(data.teams)) {
   selected = selectTeam(data);
 }
 if (data.layout === "roster-results") selected.layout = data.layout;
+const staffHandsetRoster = process.env.POSETEK_STAFF_HANDSET_ROSTER === "1";
+if (staffHandsetRoster) {
+  const teams = selected.teams ?? [selected];
+  const index = staffRosterIndex(teams, process.env.POSETEK_STAFF_HANDSET_TEAM);
+  if (process.env.VITE_COACH_NOTES !== "local" || selected.layout !== "roster-results" || index === -1) {
+    throw new Error("The staff reminder requires an offline roster-results report and one exact team binding for a multi-team report.");
+  }
+  selected.staffHandsetTeam = teams[index].team;
+}
 const snapshot = JSON.stringify(selected);
 const privateDir = await mkdtemp(join(tmpdir(), "coach-share-"));
 const publishDir = join(privateDir, "publish");
@@ -145,5 +156,5 @@ if (process.env.VITE_COACH_NOTES === "1") {
   });
 } else if (process.env.VITE_COACH_NOTES === "local") {
   const { writeOfflineReview } = await import("./standalone-coach-review.mjs");
-  await writeOfflineReview(privateDir, publishDir, key, encrypted);
+  await writeOfflineReview(privateDir, publishDir, key, encrypted, { staffHandsetRoster });
 }

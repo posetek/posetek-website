@@ -5,7 +5,7 @@ import { clubCall, getClubContext } from "../../lib/organization-data";
 import { ACCOUNT_ACCESS_PATTERN, accountAccessError, captureStaffAccessLink, completeAccountAccessLink, forgetStaffAccessLink, getAccountAccessLink, initialStaffAccessLink, loadAccountAccess, readStaffAccessLink, STAFF_RECOVERY_HELP } from "../../lib/account-access";
 import type { AccountAccessLink, ActiveAccountAccess } from "../../lib/account-access";
 import { accountDestination, accountError } from "../landing/account-entry";
-import { claimStaffInvitation, staffOrganizationRoute, STAFF_INVITATION_PATTERN } from "./staff-invitation";
+import { claimStaffInvitation, staffActivationRoute, STAFF_INVITATION_PATTERN } from "./staff-invitation";
 import { activateManagedAccount, confirmCurrentAccess, signInForAccessLink } from "./account-activation";
 import { confirmAccountRecovery } from "../../lib/account-recovery";
 import "../../styles/pose-portal.css";
@@ -36,6 +36,7 @@ export default function StaffInvitePage() {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const setsPassword = Boolean(link && !attempted && link.status === "ready" && (link.accountMode === "new" || link.purpose === "account_recovery"));
   const wrongAccount = Boolean(link && user && user.uid !== link.targetUID);
+  const showInvitedEmailField = link?.purpose === "staff_activation" && link.role === "coach" && !wrongAccount && (setsPassword || !user);
   const recoveryOnly = Boolean(link && (attempted || link.status !== "ready"));
 
   useEffect(() => {
@@ -94,8 +95,10 @@ export default function StaffInvitePage() {
   }
   function open(access: ActiveAccountAccess) {
     setCode(""); forgetStaffAccessLink();
-    const destination = accountDestination(access.role, access.playerId || null, "", window.location.href, window.location.origin);
-    navigate(access.organizationId && (access.role === "coach" || access.role === "manager") ? staffOrganizationRoute(access.organizationId) : destination, { replace: true });
+    const destination = access.organizationId && (access.role === "coach" || access.role === "manager")
+      ? staffActivationRoute(access.organizationId, access.role)
+      : accountDestination(access.role, access.playerId || null, "", window.location.href, window.location.origin);
+    navigate(destination, { replace: true });
   }
   async function submit() {
     if (operationBusy.current || wrongAccount) return;
@@ -117,7 +120,7 @@ export default function StaffInvitePage() {
         if (!current.emailVerified) throw new Error("This older invitation requires a verified account. Ask your administrator to replace it with an access link; no verification email is sent here.");
         const result = await claimStaffInvitation(code, { isCurrent: currentClaim, refreshVerified: async () => { const token = await current!.getIdTokenResult(true); return token.claims.email_verified === true; }, redeem: value => clubCall("redeemClubStaffInvitation", { code: value }), context: getClubContext });
         if (!currentClaim()) return;
-        if (result.kind === "claimed") { setCode(""); navigate(staffOrganizationRoute(result.organization.id), { replace: true }); }
+        if (result.kind === "claimed") { setCode(""); navigate(result.destination, { replace: true }); }
         else setError(result.message + " Sign in to open your current organization.");
         return;
       }
@@ -184,13 +187,15 @@ export default function StaffInvitePage() {
         <p className="activation-help" id="access-code-help">Your administrator shares this directly. Keep the link handy if you leave this page.</p>
         <button className="primary-cta" disabled={busy}>{busy ? "Checking access…" : "Check access code"}</button>
       </form></section> : <section className="club-card" aria-label="Account activation" aria-busy={busy}>
-        {link && <div className="activation-account"><span>{[link.firstName, link.lastName].filter(Boolean).join(" ") || "Your account"}</span><strong>{link.email}</strong><span>{link.purpose === "account_recovery" ? "Account recovery" : link.role === "admin" ? "PoseTek administrator" : link.role === "manager" ? "Organization administrator" : "Coach"}</span>{link.organizationName && <span>{link.organizationName}</span>}{link.role === "manager" && <span>Access to every team in your organization</span>}{link.role === "coach" && link.teamNames?.length ? <span>Teams: {link.teamNames.join(", ")}</span> : null}</div>}
+        {link && <div className="activation-account"><span>{[link.firstName, link.lastName].filter(Boolean).join(" ") || "Your account"}</span>{!showInvitedEmailField && <strong>{link.email}</strong>}<span>{link.purpose === "account_recovery" ? "Account recovery" : link.role === "admin" ? "PoseTek administrator" : link.role === "manager" ? "Organization administrator" : "Coach"}</span>{link.organizationName && <span>{link.organizationName}</span>}{link.role === "manager" && <span>Access to every team in your organization</span>}{link.role === "coach" && link.teamNames?.length ? <span>Teams: {link.teamNames.join(", ")}</span> : null}</div>}
         {legacy && <p className="activation-help">This older invitation works with an existing verified account. If you are new to PoseTek, ask your administrator for a new access link.</p>}
         {wrongAccount ? <><p>Signed in as <strong>{user?.email}</strong>. This link belongs to <strong>{link?.email}</strong>.</p><button className="primary-cta" disabled={busy} onClick={() => { void switchAccount(); }}>Use another account</button></> : <form onSubmit={event => { event.preventDefault(); void submit(); }}>
           {recoveryOnly && <p className="activation-help">{link?.status === "processing" ? "An access change is still being checked. Try signing in with your password. If you cannot continue, ask PoseTek to check the link." : "Sign in to check your current access. This step keeps your saved password."}</p>}
           {legacy && !user && <label>Invited email<input name="email" type="email" inputMode="email" autoComplete="email" spellCheck={false} required disabled={busy} value={email} onChange={event => setEmail(event.target.value)} /></label>}
           {(setsPassword || !user) && <>
-            {link && <input className="activation-username" name="email" type="email" autoComplete="username" value={link.email} readOnly tabIndex={-1} aria-hidden="true" />}
+            {link && (showInvitedEmailField
+              ? <label>Invited email<input name="email" type="email" autoComplete="username" value={link.email} readOnly /></label>
+              : <input className="activation-username" name="email" type="email" autoComplete="username" value={link.email} readOnly tabIndex={-1} aria-hidden="true" />)}
             <label>{setsPassword ? "Your password" : "Password"}<input name="password" type={showPassword ? "text" : "password"} required minLength={setsPassword ? 8 : undefined} maxLength={setsPassword ? 128 : undefined} autoComplete={setsPassword ? "new-password" : "current-password"} disabled={busy} value={password} onChange={event => setPassword(event.target.value)} /></label>
             {setsPassword && <><p className="activation-help">At least 8 characters. Choose a password only you know.</p><label>Confirm password<input name="confirm-password" type={showPassword ? "text" : "password"} required minLength={8} maxLength={128} autoComplete="new-password" disabled={busy} value={confirm} onChange={event => setConfirm(event.target.value)} /></label></>}
             <button type="button" className="activation-password-toggle" aria-pressed={showPassword} disabled={busy} onClick={() => setShowPassword(value => !value)}>{showPassword ? "Hide password" : "Show password"}</button>

@@ -66,7 +66,7 @@ describe("coach roster graph selection", () => {
   it("offers the mode switch for older snapshots while showing an honest empty state", () => {
     const snapshot: SharedTeam = { ...team, athletes: [], pathway: undefined };
     const standings = render("standings", snapshot), pathway = render("pathway", snapshot);
-    expect(standings).toContain("No published percentiles");
+    expect(standings).toContain("No team percentiles available.");
     expect(standings).toContain("Development pathway");
     expect(pathway).toContain("No age-group averages");
     expect(pathway).not.toContain('class="cr-age-column"');
@@ -89,7 +89,7 @@ describe("combined testing window", () => {
   it("shows one standing per ranked test result across both days and excludes other events", () => {
     const html = render("standings", combined);
     expect(html).toContain('aria-label="Varsity · Team standings · Vertical jump · Nov 23–24, 2026"');
-    expect(html).toContain("Testing window");
+    expect(html).toContain("Standings dates");
     expect(html).toContain("Percentiles compare 3 players on this team");
     expect(html).not.toContain('aria-label="Session"');
     expect(html.match(/data-percentile="(\d+)"/g)).toEqual(['data-percentile="100"', 'data-percentile="80"', 'data-percentile="0"']);

@@ -3,9 +3,13 @@ import { Link, useSearchParams } from "react-router-dom";
 import { auth, db } from "../../lib/firebase";
 import { clubCall } from "../../lib/organization-data";
 import { CoachInput } from "./share/CoachInput";
-import { focusRoster, TeamResults } from "./share/TeamResults";
-import type { CoachNote } from "./share/coachNotes";
+import { TeamResults } from "./share/TeamResults";
+import { useReportNavigation, type ReportNavigation } from "./share/ReportNavigation";
+import { sameNoteContent, type CoachNote, type CoachNoteDraft } from "./share/coachNotes";
 import type { SharedTeam } from "./share/reportData";
+import { vacavilleId } from "../coach-reminders/reminders";
+import type { FollowUpAudience } from "./share/FollowUpComposer";
+import { selectedReportTeam, teamKey, watchReportTeams, type TeamChoice } from "./coachReportTeams";
 import { CoachParentReminders } from "./CoachParentReminders";
 import "../../styles/pose-portal.css";
 import "../insights/insights.scss";
@@ -13,13 +17,11 @@ import "./coach-view.scss";
 import "./share/team-report.css";
 import "./coach-account-report.css";
 
-type TeamChoice = { id: string; name: string; organizationId: string; club: string };
 type SavedNote = Omit<CoachNote, "player"> & { playerId: string };
 type AccountTeam = Omit<SharedTeam, "athletes"> & {
   athletes: (SharedTeam["athletes"][number] & { id: string })[];
 };
 type ReportResponse = { report: AccountTeam; notes: SavedNote[]; hasApprovedSnapshot: boolean };
-type NoteDraft = Pick<CoachNote, "category" | "detail" | "player">;
 
 function indexNotes(notes: SavedNote[], roster: { id: string }[]): CoachNote[] {
   const indices = new Map(roster.map((a, index) => [a.id, index]));
@@ -34,7 +36,9 @@ function TeamPage({
   choices,
   choose,
   uid,
+  navigation,
 }: {
+  navigation: ReportNavigation;
   scope: TeamChoice;
   choices: TeamChoice[];
   choose: (team: TeamChoice) => void;
@@ -43,11 +47,9 @@ function TeamPage({
   const { organizationId, id: teamId } = scope;
   const [result, setResult] = useState<ReportResponse>();
   const [error, setError] = useState("");
-  const [inputOpen, setInputOpen] = useState(true);
   const [attempt, setAttempt] = useState(0);
   const pending = useRef<Omit<SavedNote, "createdAt"> | null>(null);
   const generation = useRef(0);
-  const trigger = useRef<HTMLButtonElement>(null);
   const invalidate = useCallback(() => ++generation.current, []);
   const refresh = useCallback(() => {
     ++generation.current;
@@ -105,44 +107,50 @@ function TeamPage({
     };
   }, [organizationId, teamId, uid, refresh, invalidate]);
 
-  async function saveNote(input: NoteDraft) {
-    const playerId = result?.report.athletes[input.player]?.id;
+  async function saveNote({ player, ...content }: CoachNoteDraft) {
+    const playerId = result?.report.athletes[player]?.id;
     if (!playerId || auth.currentUser?.uid !== uid) throw new Error("Team access changed.");
     let command = pending.current;
     if (
       !command ||
       command.playerId !== playerId ||
-      command.category !== input.category ||
-      command.detail !== input.detail
+      !sameNoteContent(command, content)
     ) {
-      command = { id: crypto.randomUUID(), playerId, category: input.category, detail: input.detail };
+      command = { id: crypto.randomUUID(), playerId, ...content };
       pending.current = command;
     }
     const session = generation.current;
     const saved = await clubCall<SavedNote>("saveCoachTeamNote", { organizationId, teamId, ...command });
     if (session !== generation.current || auth.currentUser?.uid !== uid)
       throw new Error("Team access changed.");
+    if (saved.id !== command.id || saved.playerId !== playerId || !sameNoteContent(saved, content))
+      throw new Error("Couldn’t confirm this coaching note. Reopen Coaches Input to check it.");
     setResult(
       (current) =>
         current && { ...current, notes: [saved, ...current.notes.filter((n) => n.id !== saved.id)] },
     );
     pending.current = null;
   }
-  const teamNames = choices.map((c) =>
-    choices.some((t) => t.id !== c.id && t.name === c.name) ? c.club + " · " + c.name : c.name,
+  const reminders = (audience: FollowUpAudience) => result && (
+    <CoachParentReminders organizationId={organizationId} teamId={teamId}
+      athletes={result.report.athletes.map(({ id, name }) => ({ id, name }))} audience={audience}/>
   );
+  const teamNames = choices.map((c) =>
+    choices.some((t) => t.organizationId !== c.organizationId && t.name === c.name) ? c.club + " · " + c.name : c.name,
+  );
+  const teamIndex = choices.findIndex(c => c.id === teamId && c.organizationId === organizationId);
   const teamSelect = choices.length > 1 && (
     <label className="ca-team-select">
       Team
       <select
-        value={teamId}
+        value={teamKey(scope)}
         onChange={(e) => {
-          const next = choices.find((t) => t.id === e.target.value);
+          const next = choices.find((t) => teamKey(t) === e.target.value);
           if (next) choose(next);
         }}
       >
         {choices.map((t, i) => (
-          <option key={t.id} value={t.id}>
+          <option key={teamKey(t)} value={teamKey(t)}>
             {teamNames[i]}
           </option>
         ))}
@@ -157,17 +165,7 @@ function TeamPage({
             <span className="portal-brand-mark">P</span> POSETEK
           </Link>
           <div className="cv-header-actions">
-            {teamSelect}
-            {result?.hasApprovedSnapshot && (
-              <button
-                className="cv-input-trigger"
-                ref={trigger}
-                onClick={() => setInputOpen(true)}
-                aria-haspopup="dialog"
-              >
-                Coaches Input
-              </button>
-            )}
+            {(!result?.hasApprovedSnapshot || error) && teamSelect}
           </div>
         </div>
       </header>
@@ -191,30 +189,26 @@ function TeamPage({
               teams={[result.report]}
               active={0}
               onSelectTeam={() => {}}
+              teamChoices={{ names: teamNames, active: teamIndex,
+                onSelect: index => choose(choices[index]) }}
               record={() => {}}
-              renderReminder={() => (
-                <CoachParentReminders
-                  organizationId={organizationId}
-                  teamId={teamId}
-                  athletes={result.report.athletes.map(({ id, name }) => ({ id, name }))}
+              navigation={navigation}
+              renderInput={() => (
+                <CoachInput
+                  authenticated
+                  teamName={scope.name}
+                  teams={teamNames}
+                  teamIndex={teamIndex}
+                  onSelectTeam={(i) => choose(choices[i])}
+                  players={result.report.athletes}
+                  notes={indexNotes(result.notes, result.report.athletes)}
+                  saveNote={saveNote}
+                  onClose={navigation.close}
+                  firstInput={navigation.firstInput}
                 />
               )}
-            />
-          )}
-          {result.hasApprovedSnapshot && inputOpen && (
-            <CoachInput
-              authenticated
-              teamName={scope.name}
-              teams={teamNames}
-              teamIndex={choices.findIndex((t) => t.id === teamId)}
-              onSelectTeam={(i) => choose(choices[i])}
-              players={result.report.athletes.map((a) => a.name)}
-              notes={indexNotes(result.notes, result.report.athletes)}
-              saveNote={saveNote}
-              onClose={() => {
-                setInputOpen(false);
-                requestAnimationFrame(() => focusRoster(0));
-              }}
+              followUpPlayerIds={result.report.athletes.map(a => a.id)}
+              renderFollowUpReminder={organizationId === vacavilleId ? (_, audience) => reminders(audience) : undefined}
             />
           )}
           <footer className="ca-footer">
@@ -246,22 +240,16 @@ function AssignedTeams({
   teamId: string;
   choose: (team: TeamChoice) => void;
 }) {
+  const navigation = useReportNavigation(true);
   const [choices, setChoices] = useState<TeamChoice[]>();
+  const [complete, setComplete] = useState(false);
   const [error, setError] = useState(false);
   const [attempt, retry] = useState(0);
-  useEffect(() => {
-    let active = true;
-    clubCall<{ teams: TeamChoice[] }>("getCoachReportTeams", orgId ? { organizationId: orgId } : {})
-      .then((r) => {
-        if (active && auth.currentUser?.uid === uid) setChoices(r.teams);
-      })
-      .catch(() => {
-        if (active && auth.currentUser?.uid === uid) setError(true);
-      });
-    return () => {
-      active = false;
-    };
-  }, [orgId, uid, attempt]);
+  useEffect(() => watchReportTeams(uid, orgId,
+    () => { setChoices(undefined); setError(false); },
+    (teams, confirmed) => { setChoices(teams); setComplete(confirmed); setError(false); },
+    () => { setChoices(undefined); setError(true); },
+  ), [orgId, uid, attempt]);
   if (error)
     return (
       <main className="ca-state">
@@ -283,8 +271,8 @@ function AssignedTeams({
         Checking your team access…
       </main>
     );
-  const team = teamId ? choices.find((t) => t.id === teamId) : choices.length === 1 ? choices[0] : undefined;
-  if (team) return <TeamPage key={team.id} uid={uid} choices={choices} scope={team} choose={choose} />;
+  const team = selectedReportTeam(choices, orgId, teamId, complete);
+  if (team) return <TeamPage key={teamKey(team)} navigation={navigation} uid={uid} choices={choices} scope={team} choose={choose} />;
   return (
     <main className="ca-state">
       <h1>My teams</h1>
@@ -294,7 +282,7 @@ function AssignedTeams({
           <p>Choose a team to open its report.</p>
           <div className="ca-teams">
             {choices.map((t) => (
-              <button key={t.id} onClick={() => choose(t)}>
+              <button key={teamKey(t)} onClick={() => choose(t)}>
                 <strong>{t.name}</strong>
                 <span>{t.club}</span>
               </button>
@@ -306,6 +294,7 @@ function AssignedTeams({
           No team reports are available to this account. Ask your club administrator to check your access.
         </p>
       )}
+      <button onClick={() => retry(n => n + 1)}>Refresh my teams</button>
       <Link to="/insights">Team Insights</Link>
     </main>
   );

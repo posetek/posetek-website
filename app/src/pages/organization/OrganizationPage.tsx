@@ -1,9 +1,10 @@
 import { CoachAccessPanel } from "../coach-reminders/CoachAccessPanel";
+import { vacavilleId } from "../coach-reminders/reminders";
 import { ReminderAdmin } from "../coach-reminders/ReminderAdmin";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { auth } from "../../lib/firebase";
-import { coachWorkspacePath } from "../../lib/coach-navigation";
+import { organizationCoachPath } from "../../lib/coach-navigation";
 import { clubCall, getClubContext } from "../../lib/organization-data";
 import type { ClubContext } from "../../lib/organization-data";
 import type { StaffRole } from "../../lib/organization";
@@ -53,6 +54,8 @@ export default function OrganizationPage({ admin = false }: { admin?: boolean })
   const operationGeneration = useRef(0);
   const operationBusy = useRef(false);
   const manager = context?.role === "admin" || context?.role === "manager";
+  const separateCoachInvite = context?.organization?.id === vacavilleId;
+  const staffInviteRole = separateCoachInvite ? "manager" : invite.role;
   const team = context?.teams.find(entry => entry.id === teamId);
   const editTeamName = teamNameDraft.teamId === teamId ? teamNameDraft.value : team?.name || "";
   const setEditTeamName = (value: string) => setTeamNameDraft({ teamId, value });
@@ -78,7 +81,7 @@ export default function OrganizationPage({ admin = false }: { admin?: boolean })
       const result = await getClubContext(id);
       if (!isCurrent()) return null;
       if (!admin && result.role === "coach") {
-        navigate(coachWorkspacePath("", { orgId: result.organization?.id || id, teamId: preferredTeamId }), { replace: true });
+        navigate(organizationCoachPath(result, id, preferredTeamId), { replace: true });
         return result;
       }
       setContext(result);
@@ -231,12 +234,16 @@ export default function OrganizationPage({ admin = false }: { admin?: boolean })
       {manager && <>
         <AccountRecoveryWorkspace key={organizationId} organizationId={organizationId} organizationName={context.organization?.name} players={context.players} selectedPlayerId={recoveryPlayerId} selectionRevision={recoverySelectionRevision} role={context.role} />
         <section className="club-card"><h2>Organization logo</h2><p>Import the logo from your club’s official website.</p><form className="club-inline" onSubmit={event => { event.preventDefault(); void mutate(() => clubCall("importClubLogo", { organizationId, websiteUrl: websiteUrl.trim() }), "Organization logo imported."); }}><label>Official website<input type="url" required value={websiteUrl} onChange={event => setWebsiteUrl(event.target.value)} placeholder="https://…" /></label><button className="primary-cta" disabled={busy}>Import logo</button></form></section>
-        <section className="club-card"><h2>Add staff</h2><p>Organization admins can access every team. Coaches receive access to the teams selected here. You will get a private activation link to share directly.</p><form onSubmit={event => { event.preventDefault(); void mutate(async isCurrent => { const result = await clubCall<IssuedAccessLink>("createClubStaffInvitation", { organizationId, ...invite, activationMode: "manual", teamIds: invite.role === "manager" ? [] : invite.teamIds }); if (isCurrent()) setInvite({ firstName: "", lastName: "", email: "", role: "coach", teamIds: [] }); return { issued: { ...result, organizationName: context.organization?.name } }; }, "Activation link ready. Share it directly. No email was sent."); }}>
-          <div className="club-fields"><label>First name<input required maxLength={100} value={invite.firstName} onChange={event => setInvite({ ...invite, firstName: event.target.value })} /></label><label>Last name<input required maxLength={100} value={invite.lastName} onChange={event => setInvite({ ...invite, lastName: event.target.value })} /></label><label>Email<input type="email" required autoComplete="off" spellCheck={false} value={invite.email} onChange={event => setInvite({ ...invite, email: event.target.value })} /></label><label>Role<select value={invite.role} onChange={event => setInvite({ ...invite, role: event.target.value as StaffRole })}><option value="coach">Coach</option><option value="manager">Organization admin</option></select></label></div>
-          {invite.role === "coach" && <TeamChecks teams={context.teams} selected={invite.teamIds} onChange={teamIds => setInvite({ ...invite, teamIds })} />}
-          <button className="primary-cta" disabled={busy || (invite.role === "coach" && invite.teamIds.length === 0)}>Create activation link</button>
+        <CoachAccessPanel context={context} onNamedIssued={link => {
+          setIssued({ ...link, organizationName: context.organization?.name });
+          void reload(organizationId, teamId).catch(() => setError("The coach link was created. Copy it before refreshing the staff list."));
+        }}/>
+        <section className="club-card"><h2>{separateCoachInvite ? "Add organization admin" : "Add staff"}</h2><p>{separateCoachInvite ? "An organization admin can access every team. Share their activation link directly." : "Organization admins can access every team. Coaches receive access to the teams selected here. You will get a private activation link to share directly."}</p><form onSubmit={event => { event.preventDefault(); void mutate(async isCurrent => { const result = await clubCall<IssuedAccessLink>("createClubStaffInvitation", { organizationId, ...invite, role: staffInviteRole, activationMode: "manual", teamIds: staffInviteRole === "manager" ? [] : invite.teamIds }); if (isCurrent()) setInvite({ firstName: "", lastName: "", email: "", role: "coach", teamIds: [] }); return { issued: { ...result, organizationName: context.organization?.name } }; }, "Activation link ready. Share it directly. No email was sent."); }}>
+          <div className="club-fields"><label>First name<input required maxLength={100} value={invite.firstName} onChange={event => setInvite({ ...invite, firstName: event.target.value })} /></label><label>Last name<input required maxLength={100} value={invite.lastName} onChange={event => setInvite({ ...invite, lastName: event.target.value })} /></label><label>Email<input type="email" required autoComplete="off" spellCheck={false} value={invite.email} onChange={event => setInvite({ ...invite, email: event.target.value })} /></label>{!separateCoachInvite && <label>Role<select value={invite.role} onChange={event => setInvite({ ...invite, role: event.target.value as StaffRole })}><option value="coach">Coach</option><option value="manager">Organization admin</option></select></label>}</div>
+          {staffInviteRole === "coach" && <TeamChecks teams={context.teams} selected={invite.teamIds} onChange={teamIds => setInvite({ ...invite, teamIds })} />}
+          <button className="primary-cta" disabled={busy || (staffInviteRole === "coach" && invite.teamIds.length === 0)}>Create activation link</button>
         </form></section>
-        <CoachAccessPanel context={context}/><ReminderAdmin context={context}/>
+        <ReminderAdmin context={context}/>
         <section className="club-card"><h2>Staff access</h2>{context.staff.length === 0 && <p>No staff have activated access yet.</p>}{context.staff.map(member => <div className="club-staff" key={member.userUID}><div><strong>{member.firstName} {member.lastName}</strong><span>{member.email} · {member.role === "manager" ? "Organization admin" : "Coach"} · {accessStatusLabel(member.status)}</span><span>{member.role === "manager" ? "All teams" : context.teams.filter(entry => member.teamIds.includes(entry.id)).map(entry => entry.name).join(", ") || "No teams assigned"}</span></div><button className="quiet-button" disabled={busy} onClick={() => setEditedStaff({ ...member, teamIds: [...member.teamIds] })}>Edit access</button></div>)}
           {editedStaff && <form className="club-edit" onSubmit={event => { event.preventDefault(); void mutate(async isCurrent => { await clubCall("setClubStaffTeams", { organizationId, userUID: editedStaff.userUID, teamIds: editedStaff.role === "manager" ? [] : editedStaff.teamIds, status: editedStaff.status }); if (isCurrent()) setEditedStaff(null); }, "Staff access updated."); }}><h3>{editedStaff.firstName} {editedStaff.lastName}</h3>{editedStaff.role === "coach" && <TeamChecks teams={context.teams} selected={editedStaff.teamIds} onChange={teamIds => setEditedStaff({ ...editedStaff, teamIds })} />}<label>Access status<select value={editedStaff.status} onChange={event => setEditedStaff({ ...editedStaff, status: event.target.value })}><option value="active">Active</option><option value="inactive">Inactive</option></select></label><button className="primary-cta" disabled={busy}>Save access</button><button type="button" className="quiet-button" onClick={() => setEditedStaff(null)}>Cancel</button></form>}
         </section>
