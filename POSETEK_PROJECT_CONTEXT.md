@@ -68,6 +68,8 @@ example draft requires exact artifact review and hosted acceptance before the us
 
 # PoseTek website project context
 
+The responsive design previews and website share seven Field Kit Svelte components, available as HTML custom elements through a dedicated local build. The interactive catalog uses synthetic data. [Component guide](docs/features/FIELD_KIT.md)
+
 ## App Store privacy policy — local candidate, November 19, 2026
 
 Item 2 updates AI provider/purpose descriptions and Support, distinguishes

@@ -1,5 +1,7 @@
 # PoseTek website
 
+The [Field Kit component guide](docs/features/FIELD_KIT.md) covers the Svelte exports, HTML custom elements, and standalone design catalog.
+
 ## Players and Coaches website — November 27, 2026
 
 Production `6b0a72c5ef66d82681227a7b` serves the public Players and Coaches pages. The protected baseline contains 3,041 files and 37 local recovery mappings. [Source PR #184](https://github.com/posetek/posetek-website/pull/184) · [Production receipt](docs/releases/receipts/CLUB_PLAYER_MARKETING_PRODUCTION.json)

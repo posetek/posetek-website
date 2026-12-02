@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#041610">
+  <title>Field Kit · PoseTek Design</title>
+  <link rel="icon" href="./assets/posetek-p.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./tokens.css">
+  <link rel="stylesheet" href="./catalog.css">
+  <script defer src="./fieldkit.js"></script>
+  <script defer src="./catalog.js"></script>
+</head>
+<body class="pt-theme">
+  <a class="skip" href="#library">Skip to components</a>
+  <header class="site-header">
+    <div class="shell nav-row">
+      <a class="brand" href="#top" aria-label="PoseTek Design home"><img src="./assets/posetek-p.svg" height="37" width="37" alt=""><b>PoseTek</b><span>Design</span></a>
+      <nav aria-label="Catalog"><a href="#library">Components</a><a href="#foundations">Foundations</a><a href="#usage">Usage</a></nav>
+    </div>
+  </header>
+  <main id="top" class="shell">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="rule"></span>Component library</p>
+        <h1 id="hero-title">Field Kit</h1>
+        <p class="lede">PoseTek’s interface components for athlete testing, training, and feedback.</p>
+        <a class="hero-action" href="#library">Explore components <span aria-hidden="true">↓</span></a>
+      </div>
+      <div class="hero-demo" role="group" aria-label="Example sprint results">
+        <img class="athlete" src="./assets/sprint.jpg" alt="Synthetic soccer athlete sprinting on a training pitch" width="733" height="1100">
+        <div class="photo-shade"></div>
+        <div class="readout-strip">
+          <div class="hero-stat" aria-live="polite" aria-atomic="true"><pt-metric-readout id="sprint-time" label="20 m sprint" value="3.42" unit="s" note="Sample rep 1 of 3"></pt-metric-readout></div>
+          <div class="stepper"><button class="round" id="prev-rep" type="button" aria-label="Previous sample rep">←</button><button class="round" id="next-rep" type="button" aria-label="Next sample rep">→</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="library" aria-labelledby="library-title" class="content-section">
+      <div class="section-head">
+        <div><h2 id="library-title">Components</h2><p>Try each control and inspect its markup.</p></div>
+        <div class="filters" role="group" aria-label="Filter components">
+          <button type="button" data-filter="all" aria-pressed="true">All <span>7</span></button>
+          <button type="button" data-filter="input" aria-pressed="false">Controls</button>
+          <button type="button" data-filter="feedback" aria-pressed="false">Feedback</button>
+          <button type="button" data-filter="data" aria-pressed="false">Data</button>
+        </div>
+      </div>
+      <p class="sr-only" role="status" id="filter-state"></p>
+      <div class="specimens">
+        <article data-category="input" class="specimen">
+          <header><h3>Action button</h3><p>Commit an action and track its outcome.</p></header>
+          <div class="stage stack"><pt-action-button id="save-action" label="Save session"></pt-action-button><span class="aux" role="status" id="save-result">Ready to save</span></div>
+          <details class="markup"><summary>HTML markup</summary><pre><code>&lt;pt-action-button
+  label="Save session"&gt;
+&lt;/pt-action-button&gt;</code></pre></details>
+        </article>
+        <article data-category="input" class="specimen">
+          <header><h3>Segmented control</h3><p>Choose one range for a training view.</p></header>
+          <div class="stage"><pt-segment-control id="range" label="Training period" value="week" options='[{"label":"Day","value":"day"},{"label":"Week","value":"week"},{"label":"Month","value":"month"}]'></pt-segment-control></div>
+          <details class="markup"><summary>HTML markup</summary><pre><code>&lt;pt-segment-control
+  label="Training period"
+  value="week"
+  options='[{"label":"Day","value":"day"},{"label":"Week","value":"week"},{"label":"Month","value":"month"}]'&gt;
+&lt;/pt-segment-control&gt;</code></pre></details>
+        </article>
+        <article data-category="data" class="specimen">
+          <header><h3>Metric readout</h3><p>Keep a value, unit, and sample period together.</p></header>
+          <div class="stage"><pt-metric-readout id="training-minutes" label="Training time" value="126" unit="min" note="This week · sample data"></pt-metric-readout></div>
+          <details class="markup"><summary>HTML markup</summary><pre><code>&lt;pt-metric-readout
+  label="Training time"
+  value="126" unit="min"
+  note="This week · sample data"&gt;
+&lt;/pt-metric-readout&gt;</code></pre></details>
+        </article>
+        <article data-category="input" class="specimen">
+          <header><h3>Text field</h3><p>Keep a corrective message beside the entry.</p></header>
+          <div class="stage stack"><pt-text-field id="session-name" label="Session name" hint="Use at least 3 characters." placeholder="Morning practice"></pt-text-field><pt-action-button id="check-name" label="Check name" variant="secondary"></pt-action-button><span id="name-result" class="aux" role="status"></span></div>
+          <details class="markup"><summary>HTML markup</summary><pre><code>&lt;pt-text-field
+  label="Session name"
+  hint="Use at least 3 characters."&gt;
+&lt;/pt-text-field&gt;</code></pre></details>
+        </article>
+        <article data-category="feedback" class="specimen">
+          <header><h3>Progress meter</h3><p>Show measured work or an open-ended wait.</p></header>
+          <div class="stage stack"><pt-progress-meter id="progress" label="Clip upload" value="64" max="100"></pt-progress-meter><button type="button" class="text-control" id="toggle-progress">Show unknown duration</button></div>
+          <details class="markup"><summary>HTML markup</summary><pre><code>&lt;pt-progress-meter
+  label="Clip upload"
+  value="64" max="100"&gt;
+&lt;/pt-progress-meter&gt;</code></pre></details>
+        </article>
+        <article data-category="feedback" class="specimen">
+          <header><h3>Status tag</h3><p>Pair each state with a symbol and a label.</p></header>
+          <div class="stage tags"><pt-status-tag label="Queued"></pt-status-tag><pt-status-tag label="Saved" tone="success"></pt-status-tag><pt-status-tag label="Failed" tone="error"></pt-status-tag></div>
+          <details class="markup"><summary>HTML markup</summary><pre><code>&lt;pt-status-tag
+  label="Saved" tone="success"&gt;
+&lt;/pt-status-tag&gt;</code></pre></details>
+        </article>
+        <article data-category="input" class="specimen">
+          <header><h3>Disclosure</h3><p>Expand extra context where it’s needed.</p></header>
+          <div class="stage"><pt-disclosure summary="Measurement notes" description="These sample split times describe three individual attempts over the same 20 m distance."></pt-disclosure></div>
+          <details class="markup"><summary>HTML markup</summary><pre><code>&lt;pt-disclosure
+  summary="Measurement notes"
+  description="Three attempts over 20 m."&gt;
+&lt;/pt-disclosure&gt;</code></pre></details>
+        </article>
+      </div>
+    </section>
+
+    <section id="foundations" class="content-section" aria-labelledby="foundation-title">
+      <div class="section-head"><div><h2 id="foundation-title">Foundations</h2><p>Color roles carry across field-side controls and performance readouts.</p></div></div>
+      <div class="palette">
+        <div><i style="--swatch:var(--pt-ink)"></i><strong>Pitch</strong><span>Canvas</span><code>#041610</code></div>
+        <div><i style="--swatch:var(--pt-accent)"></i><strong>Lime</strong><span>Primary action</span><code>#7CFF18</code></div>
+        <div><i style="--swatch:var(--pt-measure)"></i><strong>Cyan</strong><span>Measurement</span><code>#20C8DC</code></div>
+        <div><i style="--swatch:var(--pt-text)"></i><strong>Chalk</strong><span>Primary text</span><code>#F8FAFC</code></div>
+        <div><i style="--swatch:var(--pt-danger)"></i><strong>Coral</strong><span>Error feedback</span><code>#FFAC9F</code></div>
+      </div>
+    </section>
+    <section id="usage" class="content-section" aria-labelledby="usage-title">
+      <div class="section-head"><div><h2 id="usage-title">Use the kit</h2><p>Use the browser bundle in a prototype or import components into the Svelte website.</p></div></div>
+      <div class="code-box">
+        <div class="code-bar"><div role="tablist" aria-label="Integration target">
+          <button role="tab" type="button" id="tab-html" aria-selected="true" aria-controls="example-html">HTML</button>
+          <button role="tab" type="button" id="tab-svelte" aria-selected="false" aria-controls="example-svelte" tabindex="-1">Svelte</button>
+        </div><button id="copy-example" type="button" class="copy">Copy code</button></div>
+        <div role="tabpanel" id="example-html" aria-labelledby="tab-html" tabindex="0"><pre><code>&lt;link rel="stylesheet" href="./tokens.css"&gt;
+&lt;script defer src="./fieldkit.js"&gt;&lt;/script&gt;
+
+&lt;div class="pt-theme"&gt;
+  &lt;pt-metric-readout label="20 m sprint" value="3.42" unit="s"&gt;&lt;/pt-metric-readout&gt;
+&lt;/div&gt;</code></pre></div>
+        <div role="tabpanel" id="example-svelte" aria-labelledby="tab-svelte" tabindex="0" hidden><pre><code>&lt;script&gt;
+  // From a component in app/src/pages/
+  import { MetricReadout } from '../lib/fieldkit';
+  import '../lib/fieldkit/tokens.css';
+&lt;/script&gt;
+
+&lt;div class="pt-theme"&gt;
+  &lt;MetricReadout label="20 m sprint" value="3.42" unit="s" /&gt;
+&lt;/div&gt;</code></pre></div>
+        <span id="copy-state" class="aux" role="status"></span>
+      </div>
+    </section>
+  </main>
+  <footer class="shell"><span>PoseTek Design</span><a href="#top">Back to top ↑</a></footer>
+</body>
+</html>
