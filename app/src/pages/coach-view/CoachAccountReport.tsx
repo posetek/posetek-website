@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { auth, db } from "../../lib/firebase";
 import { clubCall } from "../../lib/organization-data";
+import CoachPageActivity from "../../lib/coach-page-activity/CoachPageActivity";
 import { CoachInput } from "./share/CoachInput";
 import { focusRoster, TeamResults } from "./share/TeamResults";
 import type { CoachNote } from "./share/coachNotes";
@@ -217,6 +218,7 @@ function TeamPage({
               }}
             />
           )}
+          <CoachPageActivity uid={uid} organizationId={organizationId} teamId={teamId} />
           <footer className="ca-footer">
             <Link to={`/insights?${new URLSearchParams({ orgId: organizationId, teamId })}`}>
               Team Insights
@@ -285,6 +287,8 @@ function AssignedTeams({
     );
   const team = teamId ? choices.find((t) => t.id === teamId) : choices.length === 1 ? choices[0] : undefined;
   if (team) return <TeamPage key={team.id} uid={uid} choices={choices} scope={team} choose={choose} />;
+  const [club] = choices;
+  const singleClub = !teamId && club && choices.every(choice => choice.organizationId === club.organizationId);
   return (
     <main className="ca-state">
       <h1>My teams</h1>
@@ -306,6 +310,7 @@ function AssignedTeams({
           No team reports are available to this account. Ask your club administrator to check your access.
         </p>
       )}
+      {singleClub && <CoachPageActivity uid={uid} organizationId={club.organizationId} teamId={null} />}
       <Link to="/insights">Team Insights</Link>
     </main>
   );
