@@ -116,7 +116,10 @@ export function TeamAnalysis({ team, mode, onModeChange }: {
   } else if (!isPathway && rows.length) {
     chart = <StandingsChart rows={rows} pooled={Boolean(testingWindow)}/>;
   } else {
-    chart = <p className="cr-chart-note">{isPathway ? "No age-group averages were published for this team." : "No published percentiles for this team."}</p>;
+    const hasPlayerScores = team.athletes.some(athlete => athlete.report?.metrics.some(hasScore));
+    chart = <p className="cr-chart-note">{isPathway ? "No age-group averages available." : hasPlayerScores
+      ? "Individual scores are in the roster below. Team percentiles are unavailable for this assessment."
+      : "No team percentiles available."}</p>;
   }
   return <section className="cr-analysis" aria-label={teamName + " analysis"}>
     <div className="cr-analysis-toolbar">
@@ -128,7 +131,7 @@ export function TeamAnalysis({ team, mode, onModeChange }: {
         {test && <label>Test<select aria-label="Test" value={test} onChange={e => setSelection({ test: e.target.value, date })}>
           {tests.map(name => <option key={name}>{name}</option>)}
         </select></label>}
-        {testingWindow && <div className="cr-chart-window"><span>Testing window</span><strong>{period}</strong></div>}
+        {testingWindow && <div className="cr-chart-window"><span>{isPathway ? "Testing dates" : "Standings dates"}</span><strong>{period}</strong></div>}
         {test && date && <label>Session<select aria-label="Session" value={date} onChange={e => setSelection({ test, date: e.target.value })}>
           {dates.map(day => <option key={day} value={day}>{showDate(day)}</option>)}
         </select></label>}

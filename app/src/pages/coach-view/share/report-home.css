@@ -1,11 +1,9 @@
 .cr-report .cr-heading { align-items: end; padding-block: .5rem 1.35rem; }
 .cr-report .cr-heading h1 { text-wrap: balance; }
-.cr-team-picker { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: 1rem; }
-.cr-team-picker button, .cr-dialog-close {
+.cr-dialog-close {
   min-height: 44px; padding: .4rem .9rem; border: 1px solid var(--cr-line); border-radius: 6px;
   background: var(--cr-panel); color: var(--cr-ink); font: inherit; font-weight: 600; cursor: pointer;
 }
-.cr-team-picker [aria-pressed="true"] { background: var(--lime); color: #102009; border-color: var(--lime); }
 .cr-cards { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .75rem; margin-top: 1.25rem; }
 .cr-cards button {
   display: grid; grid-template-columns: minmax(0,1fr) auto; align-content: center; column-gap: .65rem; row-gap: .3rem;
@@ -28,7 +26,6 @@
   flex: none; display: flex; align-items: center; justify-content: space-between; gap: 1rem;
   padding: 1.1rem clamp(1rem, 3vw, 2rem); border-bottom: 1px solid var(--cr-line);
 }
-.cr-dialog-head p { color: var(--cr-muted); font-size: .85rem; }
 .cr-dialog-head h2 { font-size: clamp(1.55rem,3vw,2.1rem); line-height: 1.1; letter-spacing: -.035em; }
 .cr-dialog-head h2:focus { outline: none; }
 .cr-dialog-close:hover { border-color: var(--cr-muted); }
@@ -56,3 +53,29 @@
 
 .cr-review-shade { position: fixed; inset: 0; z-index: 12; background: rgb(3 10 6 / 82%); }
 .cr-page dialog.cr-annotatable-dialog { position: fixed; inset: 0; z-index: 13; margin: auto; }
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.cr-dialog, .coach-input)[open][data-motion] {
+    transition: opacity 170ms ease-out, transform 170ms ease-out;
+  }
+  :is(.cr-dialog, .coach-input)[data-motion="opening"],
+  :is(.cr-dialog, .coach-input)[data-motion="closing"] {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  :is(.cr-dialog, .coach-input)[open][data-motion="closing"] {
+    transition-duration: 130ms;
+    transition-timing-function: ease-in;
+  }
+  :is(.cr-dialog, .coach-input)[open]::backdrop, .cr-review-shade {
+    transition: opacity 130ms ease-out;
+  }
+  :is(.cr-dialog, .coach-input):is([data-motion="opening"], [data-motion="closing"])::backdrop,
+  .cr-review-shade:has(+ dialog:is([data-motion="opening"], [data-motion="closing"])) { opacity: 0; }
+
+  .cr-dialog--results .cr-roster-toggle > .cr-chevron {
+    animation: cr-roster-cue 420ms ease-in-out 260ms 1;
+  }
+  .cr-roster-toggle[aria-expanded="false"] { --cr-cue-distance: 3px; }
+  @keyframes cr-roster-cue { 50% { translate: var(--cr-cue-distance, 0) 0; } }
+}

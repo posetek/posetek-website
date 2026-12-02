@@ -1,5 +1,6 @@
 import { openReportDialog } from "./reportDialog";
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { TeamTabs } from "./TeamTabs";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { categories, coachDemo, localCoachNotes, type Category, type CoachNote } from "./coachNotes";
 import { positionLabel } from "../../athlete-portal/player/stats/stats-format";
 import { hasScore, type SharedAthlete } from "./reportData";
@@ -53,6 +54,7 @@ export function CoachInput({
   const [manual, setManual] = useState(false);
   const [pendingExit, setPendingExit] = useState<"results" | "roster" | null>(null);
   const teamOptions = teams && teams.length > 1 && onSelectTeam ? teams : [];
+  const activeTeamTab = teamOptions.length === 2 ? `cr-input-players-tab-${teamIndex}` : undefined;
   const activeTeamName = teams?.[teamIndex] || teamName;
 
   const latest = new Map<number, CoachNote>();
@@ -88,7 +90,7 @@ export function CoachInput({
     setSaveError("");
   }
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = dialog.current;
     if (!element) return;
     const priorFocus = document.activeElement;
@@ -166,7 +168,7 @@ export function CoachInput({
     onCancel={event => { event.preventDefault(); if (pendingExit) resumeDraft(); else requestExit("results"); }}>
     <header className="coach-input__header">
       {coachDemo && <p className="coach-input__sample">Coach demo · Sample data</p>}
-      <h2 id="coach-input-title" ref={heading} tabIndex={-1} aria-describedby={player === null && teamOptions.length > 0 ? "coach-input-active-team" : undefined}>Coaches Input</h2>
+      <h2 id="coach-input-title" ref={heading} tabIndex={-1} aria-describedby={player === null ? activeTeamTab : undefined}>Coaches Input</h2>
       {coachDemo && <p className="coach-input__local-note">Notes stay in this browser.</p>}
       {!pendingExit && <button className="coach-input__close" aria-label="Close Coaches Input" type="button"
         onClick={() => requestExit("results")} disabled={busy}>
@@ -182,16 +184,14 @@ export function CoachInput({
       </section> : <>
         {loadError && <p className="coach-input__error" role="alert">{loadError}</p>}
         {player === null ? <>
-          {teamOptions.length > 0 && <div className="coach-input__teams" role="group" aria-label="Choose a team">
-            {teamOptions.map((name, index) => <button type="button" key={index} aria-pressed={teamIndex === index}
-              id={teamIndex === index ? "coach-input-active-team" : undefined}
-              onClick={() => { if (index !== teamIndex) onSelectTeam?.(index); }}>{name}</button>)}
-          </div>}
-          {teamOptions.length === 0 && <p className="coach-input__team">{activeTeamName}</p>}
+          {teamOptions.length > 0 && <TeamTabs names={teamOptions} active={teamIndex} onSelect={i => onSelectTeam?.(i)}
+            label="Choose input team" controls="cr-input-players"/>}
           <div className="coach-input__section-heading">
             <h3>Choose a player</h3><span>{players.length} {players.length === 1 ? "player" : "players"}</span>
           </div>
-          {players.length ? <div className="coach-input__roster" ref={roster} role="group" aria-label={`${activeTeamName} roster`} onKeyDown={navigateRoster}>
+          {players.length ? <div id="cr-input-players" className="coach-input__roster" ref={roster}
+            role={activeTeamTab ? "tabpanel" : "group"} aria-labelledby={activeTeamTab}
+            aria-label={activeTeamTab ? undefined : `${activeTeamName} roster`} onKeyDown={navigateRoster}>
             {players.map(({ name }, index) => <button key={index} type="button" className="coach-input__player" data-player={index}
               disabled={loading} onClick={() => choosePlayer(index)}>
               <span>{name}</span>
@@ -200,7 +200,8 @@ export function CoachInput({
                 <span className="coach-input__row-status"><b aria-hidden="true">!</b> Needs input</span>)}
               <Chevron/>
             </button>)}
-          </div> : <p className="coach-input__empty">No players on this roster yet.</p>}
+          </div> : <p id="cr-input-players" className="coach-input__empty" role={activeTeamTab ? "tabpanel" : undefined}
+            aria-labelledby={activeTeamTab}>No players on this roster yet.</p>}
           <div role="status" className="coach-input__status">{message || (loading ? "Loading saved notes…" : "")}</div>
           {notes.length > 0 && <details className="coach-input__history">
             <summary>Saved notes <span>({notes.length})</span></summary>

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { TeamResults } from "./TeamResults";
 import { useReportNavigation } from "./ReportNavigation";
-import { rosterName, type SharedTeam } from "./reportData";
+import { rosterName, staffRosterIndex, type SharedTeam } from "./reportData";
 import { clickedAction, createUsage } from "./usage";
 import { CoachInput } from "./CoachInput";
 import { connectStaffBridge, type StaffBridge } from "./staffBridge";
@@ -46,10 +46,9 @@ function TeamInput({ team, teamIndex, teams, onSelectTeam, client, onClose, firs
     notes={notes} loading={loading} loadError={loadError} saveNote={saveNote} onClose={onClose} firstInput={firstInput}/>;
 }
 
-function TeamView({ teams, record, client, resultsLayout, staffBridge }: { staffBridge?: StaffBridge; teams: SharedTeam[]; resultsLayout: boolean; client: NotesClient | null; record: Awaited<ReturnType<typeof createUsage>> }) {
+function TeamView({ teams, record, client, resultsLayout, staffTeamIndex, staffBridge }: { staffTeamIndex: number; staffBridge?: StaffBridge; teams: SharedTeam[]; resultsLayout: boolean; client: NotesClient | null; record: Awaited<ReturnType<typeof createUsage>> }) {
   const [active, setActive] = useState(0);
-  const staffHandsetRoster = localCoachNotes && !coachDemo && resultsLayout && teams.length === 1 &&
-    document.getElementById("offline-report")?.hasAttribute("data-staff-handset-roster") === true;
+  const staffHandsetRoster = active === staffTeamIndex;
   const navigation = useReportNavigation(Boolean(client));
   function selectTeam(i: number) {
     if (i !== active) record("team", i);
@@ -74,24 +73,26 @@ function TeamView({ teams, record, client, resultsLayout, staffBridge }: { staff
       </div>
     </header>
     <TeamResults teams={teams} active={active} onSelectTeam={selectTeam} record={record}
-      staffHandsetRoster={staffHandsetRoster} staffBridge={staffBridge} navigation={navigation} legacyResults={!resultsLayout}
+      staffHandsetRoster={staffHandsetRoster} staffBridge={staffHandsetRoster ? staffBridge : undefined} navigation={navigation} legacyResults={!resultsLayout}
       renderInput={client ? () => <TeamInput key={active} team={teams[active]} teamIndex={active} teams={teams.map(rosterName)}
         onSelectTeam={selectTeam} client={client} onClose={navigation.close} firstInput={navigation.firstInput}/> : undefined}/>
   </div>;
 }
 
-type ReportBundle = SharedTeam | { layout?: string; teams: SharedTeam[] };
+type ReportBundle = (SharedTeam | { layout?: string; teams: SharedTeam[] }) & { staffHandsetTeam?: unknown };
 
-function showView(data: ReportBundle, client: NotesClient | null, record: Awaited<ReturnType<typeof createUsage>>, staffBridge?: StaffBridge) {
+function showView(data: ReportBundle, client: NotesClient | null, record: Awaited<ReturnType<typeof createUsage>>) {
   const teams = "teams" in data ? data.teams : [data];
   if (!teams.length) throw new Error("Report unavailable");
   const resultsLayout = data.layout === "roster-results" || (Boolean(client) && teams.length === 1);
-  createRoot(document.getElementById("root")!).render(<TeamView client={client} record={record} teams={teams} resultsLayout={resultsLayout} staffBridge={staffBridge}/>);
+  const localStaffReport = localCoachNotes && !coachDemo && resultsLayout &&
+    document.getElementById("offline-report")?.hasAttribute("data-staff-handset-roster");
+  const staffTeamIndex = localStaffReport ? staffRosterIndex(teams, data.staffHandsetTeam) : -1;
+  createRoot(document.getElementById("root")!).render(<TeamView client={client} record={record} teams={teams}
+    resultsLayout={resultsLayout} staffTeamIndex={staffTeamIndex} staffBridge={staffTeamIndex >= 0 ? connectStaffBridge() : undefined}/>);
 }
 
 async function openView() {
-  const staffBridge = localCoachNotes && !coachDemo &&
-    document.getElementById("offline-report")?.hasAttribute("data-staff-handset-roster") ? connectStaffBridge() : undefined;
   if (coachDemo) {
     const { snapshot, version } = JSON.parse(document.getElementById("coach-demo-data")!.textContent!);
     showView(snapshot, await createDemoNotes(version), () => {});
@@ -123,7 +124,7 @@ async function openView() {
   };
   document.addEventListener("visibilitychange", recordOpen);
   recordOpen();
-  showView(data, client, record, staffBridge);
+  showView(data, client, record);
 }
 openView().catch(() => {
   document.getElementById("status")!.textContent = coachDemo ? "The coach demo couldn’t open. Reload the page to try again." : "Open the complete private link shared with you to view your team.";

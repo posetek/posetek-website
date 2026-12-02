@@ -2,7 +2,7 @@
   --cr-chart-track: #283f31;
   --cr-chart-bar: #bedf83;
   --cr-chart-line: #a6daf5;
-  margin: 14px 0 20px;
+  margin: .75rem 0;
   border: 1px solid #385540;
   border-radius: 9px;
   background: #0c1c14;
@@ -14,7 +14,7 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px 16px;
-  padding: 8px clamp(10px, 2vw, 20px);
+  padding: .5rem clamp(.65rem, 1.5vw, 1rem);
   border-bottom: 1px solid var(--cr-line);
 }
 .cr-chart-modes {
@@ -33,7 +33,7 @@
   background: transparent;
   border: 0;
   color: var(--cr-muted);
-  min-height: 38px;
+  min-height: 44px;
   padding: 4px clamp(8px, 1.4vw, 16px);
   font-weight: 600;
   font-size: .91rem;
@@ -43,20 +43,21 @@
 .cr-chart-modes button[aria-pressed="true"] { color: #11210c; background: var(--lime); }
 .cr-chart-modes button[aria-pressed="true"]:focus-visible { outline-color: #11210c; outline-offset: -4px; }
 .cr-chart-filters { display: flex; gap: 12px; }
-.cr-chart-filters label, .cr-chart-window { display: grid; gap: 2px; font-size: .74rem; color: var(--cr-muted); }
+.cr-chart-filters label, .cr-chart-window { display: grid; align-content: center; gap: .2rem; font-size: .8rem; line-height: 1.25; color: var(--cr-muted); }
 .cr-chart-window strong { align-self: center; font-size: .88rem; font-weight: 600; color: var(--cr-ink); }
 .cr-chart-filters select {
   color-scheme: dark;
   background: #182c20;
   border: 1px solid #48664c;
-  min-height: 32px;
+  height: max(44px, 2.75em);
+  min-height: 44px;
   max-width: 100%;
   color: var(--cr-ink);
   font-size: .86rem;
   font-weight: 550;
-  padding: 3px 6px;
+  padding: .35rem .55rem;
 }
-.cr-analysis-chart { margin: 0; padding: 10px clamp(10px, 2vw, 20px) 12px; min-width: 0; }
+.cr-analysis-chart { margin: 0; padding: .8rem clamp(.65rem, 1.5vw, 1rem); min-width: 0; }
 .cr-standing-headers, .cr-standing-row {
   display: grid;
   align-items: center;
@@ -81,7 +82,7 @@
 .cr-standing-rank b { min-width: 3.1em; text-align: right; color: var(--cr-chart-bar); font-size: .85rem; }
 .cr-standing-track { flex: 1; height: 8px; border-radius: 2px; background: var(--cr-chart-track); }
 .cr-standing-track i { display: block; height: 100%; background: var(--cr-chart-bar); border-radius: inherit; }
-.cr-analysis p.cr-chart-note { font-size: .78rem; color: var(--cr-muted); }
+.cr-analysis p.cr-chart-note { margin: 0; font-size: .87rem; line-height: 1.45; color: var(--cr-muted); }
 .cr-standing-scroll + .cr-chart-note { padding-top: 8px; }
 .cr-chart-sr { position: absolute; height: 1px; width: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .cr-pathway-legend { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: .84rem; align-items: baseline; }
@@ -147,17 +148,24 @@
 @media (max-width: 700px) {
   .cr-chart-filters { flex: 1 0 100%; gap: 8px; }
   .cr-chart-filters label, .cr-chart-window { flex: 1; min-width: 0; }
-  .cr-chart-filters select { min-height: 36px; }
   .cr-chart-modes { flex: 1; }
-  .cr-chart-modes button { flex: 1; min-height: 42px; }
+  .cr-chart-modes button { flex: 1; min-height: 44px; }
   .cr-standing-headers, .cr-standing-row { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.3fr) minmax(3rem, .6fr); gap: 6px; }
   .cr-standing-rank { gap: 4px; }
   .cr-standing-rank b { min-width: 2.8em; font-size: .76rem; }
   .cr-standing-row { min-height: 34px; font-size: .82rem; }
 }
 
-.cr-history-filter { align-items: end; flex-wrap: wrap; margin-top: 1rem; }
-.cr-history-filter small, .cr-org-heading small, .cr-org-description { color: var(--cr-muted); font-size: .82rem; }
+.cr-history-filter label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .35rem .75rem;
+  min-width: 0;
+  font-weight: 600;
+}
+.cr-history-filter select { width: min(100%, 24rem); }
+.cr-org-heading small, .cr-org-description { color: var(--cr-muted); font-size: .82rem; }
 .cr-org-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .3rem 1rem; }
 .cr-org-heading h3 { margin: 0; font-size: 1.05rem; }
 .cr-org-filters { flex-wrap: wrap; margin: .7rem 0 1rem; }

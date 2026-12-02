@@ -1,14 +1,15 @@
-import { openReportDialog } from "./reportDialog";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { afterReportDialogExit, openReportDialog } from "./reportDialog";
+import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 
 const sections = {
-  input: { title: "Coaches Input", detail: "Set a player’s training focus." },
-  results: { title: "Team Results", detail: "Testing dates, standings and player results." },
-  messages: { title: "Messages", detail: "Open a player’s conversation." },
-  activity: { title: "Athlete Follow Up", detail: "Sign-ins, completed workouts and time." },
+  input: { title: "Coaches Input", detail: "Choose what each player works on next." },
+  results: { title: "Team Results", detail: "Compare test scores and explore the roster." },
+  messages: { title: "Messages", detail: "View contacts and conversations." },
+  activity: { title: "Athlete Follow Up", detail: "See who signed in and completed a workout." },
 } as const;
 export type ReportSection = keyof typeof sections;
 export type ReportNavigation = {
+  reportRef?: RefObject<HTMLElement | null>;
   section: ReportSection | null;
   firstInput: boolean;
   open: (section: ReportSection) => void;
@@ -16,21 +17,36 @@ export type ReportNavigation = {
 };
 
 export function useReportNavigation(hasInput: boolean): ReportNavigation {
+  const reportRef = useRef<HTMLElement>(null);
+  const returnToCard = useRef<ReportSection | null>(null);
   const [section, setSection] = useState<ReportSection | null>(hasInput ? "input" : "results");
   const [firstInput, setFirstInput] = useState(hasInput);
+  useLayoutEffect(() => {
+    if (section !== null || !returnToCard.current) return;
+    reportRef.current?.querySelector<HTMLElement>(`#cr-card-${returnToCard.current}`)?.focus({ preventScroll: true });
+    returnToCard.current = null;
+  }, [section]);
+  function afterExit(next: () => void) {
+    afterReportDialogExit(reportRef.current?.querySelector<HTMLDialogElement>("dialog[open]") ?? null, next);
+  }
   function open(next: ReportSection) {
-    setFirstInput(false);
-    setSection(next);
+    if (next === section) return;
+    afterExit(() => {
+      setFirstInput(false);
+      setSection(next);
+    });
   }
   function close() {
     if (section === "input" && firstInput) {
       open("results");
       return;
     }
-    setSection(null);
-    requestAnimationFrame(() => document.getElementById(`cr-card-${section}`)?.focus({ preventScroll: true }));
+    afterExit(() => {
+      returnToCard.current = section;
+      setSection(null);
+    });
   }
-  return { section, firstInput, open, close };
+  return { section, firstInput, open, close, reportRef };
 }
 
 export function SectionCards({ open, canAddNotes }: { open: (section: ReportSection) => void; canAddNotes: boolean }) {
@@ -46,27 +62,25 @@ export function SectionCards({ open, canAddNotes }: { open: (section: ReportSect
   </nav>;
 }
 
-export function ReportDialog({ section, team, close, children }: {
-  section: ReportSection; team: string; close: () => void; children: ReactNode;
+export function ReportDialog({ section, teamPicker, teamTab, close, children }: {
+  section: ReportSection; teamPicker?: ReactNode; teamTab?: string; close: () => void; children: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = dialog.current;
     if (!element) return;
     const closeDialog = openReportDialog(element);
     heading.current?.focus({ preventScroll: true });
-    return () => {
-      closeDialog();
-    };
+    return closeDialog;
   }, []);
   const title = sections[section].title;
   return <dialog ref={dialog} className={`cr-dialog cr-dialog--${section}`} aria-labelledby="cr-dialog-heading"
     onCancel={event => { event.preventDefault(); close(); }}>
     <header className="cr-dialog-head">
-      <div><p>{team}</p><h2 ref={heading} tabIndex={-1} id="cr-dialog-heading">{title}</h2></div>
+      <div><h2 ref={heading} tabIndex={-1} id="cr-dialog-heading">{title}</h2>{teamPicker}</div>
       <button type="button" className="cr-dialog-close" aria-label={`Close ${title}`} onClick={close}>Close</button>
     </header>
-    <div className="cr-dialog-body">{children}</div>
+    <div className="cr-dialog-body" id="cr-panel-content" role={teamTab ? "tabpanel" : undefined} aria-labelledby={teamTab}>{children}</div>
   </dialog>;
 }

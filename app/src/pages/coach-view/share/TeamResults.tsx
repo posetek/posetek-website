@@ -9,6 +9,7 @@ import { athleteCheckIn, CoachFollowUp } from "../CoachFollowUp";
 import { assessmentTeam, hasScore, rosterName, type SharedAthlete, type SharedTeam } from "./reportData";
 import { ReportMessages, StaffMessages } from "./StaffMessages";
 import type { StaffBridge } from "./staffBridge";
+import { TeamTabs, type TeamChoices } from "./TeamTabs";
 import { ReportDialog, SectionCards, type ReportNavigation } from "./ReportNavigation";
 import "./team-results.css";
 import "./report-home.css";
@@ -119,8 +120,8 @@ function RosterResults({ team, index, children, onOpen, onMessage, staffHandsetR
   </section>;
 }
 
-export function TeamResults({ teams, active, onSelectTeam, record, navigation, renderInput, renderReminder, renderFollowUpReminder, followUpPlayerIds, staffHandsetRoster = false, staffBridge, legacyResults = false }: {
-  teams: SharedTeam[]; active: number; onSelectTeam: (team: number) => void; record: RecordAction;
+export function TeamResults({ teams, active, onSelectTeam, teamChoices, record, navigation, renderInput, renderReminder, renderFollowUpReminder, followUpPlayerIds, staffHandsetRoster = false, staffBridge, legacyResults = false }: {
+  teams: SharedTeam[]; active: number; onSelectTeam: (team: number) => void; teamChoices?: TeamChoices; record: RecordAction;
   navigation: ReportNavigation; renderInput?: () => ReactNode; renderReminder?: (index: number) => ReactNode;
   followUpPlayerIds?: readonly string[];
   renderFollowUpReminder?: (index: number, audience: FollowUpAudience) => ReactNode;
@@ -128,7 +129,18 @@ export function TeamResults({ teams, active, onSelectTeam, record, navigation, r
 }) {
   const [mode, setMode] = useState<TeamAnalysisMode>("standings");
   const team = teams[active];
-  const [messagePlayer, setMessagePlayer] = useState<number | null>();
+  const [recipient, setRecipient] = useState<{ team: string; player: number | null }>();
+  const messagePlayer = recipient?.team === team.team ? recipient.player : undefined;
+  function setMessagePlayer(player: number | null | undefined) {
+    setRecipient(player === undefined ? undefined : { team: team.team, player });
+  }
+  const choices = teamChoices ?? { names: teams.map(rosterName), active, onSelect: onSelectTeam };
+  function choose(index: number) {
+    setRecipient(undefined);
+    choices.onSelect(index);
+  }
+  const picker = (controls: string) => <TeamTabs {...choices} onSelect={choose} label="Choose report team" controls={controls}/>;
+  const panelPicker = choices.names.length > 1 ? picker("cr-panel-content") : undefined;
   function openMessageRecipient(player: number | null) {
     setMessagePlayer(player);
     navigation.open("messages");
@@ -140,25 +152,27 @@ export function TeamResults({ teams, active, onSelectTeam, record, navigation, r
   const roster = assessmentTeam(team, period);
   // Latest scores can span different protocols. The standings always belong to one assessment.
   const standings = period ? roster : assessmentTeam(team, assessments[0]);
-  return <main className="insights-shell cr-report">
+  const { reportRef } = navigation;
+  return <main ref={reportRef} className="insights-shell cr-report">
     <div inert={navigation.section !== null}>
       <header className="cr-heading">
         <div><p>{team.club}</p><h1>{rosterName(team)}</h1></div>
         <dl className="cr-count"><dt>Players</dt><dd>{team.athletes.length}</dd></dl>
+        {choices.names.length > 1 && <div className="cr-team-choice">{picker("cr-home-content")}</div>}
       </header>
-      {teams.length > 1 && <div className="cr-team-picker" role="group" aria-label="Choose report team">
-        {teams.map((choice, i) => <button type="button" key={choice.team} aria-pressed={i === active}
-          onClick={() => { setMessagePlayer(undefined); onSelectTeam(i); }}>{rosterName(choice)}</button>)}
-      </div>}
-      <SectionCards canAddNotes={Boolean(renderInput)} open={section => {
-        setMessagePlayer(undefined);
-        if (section === "messages") record("messages", active);
-        navigation.open(section);
-      }}/>
+      <div id="cr-home-content" role={choices.names.length === 2 ? "tabpanel" : undefined}
+        aria-labelledby={choices.names.length === 2 ? "cr-home-content-tab-" + choices.active : undefined}>
+        <SectionCards canAddNotes={Boolean(renderInput)} open={section => {
+          setMessagePlayer(undefined);
+          if (section === "messages") record("messages", active);
+          navigation.open(section);
+        }}/>
+      </div>
       {usageEnabled && <p className="cv-usage-note">PoseTek records demo opens and which controls are used. Player details and message text stay private.</p>}
     </div>
     {navigation.section === "input" && renderInput ? renderInput() : navigation.section && (
-      <ReportDialog key={navigation.section} section={navigation.section} team={rosterName(team)} close={navigation.close}>
+      <ReportDialog key={`${navigation.section}-${team.team}`} section={navigation.section} teamPicker={panelPicker}
+        teamTab={choices.names.length === 2 ? "cr-panel-content-tab-" + choices.active : undefined} close={navigation.close}>
         {navigation.section === "input" && <p>Coaching notes are unavailable on this read-only report.</p>}
         {navigation.section === "results" && (legacyResults
           ? <><CoachStandings athletes={team.athletes}/><CoachRoster athletes={team.athletes}/></>
@@ -167,11 +181,10 @@ export function TeamResults({ teams, active, onSelectTeam, record, navigation, r
               onExpand={() => setExpandedRosters(open => ({ ...open, [team.team]: !open[team.team] }))}
               onOpen={() => record("one-pager", active)}>
               {assessments.length > 0 && <div className="cr-chart-filters cr-history-filter">
-                <label>Player results<select aria-label="Player results" value={period?.id ?? ""}
+                <label>Results from<select value={period?.id ?? ""}
                   onChange={e => setPeriods({ ...periods, [team.team]: e.target.value })}>
-                  <option value="">Latest results</option>{assessments.map(a => <option value={a.id} key={a.id}>{a.label}</option>)}
+                  <option value="">Latest score per test</option>{assessments.map(a => <option value={a.id} key={a.id}>{a.label}</option>)}
                 </select></label>
-                <small>{period ? "Only validated scores from this assessment appear below." : "Each test shows its most recent validated score."}</small>
               </div>}
               <TeamAnalysis team={standings} mode={mode} onModeChange={setMode}/>
             </RosterResults>)}

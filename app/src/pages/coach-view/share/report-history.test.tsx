@@ -32,7 +32,7 @@ describe("approved report history", () => {
   });
   it("shows a latest-results selector, the source of a score and the actual assessment for rankings", () => {
     const html = renderToStaticMarkup(<TeamResults teams={[team]} active={0} navigation={{ section: "results", firstInput: false, open: () => {}, close: () => {} }} onSelectTeam={() => {}} record={() => {}}/>);
-    for (const label of ["Latest results", "Winter assessment", "Testing date · Jan 7", "Player Stats", "Jan 6–7, 2025"]) expect(html).toContain(label);
+    for (const label of ["Results from", "Latest score per test", "Winter assessment", "Testing date · Jan 7", "Player Stats", "Jan 6–7, 2025"]) expect(html).toContain(label);
   });
   it("uses the organization's complete axis with explicit gaps, sizes and a separate speed measure", () => {
     const html = renderToStaticMarkup(<TeamAnalysis team={team} mode="pathway" onModeChange={() => {}}/>);

@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { build } from "vite";
 import { positionLabel } from "../src/pages/athlete-portal/player/stats/stats-format.ts";
 import historyFields from "./coach-report-history.cjs";
-import { pathwayUnits } from "../src/pages/coach-view/share/reportData.ts";
+import { pathwayUnits, staffRosterIndex } from "../src/pages/coach-view/share/reportData.ts";
 
 // One private input file per team. Only fields displayed by the share reader are sealed.
 function milestone(value) {
@@ -118,9 +118,13 @@ if (Array.isArray(data.teams)) {
 }
 if (data.layout === "roster-results") selected.layout = data.layout;
 const staffHandsetRoster = process.env.POSETEK_STAFF_HANDSET_ROSTER === "1";
-if (staffHandsetRoster && (process.env.VITE_COACH_NOTES !== "local" ||
-    selected.layout !== "roster-results" || (selected.teams?.length ?? 1) !== 1)) {
-  throw new Error("The staff reminder preview requires one offline roster-results team.");
+if (staffHandsetRoster) {
+  const teams = selected.teams ?? [selected];
+  const index = staffRosterIndex(teams, process.env.POSETEK_STAFF_HANDSET_TEAM);
+  if (process.env.VITE_COACH_NOTES !== "local" || selected.layout !== "roster-results" || index === -1) {
+    throw new Error("The staff reminder requires an offline roster-results report and one exact team binding for a multi-team report.");
+  }
+  selected.staffHandsetTeam = teams[index].team;
 }
 const snapshot = JSON.stringify(selected);
 const privateDir = await mkdtemp(join(tmpdir(), "coach-share-"));

@@ -64,34 +64,6 @@
   font-size: .875rem;
   line-height: 1.35;
 }
-.coach-input__body > .coach-input__team { margin: -.5rem 0 .875rem; }
-.coach-input__teams {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 4px;
-  margin-bottom: 1rem;
-  border-radius: 10px;
-  background: #07130d;
-}
-.coach-input__teams button {
-  min-width: 0;
-  flex: 1 1 6rem;
-  min-height: 44px;
-  padding: .375rem .625rem;
-  border: 1px solid transparent;
-  border-radius: 7px;
-  background: transparent;
-  font-weight: 650;
-  line-height: 1.2;
-  overflow-wrap: anywhere;
-}
-.coach-input__teams button[aria-pressed="true"] {
-  border-color: #506c3f;
-  background: #253820;
-  color: var(--input-accent);
-}
-.coach-input__teams button[aria-pressed="false"]:hover { background: var(--input-fill); }
 .coach-input h3, .coach-input__entry label {
   margin: 0;
   font-size: 1rem;

@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { TeamResults } from "./TeamResults";
 import type { ReportNavigation, ReportSection } from "./ReportNavigation";
-import type { SharedTeam } from "./reportData";
+import { staffRosterIndex, type SharedTeam } from "./reportData";
 
 const teams: SharedTeam[] = [
   {
@@ -33,7 +33,7 @@ const teams: SharedTeam[] = [
 ];
 
 const navigation = (section: ReportSection | null): ReportNavigation => ({
-  section, firstInput: false, open: () => {}, close: () => {},
+  section, firstInput: false, open: () => {}, close: () => {}, reportRef: { current: null },
 });
 function render(active = 0, section: ReportSection | null = "results") {
   return renderToStaticMarkup(<TeamResults teams={teams} active={active} navigation={navigation(section)}
@@ -65,9 +65,30 @@ describe("coach team results", () => {
     expect(html).toContain(`id="cr-team-results" data-results-team="${active}"`);
     expect(html).toContain(`<dl class="cr-count"><dt>Players</dt><dd>${teams[active].athletes.length}</dd></dl>`);
     for (const [i, team] of teams.entries()) {
-      expect(html).toContain(`aria-pressed="${i === active}">${team.shortName}</button>`);
+      expect(html).toContain(`aria-selected="${i === active}" tabindex="${i === active ? 0 : -1}">${team.shortName}</button>`);
       for (const athlete of team.athletes) expect(html.includes(`aria-label="Open ${athlete.name} profile"`)).toBe(i === active);
       expect(html).not.toContain("cr-activity-table");
+    }
+  });
+
+  it("limits the staff demo to a uniquely bound team in multi-team offline reports", () => {
+    expect(staffRosterIndex(teams, teams[0].team)).toBe(0);
+    expect(staffRosterIndex(teams, teams[1].team)).toBe(1);
+    expect(staffRosterIndex(teams.slice(0, 1), undefined)).toBe(0);
+    for (const invalid of [null, "", "unknown", 0, teams[0].shortName]) {
+      expect(staffRosterIndex(teams, invalid)).toBe(-1);
+      expect(staffRosterIndex(teams.slice(0, 1), invalid)).toBe(-1);
+    }
+    expect(staffRosterIndex(teams, undefined)).toBe(-1);
+    expect(staffRosterIndex([teams[0], teams[0]], teams[0].team)).toBe(-1);
+    for (const section of ["results", "messages", "activity"] as const) {
+      for (const [index, team] of teams.entries()) {
+        const html = renderToStaticMarkup(<TeamResults teams={teams} active={index} onSelectTeam={() => {}}
+          record={() => {}} navigation={navigation(section)} staffHandsetRoster={index === staffRosterIndex(teams, teams[0].team)}/>);
+        expect(html.includes("Demo Player")).toBe(index === 0);
+        expect(html).toContain(`id="cr-panel-content-tab-${index}" aria-controls="cr-panel-content" aria-selected="true"`);
+        for (const athlete of team.athletes) expect(html).toContain(athlete.name);
+      }
     }
   });
 

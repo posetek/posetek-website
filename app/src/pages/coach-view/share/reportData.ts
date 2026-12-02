@@ -48,6 +48,14 @@ export function formatTestingWindow({ startDate, endDate }: TestingWindow) {
   return windowDateFormat.formatRange(start, end).replace(/\s*–\s*/g, "–");
 }
 
+/** An older, explicitly opted-in offline report can contain only one staff roster. */
+export function staffRosterIndex(teams: readonly { team: string }[], binding: unknown): number {
+  if (binding === undefined) return teams.length === 1 ? 0 : -1;
+  if (typeof binding !== "string" || !binding.trim()) return -1;
+  const index = teams.findIndex(team => team.team === binding);
+  return index !== -1 && !teams.slice(index + 1).some(team => team.team === binding) ? index : -1;
+}
+
 export function rosterName(team: SharedTeam) {
   return team.shortName || team.team.split(" — ")[0];
 }

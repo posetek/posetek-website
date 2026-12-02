@@ -138,6 +138,7 @@ function TeamPage({
   const teamNames = choices.map((c) =>
     choices.some((t) => t.id !== c.id && t.name === c.name) ? c.club + " · " + c.name : c.name,
   );
+  const teamIndex = choices.findIndex(c => c.id === teamId && c.organizationId === organizationId);
   const teamSelect = choices.length > 1 && (
     <label className="ca-team-select">
       Team
@@ -164,7 +165,7 @@ function TeamPage({
             <span className="portal-brand-mark">P</span> POSETEK
           </Link>
           <div className="cv-header-actions">
-            {teamSelect}
+            {(!result?.hasApprovedSnapshot || error) && teamSelect}
           </div>
         </div>
       </header>
@@ -188,6 +189,8 @@ function TeamPage({
               teams={[result.report]}
               active={0}
               onSelectTeam={() => {}}
+              teamChoices={{ names: teamNames, active: teamIndex,
+                onSelect: index => choose(choices[index]) }}
               record={() => {}}
               navigation={navigation}
               renderInput={() => (
@@ -195,7 +198,7 @@ function TeamPage({
                   authenticated
                   teamName={scope.name}
                   teams={teamNames}
-                  teamIndex={choices.findIndex((t) => t.id === teamId)}
+                  teamIndex={teamIndex}
                   onSelectTeam={(i) => choose(choices[i])}
                   players={result.report.athletes}
                   notes={indexNotes(result.notes, result.report.athletes)}

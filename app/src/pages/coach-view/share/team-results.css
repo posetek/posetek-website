@@ -91,11 +91,11 @@
   gap: 12px;
   width: 100%;
   min-height: 54px;
-  margin-top: 16px;
-  padding: 10px 8px;
-  border: 0;
-  border-top: 1px solid var(--cr-line);
-  background: transparent;
+  margin-block: .75rem .25rem;
+  padding: .65rem .8rem;
+  border: 1px solid var(--cr-line);
+  border-radius: 7px;
+  background: var(--cr-panel);
   color: var(--cr-ink);
   cursor: pointer;
   font: inherit;
@@ -103,7 +103,7 @@
   text-align: start;
 }
 .cr-roster-toggle small { color: var(--cr-muted); font-size: .84rem; font-weight: 450; }
-.cr-roster-toggle:hover { background: var(--cr-panel); }
+.cr-roster-toggle:is(:hover, :focus-visible) { border-color: var(--lime); }
 .cr-roster-toggle[aria-expanded="true"] .cr-chevron { transform: rotate(90deg); }
 .cr-score-list { border-top: 1px solid var(--cr-line); }
 .cr-grid {
@@ -218,6 +218,7 @@
 }
 @media (max-width: 760px) {
   .cr-report .cr-history-filter { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .cr-report .cr-history-filter label { display: grid; gap: .3rem; }
   .cr-report .cr-history-filter select { width: 100%; min-width: 0; }
   .cv-page .insights-shell.cr-report { padding-top: 20px; }
   .cr-grid { grid-template-columns: minmax(0, 1fr) minmax(0, auto) 16px; gap: 10px; padding: 10px 4px; }

@@ -1,5 +1,28 @@
 import { isTopLevelStaffReview } from "./staffBridge";
 
+// Keep the outgoing panel, its backdrop and its focus boundary until its fade
+// finishes. Removing the transition (for example, by enabling reduced motion)
+// also completes the navigation.
+export function afterReportDialogExit(dialog: HTMLDialogElement | null, next: () => void) {
+  if (!dialog?.open) {
+    next();
+    return;
+  }
+  if (dialog.dataset.motion === "closing") return;
+  dialog.dataset.motion = "closing";
+  const fade = dialog.getAnimations().find(animation =>
+    animation instanceof CSSTransition && animation.transitionProperty === "opacity" &&
+    (animation.effect as KeyframeEffect).target === dialog);
+  if (!fade) {
+    next();
+    return;
+  }
+  function finish() {
+    if (dialog?.isConnected && dialog.open && dialog.dataset.motion === "closing") next();
+  }
+  void fade.finished.then(finish, finish);
+}
+
 // A native modal makes the browser's in-page annotation editor inert. On the staff
 // review route the app background is already inert, so keep focus within the report
 // panel without blocking browser-owned controls outside the PoseTek root.
@@ -8,6 +31,12 @@ export function openReportDialog(dialog: HTMLDialogElement) {
   const originalOverflow = document.body.style.overflow;
   document.body.style.overflow = "hidden";
   let shade: HTMLDivElement | undefined;
+  function guardClosing(event: Event) {
+    if (dialog.dataset.motion === "closing") {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }
   function onKey(event: KeyboardEvent) {
     if (event.defaultPrevented) return;
     if (event.key === "Escape") {
@@ -26,6 +55,7 @@ export function openReportDialog(dialog: HTMLDialogElement) {
       (event.shiftKey ? last : first).focus();
     }
   }
+  dialog.dataset.motion = "opening";
   if (review) {
     shade = document.createElement("div");
     shade.className = "cr-review-shade";
@@ -38,7 +68,15 @@ export function openReportDialog(dialog: HTMLDialogElement) {
   } else {
     dialog.showModal();
   }
+  // Establish the starting frame before transitioning to the resting position.
+  dialog.getBoundingClientRect();
+  dialog.dataset.motion = "open";
+  dialog.addEventListener("click", guardClosing, true);
+  dialog.addEventListener("submit", guardClosing, true);
   return () => {
+    delete dialog.dataset.motion;
+    dialog.removeEventListener("click", guardClosing, true);
+    dialog.removeEventListener("submit", guardClosing, true);
     dialog.removeEventListener("keydown", onKey);
     dialog.close();
     shade?.remove();
