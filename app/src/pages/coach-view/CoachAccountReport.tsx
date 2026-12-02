@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { auth, db } from "../../lib/firebase";
 import { clubCall } from "../../lib/organization-data";
+import CoachPageActivity from "../../lib/coach-page-activity/CoachPageActivity";
 import { CoachInput } from "./share/CoachInput";
 import { focusRoster, TeamResults } from "./share/TeamResults";
 import type { CoachNote } from "./share/coachNotes";
@@ -217,6 +218,7 @@ function TeamPage({
               }}
             />
           )}
+          <CoachPageActivity uid={uid} organizationId={organizationId} teamId={teamId} />
           <footer className="ca-footer">
             <Link to={`/insights?${new URLSearchParams({ orgId: organizationId, teamId })}`}>
               Team Insights
