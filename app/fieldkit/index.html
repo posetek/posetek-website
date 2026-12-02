@@ -8,15 +8,18 @@
   <link rel="icon" href="./assets/posetek-p.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./tokens.css">
   <link rel="stylesheet" href="./catalog.css">
+  <link rel="stylesheet" href="./embed.css">
   <script defer src="./fieldkit.js"></script>
   <script defer src="./catalog.js"></script>
+  <script defer src="./motion-board.js"></script>
+  <script defer src="./board-embed.js"></script>
 </head>
 <body class="pt-theme">
   <a class="skip" href="#library">Skip to components</a>
   <header class="site-header">
     <div class="shell nav-row">
       <a class="brand" href="#top" aria-label="PoseTek Design home"><img src="./assets/posetek-p.svg" height="37" width="37" alt=""><b>PoseTek</b><span>Design</span></a>
-      <nav aria-label="Catalog"><a href="#library">Components</a><a href="#foundations">Foundations</a><a href="#usage">Usage</a></nav>
+      <nav aria-label="Catalog"><a href="#motion">Motion</a><a href="#library">Components</a><a href="#foundations">Foundations</a><a href="#usage">Usage</a><a href="./studio.html">Track Notes</a><a class="compare-link" href="./compare.html">Compare boards</a></nav>
     </div>
   </header>
   <main id="top" class="shell">
@@ -25,7 +28,7 @@
         <p class="eyebrow"><span class="rule"></span>Component library</p>
         <h1 id="hero-title">Field Kit</h1>
         <p class="lede">PoseTek’s interface components for athlete testing, training, and feedback.</p>
-        <a class="hero-action" href="#library">Explore components <span aria-hidden="true">↓</span></a>
+        <div class="hero-links"><a class="hero-action" href="#motion">Explore motion <span aria-hidden="true">↓</span></a><a class="hero-secondary" href="#library">Core components →</a></div>
       </div>
       <div class="hero-demo" role="group" aria-label="Example sprint results">
         <img class="athlete" src="./assets/sprint.jpg" alt="Synthetic soccer athlete sprinting on a training pitch" width="733" height="1100">
@@ -37,9 +40,101 @@
       </div>
     </section>
 
+    <section id="motion" class="content-section motion-board" aria-labelledby="motion-title">
+      <div class="section-head board-head">
+        <div><h2 id="motion-title">Motion board</h2><p>Compare treatments on the same sample data. Each study links to its design references.</p></div>
+        <label class="tempo">Preview speed
+          <select id="board-tempo"><option value="standard">Standard</option><option value="slow">Slow motion</option><option value="off">No effects</option></select>
+        </label>
+      </div>
+
+      <div class="study-grid">
+        <article class="study featured" data-compare-study="metric">
+          <header><h3>Split-time change</h3><p>Roll changing digits for a result reveal, or fade between values during routine review.</p></header>
+          <div class="study-preview score-preview">
+            <div class="score-context"><span>SPRINT TEST</span><span>20 METRES</span></div>
+            <pt-animated-metric id="motion-metric" label="Rep time" value="3.42" unit="s" effect="roll"></pt-animated-metric>
+            <span class="sample-caption" id="metric-rep">Sample rep 1 · compare with rep 2</span>
+          </div>
+          <div class="study-controls">
+            <pt-segment-control id="metric-effect" label="Metric transition" value="roll" options='[{"label":"Roll","value":"roll"},{"label":"Crossfade","value":"fade"}]'></pt-segment-control>
+            <button class="study-button" type="button" id="replay-metric" data-compare-play>Play change <span aria-hidden="true">↻</span></button>
+          </div>
+          <div class="study-source">Digit transitions on value change. <a href="https://number-flow.barvian.me/svelte" target="_blank" rel="noopener noreferrer">NumberFlow demo&nbsp;↗</a></div>
+          <details class="markup"><summary>Use this component</summary><pre><code>&lt;pt-animated-metric label="Rep time" value="3.42" unit="s" effect="roll"&gt;&lt;/pt-animated-metric&gt;</code></pre></details>
+        </article>
+        <article class="study featured" data-compare-study="chart">
+          <header><h3>Split chart reveal</h3><p>Reveal each timing gate in order, or show the full sprint at once for comparison.</p></header>
+          <div class="study-preview chart-preview">
+            <pt-split-chart id="motion-chart" label="Cumulative sprint time" effect="stagger" items='[{"label":"5 m","value":1.04},{"label":"10 m","value":1.92},{"label":"15 m","value":2.71},{"label":"20 m","value":3.42}]'></pt-split-chart>
+          </div>
+          <div class="study-controls">
+            <pt-segment-control id="chart-effect" label="Chart entry" value="stagger" options='[{"label":"Stagger","value":"stagger"},{"label":"Together","value":"together"}]'></pt-segment-control>
+            <button class="study-button" type="button" id="replay-chart" data-compare-play>Replay <span aria-hidden="true">↻</span></button>
+          </div>
+          <div class="study-source">Sequence offsets across a set. <a href="https://examples.motion.dev/js/stagger" target="_blank" rel="noopener noreferrer">Motion stagger&nbsp;↗</a></div>
+          <details class="markup"><summary>Use this component</summary><pre><code>&lt;pt-split-chart label="Cumulative sprint time" effect="stagger"
+  items='[{"label":"5 m","value":1.04},{"label":"10 m","value":1.92}]'&gt;&lt;/pt-split-chart&gt;</code></pre></details>
+        </article>
+
+        <article class="study">
+          <header><h3>Replay scrubber</h3><p>Play the sample clock or use the arrow keys to inspect a tenth of a second.</p></header>
+          <div class="study-preview transport-preview">
+            <div class="transport-line"><span class="sample-caption">SAMPLE REPLAY</span><span class="replay-status" id="play-state">Paused</span></div>
+            <pt-replay-scrubber id="rep-scrubber" label="Rep position" duration="3.42" value="0"></pt-replay-scrubber>
+            <button class="study-button" type="button" id="play-clock">Play sample</button>
+          </div>
+          <div class="study-source">A seek control pairs a position with a readable time. <a href="https://www.media-chrome.org/docs/en/components/media-time-range" target="_blank" rel="noopener noreferrer">Media Chrome&nbsp;↗</a> <a href="https://www.w3.org/WAI/ARIA/apg/patterns/slider/examples/slider-seek/" target="_blank" rel="noopener noreferrer">W3C seek example&nbsp;↗</a></div>
+          <details class="markup"><summary>Use this component</summary><pre><code>&lt;pt-replay-scrubber label="Rep position" duration="3.42" value="0"&gt;&lt;/pt-replay-scrubber&gt;</code></pre></details>
+        </article>
+        <article class="study">
+          <header><h3>Split-marker switch</h3><p>Reveal the intermediate timing gates on a 20 m track. The label stays in place.</p></header>
+          <div class="study-preview markers-preview">
+            <div class="track-scale" role="img" aria-label="20 metre track with intermediate markers at 5, 10, and 15 metres">
+              <span class="track-baseline"></span>
+              <span class="scale-gate first">0 m</span><span class="scale-gate intermediate">5 m</span><span class="scale-gate intermediate">10 m</span><span class="scale-gate intermediate">15 m</span><span class="scale-gate last">20 m</span>
+            </div>
+            <pt-preference-switch id="marker-switch" label="Show split markers" checked></pt-preference-switch>
+          </div>
+          <div class="study-source">The thumb moves between two positions. <a href="https://www.radix-ui.com/primitives/docs/components/switch" target="_blank" rel="noopener noreferrer">Radix Switch&nbsp;↗</a> <a href="https://www.w3.org/WAI/ARIA/apg/patterns/switch/examples/switch-checkbox/" target="_blank" rel="noopener noreferrer">W3C switch example&nbsp;↗</a></div>
+          <details class="markup"><summary>Use this component</summary><pre><code>&lt;pt-preference-switch label="Show split markers" checked&gt;&lt;/pt-preference-switch&gt;</code></pre></details>
+        </article>
+
+        <article class="study" data-compare-study="coverage">
+          <header><h3>Capture coverage</h3><p>Open the count to see which expected recording is missing.</p></header>
+          <div class="study-preview coverage-preview">
+            <span class="sample-caption">TESTING STATION</span>
+            <pt-capture-coverage data-compare-disclosure label="Sprint captures" items='[{"label":"Start camera","recorded":true},{"label":"Side camera","recorded":false},{"label":"Finish camera","recorded":true}]'></pt-capture-coverage>
+          </div>
+          <div class="study-source">One reviewer asked what an 11/12 sensor count meant. Another flagged duplicate navigation. <a href="https://www.reddit.com/r/UIUX/comments/1x3sl10/i_designed_a_harvest_dashboard_to_help_farm_teams/" target="_blank" rel="noopener noreferrer">r/UIUX dashboard critique&nbsp;↗</a> <a href="https://www.reddit.com/r/UIUX/comments/1wombpm/something_doesnt_sit_right/" target="_blank" rel="noopener noreferrer">Navigation critique&nbsp;↗</a></div>
+          <details class="markup"><summary>Use this component</summary><pre><code>&lt;pt-capture-coverage label="Sprint captures"
+  items='[{"label":"Side camera","recorded":false}]'&gt;&lt;/pt-capture-coverage&gt;</code></pre></details>
+        </article>
+        <article class="study">
+          <header><h3>Reversible rep exclusion</h3><p>Exclude an attempt from the sample set, then undo it at your own pace.</p></header>
+          <div class="study-preview undo-preview">
+            <div class="rep-row"><div><span class="sample-caption">REP 02</span><strong>3.38 <small>s</small></strong></div><pt-status-tag id="rep-inclusion" label="Included" tone="success"></pt-status-tag></div>
+            <button class="study-button" id="change-inclusion" type="button">Exclude rep</button>
+            <pt-undo-notice id="rep-undo" message="Rep 02 excluded from this sample."></pt-undo-notice>
+          </div>
+          <div class="study-source">An action stays available until it is resolved or dismissed. <a href="https://react-spectrum.adobe.com/Toast" target="_blank" rel="noopener noreferrer">Adobe Spectrum Toast&nbsp;↗</a></div>
+          <details class="markup"><summary>Use this component</summary><pre><code>&lt;pt-undo-notice open message="Rep excluded." action="Undo"&gt;&lt;/pt-undo-notice&gt;</code></pre></details>
+        </article>
+      </div>
+      <aside class="ref-shelf" aria-labelledby="more-references">
+        <div class="ref-shelf-head"><h3 id="more-references">More live references</h3><span>Checked December 2, 2026</span></div>
+        <div class="reference-grid">
+          <a href="https://motion.dev/examples/react-shared-layout-animation" target="_blank" rel="noopener noreferrer"><small>Motion</small><strong>Sliding tab indicator ↗</strong><span>Try a single moving underline when switching between athlete reports.</span></a>
+          <a href="https://base-ui.com/react/components/drawer#snap-points" target="_blank" rel="noopener noreferrer"><small>Base UI</small><strong>Snap-point drawer ↗</strong><span>Peek at a rep note on a phone, then expand it while keeping the session in view.</span></a>
+          <a href="https://animate-ui.com/docs/primitives/radix-ui/sidebar" target="_blank" rel="noopener noreferrer"><small>Animate UI</small><strong>Collapsing sidebar ↗</strong><span>Compare how labels, icons, and the selected item behave as a coach opens the navigation.</span></a>
+        </div>
+      </aside>
+      <p class="board-note">Effects follow your device’s reduced-motion setting. The sample clock starts when you press Play. <a href="https://www.w3.org/WAI/WCAG22/Techniques/css/C39" target="_blank" rel="noopener noreferrer">Motion preference guidance&nbsp;↗</a></p>
+    </section>
+
     <section id="library" aria-labelledby="library-title" class="content-section">
       <div class="section-head">
-        <div><h2 id="library-title">Components</h2><p>Try each control and inspect its markup.</p></div>
+        <div><h2 id="library-title">Core components</h2><p>Try each control and inspect its markup.</p></div>
         <div class="filters" role="group" aria-label="Filter components">
           <button type="button" data-filter="all" aria-pressed="true">All <span>7</span></button>
           <button type="button" data-filter="input" aria-pressed="false">Controls</button>

@@ -68,7 +68,7 @@ example draft requires exact artifact review and hosted acceptance before the us
 
 # PoseTek website project context
 
-The responsive design previews and website share seven Field Kit Svelte components, available as HTML custom elements through a dedicated local build. The interactive catalog uses synthetic data. [Component guide](docs/features/FIELD_KIT.md)
+The Field Kit local build exposes 17 components as Svelte imports and HTML custom elements. Its Motion board (`index.html#motion`) and Onextrapixel-inspired Track Notes board (`studio.html#studies`) share synthetic sprint results, four timing gates and camera availability. Open `compare.html` in the built catalog to replay both treatments side by side. [Component guide](docs/features/FIELD_KIT.md) · [Research and dated sources](docs/features/FIELD_KIT_RESEARCH.md)
 
 ## App Store privacy policy — local candidate, November 19, 2026
 

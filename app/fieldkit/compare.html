@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101411">
+  <title>Compare boards · PoseTek Field Kit</title>
+  <link rel="icon" href="./assets/posetek-p.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./compare.css">
+  <script src="./compare.js"></script>
+</head>
+<body>
+  <a class="skip" href="#controls">Skip to comparison controls</a>
+  <header class="masthead">
+    <div class="shell masthead-row">
+      <a class="brand" href="./index.html" aria-label="PoseTek Field Kit home">
+        <img src="./assets/posetek-p.svg" alt="" width="34" height="34"><span>PoseTek</span>
+      </a>
+      <a class="parent-link" href="./index.html#library">Component library <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main class="shell">
+    <div class="heading">
+      <h1>Compare boards</h1>
+      <p>See how two design directions handle the same training data.</p>
+    </div>
+    <section class="controls" id="controls" aria-label="Comparison controls" tabindex="-1">
+      <fieldset>
+        <legend>Shared study</legend>
+        <div class="choices">
+          <label><input type="radio" name="study" value="metric" checked><span>Sprint result</span></label>
+          <label><input type="radio" name="study" value="chart"><span>Split chart</span></label>
+          <label><input type="radio" name="study" value="coverage"><span>Capture review</span></label>
+          <label><input type="radio" name="study" value="all"><span>Full boards</span></label>
+        </div>
+      </fieldset>
+      <div class="playback">
+        <label class="speed-label" for="compare-tempo">Playback speed
+          <select id="compare-tempo">
+            <option value="standard">Standard</option>
+            <option value="slow">Slow motion</option>
+            <option value="off">No effects</option>
+          </select>
+        </label>
+        <button id="replay" type="button"><span class="replay-symbol" aria-hidden="true">↻</span>Replay both</button>
+      </div>
+      <span class="sr-only" id="compare-status" role="status"></span>
+    </section>
+    <div class="boards">
+      <section class="board motion" aria-labelledby="motion-heading">
+        <header class="board-heading">
+          <div><p>Field Kit</p><h2 id="motion-heading">Motion board</h2></div>
+          <a href="./index.html#motion" target="_blank" rel="noopener" aria-label="Open the full Motion board in a new tab">Open board <span aria-hidden="true">↗</span></a>
+        </header>
+        <iframe data-board="motion" title="Field Kit Motion board preview" src="./index.html?embed=1#motion"></iframe>
+      </section>
+      <section class="board studio" aria-labelledby="studio-heading">
+        <header class="board-heading">
+          <div><p>Onextrapixel-inspired</p><h2 id="studio-heading">Track Notes</h2></div>
+          <a href="./studio.html#studies" target="_blank" rel="noopener" aria-label="Open the full Track Notes board in a new tab">Open board <span aria-hidden="true">↗</span></a>
+        </header>
+        <iframe data-board="studio" title="Onextrapixel-inspired Track Notes preview" src="./studio.html?embed=1#studies"></iframe>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

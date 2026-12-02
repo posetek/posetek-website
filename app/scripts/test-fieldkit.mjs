@@ -172,3 +172,300 @@ test('ordinary Svelte imports bind both ways and each user change calls its call
   assert.deepEqual(await state(), { period: 'week', note: '', open: false, changes: ['month', 'Ready'] })
   assert.equal(await page.evaluate(() => customElements.get('pt-segment-control')), undefined)
 })
+
+test('capture coverage distinguishes missing records from an empty plan and honors reduced motion', async t => {
+  const page = await browserElements(t, `
+    <pt-capture-coverage id="capture" label="Sprint capture"
+      items='[{"label":"Warmup","recorded":true},{"label":"Sprint","recorded":false}]'></pt-capture-coverage>
+  `)
+  const capture = page.locator('#capture')
+  const summary = capture.locator('summary')
+  assert.match(await summary.innerText(), /1 of 2 recorded/)
+  assert.equal(await capture.locator('summary').count(), 1)
+  await summary.focus()
+  await page.keyboard.press('Space')
+  const sprint = capture.getByRole('listitem').filter({ hasText: 'Sprint' })
+  assert.match(await sprint.innerText(), /Missing/)
+  const warmup = capture.getByRole('listitem').filter({ hasText: 'Warmup' })
+  assert.match(await warmup.innerText(), /Recorded/)
+  const chevron = summary.locator('[aria-hidden="true"]')
+  const motionDuration = () => chevron.evaluate(el => getComputedStyle(el).transitionDuration)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  assert.equal(await motionDuration(), '0s')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  assert.ok(parseFloat(await motionDuration()) > 0)
+  await capture.evaluate(el => el.style.setProperty('--pt-motion-short', '0ms'))
+  assert.equal(await motionDuration(), '0s')
+  await page.keyboard.press('Enter')
+  await sprint.waitFor({ state: 'hidden' })
+  await capture.evaluate(el => { el.items = [{ label: 'Sprint', recorded: false }] })
+  assert.match(await summary.innerText(), /0 of 1 recorded/)
+  await capture.evaluate(el => { el.items = [] })
+  await capture.getByText('No records expected').waitFor()
+  assert.equal(await summary.count(), 0)
+})
+
+test('replay scrubber distinguishes zero duration, missing duration and a precise end time', async t => {
+  const page = await browserElements(t, `
+    <pt-replay-scrubber id="replay" label="Review replay" value="0"></pt-replay-scrubber>
+  `)
+  const replay = page.locator('#replay')
+  const slider = replay.getByRole('slider', { name: 'Review replay' })
+  await replay.getByText('Duration unavailable').waitFor()
+  assert.ok(await slider.isDisabled())
+  await replay.evaluate(el => { el.duration = 0 })
+  assert.ok(await slider.isDisabled())
+  assert.equal(await slider.getAttribute('aria-valuetext'), '0 seconds of 0 seconds')
+  await replay.evaluate(el => {
+    el.duration = 5.27
+    window.seeks = []
+    document.addEventListener('pt-change', e => window.seeks.push([e.target.id, e.detail.value]))
+  })
+  await slider.focus()
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('PageUp')
+  await page.keyboard.press('End')
+  assert.equal(await slider.inputValue(), '5.27')
+  assert.equal(await slider.getAttribute('aria-valuetext'), '5.27 seconds of 5.27 seconds')
+  await page.keyboard.press('End')
+  await page.keyboard.press('Home')
+  assert.equal(await replay.evaluate(el => el.value), 0)
+  assert.deepEqual(await page.evaluate(() => window.seeks), [
+    ['replay', 0.1], ['replay', 1.1], ['replay', 5.27], ['replay', 0],
+  ])
+})
+
+test('undo notices announce a change and return focus after either recovery action', async t => {
+  const page = await browserElements(t, `
+    <button id="trigger">Remove capture</button>
+    <pt-undo-notice id="notice" message="Capture removed" action="Restore capture"></pt-undo-notice>
+  `)
+  const notice = page.locator('#notice')
+  const undo = notice.getByRole('button', { name: 'Restore capture' })
+  const dismiss = notice.getByRole('button', { name: 'Dismiss' })
+  await page.evaluate(() => {
+    window.noticeEvents = []
+    for (const type of ['pt-undo', 'pt-close']) {
+      document.addEventListener(type, e => window.noticeEvents.push([e.target.id, e.type]))
+    }
+    document.querySelector('#trigger').addEventListener('click', () => { document.querySelector('#notice').open = true })
+  })
+  await page.locator('#trigger').focus()
+  await page.keyboard.press('Enter')
+  await undo.waitFor()
+  assert.equal(await notice.getByRole('status').innerText(), 'Capture removed')
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'trigger')
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Space')
+  await undo.waitFor({ state: 'hidden' })
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'trigger')
+  assert.equal(await notice.evaluate(el => el.open), false)
+  await page.keyboard.press('Enter')
+  await dismiss.focus()
+  await page.keyboard.press('Enter')
+  await dismiss.waitFor({ state: 'hidden' })
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'trigger')
+  assert.deepEqual(await page.evaluate(() => window.noticeEvents), [['notice', 'pt-undo'], ['notice', 'pt-close']])
+})
+
+test('preference switches toggle by keyboard and disabled and programmatic changes stay silent', async t => {
+  const page = await browserElements(t, `
+    <pt-preference-switch id="captions" label="Replay captions"></pt-preference-switch>
+    <pt-preference-switch id="audio" label="Replay audio" checked disabled></pt-preference-switch>
+  `)
+  await page.evaluate(() => {
+    window.switchEvents = []
+    document.addEventListener('pt-change', e => window.switchEvents.push([e.target.id, e.detail.checked]))
+  })
+  const captions = page.getByRole('switch', { name: 'Replay captions' })
+  const audio = page.getByRole('switch', { name: 'Replay audio' })
+  assert.equal(await captions.isChecked(), false)
+  assert.ok(await audio.isChecked())
+  assert.ok(await audio.isDisabled())
+  await captions.focus()
+  await page.keyboard.press('Space')
+  assert.ok(await captions.isChecked())
+  assert.equal(await page.locator('#captions').evaluate(el => el.checked), true)
+  await page.keyboard.press('Space')
+  assert.equal(await captions.isChecked(), false)
+  await audio.evaluate(el => el.click())
+  assert.ok(await audio.isChecked())
+  await page.locator('#captions').evaluate(el => { el.checked = true })
+  assert.ok(await captions.isChecked())
+  assert.deepEqual(await page.evaluate(() => window.switchEvents), [['captions', true], ['captions', false]])
+})
+
+test('split chart shows timed values immediately and replays the chosen cadence once', async t => {
+  const page = await browserElements(t, `
+    <pt-split-chart id="splits" label="Sprint splits" items='[
+      {"label":"Rep 1","value":2.4},{"label":"Rep 2","value":3.15},{"label":"Rep 3","value":0}
+    ]'></pt-split-chart>
+  `)
+  const chart = page.getByRole('figure', { name: 'Sprint splits' })
+  const host = page.locator('#splits')
+  assert.deepEqual(await chart.getByRole('term').allTextContents(), ['Rep 1', 'Rep 2', 'Rep 3'])
+  const values = await chart.getByRole('definition').allInnerTexts()
+  assert.deepEqual(values.map(text => text.trim()), ['2.40 s', '3.15 s', '0.00 s'])
+  const bars = chart.locator('.bar')
+  assert.equal(await bars.count(), 2, 'a measured zero has zero bar width')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const delays = () => bars.evaluateAll(els => els.map(el => parseFloat(getComputedStyle(el).animationDelay)))
+  assert.equal((await delays())[0], 0)
+  assert.ok((await delays())[1] > 0)
+  await host.evaluate(el => { el.effect = 'together' })
+  assert.deepEqual(await delays(), [0, 0])
+  const previous = await bars.first().elementHandle()
+  await host.evaluate(el => { el.replay = 1 })
+  assert.equal(await previous.evaluate(el => el.isConnected), false)
+  assert.equal(await bars.first().evaluate(el => getComputedStyle(el).animationIterationCount), '1')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  assert.equal(await bars.first().evaluate(el => getComputedStyle(el).animationName), 'none')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await host.evaluate(el => { el.style.setProperty('--pt-motion-short', '0ms'); el.effect = 'stagger' })
+  assert.equal(await bars.first().evaluate(el => getComputedStyle(el).animationDuration), '0s')
+  assert.deepEqual(await delays(), [0, 0])
+  await host.evaluate(el => { el.items = [] })
+  await chart.getByText('No split times recorded.').waitFor()
+  assert.equal(await chart.getByRole('definition').count(), 0)
+})
+
+test('the offline motion board compares metric treatments and preserves the reduced-motion preference', async t => {
+  const page = await testPage(t)
+  const externalRequests = []
+  page.on('request', request => {
+    if (/^https?:/.test(request.url())) externalRequests.push(request.url())
+  })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto(new URL('../../artifacts/fieldkit/index.html#motion', import.meta.url).href)
+  await page.selectOption('#board-tempo', 'slow')
+  const metric = page.locator('#motion-metric')
+  assert.equal(await metric.locator('.spoken').textContent(), '3.42 s')
+  assert.equal(await metric.locator('.outgoing').count(), 0)
+
+  await page.getByRole('button', { name: 'Play change', exact: true }).click()
+  await metric.locator('.roll-in').first().waitFor({ state: 'attached' })
+  assert.equal(await metric.locator('.spoken').textContent(), '3.38 s')
+  const crossfade = page.getByRole('radio', { name: 'Crossfade' })
+  await crossfade.focus()
+  await page.keyboard.press('Space')
+  await metric.locator('.fade-in').waitFor({ state: 'attached' })
+  assert.equal(await metric.locator('.spoken').textContent(), '3.38 s')
+
+  const chart = page.locator('#motion-chart')
+  await page.getByRole('radio', { name: 'Together' }).focus()
+  await page.keyboard.press('Space')
+  await page.getByRole('button', { name: 'Replay', exact: true }).click()
+  assert.equal(await chart.evaluate(element => element.replay), 2)
+  assert.equal(await chart.evaluate(element => element.effect), 'together')
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.waitForFunction(() => document.getElementById('board-tempo').disabled)
+  assert.equal(await page.locator('#board-tempo').inputValue(), 'off')
+  await page.getByRole('button', { name: 'Play change', exact: true }).click()
+  assert.equal(await metric.locator('.spoken').textContent(), '3.38 s')
+  assert.equal(await metric.locator('.outgoing').count(), 0)
+  assert.deepEqual(externalRequests, [])
+})
+
+test('the local comparison applies each study and replay to both independent boards', async t => {
+  const page = await testPage(t)
+  const network = []
+  page.on('request', request => {
+    if (/^https?:/.test(request.url())) network.push(request.url())
+  })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(new URL('../../artifacts/fieldkit/compare.html', import.meta.url).href)
+  const motion = page.frame({ url: /\/index\.html\?embed=1#motion$/ })
+  const studio = page.frame({ url: /\/studio\.html\?embed=1#studies$/ })
+  assert.ok(motion && studio, 'both dedicated local embed URLs must load')
+  const play = page.getByRole('button', { name: 'Replay both' })
+  const resultA = motion.locator('#motion-metric')
+  const resultB = studio.locator('#studio-metric')
+  for (const metric of [resultA, resultB]) {
+    await metric.locator('.spoken').filter({ hasText: '3.42 s' }).waitFor({ state: 'attached' })
+  }
+  await play.click()
+  for (const metric of [resultA, resultB]) {
+    await metric.locator('.spoken').filter({ hasText: '3.38 s' }).waitFor({ state: 'attached' })
+    assert.equal(await metric.locator('.outgoing, .prior').count(), 0)
+  }
+
+  await page.getByRole('radio', { name: 'Split chart' }).check()
+  const chartA = motion.locator('#motion-chart')
+  const chartB = studio.locator('#studio-chart')
+  await chartA.getByRole('figure').waitFor()
+  await chartB.getByRole('figure').waitFor()
+  assert.equal(await resultA.isVisible(), false)
+  assert.equal(await resultB.isVisible(), false)
+  assert.deepEqual(await chartA.getByRole('term').allTextContents(), await chartB.locator('.station').allTextContents())
+  const checkpointTimes = await chartB.locator('.time').allInnerTexts()
+  assert.deepEqual(checkpointTimes.map(s => s.trim()), ['1.04 s', '1.92 s', '2.71 s', '3.42 s'])
+  await play.click()
+  for (const [frame, id] of [[motion, 'motion-chart'], [studio, 'studio-chart']]) {
+    await frame.waitForFunction(id => document.getElementById(id).replay > 0, id)
+  }
+  assert.equal(await chartB.locator('.line').first().evaluate(el => getComputedStyle(el).animationName), 'none')
+
+  await page.getByRole('radio', { name: 'Capture review' }).check()
+  const detailsA = motion.locator('pt-capture-coverage details')
+  const detailsB = studio.locator('#studio-coverage details')
+  await detailsA.waitFor()
+  await detailsB.waitFor()
+  assert.equal(await detailsA.evaluate(el => el.open), false)
+  assert.equal(await detailsB.evaluate(el => el.open), false)
+  await detailsB.locator('summary').click()
+  assert.equal(await detailsB.evaluate(el => el.open), true)
+  await play.click()
+  for (const details of [detailsA, detailsB]) await details.locator('li').first().waitFor()
+  assert.deepEqual(await detailsA.locator('li').count(), await detailsB.locator('li').count())
+  await play.click()
+  for (const details of [detailsA, detailsB]) await details.locator('li').first().waitFor({ state: 'hidden' })
+
+  const pace = page.locator('#controls select')
+  assert.ok(await pace.isDisabled())
+  assert.equal(await pace.inputValue(), 'off')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await pace.selectOption('slow')
+  for (const [frame, board] of [[motion, 'motion'], [studio, 'studies']]) {
+    await frame.waitForFunction(id => document.getElementById(id).dataset.tempo === 'slow', board)
+  }
+  await page.getByRole('radio', { name: 'Full boards' }).check()
+  await motion.locator('#rep-scrubber').getByRole('slider').waitFor()
+  await studio.locator('#studio-photo').getByRole('slider').waitFor()
+  assert.equal(await motion.locator('#motion article.study:visible').count(), 6)
+  assert.equal(await studio.locator('.studio-study:visible').count(), 4)
+  await page.getByRole('radio', { name: 'Sprint result' }).check()
+  await motion.locator('#rep-scrubber').waitFor({ state: 'hidden' })
+  await studio.locator('#studio-photo').waitFor({ state: 'hidden' })
+  assert.equal(await motion.locator('#motion article.study:visible').count(), 1)
+  assert.equal(await studio.locator('.studio-study:visible').count(), 1)
+
+  await page.setViewportSize({ width: 1280, height: 800 })
+  const positions = () => page.locator('iframe').evaluateAll(els => els.map(el => el.getBoundingClientRect().top))
+  const desktop = await positions()
+  assert.equal(desktop[0], desktop[1])
+  await page.setViewportSize({ width: 320, height: 720 })
+  const phone = await positions()
+  assert.ok(phone[1] > phone[0])
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  assert.deepEqual(network, [])
+})
+
+test('the standalone Track Notes photo comparison supports keyboard endpoints and a single image description', async t => {
+  const page = await testPage(t)
+  await page.goto(new URL('../../artifacts/fieldkit/studio.html', import.meta.url).href)
+  const photo = page.locator('#studio-photo')
+  const slider = photo.getByRole('slider')
+  await slider.focus()
+  await slider.press('End')
+  assert.equal(await slider.inputValue(), '100')
+  assert.equal(await slider.getAttribute('aria-valuetext'), '100% monochrome')
+  await slider.press('ArrowLeft')
+  assert.equal(await photo.evaluate(el => el.value), 99)
+  await slider.press('Home')
+  assert.equal(await slider.getAttribute('aria-valuetext'), '0% monochrome')
+  const image = photo.getByRole('img')
+  assert.equal(await image.count(), 1)
+  assert.ok((await image.getAttribute('alt')).trim())
+  assert.ok(await image.evaluate(el => el.complete && el.naturalWidth > 0))
+})

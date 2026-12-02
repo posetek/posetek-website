@@ -11,6 +11,7 @@
   --pt-measure: #20C8DC;
   --pt-danger: #FFAC9F;
   --pt-font: Manrope, system-ui, sans-serif;
+  --pt-motion-short: 160ms;
   --pt-control-height: 44px;
   --pt-control-radius: .55rem;
   color-scheme: dark;

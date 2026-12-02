@@ -1,6 +1,6 @@
 # PoseTek Field Kit
 
-Field Kit provides seven controls for responsive training and testing interfaces. The website imports Svelte components directly. HTML prototypes load the same implementations as custom elements. The catalog uses synthetic sprint and training data and runs offline.
+Field Kit provides 17 components for responsive training and testing interfaces. The website imports Svelte components directly. HTML prototypes load the same implementations as custom elements. The two design boards use synthetic sprint and training data and run offline.
 
 ## Open the catalog
 
@@ -8,14 +8,27 @@ With the website app dependencies installed, run these commands from the reposit
 
 ```sh
 npm --prefix app run build:fieldkit
-open artifacts/fieldkit/index.html
+open artifacts/fieldkit/compare.html
 ```
 
-The build writes the catalog, runtime, tokens, fonts and notices into `artifacts/fieldkit/`. Copy that folder to another computer or open its `index.html` directly. The dedicated build runs separately from the website’s five Astro page entries.
+The build writes the boards, comparison page, runtime, tokens, fonts and notices into `artifacts/fieldkit/`. Copy the whole folder to use it on another computer. The dedicated build runs separately from the website’s five Astro page entries.
+
+## Compare the boards
+
+In `compare.html`, select **Sprint result**, **Split chart**, or **Capture review**, then choose **Replay both**. Use the shared speed control to slow both effects down or turn them off. Choose **Full boards** to scroll the complete sets of studies independently. On narrow screens the boards stack.
+
+The boards use the same values. The four timing gates show cumulative seconds at 5, 10, 15 and 20 metres (1.04, 1.92, 2.71 and 3.42 s). The capture review shows recordings from the start and finish cameras and a missing side-camera recording.
+
+| Full board | Studies to try |
+| --- | --- |
+| **Motion board** · `index.html#motion` | Select **Roll** or **Crossfade** for a time readout and **Stagger** or **Together** for a bar chart. Try **Slow motion**, **No effects**, or a manual seek through the replay. Each study includes reusable markup and reference links. |
+| **Track Notes** · `studio.html#studies` | Compare a directional wipe with a press impression on a race result. Trace the four gates along a timing rail or stamp each checkpoint as the runner arrives. Open the capture sheet to review each camera, or move the photography slider to compare the same image in monochrome and color. |
+
+An operating-system reduced-motion preference takes precedence over optional animation. The result and checkpoint values remain readable with effects disabled.
 
 ## Use in a Svelte page
 
-The following import path is relative to a component in `app/src/pages/`. All seven components are named exports of `app/src/lib/fieldkit/index.ts`.
+The following import path is relative to a component in `app/src/pages/`. All 17 components are named exports of `app/src/lib/fieldkit/index.ts`.
 
 ```svelte
 <script lang="ts">
@@ -34,7 +47,7 @@ The following import path is relative to a component in `app/src/pages/`. All se
 
 ## Use in an HTML preview
 
-Place `fieldkit.js` and `tokens.css` beside the page. Keep `BUNDLE-LICENSES.md` with the distributed JavaScript. The runtime includes Svelte and registers seven custom element names. Each element accepts attributes or JavaScript properties and renders in its own shadow root.
+Place `fieldkit.js` and `tokens.css` beside the page. Keep `BUNDLE-LICENSES.md` with the distributed JavaScript. The runtime includes Svelte and registers the custom element names below. Each element accepts attributes or JavaScript properties and renders in its own shadow root.
 
 ```html
 <link rel="stylesheet" href="./tokens.css">
@@ -67,11 +80,23 @@ Use attributes for initial HTML. When setting properties from an independent scr
 | `StatusTag` / `pt-status-tag` | Pair a descriptive `label` with `tone="neutral"`, `"success"`, or `"error"`. The mark and text identify the state. For dynamic announcements, update a status region near the action. |
 | `MetricReadout` / `pt-metric-readout` | Supply `label`, optional `value`, `unit`, and `note`. A number or formatted string can be displayed. Numeric zero is preserved. An absent or blank value displays “No measurement” and hides the unit. Format locale-specific values before passing them. |
 | `Disclosure` / `pt-disclosure` | Supply a `summary` and plain-text `description`. Use `bind:open` in Svelte or the reflected `open` property/attribute in HTML. Each disclosure opens independently. |
+| `CaptureCoverage` / `pt-capture-coverage` | Supply a `label` and an `items` array of `{ label, recorded }` objects. Expand the count to see which captures are missing. Pass an empty array when no records are expected. HTML accepts a JSON array or the `items` property. |
+| `PreferenceSwitch` / `pt-preference-switch` | Use a stable `label`, `checked` (default false), and optional `disabled`. Space toggles the switch. In Svelte, use `bind:checked` or `onchange(checked)`. In HTML, read `event.detail.checked` on `pt-change`. |
+| `ReplayScrubber` / `pt-replay-scrubber` | Supply `label`, `duration` in seconds, and the current `value`. Arrow keys seek 0.1 s, Page Up/Down seek 1 s, and Home/End seek the clip boundaries. In Svelte, use `bind:value` or `onchange(value)`. In HTML, use `pt-change` and read `detail.value` to set the media player's time. |
+| `UndoNotice` / `pt-undo-notice` | Set `message` and `open` to report a reversible action. The inline notice persists until a choice or an external state change. `action` defaults to “Undo.” Handle reversal with `onundo()` or `pt-undo` and Dismiss with `onclose()` or `pt-close`. Each choice closes the notice. Svelte supports `bind:open`. |
+| `AnimatedMetric` / `pt-animated-metric` | Increment numeric `replay` to repeat the previous change using the selected effect. Supply `label`, a formatted string `value`, and a `unit`. Change the value to compare the `roll` and `fade` effects. Use the same precision when comparing two attempts. |
+| `SplitChart` / `pt-split-chart` | Supply `label` and `items` as an array of `{ label, value }`, with numeric times in seconds. Set `effect` to `stagger` or `together`. Increment the numeric `replay` property to repeat the reveal with the same data. HTML accepts the items array as JSON. |
+| `PrintResult` / `pt-print-result` | Supply `label`, a formatted string `value` and optional `unit`. Set `effect="wipe"` (default) or `"press"`. A value change animates from the previous reading. Increment numeric `replay` to repeat that transition. A blank reading displays “No measurement.” |
+| `CheckpointTrace` / `pt-checkpoint-trace` | Supply `label` and an array of `{ label, value }` items in checkpoint order, with cumulative seconds in `value`. Choose `effect="trace"` (default) or `"stamp"`. Increment `replay` from its default of 0 for one pass timed to the recorded splits. A recorded zero displays as 0.00 s. Missing, invalid or decreasing times display “No time.” |
+| `CaptureSheet` / `pt-capture-sheet` | Set `label` and an `items` array of `{ label, recorded }` objects. The summary gives the count and opens into individual recording states. Use `bind:open` in Svelte or the boolean `open` property in HTML. An empty array displays “No records expected.” |
+| `PhotoCompare` / `pt-photo-compare` | Supply a single image `src` and descriptive `alt`. Set the range’s optional `label` (default “Color split”) and its numeric `value` from 0 to 100 (default 50). This is the percentage shown in monochrome. Use `bind:value` in Svelte or listen for `pt-change` and read `detail.value` in HTML. |
 
 ## Theme and assets
 
-Apply `.pt-theme` to a containing element and override CSS custom properties on that element to adapt the kit. Use `--pt-accent` for primary actions, `--pt-measure` for units and progress, `--pt-danger` for errors, and `--pt-focus` for keyboard focus. The stylesheet also defines surface, text, border, control size, radius, and font variables. The default control height is 44 CSS pixels. The catalog bundles two Manrope weights and the font license. Applications can set `--pt-font` to their own typeface. The sprint image is a resized PoseTek-generated training illustration.
+Apply `.pt-theme` to a containing element and override CSS custom properties on that element to adapt the kit. Use `--pt-accent` for primary actions, `--pt-measure` for units and progress, `--pt-danger` for errors, and `--pt-focus` for keyboard focus. The stylesheet also defines surface, text, border, control size, radius, and font variables. The default control height is 44 CSS pixels. The catalog bundles two Manrope weights and Montagu Slab Bold with their font licenses. Track Notes uses a paper-colored canvas, indigo ink and slab numerals. Applications can set `--pt-font` to their own typeface. The sprint image is a resized PoseTek-generated training illustration.
+
+The coverage chevron, switch thumb, pressed scrubber thumb and undo notice use short optional motion. To display these state changes instantly in one embed, apply `--pt-motion-short: 0ms` to its container. The operating system’s reduced-motion preference also suppresses these effects. The replay time stays under the caller’s control, and the undo action remains available regardless of motion settings.
 
 ## Verification and references
 
-Run `npm --prefix app run test:fieldkit` to rebuild and exercise both the custom elements and an ordinary Svelte consumer in Chromium. The six-library comparison records the inspected package versions, SHA-256 hashes, REA evidence IDs, and which interactions informed this implementation. [Read the research](FIELD_KIT_RESEARCH.md)
+Run `npm --prefix app run test:fieldkit` to rebuild and exercise both the custom elements and an ordinary Svelte consumer in Chromium. The research notes connect each design decision to public component packages, accessibility examples or community feedback and identify the behaviors observed with REA. [Read the research](FIELD_KIT_RESEARCH.md)
