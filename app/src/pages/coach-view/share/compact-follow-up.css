@@ -61,7 +61,8 @@
 }
 
 .cr-activity-table thead th:first-child, .cr-activity-with-workouts thead th:first-child { width: 26%; }
-.cr-activity-table .cr-activity-action { width: 7.5rem; text-align: right; }
+.cr-activity-table .cr-activity-action { width: 8.75rem; text-align: end; }
+.cr-activity-action button { white-space: nowrap; }
 .cr-activity-action button, .cr-follow-bulk button, .cr-compose-back, .cr-draft button {
   min-height: 44px; padding: .35rem .65rem; color: var(--lime); border: 1px solid var(--cr-line);
   border-radius: 6px; background: var(--cr-panel); font: inherit; font-size: .85rem; font-weight: 650; cursor: pointer;
