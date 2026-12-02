@@ -5,7 +5,7 @@ import { clubCall, getClubContext } from "../../lib/organization-data";
 import { ACCOUNT_ACCESS_PATTERN, accountAccessError, captureStaffAccessLink, completeAccountAccessLink, forgetStaffAccessLink, getAccountAccessLink, initialStaffAccessLink, loadAccountAccess, readStaffAccessLink, STAFF_RECOVERY_HELP } from "../../lib/account-access";
 import type { AccountAccessLink, ActiveAccountAccess } from "../../lib/account-access";
 import { accountDestination, accountError } from "../landing/account-entry";
-import { claimStaffInvitation, staffOrganizationRoute, STAFF_INVITATION_PATTERN } from "./staff-invitation";
+import { claimStaffInvitation, staffActivationRoute, STAFF_INVITATION_PATTERN } from "./staff-invitation";
 import { activateManagedAccount, confirmCurrentAccess, signInForAccessLink } from "./account-activation";
 import { confirmAccountRecovery } from "../../lib/account-recovery";
 import "../../styles/pose-portal.css";
@@ -94,8 +94,10 @@ export default function StaffInvitePage() {
   }
   function open(access: ActiveAccountAccess) {
     setCode(""); forgetStaffAccessLink();
-    const destination = accountDestination(access.role, access.playerId || null, "", window.location.href, window.location.origin);
-    navigate(access.organizationId && (access.role === "coach" || access.role === "manager") ? staffOrganizationRoute(access.organizationId) : destination, { replace: true });
+    const destination = access.organizationId && (access.role === "coach" || access.role === "manager")
+      ? staffActivationRoute(access.organizationId, access.role)
+      : accountDestination(access.role, access.playerId || null, "", window.location.href, window.location.origin);
+    navigate(destination, { replace: true });
   }
   async function submit() {
     if (operationBusy.current || wrongAccount) return;
@@ -117,7 +119,7 @@ export default function StaffInvitePage() {
         if (!current.emailVerified) throw new Error("This older invitation requires a verified account. Ask your administrator to replace it with an access link; no verification email is sent here.");
         const result = await claimStaffInvitation(code, { isCurrent: currentClaim, refreshVerified: async () => { const token = await current!.getIdTokenResult(true); return token.claims.email_verified === true; }, redeem: value => clubCall("redeemClubStaffInvitation", { code: value }), context: getClubContext });
         if (!currentClaim()) return;
-        if (result.kind === "claimed") { setCode(""); navigate(staffOrganizationRoute(result.organization.id), { replace: true }); }
+        if (result.kind === "claimed") { setCode(""); navigate(result.destination, { replace: true }); }
         else setError(result.message + " Sign in to open your current organization.");
         return;
       }

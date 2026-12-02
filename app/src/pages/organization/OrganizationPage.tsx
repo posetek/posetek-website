@@ -3,7 +3,7 @@ import { ReminderAdmin } from "../coach-reminders/ReminderAdmin";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { auth } from "../../lib/firebase";
-import { coachWorkspacePath } from "../../lib/coach-navigation";
+import { organizationCoachPath } from "../../lib/coach-navigation";
 import { clubCall, getClubContext } from "../../lib/organization-data";
 import type { ClubContext } from "../../lib/organization-data";
 import type { StaffRole } from "../../lib/organization";
@@ -78,7 +78,7 @@ export default function OrganizationPage({ admin = false }: { admin?: boolean })
       const result = await getClubContext(id);
       if (!isCurrent()) return null;
       if (!admin && result.role === "coach") {
-        navigate(coachWorkspacePath("", { orgId: result.organization?.id || id, teamId: preferredTeamId }), { replace: true });
+        navigate(organizationCoachPath(result, id, preferredTeamId), { replace: true });
         return result;
       }
       setContext(result);

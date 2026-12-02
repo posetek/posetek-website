@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { auth } from "../../lib/firebase";
-import { clubCall } from "../../lib/organization-data";
+import { clubCall, getClubContext } from "../../lib/organization-data";
 import type { ClubContext } from "../../lib/organization-data";
 import { useAccountLoad } from "../admin/lib/useAccountLoad";
 import { staffName } from "../admin/lib/accountHierarchy";
@@ -21,13 +21,19 @@ export function CoachAccessPanel({ context }: { context: ClubContext }) {
   );
 }
 function EnrollmentManager({ context }: { context: ClubContext }) {
+  // Use the Staff directory's current read on open or a parent update. An explicit
+  // refresh also rechecks memberships and named invitations changed elsewhere.
+  const [directoryRevision, setDirectoryRevision] = useState(0);
   const load = useCallback(async () => {
+    const directory = directoryRevision ? await getClubContext(vacavilleId) : context;
+    if (directory.organization?.id !== vacavilleId || !["manager", "admin"].includes(directory.role))
+      throw new Error("Vacaville staff management access is required.");
     const [{ links }, coverage] = await Promise.all([
       clubCall<{ links: Enrollment[] }>("listCoachEnrollmentLinks", { organizationId: vacavilleId }),
       clubCall<Coverage>("getCoachWorkspaceCoverage", { organizationId: vacavilleId }),
     ]);
-    return { links, coverage };
-  }, []);
+    return { links, coverage, teams: directory.teams, staff: directory.staff, invitations: directory.invitations };
+  }, [context, directoryRevision]);
   const { state, refresh } = useAccountLoad(load);
   const { busy, error, run } = usePrivateAction();
   const [label, setLabel] = useState(""),
@@ -35,13 +41,16 @@ function EnrollmentManager({ context }: { context: ClubContext }) {
     [issued, setIssued] = useState<Issued | null>(null),
     [notice, setNotice] = useState("");
   const request = useRef<{ signature: string; id: string } | null>(null);
-  const coverage = state.kind === "ready" ? state.data.coverage : undefined;
-  const canInvite = Boolean(
-    coverage?.configured && teams.length && teams.every((id) => !coverage.heldTeamIds.includes(id)),
-  );
+  const directory = state.kind === "ready" ? state.data : undefined;
+  const coverage = directory?.coverage;
+  const availableTeams = directory?.teams ?? [];
+  const selectedTeams = availableTeams
+    .filter(team => teams.includes(team.id) && !coverage?.heldTeamIds.includes(team.id))
+    .map(team => team.id);
+  const canInvite = coverage?.configured && selectedTeams.length > 0;
   function issue() {
     if (!canInvite) return;
-    const signature = JSON.stringify([label.trim(), [...teams].sort()]);
+    const signature = JSON.stringify([label.trim(), [...selectedTeams].sort()]);
     if (!request.current || request.current.signature !== signature)
       request.current = { signature, id: crypto.randomUUID() };
     const requestId = request.current.id;
@@ -51,7 +60,7 @@ function EnrollmentManager({ context }: { context: ClubContext }) {
         clubCall<Issued>("createCoachEnrollmentLink", {
           organizationId: vacavilleId,
           label: label.trim(),
-          teamIds: teams,
+          teamIds: selectedTeams,
           requestId,
         }),
       (link) => {
@@ -66,8 +75,8 @@ function EnrollmentManager({ context }: { context: ClubContext }) {
   return (
     <>
       <p>
-        Choose all teams assigned to this coach. They can create an account or sign in when they open the
-        invitation.
+        Invite each new coach once and select all their teams. For a coach who already has club access,
+        use Edit access in the staff list to change their teams or deactivate their access.
       </p>
       <form
         onSubmit={(e) => {
@@ -82,12 +91,12 @@ function EnrollmentManager({ context }: { context: ClubContext }) {
             <input required maxLength={80} value={label} onChange={(e) => setLabel(e.target.value)} />
           </label>
           <div className="reminder-players">
-            {context.teams.map((t) => (
+            {availableTeams.map((t) => (
               <label key={t.id}>
                 <input
                   type="checkbox"
                   disabled={!coverage?.configured || coverage.heldTeamIds.includes(t.id)}
-                  checked={teams.includes(t.id)}
+                  checked={selectedTeams.includes(t.id)}
                   onChange={(e) =>
                     setTeams(e.target.checked ? [...teams, t.id] : teams.filter((id) => id !== t.id))
                   }
@@ -124,8 +133,8 @@ function EnrollmentManager({ context }: { context: ClubContext }) {
       {notice && <p role="status">{notice}</p>}
       <header>
         <h4>Team coverage</h4>
-        <button type="button" onClick={refresh}>
-          Refresh invitations
+        <button type="button" disabled={busy} onClick={() => setDirectoryRevision(n => n + 1)}>
+          Refresh coach access
         </button>
       </header>
       {state.kind === "error" && <p role="alert">{state.message}</p>}
@@ -135,14 +144,14 @@ function EnrollmentManager({ context }: { context: ClubContext }) {
           {!coverage?.configured && <p>The club’s report access policy is pending review.</p>}
           {state.data.links.length >= 200 && <p>Showing up to 200 coach invitations.</p>}
           <ul>
-            {context.teams.map((t) => {
-              const active = context.staff
+            {state.data.teams.map((t) => {
+              const active = state.data.staff
                 .filter((s) => s.status === "active" && s.role === "coach" && s.teamIds.includes(t.id))
                 .map(staffName);
               const pendingLinks = state.data.links
-                .filter((l) => l.status === "pending" && l.teamIds.includes(t.id))
+                .filter((l) => l.status === "pending" && l.expiresAtMillis > Date.now() && l.teamIds.includes(t.id))
                 .map((l) => l.label);
-              const pendingStaff = context.invitations
+              const pendingStaff = state.data.invitations
                 .filter(
                   (s) =>
                     s.role === "coach" &&
@@ -154,13 +163,9 @@ function EnrollmentManager({ context }: { context: ClubContext }) {
               return (
                 <li key={t.id}>
                   <strong>{t.name}</strong> ·{" "}
-                  {coverage?.heldTeamIds.includes(t.id)
-                    ? "Access on hold"
-                    : coverage?.partialHoldTeamIds.includes(t.id)
-                      ? "Some coach access is on hold"
-                      : active.length
-                        ? "Assigned: " + active.join(", ")
-                        : "No active coach"}
+                  {active.length ? "Assigned: " + active.join(", ") : "No active coach"}
+                  {coverage?.heldTeamIds.includes(t.id) && " · Report access on hold"}
+                  {coverage?.partialHoldTeamIds.includes(t.id) && " · Some coach report access is on hold"}
                   {[...pendingLinks, ...pendingStaff].length > 0 &&
                     " · Invited: " + [...pendingLinks, ...pendingStaff].join(", ")}
                 </li>
@@ -174,7 +179,7 @@ function EnrollmentManager({ context }: { context: ClubContext }) {
                 <article key={l.id}>
                   <strong>{l.label}</strong> · {l.status}
                   <p>
-                    {context.teams
+                    {state.data.teams
                       .filter((t) => l.teamIds.includes(t.id))
                       .map((t) => t.name)
                       .join(", ")}
