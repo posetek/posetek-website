@@ -1,4 +1,5 @@
 import { accountError, authErrorCode } from "../landing/account-entry";
+import { coachReportOrganization, coachReportRoute } from "../../lib/coach-report-route";
 
 export const STAFF_INVITATION_PATTERN = /^CLUB-[A-F0-9]{32}$/i;
 export const STAFF_ACTIVATION_STALE = "Staff activation changed. Please try again.";
@@ -13,7 +14,8 @@ export function staffActionSettings(origin: string): { url: string } {
   // Invitation codes, email addresses and arbitrary returnTo values never enter email links.
   return { url: new URL("/join", origin).href };
 }
-export function staffOrganizationRoute(organizationId: string): string {
+export function staffActivationRoute(organizationId: string, role: string): string {
+  if (role === "coach" && organizationId === coachReportOrganization) return coachReportRoute(organizationId);
   return "/organization?orgId=" + encodeURIComponent(organizationId);
 }
 export function staffInvitationError(error: unknown): string {
@@ -35,7 +37,7 @@ export interface StaffClaimDependencies {
   redeem(code: string): Promise<{ organizationId: string; role: string }>;
   context(organizationId?: string): Promise<StaffContext>;
 }
-export type StaffClaimResult = { kind: "claimed"; organization: { id: string; name: string } }
+export type StaffClaimResult = { kind: "claimed"; organization: { id: string; name: string }; destination: string }
   | { kind: "existing"; organization: { id: string; name: string }; message: string };
 
 /** A rejected/lost acknowledgement never becomes claimed-success based on unrelated membership. */
@@ -53,7 +55,7 @@ export async function claimStaffInvitation(code: string, deps: StaffClaimDepende
     current();
     const organization = activeStaffOrganization(context);
     if (!organization || organization.id !== result.organizationId || context.role !== result.role) throw new Error("Membership could not be confirmed.");
-    return { kind: "claimed", organization };
+    return { kind: "claimed", organization, destination: staffActivationRoute(organization.id, context.role) };
   } catch (failure) {
     current();
     let existing: StaffContext | null = null;

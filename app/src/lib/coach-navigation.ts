@@ -1,3 +1,6 @@
+import { coachReportOrganization, coachReportRoute } from "./coach-report-route";
+import type { ClubContext } from "./organization-data";
+
 /** Compatibility routes converge on one workspace without dropping deep-link context. */
 export function coachWorkspacePath(search = "", patch: Record<string, string | undefined> = {}) {
   const query = new URLSearchParams(search);
@@ -10,6 +13,15 @@ export function coachWorkspacePath(search = "", patch: Record<string, string | u
     if (value === undefined) query.delete(key); else query.set(key, value);
   }
   return `/insights${query.size ? `?${query}` : ""}`;
+}
+
+export function organizationCoachPath(context: Pick<ClubContext, "organization" | "teams">, orgId?: string, teamId?: string) {
+  const club = context.organization?.id;
+  if (club === coachReportOrganization) {
+    const assigned = context.teams.find(team => team.organizationId === club && team.id === teamId);
+    return coachReportRoute(club, assigned?.id);
+  }
+  return coachWorkspacePath("", { orgId: club || orgId, teamId });
 }
 
 /** Planner returns are local workspace URLs, never arbitrary redirects. */

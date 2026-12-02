@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { activeStaffOrganization, claimStaffInvitation, staffActionSettings, staffInvitationError, staffOrganizationRoute, STAFF_ACTIVATION_STALE } from "./staff-invitation";
+import { activeStaffOrganization, claimStaffInvitation, staffActionSettings, staffActivationRoute, staffInvitationError, STAFF_ACTIVATION_STALE } from "./staff-invitation";
 import type { StaffClaimDependencies } from "./staff-invitation";
 
 const code = "CLUB-" + "A".repeat(32);
@@ -17,9 +17,20 @@ function dependencies() {
 describe("staff activation contract", () => {
   it("confirms the returned organization and role using authoritative current membership", async () => {
     const deps = dependencies();
-    await expect(claimStaffInvitation(" " + code + " ", deps)).resolves.toEqual({ kind: "claimed", organization });
+    await expect(claimStaffInvitation(" " + code + " ", deps)).resolves.toEqual({ kind: "claimed", organization, destination: "/organization?orgId=club-one" });
     expect(deps.redeem).toHaveBeenCalledExactlyOnceWith(code);
     expect(deps.context).toHaveBeenCalledExactlyOnceWith(organization.id);
+  });
+  it.each([
+    ["coach", "/coach-report?orgId=vacaville-united-soccer-club"],
+    ["manager", "/organization?orgId=vacaville-united-soccer-club"],
+  ])("opens the verified Vacaville %s destination after a legacy or managed staff activation", async (role, destination) => {
+    const vacaville = { id: "vacaville-united-soccer-club", name: "Vacaville" };
+    const deps = dependencies();
+    deps.redeem.mockResolvedValue({ organizationId: vacaville.id, role });
+    deps.context.mockResolvedValue({ role, organization: vacaville });
+    await expect(claimStaffInvitation(code, deps)).resolves.toMatchObject({ kind: "claimed", destination });
+    expect(staffActivationRoute(vacaville.id, role)).toBe(destination);
   });
   it("does not create a claim before a valid-shaped staff code and verified email", async () => {
     const deps = dependencies();
@@ -85,7 +96,7 @@ describe("staff activation contract", () => {
 describe("activation guidance and privacy", () => {
   it("uses a code-free activation return for both verification and password reset", () => {
     expect(staffActionSettings("https://posetek.example")).toEqual({ url: "https://posetek.example/join" });
-    expect(staffOrganizationRoute("club & team")).toBe("/organization?orgId=club%20%26%20team");
+    expect(staffActivationRoute("club & team", "coach")).toBe("/organization?orgId=club%20%26%20team");
   });
   it("only offers organization access to canonical manager/coach contexts", () => {
     for (const role of ["none", "player", "admin", "independent"]) expect(activeStaffOrganization({ role, organization })).toBeNull();
