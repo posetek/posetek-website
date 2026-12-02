@@ -6,7 +6,6 @@ import { TeamAnalysis, type TeamAnalysisMode } from "./TeamAnalysis";
 import type { FollowUpAudience } from "./FollowUpComposer";
 import { CompactFollowUp, followUpSelection, Milestone, type FollowUpSelection } from "./CompactFollowUp";
 import { CoachRoster } from "../CoachRoster";
-import { athleteCheckIn, CoachFollowUp } from "../CoachFollowUp";
 import { assessmentTeam, hasScore, rosterName, type SharedAthlete, type SharedTeam } from "./reportData";
 import { ReportConversation, StaffFollowUp } from "./StaffMessages";
 import type { StaffBridge } from "./staffBridge";
@@ -120,9 +119,9 @@ function RosterResults({ team, index, children, onOpen, onMessage, staffHandsetR
   </section>;
 }
 
-export function TeamResults({ teams, active, onSelectTeam, teamChoices, record, navigation, renderInput, renderReminder, renderFollowUpReminder, followUpPlayerIds, staffHandsetRoster = false, staffBridge, legacyResults = false }: {
+export function TeamResults({ teams, active, onSelectTeam, teamChoices, record, navigation, renderInput, renderFollowUpReminder, followUpPlayerIds, staffHandsetRoster = false, staffBridge, legacyResults = false }: {
   teams: SharedTeam[]; active: number; onSelectTeam: (team: number) => void; teamChoices?: TeamChoices; record: RecordAction;
-  navigation: ReportNavigation; renderInput?: () => ReactNode; renderReminder?: (index: number) => ReactNode;
+  navigation: ReportNavigation; renderInput?: () => ReactNode;
   followUpPlayerIds?: readonly string[];
   renderFollowUpReminder?: (index: number, audience: FollowUpAudience) => ReactNode;
   staffHandsetRoster?: boolean; staffBridge?: StaffBridge; legacyResults?: boolean;
@@ -192,11 +191,7 @@ export function TeamResults({ teams, active, onSelectTeam, teamChoices, record, 
         {navigation.section === "activity" && (staffHandsetRoster
           ? <StaffFollowUp key={team.team} {...followUp} bridge={staffBridge}/>
           : <CompactFollowUp key={team.team} {...followUp} showCompletions
-              renderConversation={() => <ReportConversation/>} renderComposer={audience => renderFollowUpReminder?.(active, audience)}
-              teamMessages={team.athletes.length > 0 && (renderReminder ? renderReminder(active) : <CoachFollowUp
-                items={team.athletes.map(athlete => athleteCheckIn(athlete.name, legacyResults && athlete.followUp
-                  ? "No app activity or completed workout recorded in the seven-day window." : "Team check-in"))}
-                heading="Message athletes" idSuffix={`-review-${active}`}/>)}/>)}
+              renderConversation={() => <ReportConversation/>} renderComposer={audience => renderFollowUpReminder?.(active, audience)}/>)}
       </ReportDialog>
     )}
   </main>;

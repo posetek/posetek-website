@@ -21,7 +21,8 @@ export type OrganizationSeries = {
   teamMean: number | null; teamCount: number | null;
 } & (
   | { metric?: undefined; unit: "s" | "m/s" | "in" | "ft" | "mph" | "m" | "cm" }
-  | { metric: "completionTime"; unit: "s"; protocolKey: string; protocolLabel: string }
+  | { metric: "completionTime"; unit: "s"; timingScope?: undefined; protocolKey: string; protocolLabel: string }
+  | { metric: "completionTime"; unit: "s"; timingScope: "as-tested"; teamMean: null; teamCount: null }
 );
 
 /** Resolve one measurement and course within the selected station and age grouping. */
@@ -29,16 +30,20 @@ export function organizationMeasure(rows: OrganizationSeries[], basis: Organizat
   choice: { unit: string; protocolKey: string; completionTime: boolean }) {
   const measurements = rows.filter(row => row.ageBasis === basis && !row.metric);
   const times = rows.filter(row => row.metric === "completionTime");
-  const protocols = new Map(times.map(row => [row.protocolKey, row.protocolLabel]));
+  const allDates = times.some(row => row.timingScope === "as-tested");
+  const exactTimes = times.filter(row => row.timingScope !== "as-tested");
+  const protocols = new Map(exactTimes.map(row => [row.protocolKey, row.protocolLabel]));
   function measuredPlayers(row: OrganizationSeries) {
     return row.groups.reduce((total, group) => total + (group.status === "published" ? group.count ?? 0 : 0), 0);
   }
-  const groupedTimes = times.filter(row => row.ageBasis === basis).sort((a, b) =>
+  const groupedTimes = exactTimes.filter(row => row.ageBasis === basis).sort((a, b) =>
     Number(b.teamMean != null) - Number(a.teamMean != null) || measuredPlayers(b) - measuredPlayers(a));
-  const protocol = protocols.has(choice.protocolKey) ? choice.protocolKey : (groupedTimes[0] ?? times[0])?.protocolKey;
-  const selected = choice.completionTime ? groupedTimes.find(row => row.protocolKey === protocol)
+  const protocol = protocols.has(choice.protocolKey) ? choice.protocolKey : allDates ? "" : (groupedTimes[0] ?? exactTimes[0])?.protocolKey;
+  const selectedTime = protocol ? groupedTimes.find(row => row.protocolKey === protocol)
+    : times.find(row => row.timingScope === "as-tested" && row.ageBasis === basis);
+  const selected = choice.completionTime ? selectedTime
     : measurements.find(row => row.unit === choice.unit) ?? measurements[0];
-  return { measurements, protocols, protocol, selected };
+  return { measurements, protocols, protocol, allDates, selected };
 }
 export type SharedAthlete = Omit<RosterAthlete, "report"> & { position?: string; report?: NonNullable<RosterAthlete["report"]> & { history?: HistoryEntry[] }; followUp: boolean; activity?: Milestones };
 export const pathwayUnits = {

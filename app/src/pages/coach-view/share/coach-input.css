@@ -175,7 +175,6 @@
   line-height: 1.4;
   resize: vertical;
 }
-.coach-input__entry textarea::placeholder { color: #93a698; }
 .coach-input__entry p.coach-input__privacy { margin: .5rem 0 .875rem; font-size: .8125rem; }
 .coach-input__history { margin-top: .5rem; border-bottom: 1px solid var(--input-line); }
 .coach-input__history summary { min-height: 44px; padding: .625rem 0; font-weight: 600; }

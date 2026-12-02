@@ -5,7 +5,7 @@ import { clubCall } from "../../lib/organization-data";
 import { CoachInput } from "./share/CoachInput";
 import { TeamResults } from "./share/TeamResults";
 import { useReportNavigation, type ReportNavigation } from "./share/ReportNavigation";
-import type { CoachNote } from "./share/coachNotes";
+import { sameNoteContent, type CoachNote, type CoachNoteDraft } from "./share/coachNotes";
 import type { SharedTeam } from "./share/reportData";
 import { vacavilleId } from "../coach-reminders/reminders";
 import type { FollowUpAudience } from "./share/FollowUpComposer";
@@ -22,7 +22,6 @@ type AccountTeam = Omit<SharedTeam, "athletes"> & {
   athletes: (SharedTeam["athletes"][number] & { id: string })[];
 };
 type ReportResponse = { report: AccountTeam; notes: SavedNote[]; hasApprovedSnapshot: boolean };
-type NoteDraft = Pick<CoachNote, "category" | "detail" | "player">;
 
 function indexNotes(notes: SavedNote[], roster: { id: string }[]): CoachNote[] {
   const indices = new Map(roster.map((a, index) => [a.id, index]));
@@ -108,30 +107,31 @@ function TeamPage({
     };
   }, [organizationId, teamId, uid, refresh, invalidate]);
 
-  async function saveNote(input: NoteDraft) {
-    const playerId = result?.report.athletes[input.player]?.id;
+  async function saveNote({ player, ...content }: CoachNoteDraft) {
+    const playerId = result?.report.athletes[player]?.id;
     if (!playerId || auth.currentUser?.uid !== uid) throw new Error("Team access changed.");
     let command = pending.current;
     if (
       !command ||
       command.playerId !== playerId ||
-      command.category !== input.category ||
-      command.detail !== input.detail
+      !sameNoteContent(command, content)
     ) {
-      command = { id: crypto.randomUUID(), playerId, category: input.category, detail: input.detail };
+      command = { id: crypto.randomUUID(), playerId, ...content };
       pending.current = command;
     }
     const session = generation.current;
     const saved = await clubCall<SavedNote>("saveCoachTeamNote", { organizationId, teamId, ...command });
     if (session !== generation.current || auth.currentUser?.uid !== uid)
       throw new Error("Team access changed.");
+    if (saved.id !== command.id || saved.playerId !== playerId || !sameNoteContent(saved, content))
+      throw new Error("Couldn’t confirm this coaching note. Reopen Coaches Input to check it.");
     setResult(
       (current) =>
         current && { ...current, notes: [saved, ...current.notes.filter((n) => n.id !== saved.id)] },
     );
     pending.current = null;
   }
-  const reminders = (audience?: FollowUpAudience) => result && (
+  const reminders = (audience: FollowUpAudience) => result && (
     <CoachParentReminders organizationId={organizationId} teamId={teamId}
       athletes={result.report.athletes.map(({ id, name }) => ({ id, name }))} audience={audience}/>
   );
@@ -207,7 +207,6 @@ function TeamPage({
                   firstInput={navigation.firstInput}
                 />
               )}
-              renderReminder={() => organizationId === vacavilleId ? reminders() : null}
               followUpPlayerIds={result.report.athletes.map(a => a.id)}
               renderFollowUpReminder={organizationId === vacavilleId ? (_, audience) => reminders(audience) : undefined}
             />

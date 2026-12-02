@@ -1,0 +1,114 @@
+import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, before, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+import { chromium, webkit } from "../app/node_modules/playwright/index.mjs";
+
+const app = fileURLToPath(new URL("../app/", import.meta.url));
+const directory = await mkdtemp(join(tmpdir(), "coach-note-choices-"));
+const url = "http://127.0.0.1/coach-demo/";
+let html;
+before(async () => {
+  await promisify(execFile)(process.execPath, ["scripts/build-coach-demo.mjs", directory], { cwd: app });
+  html = await readFile(join(directory, "index.html"), "utf8");
+});
+after(() => rm(directory, { recursive: true, force: true }));
+
+for (const [engine, width] of [[chromium, 1320], [webkit, 320]]) {
+  test(`blank coaching notes and custom focus in ${engine.name()} at ${width}px`, async t => {
+    const browser = await engine.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage({ viewport: { width, height: 844 }, reducedMotion: "reduce" });
+    await page.route("**/*", route => route.request().url() === url
+      ? route.fulfill({ contentType: "text/html", body: html }) : route.abort());
+    await page.goto(url);
+    const dialog = page.getByRole("dialog", { name: "Coaches Input" });
+    const player = dialog.getByRole("button", { name: /Player 01 .*input/i });
+    await player.click();
+    const choices = dialog.getByRole("group", { name: "Choose a training focus" });
+    const [a, b, custom] = await choices.getByRole("button").all();
+    assert.equal(await choices.getByRole("button").count(), 3);
+    assert.equal(await choices.getByRole("button", { name: "C Custom focus" }).count(), 1);
+    const field = dialog.getByRole("textbox", { name: "Coaching note" });
+    const save = dialog.getByRole("button", { name: "Save note" });
+    for (const option of [a, b, custom]) {
+      await option.focus();
+      await option.press("Enter");
+      assert.equal(await option.getAttribute("aria-pressed"), "true");
+      assert.equal(await choices.locator('[aria-pressed="true"]').count(), 1);
+      assert.equal(await field.inputValue(), "");
+      assert.equal(await field.getAttribute("placeholder"), null);
+      assert(await save.isDisabled());
+      assert((await option.boundingBox()).height >= 44);
+    }
+    assert.equal(await custom.getAttribute("aria-expanded"), "true");
+    const categories = dialog.getByRole("group", { name: "Custom focus category" });
+    assert.deepEqual(await categories.getByRole("button").allTextContents(), ["Technique", "Speed", "Strength", "Fitness"]);
+    const authored = "Follow the pass and offer a second option.";
+    await field.fill(authored);
+    assert(await save.isDisabled());
+    const fitness = categories.getByRole("button", { name: "Fitness" });
+    await fitness.click();
+    assert(await save.isEnabled());
+    for (const option of [a, b, custom]) {
+      await option.click();
+      assert.equal(await field.inputValue(), authored);
+    }
+    assert.equal(await fitness.getAttribute("aria-pressed"), "true");
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await save.click();
+    const savedPlayer = dialog.getByRole("button", { name: /Player 01 Up to date/i });
+    await savedPlayer.click();
+    const edit = dialog.getByRole("textbox", { name: "Edit coaching note" });
+    assert.equal(await edit.inputValue(), authored);
+    await a.click();
+    assert.equal(await edit.inputValue(), authored);
+    await edit.fill("An unsaved revision.");
+    await custom.click();
+    await categories.getByRole("button", { name: "Strength" }).click();
+    assert.equal(await edit.inputValue(), "An unsaved revision.");
+    await dialog.getByRole("button", { name: "Change player" }).click();
+    await dialog.getByRole("button", { name: "Discard note" }).click();
+    await savedPlayer.click();
+    assert.equal(await edit.inputValue(), authored);
+    assert.equal(await fitness.getAttribute("aria-pressed"), "true");
+
+    // The same authored sentence can belong to A, B, or a custom focus.
+    for (const option of [a, b]) {
+      await option.click();
+      const title = await option.textContent();
+      const saveChanges = dialog.getByRole("button", { name: "Save changes" });
+      assert(await saveChanges.isEnabled());
+      assert.equal(await edit.inputValue(), authored);
+      await saveChanges.click();
+      await savedPlayer.waitFor();
+      await page.reload();
+      await savedPlayer.click();
+      assert.equal(await option.getAttribute("aria-pressed"), "true");
+      assert.equal(await option.textContent(), title);
+      assert.equal(await custom.getAttribute("aria-pressed"), "false");
+      assert.equal(await edit.inputValue(), authored);
+      assert(await saveChanges.isDisabled());
+    }
+    await dialog.getByRole("button", { name: "Change player" }).click();
+    await dialog.locator(".coach-input__history summary").click();
+    const [category, focus] = (await dialog.locator(".coach-input__history li span").first().innerText()).split(" · ");
+    assert(focus);
+    await savedPlayer.click();
+    await custom.click();
+    await categories.getByRole("button", { name: category, exact: true }).click();
+    const saveChanges = dialog.getByRole("button", { name: "Save changes" });
+    assert(await saveChanges.isEnabled(), "changing only the focus is a new edit");
+    await saveChanges.click();
+    await savedPlayer.waitFor();
+    await page.reload();
+    await savedPlayer.click();
+    assert.equal(await custom.getAttribute("aria-pressed"), "true");
+    assert.equal(await categories.getByRole("button", { name: category, exact: true }).getAttribute("aria-pressed"), "true");
+    assert.equal(await edit.inputValue(), authored);
+  });
+}

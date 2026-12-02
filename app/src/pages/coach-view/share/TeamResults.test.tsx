@@ -113,9 +113,11 @@ describe("coach team results", () => {
     expect(messages).not.toMatch(/Messaging roster|Open staff messaging|Simulate reminder|>Send reminder<|>Team messages</);
   });
 
-  it("keeps team messages in their own disclosure below the active follow-up roster", () => {
+  it("offers individual conversations and a single team compose action on the active roster", () => {
     const messages = render(1, "activity");
-    expect(messages).toContain('<summary>Team messages</summary>');
+    expect(messages).not.toContain('<summary>Team messages</summary>');
+    expect(messages.match(/>Send to All<\/button>/g)).toHaveLength(1);
+    expect(messages).toContain('aria-label="Send Message to Example Finisher"');
     expect(messages).toContain('aria-label="Open conversation with Example Finisher"');
     expect(messages).not.toContain("Example Runner");
     expect(messages.match(/class="cr-activity-table/g)).toHaveLength(1);

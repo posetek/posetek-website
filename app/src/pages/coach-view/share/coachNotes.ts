@@ -3,7 +3,13 @@ export const localCoachNotes = coachDemo || import.meta.env.VITE_COACH_NOTES ===
 export const coachNotesEnabled = localCoachNotes || import.meta.env.VITE_COACH_NOTES === "1";
 export const categories = ["Technique", "Speed", "Strength", "Fitness"] as const;
 export type Category = (typeof categories)[number];
-export type CoachNote = { id: string; player: number; category: Category; detail: string; createdAt: string };
+export type CoachNoteDraft = { player: number; category: Category; detail: string; focus?: string };
+export type CoachNote = CoachNoteDraft & { id: string; createdAt: string };
+type NoteContent = Omit<CoachNoteDraft, "player">;
+
+export function sameNoteContent(a: NoteContent, b: NoteContent) {
+  return a.category === b.category && a.detail === b.detail && a.focus === b.focus;
+}
 
 type Envelope = { id: string; sealed: string };
 const encoder = new TextEncoder();
@@ -12,7 +18,8 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{1
 function validate(note: CoachNote) {
   if (!note || !uuid.test(note.id) || !Number.isInteger(note.player) || note.player < 0 ||
       !categories.includes(note.category) || typeof note.detail !== "string" || !note.detail.trim() ||
-      note.detail.length > 1000 || !Number.isFinite(Date.parse(note.createdAt))) {
+      note.detail.length > 1000 || !Number.isFinite(Date.parse(note.createdAt)) ||
+      (note.focus !== undefined && (typeof note.focus !== "string" || !note.focus || note.focus !== note.focus.trim() || note.focus.length > 100))) {
     throw new Error("Choose a player and focus, then add a note of up to 1,000 characters.");
   }
 }
@@ -116,7 +123,7 @@ export async function createCoachNotes(keyText: string) {
       }
       if (stored) {
         const existing = await open(team, stored);
-        if (existing.player !== note.player || existing.category !== note.category || existing.detail !== note.detail || existing.createdAt !== note.createdAt) {
+        if (existing.player !== note.player || !sameNoteContent(existing, note) || existing.createdAt !== note.createdAt) {
           throw new Error("A different note already uses this entry. Reopen Coaches Input and add your note again.");
         }
       }

@@ -6,7 +6,7 @@ import { rosterName, staffRosterIndex, type SharedTeam } from "./reportData";
 import { clickedAction, createUsage } from "./usage";
 import { CoachInput } from "./CoachInput";
 import { connectStaffBridge, type StaffBridge } from "./staffBridge";
-import { coachDemo, coachNotesEnabled, createCoachNotes, createDemoNotes, localCoachNotes, type CoachNote } from "./coachNotes";
+import { coachDemo, coachNotesEnabled, createCoachNotes, createDemoNotes, localCoachNotes, sameNoteContent, type CoachNote, type CoachNoteDraft } from "./coachNotes";
 import "./reader.css";
 import "../coach-view.scss";
 import "./team-report.css";
@@ -31,9 +31,9 @@ function TeamInput({ team, teamIndex, teams, onSelectTeam, client, onClose, firs
     return () => { active = false; };
   }, [client, teamIndex, team]);
 
-  async function saveNote(input: Pick<CoachNote, "player" | "category" | "detail">) {
+  async function saveNote(input: CoachNoteDraft) {
     let note = pending.current;
-    if (!note || note.player !== input.player || note.category !== input.category || note.detail !== input.detail) {
+    if (!note || note.player !== input.player || !sameNoteContent(note, input)) {
       note = { ...input, id: crypto.randomUUID(), createdAt: new Date().toISOString() };
       pending.current = note;
     }

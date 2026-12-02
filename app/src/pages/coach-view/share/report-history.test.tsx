@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { assessmentTeam, organizationMeasure, type OrganizationSeries, type SharedTeam } from "./reportData";
+import { ComparisonChart } from "./OrganizationPathway";
 import { TeamAnalysis } from "./TeamAnalysis";
 import { TeamResults } from "./TeamResults";
 
@@ -11,17 +12,18 @@ const assessments = [
 const prior = { label: "Sprint", result: "3.14 s", date: "2025-01-06", source: "Player Stats" };
 const makeup = { label: "Broad jump", result: "4.2 ft", date: "2025-01-07" };
 const missing = { label: "Sprint", result: null };
+const sprintSpeed = {
+  test: "Sprint", ageBasis: "team-band", unit: "m/s", teamMean: null, teamCount: null, description: "Speed at 5 m.",
+  groups: [{ age: 8, status: "unavailable", count: null, mean: null }, { age: 9, status: "small-group", count: 3, mean: null },
+    { age: 10, status: "published", count: 5, mean: 4.2 }],
+} satisfies OrganizationSeries;
 const team: SharedTeam = {
   team: "Example", gender: "girls", club: "Example club", asOf: "2025-01-08", assessments,
   athletes: [{ name: "Player A", workouts: 0, testingAttempts: 4, followUp: true,
     report: { date: "Latest results", comparisonLabel: "Team average", notes: [], metrics: [prior, makeup],
       history: [{ assessmentId: "week", notes: [], metrics: [prior, makeup] },
         { assessmentId: "separate", notes: [], metrics: [missing, { ...makeup, result: null }] }] } }],
-  organizationPathway: { through: "2025-01-07", gender: "girls", series: [{
-    test: "Sprint", ageBasis: "team-band", unit: "m/s", teamMean: null, teamCount: null, description: "Speed at 5 m.",
-    groups: [{ age: 8, status: "unavailable", count: null, mean: null }, { age: 9, status: "small-group", count: 3, mean: null },
-      { age: 10, status: "published", count: 5, mean: 4.2 }],
-  }] },
+  organizationPathway: { through: "2025-01-07", gender: "girls", series: [sprintSpeed] },
 };
 describe("approved report history", () => {
   it("preserves an earlier valid sprint on latest and isolates same-day and makeup scores by assessment", () => {
@@ -57,7 +59,7 @@ describe("approved report history", () => {
   it("plots published means for groups of one to four, with a distinct optional recorded-time measure", () => {
     const source = team.organizationPathway!;
     const groups = [1, 2, 3, 4].map(count => ({ age: 8 + count, status: "published" as const, count, mean: count + .7 }));
-    const base = { ...source.series[0], groups };
+    const base = { ...sprintSpeed, groups };
     const comparison: SharedTeam = { ...team, organizationPathway: { ...source, series: [
       { ...base, metric: "completionTime", unit: "s", protocolKey: "measured-10m", protocolLabel: "10 m course",
         groups: [{ age: 9, status: "published", count: 1, mean: 37.53 }] },
@@ -72,8 +74,28 @@ describe("approved report history", () => {
     expect(html.match(/class="cr-age-bar"/g)).toHaveLength(4);
   });
 
+  it("removes the generic exact-setup sentence while retaining published age and course detail", () => {
+    const generic = "One verified result per player in this setup.";
+    const ageDetail = "Ages are confirmed on the testing date.";
+    const courseDetail = "Timing starts at the first marker.";
+    const course = { ...sprintSpeed, metric: "completionTime", unit: "s", protocolKey: "example", protocolLabel: "10 m course" } as const;
+    for (const [ageBasis, description, expected] of [
+      ["team-band", generic, ""],
+      ["team-band", "Elapsed time on this course.", ""],
+      ["recorded-age", generic + " " + ageDetail, ageDetail],
+      ["recorded-age", generic + " " + courseDetail + " " + ageDetail, courseDetail + " " + ageDetail],
+      ["team-band", courseDetail, courseDetail],
+    ] as const) {
+      const html = renderToStaticMarkup(<ComparisonChart team={team} cohort="Girls’" showProtocolName series={{ ...course, ageBasis, description }}/>);
+      expect(html).not.toContain(generic);
+      expect(html).toContain("10 m course");
+      if (expected) expect(html).toContain('<p class="cr-org-description">' + expected + "</p>");
+      else expect(html).not.toContain("cr-org-description");
+    }
+  });
+
   it("chooses the team's matching course, keeps explicit courses separate and never substitutes speed for missing times", () => {
-    const speed = team.organizationPathway!.series[0];
+    const speed = sprintSpeed;
     const narrow: OrganizationSeries = { ...speed, metric: "completionTime", unit: "s", protocolKey: "short", protocolLabel: "Short course",
       groups: [{ age: 11, status: "published", count: 1, mean: 5.7 }], teamMean: 5.7, teamCount: 1 };
     const broad: OrganizationSeries = { ...narrow, protocolKey: "long", protocolLabel: "Long course",
@@ -88,6 +110,30 @@ describe("approved report history", () => {
     expect(organizationMeasure([...rows, otherBasis], "recorded-age", { ...choice, protocolKey: "long" }).selected).toBeUndefined();
   });
 
+  it("starts at the published all-setup times, filters to the exact course, and keeps both age bases separate", () => {
+    const speed = sprintSpeed;
+    const all: OrganizationSeries = { ...speed, metric: "completionTime", unit: "s", timingScope: "as-tested",
+      groups: [{ age: 16, status: "published", count: 10, mean: 2.67 }], teamMean: null, teamCount: null };
+    const recorded: OrganizationSeries = { ...all, ageBasis: "recorded-age",
+      groups: [{ age: 15, status: "published", count: 3, mean: 2.58 }] };
+    const exact: OrganizationSeries = { ...speed, metric: "completionTime", unit: "s",
+      protocolKey: "oct-07", protocolLabel: "October 7 course", teamMean: 2.65, teamCount: 6,
+      groups: [{ age: 16, status: "published", count: 6, mean: 2.65 }] };
+    const rows = [exact, all, speed, recorded];
+    const choice = { completionTime: true, unit: "", protocolKey: "" };
+    const initial = organizationMeasure(rows, "team-band", choice);
+    expect(initial.selected).toBe(all);
+    expect(initial.allDates).toBe(true);
+    expect(initial.protocol).toBe("");
+    expect([...initial.protocols]).toEqual([["oct-07", "October 7 course"]]);
+    expect(organizationMeasure(rows, "recorded-age", choice).selected).toBe(recorded);
+    expect(organizationMeasure(rows, "team-band", { ...choice, protocolKey: "oct-07" }).selected).toBe(exact);
+    expect(organizationMeasure(rows, "recorded-age", { ...choice, protocolKey: "oct-07" }).selected).toBeUndefined();
+    expect(organizationMeasure([exact, recorded], "team-band", choice).selected).toBeUndefined();
+    expect(organizationMeasure([exact, speed], "team-band", choice).allDates).toBe(false);
+    expect(organizationMeasure(rows, "team-band", { ...choice, completionTime: false }).selected).toBe(speed);
+  });
+
   it("offers completion time for a confirmed two-marker station even before any times are published", () => {
     const source = team.organizationPathway!;
     const makeChart = (twoMarkerTests: string[]) => renderToStaticMarkup(<TeamAnalysis mode="pathway" onModeChange={() => {}}
@@ -99,7 +145,7 @@ describe("approved report history", () => {
   it("puts a comparable team reference and recorded-age columns on the same vertical scale", () => {
     const source = team.organizationPathway!;
     const comparison: SharedTeam = { ...team, organizationPathway: { ...source, series: [{
-      ...source.series[0], ageBasis: "recorded-age", teamMean: 10, teamCount: 6, groups: [
+      ...sprintSpeed, ageBasis: "recorded-age", teamMean: 10, teamCount: 6, groups: [
         { age: 11, status: "published", count: 5, mean: 4 },
         { age: 12, status: "incompatible", count: 8, mean: null },
       ],

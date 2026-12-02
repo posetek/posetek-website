@@ -16,7 +16,7 @@ function unique(values, message) {
 const timedStations = new Set(["Left dribble", "Right dribble", "Sprint", "Change of direction"]);
 
 function selectOrganizationSeries(row, scoped) {
-  const { test, ageBasis, unit, description, groups, teamMean, teamCount, metric, protocolKey, protocolLabel } = row;
+  const { test, ageBasis, unit, description, groups, teamMean, teamCount, metric, timingScope, protocolKey, protocolLabel } = row;
   const minimum = scoped ? 1 : 5;
   if (!string(test) || !["team-band", "recorded-age"].includes(ageBasis) ||
       !["s", "m/s", "in", "ft", "mph", "m", "cm"].includes(unit) || !string(description, 500) ||
@@ -26,9 +26,22 @@ function selectOrganizationSeries(row, scoped) {
     throw new Error("Invalid organization test series.");
   }
   const timing = metric === "completionTime";
-  if (timing ? (!scoped || !timedStations.has(test) || unit !== "s" || !string(protocolKey) || protocolKey.trim() !== protocolKey || !string(protocolLabel)) :
-      (metric !== undefined || protocolKey !== undefined || protocolLabel !== undefined || (scoped && unit === "s"))) {
-    throw new Error("A completion-time series needs a gender-scoped test, seconds and its timing protocol.");
+  let timingFields = {};
+  if (timing) {
+    if (!scoped || !timedStations.has(test) || unit !== "s") throw new Error("Invalid completion-time station or unit.");
+    if (timingScope === "as-tested") {
+      if (protocolKey !== undefined || protocolLabel !== undefined || teamMean !== null || teamCount !== null) {
+        throw new Error("An as-tested completion-time series cannot have a single protocol or team reference.");
+      }
+      timingFields = { metric, timingScope };
+    } else {
+      if (timingScope !== undefined || !string(protocolKey) || protocolKey.trim() !== protocolKey || !string(protocolLabel)) {
+        throw new Error("Invalid completion-time protocol.");
+      }
+      timingFields = { metric, protocolKey, protocolLabel };
+    }
+  } else if (metric !== undefined || timingScope !== undefined || protocolKey !== undefined || protocolLabel !== undefined || (scoped && unit === "s")) {
+    throw new Error("Unexpected completion-time fields or seconds on a physical measurement.");
   }
   const points = groups.map(({ age, mean, count, status }) => {
     if (!Number.isInteger(age) || age < 4 || age > 30 ||
@@ -39,8 +52,7 @@ function selectOrganizationSeries(row, scoped) {
     return { age, count, mean, status };
   }).sort((a, b) => a.age - b.age);
   unique(points.map(row => row.age), "Repeated organization age group.");
-  return { test, ageBasis, unit, description, groups: points, teamMean, teamCount,
-    ...(timing && { metric, protocolKey, protocolLabel }) };
+  return { test, ageBasis, unit, description, groups: points, teamMean, teamCount, ...timingFields };
 }
 
 function selectReportContext({ gender, assessments, organizationPathway }) {
@@ -68,7 +80,7 @@ function selectReportContext({ gender, assessments, organizationPathway }) {
       throw new Error("Invalid organization pathway or team gender mismatch.");
     }
     const selected = series.map(row => selectOrganizationSeries(row, scoped));
-    unique(selected.map(row => JSON.stringify([row.test, row.ageBasis, row.unit, row.metric, row.protocolKey])), "Repeated organization test series.");
+    unique(selected.map(row => JSON.stringify([row.test, row.ageBasis, row.unit, row.metric, row.timingScope, row.protocolKey])), "Repeated organization test series.");
     if (twoMarkerTests !== undefined) {
       if (!scoped || !Array.isArray(twoMarkerTests) || twoMarkerTests.length > timedStations.size ||
           twoMarkerTests.some(test => !timedStations.has(test) || !selected.some(row => row.test === test)) ||

@@ -7,21 +7,20 @@ import { dateLabel, usePrivateAction, vacavilleId } from "../coach-reminders/rem
 import type { Campaign, ParentReply, ReminderAthlete, ReminderPreview } from "../coach-reminders/reminders";
 import "../coach-reminders/reminders.css";
 
-type Props = { organizationId: string; teamId: string; athletes: ReminderAthlete[]; audience?: FollowUpAudience };
+type Props = { organizationId: string; teamId: string; athletes: ReminderAthlete[]; audience: FollowUpAudience };
 type Preview = ReminderPreview & { selected: string[]; draft: string; requestId: string };
 export function CoachParentReminders(props: Props) {
   if (props.organizationId !== vacavilleId) return null;
   return <ParentReminders key={JSON.stringify([auth.currentUser?.uid, props.teamId, props.audience])} {...props} />;
 }
 function ParentReminders({ teamId, athletes, audience }: Props) {
-  const scoped = audience !== undefined;
-  const [selected, setSelected] = useState<string[]>(() => audience === undefined
-    ? [] : followUpMembers(athletes, audience).map(a => a.id));
+  const teamMessage = audience === "all";
+  const [selected, setSelected] = useState<string[]>(() => followUpMembers(athletes, audience).map(a => a.id));
   const [body, setBody] = useState("");
   const intent = useRef<{ signature: string; id: string } | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [notice, setNotice] = useState("");
-  const [composing, setComposing] = useState(scoped);
+  const [composing, setComposing] = useState(true);
   const [historyVersion, setHistoryVersion] = useState(0);
   const { busy, error, run } = usePrivateAction();
   const playerIds = selected.filter((id) => athletes.some((a) => a.id === id));
@@ -76,25 +75,13 @@ function ParentReminders({ teamId, athletes, audience }: Props) {
         setSelected([]);
         setComposing(false);
         intent.current = null;
-        setNotice(scoped ? "Reminder queued. Check delivery under Team messages in Athlete Follow Up." : "Reminder queued. Refresh delivery status below.");
+        setNotice("Reminder queued.");
         setHistoryVersion(v => v + 1);
       },
     );
   }
   return (
     <section className="coach-reminders" aria-label="Parent reminders">
-      {!scoped && <header>
-        <h2>Parent reminders</h2>
-        <button
-          className="primary-cta"
-          type="button"
-          aria-expanded={composing}
-          onClick={() => setComposing(!composing)}
-          disabled={busy}
-        >
-          {composing ? "Close draft" : "Remind parents"}
-        </button>
-      </header>}
       {composing && (
         <form
           onSubmit={(e) => {
@@ -103,8 +90,9 @@ function ParentReminders({ teamId, athletes, audience }: Props) {
           }}
         >
           <fieldset disabled={busy}>
-            <legend>{scoped ? "Parent reminder" : "Choose players"}</legend>
-            {scoped ? <p>Preview the eligible parent contacts before sending.</p> : (<>
+            <legend>Parent reminder</legend>
+            {teamMessage && <details className="cr-compose-audience" open={athletes.length > 80 || undefined}>
+              <summary>Recipients · {playerIds.length} of {athletes.length} players</summary>
               <label>
                 <input
                   type="checkbox"
@@ -129,9 +117,9 @@ function ParentReminders({ teamId, athletes, audience }: Props) {
                   </label>
                 ))}
               </div>
-            </>)}
+            </details>}
             <label>
-              {scoped ? "Message" : "Reminder text"}
+              Message
               <textarea
                 rows={3}
                 required
@@ -143,8 +131,8 @@ function ParentReminders({ teamId, athletes, audience }: Props) {
                 }}
               />
             </label>
-            {tooMany && <p role="status">Each reminder can include up to 80 players. Select a smaller group in Team messages.</p>}
-            {scoped && !playerIds.length && <p role="status">No eligible player record is available for this selection.</p>}
+            {tooMany && <p role="status">Select up to 80 players for one reminder.</p>}
+            {!playerIds.length && <p role="status">Choose at least one player to preview this reminder.</p>}
             <button type="submit" disabled={!body.trim() || !playerIds.length || tooMany}>
               Preview recipients and text
             </button>
@@ -187,7 +175,7 @@ function ParentReminders({ teamId, athletes, audience }: Props) {
       )}
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}
-      {!scoped && <ReminderHistory key={historyVersion} teamId={teamId}/>}
+      {teamMessage && <ReminderHistory key={historyVersion} teamId={teamId}/>}
     </section>
   );
 }

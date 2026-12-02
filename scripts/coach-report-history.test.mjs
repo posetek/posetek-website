@@ -36,6 +36,11 @@ const seconds = {
   groups: [1, 2, 3, 4].map((count, i) => ({ age: 12 + i, count, mean: 3 - i / 10, status: "published" })),
   teamMean: 2.9, teamCount: 2,
 };
+const asTested = {
+  test: "Sprint", ageBasis: "team-band", unit: "s", metric: "completionTime", timingScope: "as-tested",
+  description: "Recorded times across testing setups.", teamMean: null, teamCount: null,
+  groups: [{ age: 16, count: 10, mean: 2.67, status: "published" }],
+};
 function scopedPathway(series, gender = "girls") {
   return { gender, organizationPathway: { gender, through: "2026-11-23", series } };
 }
@@ -49,6 +54,21 @@ test("projects gender-scoped speeds and separate comparable course times, includ
     const input = scopedPathway([speed, seconds, otherDistance], gender);
     assert.deepEqual(history.selectReportContext(input), input);
   }
+});
+
+test("keeps as-tested time separate from individual setups and never labels it a comparable team reference", () => {
+  for (const gender of ["boys", "girls"]) {
+    const input = scopedPathway([seconds, asTested, { ...asTested, ageBasis: "recorded-age" }], gender);
+    assert.deepEqual(history.selectReportContext(input), input);
+  }
+  for (const overrides of [{ protocolKey: "single" }, { protocolLabel: "Single setup" }, { timingScope: "pooled" },
+    { teamMean: 2.67, teamCount: 10 }, { teamCount: 0 }, { unit: "m/s" }, { test: "Broad jump" },
+    { metric: undefined, unit: "m/s" }]) {
+    assert.throws(() => history.selectReportContext(scopedPathway([{ ...asTested, ...overrides }])));
+  }
+  assert.throws(() => history.selectReportContext(scopedPathway([asTested, asTested])), /Repeated/);
+  assert.throws(() => history.selectReportContext({ organizationPathway: { through: "2026-11-23", series: [asTested] } }), /completion-time/);
+  assert.throws(() => history.selectReportContext(scopedPathway([{ ...seconds, timingScope: "unknown" }])), /protocol/);
 });
 
 test("rejects cross-gender publication, duplicate protocols, unsupported timers and missing or non-comparable values", () => {
@@ -97,7 +117,7 @@ test("preserves known two-marker stations even when no elapsed times are publish
   }
 });
 
-test("the official offline builder seals both exact scopes, separate timing protocols and small legacy window means", async t => {
+test("the official offline builder seals both genders, all-setup and exact times, and small legacy window means", async t => {
   const folder = await mkdtemp(join(tmpdir(), "coach-pathway-test-"));
   t.after(() => rm(folder, { recursive: true, force: true }));
   const input = join(folder, "input.json");
@@ -107,7 +127,7 @@ test("the official offline builder seals both exact scopes, separate timing prot
   }] };
   const teams = ["girls", "boys"].map((gender, index) => ({
     team: "Test team " + index, club: "Example club", asOf: date, athletes: [],
-    ...scopedPathway([seconds, { ...seconds, protocolKey: "sprint-20m", protocolLabel: "20 m sprint", teamMean: 4 + index }], gender),
+    ...scopedPathway([seconds, asTested, { ...seconds, protocolKey: "sprint-20m", protocolLabel: "20 m sprint", teamMean: 4 + index }], gender),
     testingWindow: period,
   }));
   for (const team of teams) team.organizationPathway.twoMarkerTests = ["Sprint"];

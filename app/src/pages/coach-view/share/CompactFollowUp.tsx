@@ -37,15 +37,14 @@ function DemoReminder({ onBack, children }: { onBack: () => void; children: Reac
 }
 
 export function CompactFollowUp({ team, showCompletions = Boolean(team.assessments), staffPilot, renderComposer, playerIds,
-  initialSelection, renderConversation, teamMessages, demoPreview, onMessageOpen }: {
+  initialSelection, renderConversation, demoPreview, onMessageOpen }: {
   team: SharedTeam; showCompletions?: boolean; staffPilot?: boolean; initialSelection?: FollowUpSelection;
   renderComposer?: (audience: FollowUpAudience) => ReactNode;
-  playerIds?: readonly string[]; renderConversation?: (player: number | null) => ReactNode; teamMessages?: ReactNode;
+  playerIds?: readonly string[]; renderConversation?: (player: number | null) => ReactNode;
   onMessageOpen?: () => void; demoPreview?: string;
 }) {
   const name = rosterName(team);
   const [draft, setDraft] = useState(initialSelection);
-  const [teamHistory, setTeamHistory] = useState<"new" | "open" | "closed">("new");
   const demo = Boolean(staffPilot && renderConversation);
   const audience = draft?.audience === "demo" && !demo ? undefined : draft?.audience;
   const keys = playerIds ?? team.athletes.map(athlete => athlete.name);
@@ -78,49 +77,44 @@ export function CompactFollowUp({ team, showCompletions = Boolean(team.assessmen
   }
   return <section className="cr-team-activity" aria-label={`${name} activity`}>
     <div hidden={audience !== undefined}>
-      <div hidden={teamHistory === "open"}>
-        <div className="cr-activity-heading">
-          <span>{team.asOf ? `All time · As of ${team.asOf}` : "Activity history unavailable"}</span>
-        </div>
-        {team.athletes.length || demo ? <>
-          <div ref={roster} className="cr-activity-scroll" role="region" aria-label={`${name} follow-up roster`} tabIndex={0}>
-            <table className={showCompletions ? "cr-activity-table cr-activity-with-workouts" : "cr-activity-table"} aria-label={`${name} athlete activity`}>
-              <thead><tr>
-                <th scope="col">Player</th>
-                <th scope="col">Signed in</th>
-                {showCompletions && <th scope="col">Workouts completed</th>}
-                <th scope="col">Workout timer</th>
-                <th scope="col" className="cr-activity-action">Message</th>
-              </tr></thead>
-              <tbody>
-                {demo && <tr className="cr-activity-demo-row">
-                  <th scope="row" colSpan={showCompletions ? 4 : 3}>
-                    <strong>Demo Player</strong>
-                    {demoPreview ? <small id="cr-demo-latest" className="cr-demo-latest" title={demoPreview}>{demoPreview}</small> : <small>Staff handset test</small>}
-                  </th>
-                  <td className="cr-activity-action"><button type="button" data-follow-up="demo" aria-describedby={demoPreview ? "cr-demo-latest" : undefined} aria-label="Send text to Demo Player" onClick={event => compose(event, "demo")}>Send text</button></td>
-                </tr>}
-                {team.athletes.map((athlete, i) =>
-                <tr className="cr-activity-row" key={i}>
-                  <th scope="row">{renderConversation ? <button type="button" className="cr-activity-name" data-follow-up={i}
-                    aria-label={`Open conversation with ${athlete.name}`} onClick={e => compose(e, i, true)}>{athlete.name}</button> : athlete.name}</th>
-                  <td data-label="Signed in"><Milestone value={athlete.activity?.signedIn}/></td>
-                  {showCompletions && <td data-label="Workouts done">{athlete.activity?.firstWorkoutCompleted == null ? "Unconfirmed" : athlete.workouts}</td>}
-                  <td data-label="Timer">{timerText(athlete.activity)}</td>
-                  <td className="cr-activity-action">
-                    <button type="button" aria-label={`Send Message to ${athlete.name}`} onClick={e => compose(e, i)}>Send Message</button>
-                  </td>
-                </tr>
-              )}</tbody>
-            </table>
-          </div>
-          {team.athletes.length === 0 && <p className="cr-no-results">No team players are on this roster.</p>}
-          {team.athletes.length > 0 && <div className="cr-follow-bulk"><button type="button" onClick={e => compose(e, "all")}>Send to All</button></div>}
-        </> : <p className="cr-no-results">No players on this roster.</p>}
+      <div className="cr-activity-heading">
+        <span>{team.asOf ? `All time · As of ${team.asOf}` : "Activity history unavailable"}</span>
       </div>
-      {teamMessages && <details className="cr-team-messages" onToggle={e => setTeamHistory(e.currentTarget.open ? "open" : "closed")}>
-        <summary>Team messages</summary>{teamHistory !== "new" && teamMessages}
-      </details>}
+      {team.athletes.length || demo ? <>
+        <div ref={roster} className="cr-activity-scroll" role="region" aria-label={`${name} follow-up roster`} tabIndex={0}>
+          <table className={showCompletions ? "cr-activity-table cr-activity-with-workouts" : "cr-activity-table"} aria-label={`${name} athlete activity`}>
+            <thead><tr>
+              <th scope="col">Player</th>
+              <th scope="col">Signed in</th>
+              {showCompletions && <th scope="col">Workouts completed</th>}
+              <th scope="col">Workout timer</th>
+              <th scope="col" className="cr-activity-action">Message</th>
+            </tr></thead>
+            <tbody>
+              {demo && <tr className="cr-activity-demo-row">
+                <th scope="row" colSpan={showCompletions ? 4 : 3}>
+                  <strong>Demo Player</strong>
+                  {demoPreview ? <small id="cr-demo-latest" className="cr-demo-latest" title={demoPreview}>{demoPreview}</small> : <small>Staff handset test</small>}
+                </th>
+                <td className="cr-activity-action"><button type="button" data-follow-up="demo" aria-describedby={demoPreview ? "cr-demo-latest" : undefined} aria-label="Send text to Demo Player" onClick={event => compose(event, "demo")}>Send text</button></td>
+              </tr>}
+              {team.athletes.map((athlete, i) =>
+              <tr className="cr-activity-row" key={i}>
+                <th scope="row">{renderConversation ? <button type="button" className="cr-activity-name" data-follow-up={i}
+                  aria-label={`Open conversation with ${athlete.name}`} onClick={e => compose(e, i, true)}>{athlete.name}</button> : athlete.name}</th>
+                <td data-label="Signed in"><Milestone value={athlete.activity?.signedIn}/></td>
+                {showCompletions && <td data-label="Workouts done">{athlete.activity?.firstWorkoutCompleted == null ? "Unconfirmed" : athlete.workouts}</td>}
+                <td data-label="Timer">{timerText(athlete.activity)}</td>
+                <td className="cr-activity-action">
+                  <button type="button" aria-label={`Send Message to ${athlete.name}`} onClick={e => compose(e, i)}>Send Message</button>
+                </td>
+              </tr>
+            )}</tbody>
+          </table>
+        </div>
+        {team.athletes.length === 0 && <p className="cr-no-results">No team players are on this roster.</p>}
+        {team.athletes.length > 0 && <div className="cr-follow-bulk"><button type="button" onClick={e => compose(e, "all")}>Send to All</button></div>}
+      </> : <p className="cr-no-results">No players on this roster.</p>}
     </div>
     {rosterChanged ? <div className="cr-follow-compose">
       <p role="status">The roster changed. Choose the recipients again.</p>
