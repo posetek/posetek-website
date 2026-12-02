@@ -1,12 +1,18 @@
 ---
 import Document from "../../layouts/Document.astro";
 import CoachesPage from "../../../src/pages/coaches/CoachesPage";
+import manropeLicense from "../../../fieldkit/assets/MANROPE-OFL.txt?url";
+import montaguLicense from "../../../fieldkit/assets/MONTAGU-SLAB-OFL.txt?url";
 import MarketingNavigation from "../../components/MarketingNavigation.astro";
 ---
-<Document marketing title="Soccer team testing for coaches and clubs | PoseTek"
+<Document marketing themeColor="#ffffff" title="Soccer team testing for coaches and clubs | PoseTek"
   description="Turn soccer testing into a practice plan. See team standings, compare age groups across your club, assign player workouts and follow up between tests."
   socialDescription="Explore a coach one-pager with team standings, a club development pathway and soccer workouts for individual players."
   canonical="https://posetek.net/coaches">
+  <Fragment slot="fonts">
+    <link rel="license" href={manropeLicense} />
+    <link rel="license" href={montaguLicense} />
+  </Fragment>
   <Fragment set:html={"<!-- posetek-coaches-entry -->"} />
-  <div class="pt-home pt-revamp pt-marketing-shell"><MarketingNavigation audience="coaches" /><div id="root"><CoachesPage client:load /></div></div>
+  <div class="pt-home pt-revamp pt-marketing-shell track-notes coach-notes-shell"><MarketingNavigation audience="coaches" /><div id="root"><CoachesPage client:load /></div></div>
 </Document>

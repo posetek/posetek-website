@@ -1,11 +1,13 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="track-notes">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#21204d">
+  <meta name="theme-color" content="#082417">
   <title>Track Notes · PoseTek Design</title>
   <link rel="icon" href="./assets/posetek-p.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./assets/track-notes-fonts.css">
+  <link rel="stylesheet" href="./track-notes.css">
   <link rel="stylesheet" href="./studio.css">
   <link rel="stylesheet" href="./embed.css">
   <script defer src="./fieldkit.js"></script>
@@ -43,34 +45,34 @@
             <pt-print-result id="studio-metric" label="Rep time" value="3.42" unit="s" effect="wipe"></pt-print-result>
           </div>
           <div class="tools"><label>Impression <select id="print-effect"><option value="wipe">Ink wipe</option><option value="press">Press</option></select></label><button type="button" data-compare-play id="print-play">Play change <span aria-hidden="true">↻</span></button></div>
-          <div class="reference">Figure-led typography and directional motion. <a href="https://onextrapixel.com/best-number-fonts/" target="_blank" rel="noopener noreferrer">Number fonts (2026) ↗</a> <a href="https://onextrapixel.com/how-to-build-a-jquery-brush-stroke-navigation/" target="_blank" rel="noopener noreferrer">Brush stroke (2010) ↗</a></div>
+          <div class="reference">Figure-led typography and directional motion. <a href="https://onextrapixel.com/best-number-fonts/" target="_blank" rel="noopener noreferrer">Number fonts (2026)&nbsp;↗</a> <a href="https://onextrapixel.com/how-to-build-a-jquery-brush-stroke-navigation/" target="_blank" rel="noopener noreferrer">Brush stroke (2010)&nbsp;↗</a></div>
           <details class="snippet"><summary>Use this component</summary><pre><code>&lt;pt-print-result label="Rep time" value="3.42" unit="s" effect="wipe"&gt;&lt;/pt-print-result&gt;</code></pre></details>
         </article>
         <article class="studio-study" data-compare-study="chart">
           <header><h3>Checkpoint trace</h3><p>Follow the timing line from gate to gate. Each leg takes a share of the animation equal to its share of sprint time.</p></header>
           <div class="trace-sheet sheet"><pt-checkpoint-trace id="studio-chart" label="Cumulative sprint time" effect="trace" items='[{"label":"5 m","value":1.04},{"label":"10 m","value":1.92},{"label":"15 m","value":2.71},{"label":"20 m","value":3.42}]'></pt-checkpoint-trace></div>
           <div class="tools"><label>Gate reveal <select id="trace-effect"><option value="trace">Trace line</option><option value="stamp">Stamp gates</option></select></label><button type="button" data-compare-play id="trace-play">Replay <span aria-hidden="true">↻</span></button></div>
-          <div class="reference">A guide line carries the eye through successive checkpoints. <a href="https://onextrapixel.com/scroll-triggered-animations-web-design/" target="_blank" rel="noopener noreferrer">Scroll animation examples (2020) ↗</a></div>
+          <div class="reference">A guide line carries the eye through successive checkpoints. <a href="https://onextrapixel.com/scroll-triggered-animations-web-design/" target="_blank" rel="noopener noreferrer">Scroll animation examples (2020)&nbsp;↗</a></div>
           <details class="snippet"><summary>Use this component</summary><pre><code>&lt;pt-checkpoint-trace label="Cumulative sprint time"
   items='[{"label":"5 m","value":1.04},{"label":"10 m","value":1.92}]'&gt;&lt;/pt-checkpoint-trace&gt;</code></pre></details>
         </article>
         <article class="studio-study" data-compare-study="coverage">
           <header><h3>Capture sheet</h3><p>Read the camera count at a glance. Open the sheet to find the missing angle.</p></header>
           <div class="capture-sheet sheet"><pt-capture-sheet id="studio-coverage" data-compare-disclosure label="Sprint captures" items='[{"label":"Start camera","recorded":true},{"label":"Side camera","recorded":false},{"label":"Finish camera","recorded":true}]'></pt-capture-sheet></div>
-          <div class="reference">A ruled scorecard pairs large figures with compact status labels. <a href="https://onextrapixel.com/best-college-fonts-for-creating-academic-inspired-designs/" target="_blank" rel="noopener noreferrer">Collegiate lettering (2026) ↗</a></div>
+          <div class="reference">A ruled scorecard pairs large figures with compact status labels. <a href="https://onextrapixel.com/best-college-fonts-for-creating-academic-inspired-designs/" target="_blank" rel="noopener noreferrer">Collegiate lettering (2026)&nbsp;↗</a></div>
           <details class="snippet"><summary>Use this component</summary><pre><code>&lt;pt-capture-sheet label="Sprint captures"
   items='[{"label":"Side camera","recorded":false}]'&gt;&lt;/pt-capture-sheet&gt;</code></pre></details>
         </article>
         <article class="studio-study">
           <header><h3>Photo proof</h3><p>Drag the divider across a single frame to compare monochrome and full color. Use the arrow keys for finer adjustments.</p></header>
           <pt-photo-compare id="studio-photo" src="./assets/sprint.jpg" alt="Synthetic soccer athlete sprinting on the pitch" label="Photo treatment" value="50"></pt-photo-compare>
-          <div class="reference">A draggable split brings both treatments into the same crop. <a href="https://onextrapixel.com/new-web-design-trend-exciting-websites-with-split-layouts/" target="_blank" rel="noopener noreferrer">Split layouts (2016) ↗</a> <a href="https://onextrapixel.com/the-use-of-filters-and-transparency-layers-in-website-design/" target="_blank" rel="noopener noreferrer">Filter layers (2014) ↗</a></div>
+          <div class="reference">A draggable split brings both treatments into the same crop. <a href="https://onextrapixel.com/new-web-design-trend-exciting-websites-with-split-layouts/" target="_blank" rel="noopener noreferrer">Split layouts (2016)&nbsp;↗</a> <a href="https://onextrapixel.com/the-use-of-filters-and-transparency-layers-in-website-design/" target="_blank" rel="noopener noreferrer">Filter layers (2014)&nbsp;↗</a></div>
           <details class="snippet"><summary>Use this component</summary><pre><code>&lt;pt-photo-compare src="./assets/sprint.jpg"
   alt="Athlete sprinting" value="50"&gt;&lt;/pt-photo-compare&gt;</code></pre></details>
         </article>
       </div>
     </section>
   </main>
-  <footer class="studio-wrap studio-footer"><p>Design references from <a href="https://onextrapixel.com/" target="_blank" rel="noopener noreferrer">Onextrapixel ↗</a></p><a href="./compare.html">Compare boards →</a></footer>
+  <footer class="studio-wrap studio-footer"><p>Design references from <a href="https://onextrapixel.com/" target="_blank" rel="noopener noreferrer">Onextrapixel&nbsp;↗</a></p><a href="./compare.html">Compare boards →</a></footer>
 </body>
 </html>

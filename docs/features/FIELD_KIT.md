@@ -26,6 +26,12 @@ The boards use the same values. The four timing gates show cumulative seconds at
 
 An operating-system reduced-motion preference takes precedence over optional animation. The result and checkpoint values remain readable with effects disabled.
 
+## Coach and organization rollout
+
+The standalone board is the visual reference for the public Coaches page at `/coaches/`. The page keeps its recorded dribble, team test selector, player practice focus, retest comparison and inquiry links. A green timing rule draws once when the public page opens. Reduced motion shows it in its final position.
+
+The authenticated coach report, standalone one-pager and demos will follow the combined reader changes in [#175](https://github.com/posetek/posetek-website/pull/175), [#186](https://github.com/posetek/posetek-website/pull/186) and [#191](https://github.com/posetek/posetek-website/pull/191). The staff workspace follows #186, and the leader dashboard, sign-in and invitation follow [#192](https://github.com/posetek/posetek-website/pull/192). The coach role in Insights has shared dependencies on the active roster and reporting branches. Keep the design changes local to each page as those branches integrate.
+
 ## Use in a Svelte page
 
 The following import path is relative to a component in `app/src/pages/`. All 17 components are named exports of `app/src/lib/fieldkit/index.ts`.
@@ -93,7 +99,7 @@ Use attributes for initial HTML. When setting properties from an independent scr
 
 ## Theme and assets
 
-Apply `.pt-theme` to a containing element and override CSS custom properties on that element to adapt the kit. Use `--pt-accent` for primary actions, `--pt-measure` for units and progress, `--pt-danger` for errors, and `--pt-focus` for keyboard focus. The stylesheet also defines surface, text, border, control size, radius, and font variables. The default control height is 44 CSS pixels. The catalog bundles two Manrope weights and Montagu Slab Bold with their font licenses. Track Notes uses a paper-colored canvas, indigo ink and slab numerals. Applications can set `--pt-font` to their own typeface. The sprint image is a resized PoseTek-generated training illustration.
+Apply `.pt-theme` to a containing element and override CSS custom properties on that element to adapt the kit. Use `--pt-accent` for primary actions, `--pt-measure` for units and progress, `--pt-danger` for errors, and `--pt-focus` for keyboard focus. The stylesheet also defines surface, text, border, control size, radius, and font variables. The default control height is 44 CSS pixels. The catalog bundles two Manrope weights and Montagu Slab Bold with their font licenses. Track Notes uses a white canvas, forest-green type, green rules and slab numerals. Its shared color and type values live in `app/src/styles/track-notes.css`. Apply `.track-notes` to a page or section to use them. The board and public Coaches page load the same bundled fonts from `app/fieldkit/assets/track-notes-fonts.css`. Applications can set `--pt-font` to their own typeface. The sprint image is a resized PoseTek-generated training illustration.
 
 The coverage chevron, switch thumb, pressed scrubber thumb and undo notice use short optional motion. To display these state changes instantly in one embed, apply `--pt-motion-short: 0ms` to its container. The operating system’s reduced-motion preference also suppresses these effects. The replay time stays under the caller’s control, and the undo action remains available regardless of motion settings.
 

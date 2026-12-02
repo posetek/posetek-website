@@ -57,12 +57,12 @@
 
 <style>
   figure {
-    --paper: #fffefb;
-    --ink: #1c2045;
-    --muted: #50566a;
-    --rule: #cdd2d9;
-    --track: #3449bd;
-    --pin: #b43726;
+    --paper: var(--tn-paper, #fff);
+    --ink: var(--tn-ink, #103a29);
+    --muted: var(--tn-muted, #476255);
+    --rule: var(--tn-rule, #b8cbbf);
+    --track: var(--tn-green, #14643e);
+    --pin: var(--tn-forest, #082417);
     --journey: calc(var(--pt-motion-short, 160ms) * 4.5);
     box-sizing: border-box;
     min-inline-size: 0;
@@ -73,7 +73,7 @@
     background: var(--paper);
     color: var(--ink);
     color-scheme: light;
-    font: 500 0.875rem/1.35 var(--pt-font, Manrope, system-ui, sans-serif);
+    font: 500 0.875rem/1.35 var(--pt-font, var(--tn-font, Manrope, system-ui, sans-serif));
   }
   figcaption { font-weight: 750; overflow-wrap: anywhere; }
   .viewport { overflow-x: auto; }
@@ -115,7 +115,7 @@
     border-radius: 50%;
     background: var(--paper);
   }
-  li:last-child:not(.missing) .pin { background: var(--pin); }
+  li:last-child:not(.missing) .pin { background: var(--tn-lime, #7cff18); }
   .time {
     display: block;
     font-size: clamp(.8125rem, 2.6vw, 1.025rem);

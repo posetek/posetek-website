@@ -1,4 +1,12 @@
 (() => {
+  const preference = matchMedia('(prefers-reduced-motion: reduce)');
+  if (!preference.matches && window === window.top && new URLSearchParams(location.search).get('embed') !== '1') {
+    document.documentElement.classList.add('studio-arrival');
+    const endArrival = () => document.documentElement.classList.remove('studio-arrival');
+    const cover = document.querySelector('.studio-intro .cover');
+    cover.addEventListener('animationend', endArrival, { once: true });
+    cover.addEventListener('animationcancel', endArrival, { once: true });
+  }
   const byId = id => document.getElementById(id);
   const metric = byId('studio-metric');
   const chart = byId('studio-chart');
@@ -28,7 +36,6 @@
   });
 
   const speed = byId('studio-tempo');
-  const preference = matchMedia('(prefers-reduced-motion: reduce)');
   let speedChoice = speed.value;
   function applySpeed() {
     speed.value = preference.matches ? 'off' : speedChoice;

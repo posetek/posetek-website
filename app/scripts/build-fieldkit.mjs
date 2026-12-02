@@ -49,6 +49,7 @@ const copies = [
   ['fieldkit/motion-board.js', 'motion-board.js'],
   ['fieldkit/studio.html', 'studio.html'],
   ['fieldkit/studio.css', 'studio.css'],
+  ['src/styles/track-notes.css', 'track-notes.css'],
   ['fieldkit/studio.js', 'studio.js'],
   ['fieldkit/board-embed.js', 'board-embed.js'],
   ['fieldkit/embed.css', 'embed.css'],

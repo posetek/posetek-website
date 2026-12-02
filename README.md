@@ -1,6 +1,6 @@
 # PoseTek website
 
-Field Kit provides 17 Svelte components and HTML custom elements for training interfaces. Run `npm --prefix app run build:fieldkit` and open `artifacts/fieldkit/compare.html` to compare the Motion board and Track Notes using the same sprint data. [Component guide](docs/features/FIELD_KIT.md) · [Design references](docs/features/FIELD_KIT_RESEARCH.md)
+Field Kit provides 17 Svelte components and HTML custom elements for training interfaces. The public Coaches page uses the green-and-white Track Notes theme. Run `npm --prefix app run build:fieldkit` and open `artifacts/fieldkit/compare.html` to compare the Motion board and Track Notes using the same sprint data. [Component guide](docs/features/FIELD_KIT.md) · [Design references](docs/features/FIELD_KIT_RESEARCH.md)
 
 ## Players and Coaches website — November 27, 2026
 

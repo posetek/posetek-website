@@ -1,6 +1,6 @@
 # PoseTek Field Kit component research
 
-The Field Kit offers two visual treatments of the same synthetic training data. The Motion board carries forward PoseTek's Manrope typography, forest surfaces, lime actions and cyan measurements. Track Notes uses a paper-colored background, an indigo masthead and slab numerals informed by Onextrapixel's design magazine. Both boards use PoseTek's synthetic sprint artwork and original Svelte components with native HTML interactions wherever practical.
+The Field Kit offers two visual treatments of the same synthetic training data. The Motion board carries forward PoseTek's Manrope typography, forest surfaces, lime actions and cyan measurements. Track Notes uses slab numerals and editorial rules informed by Onextrapixel’s design magazine. The approved PoseTek treatment translates the original indigo and paper palette into forest greens and white. Both boards use PoseTek's synthetic sprint artwork and original Svelte components with native HTML interactions wherever practical.
 
 ## Six libraries and the decisions they informed
 

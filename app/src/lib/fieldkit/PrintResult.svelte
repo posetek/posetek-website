@@ -59,11 +59,11 @@
   .result {
     min-inline-size: 0;
     margin: 0;
-    color: var(--pt-print-ink, #27284a);
-    font-family: var(--pt-font, Manrope, system-ui, sans-serif);
+    color: var(--pt-print-ink, var(--tn-ink, #103a29));
+    font-family: var(--pt-font, var(--tn-font, Manrope, system-ui, sans-serif));
   }
   dt {
-    color: var(--pt-print-label, #4e5067);
+    color: var(--pt-print-label, var(--tn-muted, #476255));
     font-size: .8rem;
     font-weight: 700;
     line-height: 1.4;
@@ -76,15 +76,15 @@
     display: inline-grid;
     max-inline-size: 100%;
     overflow: hidden;
-    font: 800 var(--pt-print-size, clamp(2.75rem, 6vw, 4.75rem))/1.08 var(--pt-print-font, Rockwell, Georgia, serif);
+    font: 800 var(--pt-print-size, clamp(2.75rem, 6vw, 4.75rem))/1.08 var(--pt-print-font, var(--tn-display, "Montagu Slab", Georgia, serif));
     font-variant-numeric: lining-nums tabular-nums;
     letter-spacing: -.045em;
     overflow-wrap: anywhere;
   }
   .current, .prior { grid-area: 1 / 1; }
   .prior { display: none; }
-  .missing { font: 600 1rem/1.4 var(--pt-font, Manrope, system-ui, sans-serif); letter-spacing: normal; }
-  .unit { color: var(--pt-print-unit, #136665); font-size: .95rem; font-weight: 700; }
+  .missing { font: 600 1rem/1.4 var(--pt-font, var(--tn-font, Manrope, system-ui, sans-serif)); letter-spacing: normal; }
+  .unit { color: var(--pt-print-unit, var(--tn-green, #14643e)); font-size: .95rem; font-weight: 700; }
 
   @media (prefers-reduced-motion: no-preference) {
     .wipe .prior, .press .prior { display: block; }
@@ -99,7 +99,7 @@
       content: '';
       position: absolute;
       inset: 0;
-      background: linear-gradient(90deg, var(--pt-print-mark, #cc3c24) 0 2px, transparent 2px);
+      background: linear-gradient(90deg, var(--pt-print-mark, var(--tn-green, #14643e)) 0 2px, transparent 2px);
       animation-name: sweep;
     }
     .press .current { transform-origin: center 72%; animation-name: stamp; }
@@ -112,7 +112,7 @@
   @keyframes lift { from { opacity: 1; } 45%, to { opacity: 0; } }
   @keyframes stamp {
     from { opacity: 0; transform: scale(1.08); }
-    48% { opacity: 1; transform: scale(.965); text-shadow: .012em .018em var(--pt-print-mark, #cc3c24); }
+    48% { opacity: 1; transform: scale(.965); text-shadow: .012em .018em var(--pt-print-mark, var(--tn-green, #14643e)); }
     to { opacity: 1; transform: none; text-shadow: none; }
   }
 </style>

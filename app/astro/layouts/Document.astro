@@ -6,15 +6,16 @@ interface Props {
   socialDescription?: string;
   canonical?: string;
   marketing?: boolean;
+  themeColor?: string;
 }
-const { title, description, socialDescription, canonical, marketing = false } = Astro.props;
+const { title, description, socialDescription, canonical, marketing = false, themeColor = marketing ? "#f1f1f3" : "#061b14" } = Astro.props;
 ---
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content={marketing ? "#f1f1f3" : "#061b14"} />
+    <meta name="theme-color" content={themeColor} />
     <meta name="referrer" content="no-referrer" />
     {description && <meta name="description" content={description} />}
     {canonical && <>
@@ -26,14 +27,16 @@ const { title, description, socialDescription, canonical, marketing = false } = 
       <link rel="canonical" href={canonical} />
     </>}
     <WebsiteIcons />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href={marketing
-      ? "https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700;800;900&display=swap"
-      : "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"} rel="stylesheet" />
-    {!marketing && <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet" />}
+    <slot name="fonts">
+      <link rel="preconnect" href="https://fonts.googleapis.com" />
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+      <link href={marketing
+        ? "https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700;800;900&display=swap"
+        : "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"} rel="stylesheet" />
+      {!marketing && <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet" />}
+    </slot>
     <title>{title}</title>
-    {marketing && <style is:inline>html,body{margin:0;background:#f1f1f3}</style>}
+    {marketing && <style is:inline set:html={`html,body{margin:0;background:${themeColor}}`} />}
   </head>
   <body><slot /></body>
 </html>
