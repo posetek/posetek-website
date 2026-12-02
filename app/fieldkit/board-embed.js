@@ -15,7 +15,11 @@
   let requestedTempo
 
   function applyTempo() {
-    if (!requestedTempo || !speed || speed.disabled || preference.matches || speed.value === requestedTempo) return
+    if (!requestedTempo || !speed) return
+    const effective = preference.matches ? 'off' : requestedTempo
+    if (speed.value === effective && speed.disabled === preference.matches) return
+    // Offscreen frames may defer media-query change events. The board's own
+    // change handler reads the current preference and updates its disabled state.
     speed.value = requestedTempo
     speed.dispatchEvent(new Event('change', { bubbles: true }))
   }
@@ -51,7 +55,8 @@
   // Links to another local page open that page independently of the live comparison.
   for (const link of document.querySelectorAll('a[href]')) {
     const destination = new URL(link.href)
-    if (destination.origin === location.origin && destination.pathname !== location.pathname) {
+    if (destination.origin === location.origin &&
+        (destination.pathname !== location.pathname || destination.search !== location.search)) {
       link.target = '_blank'
       link.rel = 'noopener'
     }
