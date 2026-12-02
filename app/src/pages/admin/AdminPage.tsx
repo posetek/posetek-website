@@ -46,6 +46,7 @@ const DevicePerformanceDetail = lazy(() => import("./views/DevicePerformanceDeta
 const UserIssues = lazy(() => import("./views/UserIssues"));
 const AppFeedback = lazy(() => import("./views/AppFeedback"));
 const BallStrikingSessions = lazy(() => import("./views/BallStrikingSessions"));
+const D1ReferralWorkspace = lazy(() => import("./views/D1ReferralWorkspace"));
 
 export default function AdminPage() {
   const location = useLocation();
@@ -125,7 +126,7 @@ function AdminConsole({ session, preview = false }: { session: AdminSession; pre
           <Route path="drills/:drillId" element={<DrillDetail />} />
           <Route path="drills/:drillId/edit" element={<DrillForm mode="edit" />} />
           <Route path="organizations" element={<Navigate to={legacyOrganizationsPath(location.search)} replace />} />
-          <Route path="accounts" element={<MonitorAccounts />} />
+          <Route path="accounts" element={<MonitorAccounts preview={preview} />} />
           <Route path="access" element={<AccountAccess preview={preview} />} />
           <Route path="accounts/coach/:coachId" element={<CoachDetail />} />
           <Route path="accounts/player/:playerId" element={<PlayerDetail preview={preview} />} />
@@ -146,6 +147,7 @@ function AdminConsole({ session, preview = false }: { session: AdminSession; pre
           <Route path="device-performance/:installId" element={<PhonePerformance preview={preview} />} />
           <Route path="user-issues" element={<UserIssues preview={preview} />} />
           <Route path="feedback" element={<AppFeedback preview={preview} />} />
+          <Route path="academy-referrals/*" element={<D1ReferralWorkspace preview={preview} />} />
           <Route path="programs/personalized" element={<PlannerRedirect />} />
           <Route
             path="accounts/player/:playerId/plan/:planId/workout/:workoutId"

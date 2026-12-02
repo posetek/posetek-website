@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { MouseEvent, ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { adminLeaderDashboardPath, ORGANIZATION_LEADER_PATH } from "../../../lib/organization-leader-path";
 import { loadPlayer, PLAYER_INDEX_LIMIT, resolvePlayerAge } from "../lib/accounts";
 import type { CoachRow, OrganizationRow, PlayerRow } from "../lib/accounts";
 import { hasClubIdentity, legacyCoachGroups, staffName } from "../lib/accountHierarchy";
@@ -24,6 +25,7 @@ import { setWorkspaceMetricsScope, useWorkspaceMetrics } from "../lib/workspaceM
 import { WorkspaceAttention, WorkspaceMetricCells, WorkspaceReportControls, WorkspaceReportDetails, WorkspaceScopeHeader } from "./WorkspaceReporting";
 import type { WorkspaceMetricState, WorkspacePlayerMetric } from "./WorkspaceReporting";
 import DirectoryNavigator, { OrganizationDirectory, TeamDirectory } from "./DirectoryNavigator";
+import LeaderInvitationDialog from "./LeaderInvitationDialog";
 import { DirectoryFilters, DirectoryPlayerFilters, DirectoryWorkspaceTabs } from "./DirectoryWorkspaceControls";
 import AdminActivityReport from "./AdminActivityReport";
 import OnePagerTracking from "./OnePagerTracking";
@@ -37,7 +39,7 @@ const tabs = [["players", "Players"], ["staff", "Staff"], ["teams", "Manage team
 type ChooseDirectory = (patch: Partial<AdminDirectoryState>, replace?: boolean) => void;
 
 /** Lookup and management are deliberately separate mounts from organization browsing. */
-export default function MonitorAccounts({ source = directorySource }: { source?: DirectorySource }) {
+export default function MonitorAccounts({ source = directorySource, preview = false }: { source?: DirectorySource; preview?: boolean }) {
   const session = directorySession(source);
   const { state: organizations, refresh } = useAccountLoad(source.organizations, session.organizations());
   const [query, setQuery] = useSearchParams();
@@ -62,6 +64,7 @@ export default function MonitorAccounts({ source = directorySource }: { source?:
     <section className="admin-heading directory-heading">
       <h1>People &amp; organizations</h1>
       <div className="admin-heading-actions">
+        {selected && !preview && <LeaderDashboardLinks key={selected.id} organization={selected} />}
         {organizationIndex && <button type="button" className="primary-cta" onClick={() => navigateScope({ directoryLevel: "people" })}><Icon name="search" />Find a player</button>}
         <button type="button" className="quiet-button directory-refresh" aria-label="Refresh organizations" onClick={refresh}><Icon name="refresh" /><span>Refresh</span></button>
       </div>
@@ -83,6 +86,34 @@ export default function MonitorAccounts({ source = directorySource }: { source?:
     </DirectoryFrame>}
       {tabs.filter(([id]) => id !== state.directoryTab).map(([id]) => <section key={id} id={`directory-panel-${id}`} role="tabpanel" aria-labelledby={`directory-tab-${id}`} hidden />)}
   </div>;
+}
+
+function LeaderDashboardLinks({ organization }: { organization: OrganizationRow }) {
+  const [copyResult, setCopyResult] = useState<"copied" | "manual" | null>(null);
+  const [inviting, setInviting] = useState(false);
+  async function copyLink() {
+    const url = new URL(ORGANIZATION_LEADER_PATH, window.location.origin);
+    try {
+      await navigator.clipboard.writeText(url.href);
+      setCopyResult("copied");
+    } catch {
+      setCopyResult("manual");
+    }
+  }
+  return <>
+    <button type="button" className="primary-cta" onClick={() => setInviting(true)}>Invite leader</button>
+    {inviting && <LeaderInvitationDialog organization={organization} onClose={() => setInviting(false)} />}
+    <Link className="quiet-button" to={adminLeaderDashboardPath(organization.id)} aria-label={`Open leader dashboard for ${organization.name}`}>
+      <Icon name="space_dashboard" />Open leader dashboard
+    </Link>
+    <button type="button" className="quiet-button" onClick={copyLink}>Copy leader sign-in link</button>
+    {copyResult && <div className="directory-leader-link-status" role="status">
+      {copyResult === "copied" ? "Leader sign-in link copied." : <label>
+        Copy the leader sign-in link
+        <input type="url" readOnly value={new URL(ORGANIZATION_LEADER_PATH, window.location.origin).href} onFocus={event => event.currentTarget.select()} />
+      </label>}
+    </div>}
+  </>;
 }
 
 function DirectoryFrame({ navigator, state, children }: { navigator: ReactNode; state: AdminDirectoryState; children: ReactNode }) {

@@ -1,6 +1,8 @@
 import { Suspense, lazy } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { coachWorkspacePath } from "./lib/coach-navigation";
+import { ORGANIZATION_LEADER_PATH, readAdminLeaderOrganization } from "./lib/organization-leader-path";
+import { LEADER_INVITATION_PATH } from "./lib/leader-invitation-link";
 import UsageTracking from "./lib/insight-usage/UsageTracking";
 import UserIssueBoundary, { UserIssueCapture } from "./components/UserIssueBoundary";
 import "./pages/support/user-issues.scss";
@@ -8,6 +10,8 @@ import "./pages/support/user-issues.scss";
 const HomePage = lazy(() => import("./pages/home/HomePage"));
 const LandingPage = lazy(() => import("./pages/landing/LandingPage"));
 const FeedPage = lazy(() => import("./pages/feed/FeedPage"));
+const OrganizationLeaderEntry = lazy(() => import("./pages/organization/OrganizationLeaderEntry"));
+const LeaderInvitationPage = lazy(() => import("./pages/organization/LeaderInvitationPage"));
 const OrganizationPage = lazy(() => import("./pages/organization/OrganizationPage"));
 const StaffInvitePage = lazy(() => import("./pages/staff-invite/StaffInvitePage"));
 const AthletePortalPage = lazy(() => import("./pages/athlete-portal/AthletePortalPage"));
@@ -32,6 +36,15 @@ function CoachWorkspaceAlias() {
   return <Navigate to={coachWorkspacePath(location.search)} replace />;
 }
 
+function LeaderRoute() {
+  const { search } = useLocation();
+  const organizationId = readAdminLeaderOrganization(search);
+  if (!organizationId && new URLSearchParams(search).has("organizationId")) {
+    return <Navigate to={ORGANIZATION_LEADER_PATH} replace />;
+  }
+  return <OrganizationLeaderEntry key={JSON.stringify(organizationId)} adminOrganizationId={organizationId ?? undefined} />;
+}
+
 // Every page answers on BOTH its clean route and its legacy *.html URL so links
 // already in the wild (emails, texts, the mobile app, unported legacy pages)
 // keep working. Query strings (?share=…, ?player=…, ?returnTo=…) pass through
@@ -53,6 +66,8 @@ export default function App() {
           <Route path="/feed" element={<FeedPage />} />
           <Route path="/feed.html" element={<FeedPage />} />
 
+          <Route path={ORGANIZATION_LEADER_PATH} element={<LeaderRoute />} />
+          <Route path={LEADER_INVITATION_PATH} element={<LeaderInvitationPage />} />
           <Route path="/organization" element={<OrganizationPage />} />
           <Route path="/join" element={<StaffInvitePage />} />
 
