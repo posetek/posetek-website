@@ -207,7 +207,7 @@ function TeamPage({
                   firstInput={navigation.firstInput}
                 />
               )}
-              renderReminder={() => reminders()}
+              renderReminder={() => organizationId === vacavilleId ? reminders() : null}
               followUpPlayerIds={result.report.athletes.map(a => a.id)}
               renderFollowUpReminder={organizationId === vacavilleId ? (_, audience) => reminders(audience) : undefined}
             />

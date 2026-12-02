@@ -58,12 +58,6 @@
   color: var(--input-muted);
 }
 .coach-input__close:hover { background: var(--input-fill); }
-.coach-input__team {
-  margin: 0 0 .25rem;
-  color: var(--input-muted);
-  font-size: .875rem;
-  line-height: 1.35;
-}
 .coach-input h3, .coach-input__entry label {
   margin: 0;
   font-size: 1rem;
@@ -113,12 +107,7 @@
 .coach-input__player:last-child { border-bottom: 0; }
 .coach-input .coach-input__player:focus-visible { outline-offset: -3px; }
 .coach-input__player:is(:hover, :focus-visible) { background: #213328; }
-.coach-input__chevron { flex: none; color: var(--input-muted); }
-@media (prefers-reduced-motion: no-preference) {
-  .coach-input__chevron { transition: transform 140ms ease-out; }
-  .coach-input__player:is(:hover, :focus-visible) .coach-input__chevron,
-  .coach-input__exit:is(:hover, :focus-visible) .coach-input__chevron { transform: translateX(2px); }
-}
+.coach-input .cr-chevron { color: var(--input-muted); }
 .coach-input .coach-input__primary, .coach-input .coach-input__secondary {
   display: flex;
   align-items: center;
@@ -138,6 +127,7 @@
 }
 .coach-input__secondary:hover { border-color: var(--input-muted); }
 .coach-input .coach-input__exit { justify-content: space-between; margin-top: .875rem; }
+.coach-input .coach-input__exit:has([data-direction="back"]) { justify-content: flex-start; gap: .625rem; }
 .coach-input__selected {
   padding-bottom: .875rem;
   margin-bottom: 1rem;
@@ -233,21 +223,48 @@
   color: var(--input-muted);
   font-size: .86rem;
 }
-.coach-input__suggestions { display: grid; gap: .45rem; margin: .5rem 0 0; }
+.coach-input:has(.coach-input__suggestions) { width: min(32rem, calc(100% - 1.5rem)); }
+.coach-input__suggestions { display: grid; gap: .75rem; margin-block: .75rem .25rem; }
 .coach-input__suggestions button {
-  display: flex;
-  gap: .75rem;
-  align-items: center;
-  min-height: 58px;
+  display: grid;
+  align-content: start;
+  min-height: 44px;
+  min-width: 0;
   border: 1px solid var(--input-line);
   border-radius: 8px;
   background: var(--input-fill);
-  padding: .55rem .75rem;
-  text-align: left;
+  padding: .875rem clamp(.75rem, 3vw, 1.125rem);
+  text-align: start;
+  overflow-wrap: anywhere;
 }
-.coach-input__suggestions button small, .coach-input__suggestions button strong { display: block; }
-.coach-input__suggestions button small { font-size: .8rem; color: var(--input-muted); line-height: 1.35; }
-.coach-input__suggestions button strong { margin: .1rem 0; font-weight: 650; }
-.coach-input__letter { color: var(--input-accent); font-size: 1rem; font-weight: 700; }
+.coach-input__choice-heading {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr) 1rem;
+  align-items: center;
+  gap: .625rem;
+}
+.coach-input__choice-heading strong { font-size: 1.0625rem; font-weight: 650; line-height: 1.25; }
+.coach-input__letter {
+  display: grid;
+  place-items: center;
+  height: 1.5rem;
+  border: 1px solid #627967;
+  border-radius: 5px;
+  color: var(--input-ink);
+  font-size: .8125rem;
+  font-weight: 650;
+}
+.coach-input__direction, .coach-input__evidence { color: var(--input-muted); font-size: .875rem; line-height: 1.4; }
+.coach-input__direction { margin: .2rem 0 0 2.125rem; }
+.coach-input__evidence { display: grid; gap: .2rem; margin-top: .65rem; padding-top: .55rem; border-top: 1px solid var(--input-line); }
+.coach-input__measurement { display: flex; align-items: baseline; flex-wrap: wrap; gap: .15rem .625rem; }
+.coach-input__measurement b { color: var(--input-ink); font-variant-numeric: tabular-nums; font-weight: 650; }
+.coach-input__comparison { font-size: .8125rem; }
+.coach-input__check { color: var(--input-accent); }
 .coach-input__suggestions button[aria-pressed="true"] { border-color: var(--input-accent); }
+.coach-input__suggestions button[aria-pressed="true"] .coach-input__letter { background: var(--input-accent); border-color: var(--input-accent); color: #12230a; }
+@media (forced-colors: active) {
+  .coach-input__suggestions button[aria-pressed="true"] { border: 2px solid Highlight; }
+  .coach-input__check { color: Highlight; }
+}
 .coach-input__presets[hidden] { display: none; }

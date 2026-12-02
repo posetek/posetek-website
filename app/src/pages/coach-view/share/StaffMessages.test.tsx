@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { ReportMessages, StaffMessages, StaffTextPanel } from "./StaffMessages";
+import { latestStaffPreview, ReportConversation, StaffFollowUp, StaffTextPanel } from "./StaffMessages";
+import { followUpSelection } from "./CompactFollowUp";
 import { describe, expect, it } from "vitest";
 import type { SharedAthlete } from "./reportData";
 import { demoThread, recipientStatus, rosterDigest, staffSendReady, type StaffState } from "./staffBridge";
@@ -9,6 +10,11 @@ const session: StaffState = {
   mode: "rehearsal", reminder: "Sample reminder", companyNumber: null, last4: "0121", deliveryStatus: "ready",
   canSend: true, stopped: false, replies: [],
 };
+
+function followUp(player: number | "demo") {
+  return renderToStaticMarkup(<StaffFollowUp team={{ athletes, club: "School", team: "Varsity", asOf: "" }}
+    initialSelection={followUpSelection(athletes.map(a => a.name), player, true)} onMessageOpen={() => {}}/>);
+}
 
 describe("staff contact preview", () => {
   it("binds contact labels to the exact report order", async () => {
@@ -35,14 +41,22 @@ describe("staff contact preview", () => {
 });
 
 describe("coach conversations", () => {
-  it("opens the roster without turning the unsent reminder into prior history", () => {
-    const html = renderToStaticMarkup(<StaffMessages athletes={athletes} player={undefined} onSelect={() => {}}/>);
-    expect(html).toContain('aria-label="Messaging roster"');
-    expect(html).toContain('aria-label="Open conversation with Demo Player"');
-    for (const athlete of athletes) expect(html).toContain('Open conversation with ' + athlete.name);
-    expect(html).not.toContain('aria-label="Selected conversation"');
-    expect(html).not.toContain('>Simulate reminder<');
+  it("only shows the fixed staff text once the connected staff session can supply its state", () => {
+    const html = followUp("demo");
+    expect(html).toContain("Open the connected staff report");
+    expect(html).toContain("Open staff messaging");
+    expect(html).not.toMatch(/Messaging roster|Simulate reminder|Send staff text/);
     expect(demoThread(session)).toEqual([]);
+  });
+
+  it("previews the latest linked staff message and labels forwarded rehearsal replies separately from live replies", () => {
+    const claimed = { ...session, deliveryStatus: "accepted" as const, requestedAt: 1000 };
+    expect(latestStaffPreview(session)).toBeUndefined();
+    expect(latestStaffPreview(claimed)).toBe("Rehearsal · Simulated reminder · Sample reminder");
+    const replies = [{ id: "forwarded", body: "Thanks!", receivedAt: 2000, forwarded: true },
+      { id: "later-private", body: "Held by admin", receivedAt: 3000, forwarded: false }];
+    expect(latestStaffPreview({ ...claimed, replies })).toBe("Rehearsal · Admin forwarded · Thanks!");
+    expect(latestStaffPreview({ ...claimed, mode: "live", replies })).toBe("Live staff text · Admin forwarded · Thanks!");
   });
 
   it("shows an outgoing request at its claim time and only explicitly forwarded replies", () => {
@@ -62,18 +76,14 @@ describe("coach conversations", () => {
     expect(demoThread({ ...state, deliveryStatus: "failed" })[0].label).toEqual("Reminder requested");
   });
 
-  it("keeps team records out of personal history in generic and authenticated layouts", () => {
-    const html = renderToStaticMarkup(<ReportMessages athletes={athletes} player={1} onSelect={() => {}}>
-      <p>One reviewed team notice</p>
-    </ReportMessages>);
-    const thread = html.split('aria-label="Selected conversation"')[1];
-    expect(thread).toContain("Example Keeper");
-    expect(thread).toContain("Recipient unconfirmed");
-    expect(thread).toContain("No messages yet");
-    expect(thread).not.toContain("One reviewed team notice");
-    expect(html).toContain("<summary>Team messages</summary>");
-    expect(html).not.toContain("Demo Player");
-    expect(html).not.toContain("Open staff messaging");
+  it("keeps the family contact screen distinct from the fixed staff recipient and aggregate records", () => {
+    const html = followUp(1);
+    expect(html).toContain("Guardian contact");
+    expect(html).toContain("Family messaging is held");
+    expect(html).not.toMatch(/Messaging roster|Staff rehearsal|Send staff text/);
+    const plain = renderToStaticMarkup(<ReportConversation/>);
+    expect(plain).toContain("Individual contact details and conversation history are unavailable");
+    expect(plain).not.toMatch(/Demo Player|Open staff messaging/);
   });
 });
 

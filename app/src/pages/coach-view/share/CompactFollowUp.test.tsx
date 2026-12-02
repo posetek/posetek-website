@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { followUpMembers } from "./FollowUpComposer";
-import { CompactFollowUp } from "./CompactFollowUp";
+import { CompactFollowUp, followUpSelection } from "./CompactFollowUp";
 import type { SharedTeam } from "./reportData";
 
 type Activity = SharedTeam["athletes"][number]["activity"];
@@ -13,7 +13,7 @@ function renderRoster(activities: Activity[], signedInReport = false, staffPilot
       name: `Athlete ${i + 1}`, workouts: 8, testingAttempts: 6, followUp: true, activity,
     })),
   };
-  return renderToStaticMarkup(<CompactFollowUp team={team} showCompletions={signedInReport} staffPilot={staffPilot} onDemoReminder={() => {}}/>);
+  return renderToStaticMarkup(<CompactFollowUp team={team} showCompletions={signedInReport} staffPilot={staffPilot} renderConversation={() => <p>Example contact history</p>}/>);
 }
 
 const signedIn = { signedIn: true, firstWorkoutCompleted: true };
@@ -86,6 +86,27 @@ describe("compact athlete follow-up", () => {
     expect(followUpMembers(team, "all")).toEqual([first, second]);
     expect(followUpMembers(team, 2)).toEqual([]);
     expect(followUpMembers(team, -1)).toEqual([]);
+  });
+
+  it("opens the matching conversation and draft from a team-results shortcut without another roster", () => {
+    const team: SharedTeam = { team: "Example", club: "Club", asOf: "", athletes: [
+      { name: "Player A", followUp: false, testingAttempts: 1, workouts: 0 },
+      { name: "Player B", followUp: true, testingAttempts: 0, workouts: 1 },
+    ] };
+    const initialSelection = followUpSelection(["a", "b"], 1, true);
+    const view = (ids: string[]) => renderToStaticMarkup(<CompactFollowUp team={team} playerIds={ids}
+      initialSelection={initialSelection} renderConversation={i => <p>History {i}</p>} renderComposer={i => <p>Draft {i}</p>}/>);
+    expect(view(["a", "b"])).toMatch(/<details class="cr-team-messages" open=""><summary>Contact and conversation<\/summary><p>History 1<\/p><\/details><p>Draft 1/);
+    expect(view(["b", "a"])).toContain("The roster changed");
+    expect(view(["b", "a"])).not.toContain("History 1");
+  });
+
+  it("holds a stale shortcut when its original player is already missing", () => {
+    const team: SharedTeam = { team: "Example", club: "Club", asOf: "", athletes: [] };
+    const html = renderToStaticMarkup(<CompactFollowUp team={team} playerIds={[]}
+      initialSelection={followUpSelection([], 2, true)} renderComposer={() => <p>Message</p>}/>);
+    expect(html).toContain("The roster changed");
+    expect(html).not.toContain('id="cr-compose-title"');
   });
 
   it("reports an empty roster without offering a message", () => {

@@ -163,7 +163,6 @@
 .cr-empty-score { color: var(--cr-muted); }
 .cr-profile { margin: 0 0 8px; padding: 16px; border: 1px solid var(--cr-line); background: #0f2118; border-radius: 0 0 8px 8px; }
 .cr-profile h4 { font-size: 1.08rem; font-weight: 650; }
-.cr-profile h4 span { color: var(--cr-muted); font-weight: 450; }
 .cr-profile-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1px; padding: 1px; margin: 12px 0; list-style: none; background: var(--cr-line); }
 .cr-profile-metric { padding: 12px; min-width: 0; background: #0f2118; }
 .cr-profile-metric > span { font-size: .88rem; font-weight: 600; }

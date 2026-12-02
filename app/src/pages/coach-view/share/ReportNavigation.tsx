@@ -1,11 +1,11 @@
+import { ReportChevron } from "./ReportChevron";
 import { afterReportDialogExit, openReportDialog } from "./reportDialog";
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 
 const sections = {
   input: { title: "Coaches Input", detail: "Choose what each player works on next." },
   results: { title: "Team Results", detail: "Compare test scores and explore the roster." },
-  messages: { title: "Messages", detail: "View contacts and conversations." },
-  activity: { title: "Athlete Follow Up", detail: "See who signed in and completed a workout." },
+  activity: { title: "Athlete Follow Up", detail: "Check app activity and message players or the team." },
 } as const;
 export type ReportSection = keyof typeof sections;
 export type ReportNavigation = {
@@ -56,7 +56,7 @@ export function SectionCards({ open, canAddNotes }: { open: (section: ReportSect
       return <button id={`cr-card-${section}`} key={section} type="button" aria-haspopup="dialog" aria-label={title}
         aria-describedby={`cr-card-detail-${section}`} onClick={() => open(section)}>
         <strong>{title}</strong><span id={`cr-card-detail-${section}`}>{section === "input" && !canAddNotes ? "Read-only report" : detail}</span>
-        <svg aria-hidden="true" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="m7.5 4.5 5.5 5.5-5.5 5.5"/></svg>
+        <ReportChevron/>
       </button>;
     })}
   </nav>;

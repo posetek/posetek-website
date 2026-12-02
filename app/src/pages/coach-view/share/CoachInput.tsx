@@ -1,5 +1,7 @@
 import { openReportDialog } from "./reportDialog";
 import { TeamTabs } from "./TeamTabs";
+import { ReportChevron } from "./ReportChevron";
+import { ordinal } from "../CoachStandings";
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { categories, coachDemo, localCoachNotes, type Category, type CoachNote } from "./coachNotes";
 import { positionLabel } from "../../athlete-portal/player/stats/stats-format";
@@ -29,9 +31,27 @@ const prompts = {
   Fitness: "Hold the same pace through the final sprint.",
 } satisfies Record<Category, string>;
 
-function Chevron() {
-  return <svg className="coach-input__chevron" aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"
-    fill="none" stroke="currentColor" strokeWidth="1.6"><path d="m6 3 5 5-5 5"/></svg>;
+function FocusChoice({ option, letter, selected, busy, choose }: {
+  option: TrainingOption; letter: string; selected: boolean; busy: boolean; choose: () => void;
+}) {
+  const id = `coach-focus-${letter}`;
+  const { score } = option;
+  return <button type="button" disabled={busy} aria-pressed={selected} onClick={choose}
+    aria-labelledby={id + "-letter " + id + "-title"} aria-describedby={id + "-direction " + id + "-evidence"}>
+    <span className="coach-input__choice-heading">
+      <span className="coach-input__letter" id={id + "-letter"}>{letter}</span>
+      <strong id={id + "-title"}>{option.focus}</strong>
+      {selected && <svg className="coach-input__check" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"
+        fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m3 8 3 3 7-7"/></svg>}
+    </span>
+    <span className="coach-input__direction" id={id + "-direction"}>{option.direction}</span>
+    <span className="coach-input__evidence" id={id + "-evidence"}>
+      {score ? <>
+        <span className="coach-input__measurement"><span>{score.test}</span> <b>{score.result}</b></span>
+        <span className="coach-input__comparison">{score.estimated && "Estimated scale · "}{score.rank == null ? "Unranked" : `${ordinal(score.rank)} team percentile`}</span>
+      </> : option.detail}
+    </span>
+  </button>;
 }
 
 export function CoachInput({
@@ -198,7 +218,7 @@ export function CoachInput({
               {!loading && !loadError && (latest.has(index) ?
                 <span className="coach-input__row-status">Up to date</span> :
                 <span className="coach-input__row-status"><b aria-hidden="true">!</b> Needs input</span>)}
-              <Chevron/>
+              <ReportChevron/>
             </button>)}
           </div> : <p id="cr-input-players" className="coach-input__empty" role={activeTeamTab ? "tabpanel" : undefined}
             aria-labelledby={activeTeamTab}>No players on this roster yet.</p>}
@@ -210,22 +230,20 @@ export function CoachInput({
               <p>{note.detail}</p>
             </li>)}</ul>
           </details>}
-          <button className="coach-input__secondary coach-input__exit" type="button" onClick={() => requestExit("results")}>{firstInput ? "View team results" : "Back to report"} <Chevron/></button>
+          <button className="coach-input__secondary coach-input__exit" type="button" onClick={() => requestExit("results")}>
+            {!firstInput && <ReportChevron direction="back"/>}{firstInput ? "View team results" : "Back to report"}{firstInput && <ReportChevron/>}
+          </button>
         </> : <form onSubmit={submit}>
           <div className="coach-input__selected">
-            <div><p className="coach-input__team">{activeTeamName}</p><strong>{athlete?.name}</strong>{role && <span className="coach-input__position">{role}</span>}</div>
+            <div><strong>{athlete?.name}</strong>{role && <span className="coach-input__position">{role}</span>}</div>
             <button className="coach-input__change" onClick={() => requestExit("roster")} disabled={busy} type="button">Change player</button>
           </div>
           <h3 className="coach-input__question" id="coach-input-focus" tabIndex={-1} ref={focusHeading}>Choose a training focus</h3>
           {athlete && !athlete.report?.metrics.some(hasScore) &&
-            <p className="coach-input__baseline">No validated test results yet. Choose a focus from practice.</p>}
+            <p className="coach-input__baseline">No test scores available.</p>}
           <div className="coach-input__suggestions" role="group" aria-labelledby="coach-input-focus">
-            {suggestions.map((option, index) => <button key={index} type="button" disabled={busy}
-              aria-pressed={chosenSuggestion?.focus === option.focus}
-              onClick={() => chooseSuggestion(option)}>
-              <span className="coach-input__letter" aria-hidden="true">{index === 0 ? "A" : "B"}</span>
-              <span><small>{option.direction}</small><strong>{option.focus}</strong><small>{option.evidence}</small></span>
-            </button>)}
+            {suggestions.map((option, index) => <FocusChoice key={index} letter={index === 0 ? "A" : "B"}
+              option={option} selected={chosenSuggestion?.focus === option.focus} busy={busy} choose={() => chooseSuggestion(option)}/>)}
           </div>
           <button className="coach-input__change coach-input__manual" type="button" aria-expanded={manual}
             aria-controls="coach-input-manual-presets" disabled={busy} onClick={() => setManual(!manual)}>Choose another focus</button>

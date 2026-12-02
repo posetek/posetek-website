@@ -76,7 +76,7 @@ function ParentReminders({ teamId, athletes, audience }: Props) {
         setSelected([]);
         setComposing(false);
         intent.current = null;
-        setNotice(scoped ? "Reminder queued. Open Messages to check delivery." : "Reminder queued. Refresh delivery status below.");
+        setNotice(scoped ? "Reminder queued. Check delivery under Team messages in Athlete Follow Up." : "Reminder queued. Refresh delivery status below.");
         setHistoryVersion(v => v + 1);
       },
     );

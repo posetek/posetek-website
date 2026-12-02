@@ -1,5 +1,6 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import type { SharedAthlete } from "./reportData";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { CompactFollowUp, type FollowUpSelection } from "./CompactFollowUp";
+import type { SharedAthlete, SharedTeam } from "./reportData";
 import { contactRow, demoThread, recipientStatus, rosterDigest, staffSendReady, type StaffBridge, type StaffState, type ThreadEntry } from "./staffBridge";
 import "./message-threads.css";
 
@@ -13,12 +14,6 @@ const rehearsal = {
   delivered: "Simulation recorded", failed: "Simulation failed", unknown: "Simulation unconfirmed",
 };
 
-type Selection = number | null | undefined;
-type MessageProps = {
-  athletes: SharedAthlete[];
-  player: Selection;
-  onSelect: (index: Selection) => void;
-};
 const dateFormat = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 function MessageTime({ at, source }: { at?: number; source?: ThreadEntry["source"] }) {
   return at === undefined ? null : <time dateTime={new Date(at).toISOString()}>{source === "forwarded" && "Received "}{dateFormat.format(at)}</time>;
@@ -34,67 +29,8 @@ function ThreadHistory({ entries, empty = "No messages yet" }: { entries: Thread
   )}</ol>;
 }
 
-function Conversations({ athletes, player, onSelect, demo, renderThread, children }: MessageProps & {
-  demo?: { latest?: ThreadEntry; empty: string };
-  renderThread: (index: number | null) => ReactNode;
-  children?: ReactNode;
-}) {
-  const listId = useId();
-  const roster = useRef<HTMLUListElement>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
-  const previous = useRef<Selection>(undefined);
-  const scroll = useRef(0);
-  const selection = player === null ? (demo ? null : undefined) : player !== undefined && athletes[player] ? player : undefined;
-  useLayoutEffect(() => {
-    const last = previous.current;
-    previous.current = selection;
-    if (selection !== undefined) {
-      heading.current?.focus({ preventScroll: true });
-    } else if (last !== undefined && roster.current) {
-      roster.current.scrollTop = scroll.current;
-      const button = roster.current.querySelector<HTMLButtonElement>('[data-recipient="' + (last ?? "demo") + '"]');
-      button?.focus({ preventScroll: true });
-    }
-  }, [selection]);
-  function contact(index: number | null, name: string, preview: string, latest?: ThreadEntry) {
-    return <li key={index ?? "demo"}><button type="button" className="cr-thread-contact" data-recipient={index ?? "demo"}
-      aria-label={"Open conversation with " + name} aria-describedby={listId + "-" + (index ?? "demo")} onClick={() => {
-        scroll.current = roster.current?.scrollTop ?? 0;
-        onSelect(index);
-      }}>
-      <span className="cr-contact-summary"><span className="cr-contact-heading"><strong>{name}</strong>
-        {index === null && <small>Staff test</small>}</span>
-        <span className="cr-contact-preview" id={listId + "-" + (index ?? "demo")}>{latest ? (latest.source === "forwarded" ? "Admin forwarded · " : latest.label + " · ") + latest.body : preview}</span>
-      </span>
-      <MessageTime at={latest?.at}/><span aria-hidden="true" className="cr-thread-chevron">›</span>
-    </button></li>;
-  }
-  return <div className="cr-conversations">
-    <div hidden={selection !== undefined}>
-      <ul className="cr-thread-roster" aria-label="Messaging roster" ref={roster}>
-        {demo && contact(null, "Demo Player", demo.empty, demo.latest)}
-        {athletes.map((athlete, index) => contact(index, athlete.name, "No messages yet"))}
-      </ul>
-      {!athletes.length && !demo && <p className="cr-thread-empty">No players on this roster.</p>}
-      {children}
-    </div>
-    {selection !== undefined && <section className="cr-conversation" aria-label="Selected conversation">
-      <button type="button" className="cr-thread-back" onClick={() => onSelect(undefined)}><span aria-hidden="true">‹</span> Back to roster</button>
-      <h3 ref={heading} tabIndex={-1}>{selection === null ? "Demo Player" : athletes[selection].name}</h3>
-      {renderThread(selection)}
-    </section>}
-  </div>;
-}
-
-// Account reminders and shared demonstrations have team-wide records only.
-// Their existing flows stay together; team messages cannot identify a particular athlete.
-export function ReportMessages({ children, ...props }: MessageProps & { children?: ReactNode }) {
-  return <Conversations {...props} renderThread={() => <>
-    <p className="cr-recipient-role">Recipient unconfirmed</p>
-    <ThreadHistory entries={[]}/>
-  </>}>
-    {children && <details className="cr-team-messages"><summary>Team messages</summary>{children}</details>}
-  </Conversations>;
+export function ReportConversation() {
+  return <p className="cr-thread-empty">Individual contact details and conversation history are unavailable in this report.</p>;
 }
 
 function liveStatus(state: StaffState) {
@@ -139,11 +75,60 @@ export function StaffTextPanel({ state, blocked, onSend }: {
   </>;
 }
 
-export function StaffMessages({ athletes, player, onSelect, bridge }: MessageProps & { bridge?: StaffBridge }) {
+function useStaffSession(bridge?: StaffBridge) {
   const [state, setState] = useState<StaffState | null>(null);
+  const [error, setError] = useState("");
+  const version = useRef(0);
+  const accept = useCallback((next: StaffState) => {
+    version.current++;
+    setState(next);
+    setError("");
+  }, []);
+  useEffect(() => {
+    function refresh() {
+      if (!bridge || document.visibilityState === "hidden") return;
+      const request = ++version.current;
+      bridge.state().then(fresh => {
+        if (request === version.current) accept(fresh);
+      }).catch(() => {
+        if (request === version.current) setError("Couldn’t load the staff session. Refresh to check its status.");
+      });
+    }
+    refresh();
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      version.current++;
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [bridge, accept]);
+  return { state, setState: accept, error, setError, bridge };
+}
+
+export function latestStaffPreview(state: StaffState | null) {
+  const entry = demoThread(state).at(-1);
+  if (!entry || !state) return undefined;
+  const source = entry.source === "forwarded" ? "Admin forwarded" : entry.label;
+  return (state.mode === "rehearsal" ? "Rehearsal" : "Live staff text") + " · " + source + " · " + entry.body;
+}
+
+export function StaffFollowUp({ team, bridge, ...props }: {
+  team: SharedTeam; bridge?: StaffBridge; initialSelection?: FollowUpSelection;
+  playerIds?: readonly string[]; onMessageOpen: () => void;
+}) {
+  const session = useStaffSession(bridge);
+  return <CompactFollowUp {...props} team={team} showCompletions staffPilot
+    demoPreview={session.error ? undefined : latestStaffPreview(session.state)} renderConversation={player =>
+      <StaffConversation athletes={team.athletes} player={player} session={session}/>}/>;
+}
+
+function StaffConversation({ athletes, player, session }: {
+  athletes: SharedAthlete[]; player: number | null; session: ReturnType<typeof useStaffSession>;
+}) {
+  const { state, setState, error, setError, bridge } = session;
   const [digest, setDigest] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
   const pending = useRef(false);
   const view = useRef({ active: false });
   const [notice, setNotice] = useState("");
@@ -157,14 +142,6 @@ export function StaffMessages({ athletes, player, onSelect, bridge }: MessagePro
     rosterDigest(athletes).then(value => { if (active) setDigest(value); }).catch(() => {});
     return () => { active = false; };
   }, [athletes]);
-  useEffect(() => {
-    let active = true;
-    bridge?.state().then(value => { if (active) setState(value); }).catch(() => {
-      if (active) setError("Couldn’t load the staff session. Refresh to check its status.");
-    });
-    return () => { active = false; };
-  }, [bridge]);
-
   async function update(mode?: StaffState["mode"]) {
     if (!bridge || pending.current || (mode && (player !== null || !state || !staffSendReady(state, mode) || error))) return;
     const currentView = view.current;
@@ -189,31 +166,30 @@ export function StaffMessages({ athletes, player, onSelect, bridge }: MessagePro
       setError(sendStarted ? "The send outcome is unconfirmed. Refresh status before trying again." : "Couldn’t load the staff session. Refresh to check its status.");
     } finally { pending.current = false; setBusy(false); }
   }
-  const entries = demoThread(state);
-  const empty = state ? "No messages yet" : bridge && !error ? "Loading messages…" : "History unavailable";
   const checkedAt = state?.contacts?.rosterDigest === digest ? state?.contacts?.checkedAt : undefined;
   const checkedDate = checkedAt && Number.isFinite(Date.parse(checkedAt)) ? new Date(checkedAt) : undefined;
+  function conversation(index: number | null) {
+    if (index !== null) {
+      const contact = recipientStatus(state, digest, index);
+      const row = contactRow(state, digest, index);
+      const role = row?.guardianContactStatus === "verified" ? "Linked guardian" : row?.playerContactStatus === "recorded" ? "Player" : "Unconfirmed";
+      return <>
+        <p className="cr-recipient-role">Recipient · {role}</p>
+        <dl className="cr-contact-facts">
+          <div><dt>Player phone</dt><dd>{contact.player}</dd></div>
+          <div><dt>Guardian contact</dt><dd>{contact.guardian}</dd></div>
+        </dl>
+        {checkedDate && <p className="cr-contact-checked">Contacts checked <time dateTime={checkedDate.toISOString()}>{checkedDate.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "America/Los_Angeles" })}</time></p>}
+        <ThreadHistory entries={[]}/>
+        <p className="cr-contact-checked">Family messaging is held during the staff test.</p>
+      </>;
+    }
+    return state
+      ? <StaffTextPanel state={state} blocked={!bridge || busy || Boolean(error)} onSend={mode => { void update(mode); }}/>
+      : <p className="cr-thread-empty" role="status">{bridge && !error ? "Checking staff text status…" : "Open the connected staff report to check the live text."}</p>;
+  }
   return <div className="cr-staff-compose">
-    <Conversations athletes={athletes} player={player} onSelect={onSelect} demo={{ latest: entries.at(-1), empty }} renderThread={index => {
-      if (index !== null) {
-        const contact = recipientStatus(state, digest, index);
-        const row = contactRow(state, digest, index);
-        const role = row?.guardianContactStatus === "verified" ? "Linked guardian" : row?.playerContactStatus === "recorded" ? "Player" : "Unconfirmed";
-        return <>
-          <p className="cr-recipient-role">Recipient · {role}</p>
-          <dl className="cr-contact-facts">
-            <div><dt>Player phone</dt><dd>{contact.player}</dd></div>
-            <div><dt>Guardian contact</dt><dd>{contact.guardian}</dd></div>
-          </dl>
-          {checkedDate && <p className="cr-contact-checked">Contacts checked <time dateTime={checkedDate.toISOString()}>{checkedDate.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "America/Los_Angeles" })}</time></p>}
-          <ThreadHistory entries={[]}/>
-          <p className="cr-contact-checked">Family messaging is held during the staff test.</p>
-        </>;
-      }
-      return state
-        ? <StaffTextPanel state={state} blocked={!bridge || busy || Boolean(error)} onSend={mode => { void update(mode); }}/>
-        : <p className="cr-thread-empty" role="status">{bridge && !error ? "Checking staff text status…" : "Open the connected staff report to check the live text."}</p>;
-    }}/>
+    {conversation(player)}
     {notice && <p role="status">{notice}</p>}
     {error && <p role="alert">{error}</p>}
     {bridge ? <button className="cr-refresh-message" type="button" disabled={busy || (!state && !error)} onClick={() => update()}>Refresh status</button>

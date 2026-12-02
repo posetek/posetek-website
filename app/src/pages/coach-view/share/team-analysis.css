@@ -168,6 +168,18 @@
 .cr-org-heading small, .cr-org-description { color: var(--cr-muted); font-size: .82rem; }
 .cr-org-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .3rem 1rem; }
 .cr-org-heading h3 { margin: 0; font-size: 1.05rem; }
-.cr-org-filters { flex-wrap: wrap; margin: .7rem 0 1rem; }
+.cr-org-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.5rem), 1fr));
+  align-items: end;
+  margin: .7rem 0 1rem;
+}
+.cr-org-filters label { min-width: 0; }
+.cr-org-filters select { width: 100%; min-width: 0; }
 .cr-org-description { line-height: 1.4; margin: .4rem 0 .8rem; }
 .cr-history-filter select, .cr-org-filters select { min-height: 44px; }
+@media (max-width: 580px) {
+  .cr-analysis-toolbar .cr-chart-filters { flex-wrap: wrap; align-items: end; }
+  .cr-analysis-toolbar .cr-chart-filters > * { flex: 1 1 12rem; }
+  .cr-analysis-toolbar .cr-chart-filters select { width: 100%; min-width: 0; }
+}

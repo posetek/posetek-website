@@ -1,9 +1,12 @@
-import { ordinal, testName } from "../CoachStandings";
+import { testName } from "../CoachStandings";
 import { hasScore, type SharedAthlete } from "./reportData";
 import type { Category } from "./coachNotes";
 
 type Cue = { focus: string; category: Category; detail: string };
-export type TrainingOption = Cue & { direction: string; evidence: string };
+export type TrainingOption = Cue & {
+  direction: string;
+  score: { test: string; result: string; estimated: boolean; rank: number | null } | null;
+};
 
 const cues: Record<string, Cue> = {
   "Left dribble": { focus: "Left-foot control", category: "Technique", detail: "Carry through a turn with the left foot, then accelerate with the ball close." },
@@ -38,13 +41,12 @@ export function trainingFocusOptions(athlete: SharedAthlete): TrainingOption[] {
   function option(row: (typeof scored)[number] | undefined, fallback: Cue, direction: string): TrainingOption {
     const cue = row?.cue ?? fallback;
     const detail = athlete.position === "W" && cue === cues.Sprint ? "Accelerate down the wing after a forward first touch." : cue.detail;
-    const evidence = row ? [row.name, row.metric.result, ...(row.metric.estimated ? ["Estimated scale"] : []),
-      row.rank == null ? "Unranked" : ordinal(row.rank) + " team percentile"].join(" · ") : "Coach observation";
-    return { ...cue, detail, direction, evidence };
+    const score = row ? { test: row.name, result: row.metric.result, estimated: Boolean(row.metric.estimated), rank: row.rank } : null;
+    return { ...cue, detail, direction: row ? direction : "Practice suggestion", score };
   }
   const alternate = first?.cue.category === "Technique" || !first ? cues.Sprint : firstTouch;
   return [
-    option(first, firstTouch, strongest ? "Build on a strength" : scored.length ? "Build on a skill" : "Choose a starting focus"),
-    option(second, alternate, weakest || (first?.rank != null && second?.rank != null && second.rank < first.rank) ? "Develop a lower result" : "Choose a development focus"),
+    option(first, firstTouch, strongest ? "Build on a strength" : "Build a skill"),
+    option(second, alternate, weakest ? "Practice priority" : "Develop this skill"),
   ];
 }

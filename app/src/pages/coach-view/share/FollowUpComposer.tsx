@@ -1,3 +1,4 @@
+import { ReportChevron } from "./ReportChevron";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { rosterName, type SharedTeam } from "./reportData";
 
@@ -14,20 +15,25 @@ type Props = {
   onBack: () => void;
   staffPilot?: boolean;
   children?: ReactNode;
+  conversation?: ReactNode;
+  showConversation?: boolean;
 };
 
-export function FollowUpComposer({ team, audience, onBack, staffPilot, children }: Props) {
+export function FollowUpComposer({ team, audience, onBack, staffPilot, children, conversation, showConversation }: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
   const all = audience === "all";
   const selected = followUpMembers(team.athletes, audience);
   useEffect(() => { heading.current?.focus(); }, [audience]);
   return <section className="cr-follow-compose" aria-labelledby="cr-compose-title">
-    <button type="button" className="cr-compose-back" onClick={onBack}>‹ Back to roster</button>
+    <button type="button" className="cr-compose-back" onClick={onBack}><ReportChevron direction="back"/> Back to roster</button>
     <h3 tabIndex={-1} id="cr-compose-title" ref={heading}>{all ? "Message the team" : "Message a player"}</h3>
     {all ? <details className="cr-compose-audience">
       <summary>{rosterName(team)} · All {selected.length} {selected.length === 1 ? "player" : "players"}</summary>
       <ul>{selected.map((athlete, i) => <li key={i}>{athlete.name}</li>)}</ul>
     </details> : <p className="cr-compose-player">Player <strong>{selected[0]?.name}</strong></p>}
+    {conversation && <details className="cr-team-messages" open={showConversation || undefined}>
+      <summary>Contact and conversation</summary>{conversation}
+    </details>}
     {children ?? <ReviewDraft staffPilot={staffPilot}/>}
   </section>;
 }

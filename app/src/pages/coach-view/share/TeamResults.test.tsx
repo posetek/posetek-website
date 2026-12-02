@@ -45,10 +45,10 @@ function textContent(html: string) {
 }
 
 describe("coach team results", () => {
-  it("offers exactly four section choices on the home screen and mounts no report detail until opened", () => {
+  it("offers exactly three section choices on the home screen and mounts no report detail until opened", () => {
     const html = render(0, null);
     expect([...html.matchAll(/aria-haspopup="dialog" aria-label="([^"]+)"/g)].map(match => match[1])).toEqual(
-      ["Coaches Input", "Team Results", "Messages", "Athlete Follow Up"]);
+      ["Coaches Input", "Team Results", "Athlete Follow Up"]);
     expect(html).not.toMatch(/<dialog|class="cr-player"|cv-followup|cr-activity-table|cr-thread-roster/);
   });
   it("shows one scoped activity dialog with the three distinct activity measures", () => {
@@ -81,7 +81,7 @@ describe("coach team results", () => {
     }
     expect(staffRosterIndex(teams, undefined)).toBe(-1);
     expect(staffRosterIndex([teams[0], teams[0]], teams[0].team)).toBe(-1);
-    for (const section of ["results", "messages", "activity"] as const) {
+    for (const section of ["results", "activity"] as const) {
       for (const [index, team] of teams.entries()) {
         const html = renderToStaticMarkup(<TeamResults teams={teams} active={index} onSelectTeam={() => {}}
           record={() => {}} navigation={navigation(section)} staffHandsetRoster={index === staffRosterIndex(teams, teams[0].team)}/>);
@@ -104,33 +104,22 @@ describe("coach team results", () => {
     expect(html.match(/<details[^>]+class="cr-player"/g)).toHaveLength(1);
     expect(html).not.toContain("Try a team message");
     expect(render()).not.toContain("Demo Player");
-    const messages = renderToStaticMarkup(<TeamResults teams={[teams[0]]} active={0} navigation={navigation("messages")}
+    const messages = renderToStaticMarkup(<TeamResults teams={[teams[0]]} active={0} navigation={navigation("activity")}
       onSelectTeam={() => {}} record={() => {}} staffHandsetRoster/>);
-    expect(messages).toContain("Open staff messaging");
-    expect(messages).toContain('aria-label="Open conversation with Demo Player"');
+    expect(messages).toContain('aria-label="Send text to Demo Player"');
     expect(messages).toContain('aria-label="Open conversation with Example Runner"');
+    expect(messages).toContain('aria-label="Send Message to Example Runner"');
     expect(roster).toContain("View messaging contact");
-    expect(messages).not.toContain("Simulate reminder");
-    expect(messages).not.toContain("Send reminder");
-    expect(messages).not.toContain("Send to all");
+    expect(messages).not.toMatch(/Messaging roster|Open staff messaging|Simulate reminder|>Send reminder<|>Team messages</);
   });
 
-  it("keeps simulated team messages separate from individual conversations, scoped to the selected team", () => {
-    const messages = render(1, "messages");
-    expect(messages).toContain('class="cr-team-messages"');
-    expect(messages).not.toContain('id="cv-followup-review-0"');
-    expect(messages).toContain('id="cv-followup-review-1"');
-    expect(messages).toContain("Demo messages stay in this tab.");
-    expect(messages).not.toContain('class="cr-roster"');
-  });
-
-  it("uses only the signed-in reminder workflow when one is provided", () => {
-    const component = (staffHandsetRoster: boolean) => <TeamResults teams={[teams[0]]} active={0} onSelectTeam={() => {}}
-      record={() => {}} navigation={navigation("messages")} staffHandsetRoster={staffHandsetRoster} renderReminder={() => <button>Review parent recipients</button>}/>;
-    const signedIn = renderToStaticMarkup(component(false));
-    expect(signedIn).toContain("Review parent recipients");
-    expect(signedIn).not.toContain("Try a team message");
-    expect(renderToStaticMarkup(component(true))).not.toContain("Review parent recipients");
+  it("keeps team messages in their own disclosure below the active follow-up roster", () => {
+    const messages = render(1, "activity");
+    expect(messages).toContain('<summary>Team messages</summary>');
+    expect(messages).toContain('aria-label="Open conversation with Example Finisher"');
+    expect(messages).not.toContain("Example Runner");
+    expect(messages.match(/class="cr-activity-table/g)).toHaveLength(1);
+    expect(messages).not.toMatch(/Messaging roster|cv-followup-review|class="cr-roster"/);
   });
 
   it("shows reviewed values and their dates without estimate badges and keeps failed tests unavailable", () => {

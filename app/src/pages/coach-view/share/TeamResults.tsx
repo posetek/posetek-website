@@ -1,18 +1,20 @@
+import { ReportChevron } from "./ReportChevron";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { CoachStandings, ordinal, testName, type Metric } from "../CoachStandings";
 import { type createUsage, usageEnabled } from "./usage";
 import { TeamAnalysis, type TeamAnalysisMode } from "./TeamAnalysis";
 import type { FollowUpAudience } from "./FollowUpComposer";
-import { CompactFollowUp, Milestone } from "./CompactFollowUp";
+import { CompactFollowUp, followUpSelection, Milestone, type FollowUpSelection } from "./CompactFollowUp";
 import { CoachRoster } from "../CoachRoster";
 import { athleteCheckIn, CoachFollowUp } from "../CoachFollowUp";
 import { assessmentTeam, hasScore, rosterName, type SharedAthlete, type SharedTeam } from "./reportData";
-import { ReportMessages, StaffMessages } from "./StaffMessages";
+import { ReportConversation, StaffFollowUp } from "./StaffMessages";
 import type { StaffBridge } from "./staffBridge";
 import { TeamTabs, type TeamChoices } from "./TeamTabs";
 import { ReportDialog, SectionCards, type ReportNavigation } from "./ReportNavigation";
 import "./team-results.css";
 import "./report-home.css";
+import "./report-controls.css";
 
 
 type RecordAction = Awaited<ReturnType<typeof createUsage>>;
@@ -27,12 +29,6 @@ function TestDate({ date, full = false }: { date: string; full?: boolean }) {
   return <time dateTime={date} title={date}>{(full ? fullDateFormat : shortDateFormat).format(parsed)}</time>;
 }
 
-function Chevron() {
-  return <svg className="cr-chevron" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-    <path d="m6 3.5 4.5 4.5L6 12.5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/>
-  </svg>;
-}
-
 function ScoreCell({ metric, fallbackDate }: { metric?: Metric; fallbackDate?: string }) {
   if (!hasScore(metric)) return <span className="cr-empty-score" aria-label="Unavailable">—</span>;
   const date = metric.date || fallbackDate;
@@ -42,7 +38,7 @@ function ScoreCell({ metric, fallbackDate }: { metric?: Metric; fallbackDate?: s
 function AthleteProfile({ athlete, tests, team }: { athlete: SharedAthlete; tests: string[]; team: SharedTeam }) {
   const report = athlete.report;
   return <div className="cr-profile">
-    <h4>{athlete.name} <span>· {rosterName(team)}</span></h4>
+    <h4>{athlete.name}</h4>
     {report && report.metrics.some(hasScore) ? <ul className="cr-profile-grid">
       {tests.map(test => {
         const metric = report.metrics.find(m => testName(m.label) === test);
@@ -83,12 +79,12 @@ function RosterResults({ team, index, children, onOpen, onMessage, staffHandsetR
     <button type="button" className="cr-roster-toggle" aria-expanded={expanded} aria-controls={`cr-players-${index}`} onClick={onExpand}>
       <span>Team roster</span>
       <small>{team.athletes.length} {team.athletes.length === 1 ? "player" : "players"} · {playersWithResults} with results</small>
-      <Chevron/>
+      <ReportChevron/>
     </button>
     <div id={`cr-players-${index}`} hidden={!expanded}>
       {staffHandsetRoster && <button type="button" className="cr-staff-player" aria-label="Send text to Demo Player" onClick={() => onMessage(null)}>
         <span className="cr-name"><strong>Demo Player</strong><small>Staff test</small></span>
-        <span>Send text</span><Chevron/>
+        <span>Send text</span><ReportChevron/>
       </button>}
       <div className="cr-score-list" style={{ "--cr-count": Math.max(1, tests.length) } as CSSProperties}>
         <div className="cr-grid cr-labels" aria-hidden="true"><span>Player</span>
@@ -108,7 +104,7 @@ function RosterResults({ team, index, children, onOpen, onMessage, staffHandsetR
                 return <span className="cr-score-cell" key={test}><ScoreCell metric={metric} fallbackDate={athlete.report?.date}/></span>;
               })}
               <span className="cr-mobile-score">{highlight && <><span>{testName(highlight.label)}</span><ScoreCell metric={highlight} fallbackDate={athlete.report?.date}/></>}</span>
-              <Chevron/>
+              <ReportChevron/>
             </summary>
             <AthleteProfile athlete={athlete} team={team} tests={tests}/>
             <button type="button" className="cr-profile-contact" onClick={() => onMessage(player)}>View messaging contact</button>
@@ -129,11 +125,7 @@ export function TeamResults({ teams, active, onSelectTeam, teamChoices, record, 
 }) {
   const [mode, setMode] = useState<TeamAnalysisMode>("standings");
   const team = teams[active];
-  const [recipient, setRecipient] = useState<{ team: string; player: number | null }>();
-  const messagePlayer = recipient?.team === team.team ? recipient.player : undefined;
-  function setMessagePlayer(player: number | null | undefined) {
-    setRecipient(player === undefined ? undefined : { team: team.team, player });
-  }
+  const [recipient, setRecipient] = useState<{ team: string; selection: FollowUpSelection }>();
   const choices = teamChoices ?? { names: teams.map(rosterName), active, onSelect: onSelectTeam };
   function choose(index: number) {
     setRecipient(undefined);
@@ -142,8 +134,10 @@ export function TeamResults({ teams, active, onSelectTeam, teamChoices, record, 
   const picker = (controls: string) => <TeamTabs {...choices} onSelect={choose} label="Choose report team" controls={controls}/>;
   const panelPicker = choices.names.length > 1 ? picker("cr-panel-content") : undefined;
   function openMessageRecipient(player: number | null) {
-    setMessagePlayer(player);
-    navigation.open("messages");
+    const keys = followUpPlayerIds ?? team.athletes.map(athlete => athlete.name);
+    setRecipient({ team: team.team, selection: followUpSelection(keys, player ?? "demo", true) });
+    record("messages", active);
+    navigation.open("activity");
   }
   const [expandedRosters, setExpandedRosters] = useState<Record<string, boolean>>({});
   const [periods, setPeriods] = useState<Record<string, string>>({});
@@ -152,6 +146,10 @@ export function TeamResults({ teams, active, onSelectTeam, teamChoices, record, 
   const roster = assessmentTeam(team, period);
   // Latest scores can span different protocols. The standings always belong to one assessment.
   const standings = period ? roster : assessmentTeam(team, assessments[0]);
+  const followUp = {
+    team, playerIds: followUpPlayerIds, initialSelection: recipient?.team === team.team ? recipient.selection : undefined,
+    onMessageOpen: () => record("messages", active),
+  };
   const { reportRef } = navigation;
   return <main ref={reportRef} className="insights-shell cr-report">
     <div inert={navigation.section !== null}>
@@ -163,8 +161,7 @@ export function TeamResults({ teams, active, onSelectTeam, teamChoices, record, 
       <div id="cr-home-content" role={choices.names.length === 2 ? "tabpanel" : undefined}
         aria-labelledby={choices.names.length === 2 ? "cr-home-content-tab-" + choices.active : undefined}>
         <SectionCards canAddNotes={Boolean(renderInput)} open={section => {
-          setMessagePlayer(undefined);
-          if (section === "messages") record("messages", active);
+          setRecipient(undefined);
           navigation.open(section);
         }}/>
       </div>
@@ -188,16 +185,14 @@ export function TeamResults({ teams, active, onSelectTeam, teamChoices, record, 
               </div>}
               <TeamAnalysis team={standings} mode={mode} onModeChange={setMode}/>
             </RosterResults>)}
-        {navigation.section === "messages" && (staffHandsetRoster
-          ? <StaffMessages key={team.team} athletes={team.athletes} player={messagePlayer} onSelect={setMessagePlayer} bridge={staffBridge}/>
-          : <ReportMessages key={team.team} athletes={team.athletes} player={messagePlayer} onSelect={setMessagePlayer}>
-            {team.athletes.length > 0 && (renderReminder?.(active) ?? <CoachFollowUp
-              items={team.athletes.map(athlete => athleteCheckIn(athlete.name, legacyResults && athlete.followUp
-                ? "No app activity or completed workout recorded in the seven-day window." : "Team check-in"))} heading="Message athletes" idSuffix={`-review-${active}`}/>)}
-          </ReportMessages>)}
-        {navigation.section === "activity" && <CompactFollowUp key={team.team} team={team} showCompletions staffPilot={staffHandsetRoster} playerIds={followUpPlayerIds}
-          onDemoReminder={staffHandsetRoster ? () => openMessageRecipient(null) : undefined}
-          renderComposer={staffHandsetRoster ? undefined : audience => renderFollowUpReminder?.(active, audience)}/>}
+        {navigation.section === "activity" && (staffHandsetRoster
+          ? <StaffFollowUp key={team.team} {...followUp} bridge={staffBridge}/>
+          : <CompactFollowUp key={team.team} {...followUp} showCompletions
+              renderConversation={() => <ReportConversation/>} renderComposer={audience => renderFollowUpReminder?.(active, audience)}
+              teamMessages={team.athletes.length > 0 && (renderReminder ? renderReminder(active) : <CoachFollowUp
+                items={team.athletes.map(athlete => athleteCheckIn(athlete.name, legacyResults && athlete.followUp
+                  ? "No app activity or completed workout recorded in the seven-day window." : "Team check-in"))}
+                heading="Message athletes" idSuffix={`-review-${active}`}/>)}/>)}
       </ReportDialog>
     )}
   </main>;
