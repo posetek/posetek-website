@@ -233,7 +233,7 @@ export function CoachInput({
           <button className="coach-input__secondary coach-input__exit" type="button" onClick={() => requestExit("results")}>
             {!firstInput && <ReportChevron direction="back"/>}{firstInput ? "View team results" : "Back to report"}{firstInput && <ReportChevron/>}
           </button>
-        </> : <form onSubmit={submit}>
+        </> : <form id="coach-input-form" onSubmit={submit}>
           <div className="coach-input__selected">
             <div><strong>{athlete?.name}</strong>{role && <span className="coach-input__position">{role}</span>}</div>
             <button className="coach-input__change" onClick={() => requestExit("roster")} disabled={busy} type="button">Change player</button>
@@ -257,24 +257,23 @@ export function CoachInput({
               {option}<span aria-hidden="true" className="coach-input__radio"/>
             </button>)}
           </div>
-          {category && <>
-            <div className="coach-input__entry">
-              <label htmlFor="coach-input-detail">{saved ? "Edit coaching note" : "Coaching note"}</label>
-              <p id="coach-input-hint">In one sentence, what should they work on?</p>
-              <textarea id="coach-input-detail" ref={field} aria-describedby={coachDemo ? "coach-input-hint" : "coach-input-hint coach-input-privacy"} value={detail}
-                onChange={event => setDetail(event.target.value)} required maxLength={1000} disabled={busy}
-                placeholder={prompts[category]} rows={3}/>
-              {saveError && <p className="coach-input__error" role="alert">{saveError}</p>}
-              {!coachDemo && <p id="coach-input-privacy" className="coach-input__privacy">{authenticated ? "This note is private to your coach account." : localCoachNotes ? "Offline preview. Notes are saved in this browser." : "Anyone with this report link can read saved notes."}</p>}
-            </div>
-            <div className="coach-input__save-bar">
-              <button className="coach-input__primary" type="submit" disabled={!dirty || !detail.trim() || busy || loading || !!loadError}>
-                {busy ? "Saving…" : saved ? "Save changes" : "Save note"}
-              </button>
-            </div>
-          </>}
+          {category && <div className="coach-input__entry">
+            <label htmlFor="coach-input-detail">{saved ? "Edit coaching note" : "Coaching note"}</label>
+            <p id="coach-input-hint">In one sentence, what should they work on?</p>
+            <textarea id="coach-input-detail" ref={field} aria-describedby={coachDemo ? "coach-input-hint" : "coach-input-hint coach-input-privacy"} value={detail}
+              onChange={event => setDetail(event.target.value)} required maxLength={1000} disabled={busy}
+              placeholder={prompts[category]} rows={3}/>
+            {saveError && <p className="coach-input__error" role="alert">{saveError}</p>}
+            {!coachDemo && <p id="coach-input-privacy" className="coach-input__privacy">{authenticated ? "This note is private to your coach account." : localCoachNotes ? "Offline preview. Notes are saved in this browser." : "Anyone with this report link can read saved notes."}</p>}
+          </div>}
         </form>}
       </>}
     </div>
+    {!pendingExit && player !== null && category && <div className="coach-input__save-bar">
+      <button className="coach-input__primary" type="submit" form="coach-input-form"
+        disabled={!dirty || !detail.trim() || busy || loading || !!loadError}>
+        {busy ? "Saving…" : saved ? "Save changes" : "Save note"}
+      </button>
+    </div>}
   </dialog>;
 }
