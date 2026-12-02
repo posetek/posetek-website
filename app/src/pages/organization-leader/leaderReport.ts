@@ -36,8 +36,30 @@ export type CoachOutreach = Coverage & {
   assignmentStartDate?: string | null; assignmentEndDate?: string | null;
 };
 export type CoachTime = Coverage & { coachUid: string; coachName: string; activeMinutes: number | null };
+export type LeaderDay = {
+  date: string;
+  activePlayers: number | null; collectedPlayers: number | null;
+  activeMinutes: number | null; webMinutes: number | null; iosMinutes: number | null;
+  featureMinutes?: Record<string, number> | null;
+  workoutsStarted: number | null; workoutsCompleted: number | null; recordedMinutes: number | null;
+};
+type EngagementStatus = "returning" | "active" | "inactive" | "notCollected";
+type WorkoutStatus = "completed" | "inProgress" | "endedEarly" | "abandoned" | "none";
+type WorkoutOutcome = Exclude<WorkoutStatus, "none"> | "unknown";
+export type LeaderBreakdowns = {
+  usage: {
+    statuses: Record<EngagementStatus, number> | null;
+    webMinutes: number | null; iosMinutes: number | null; overlapMinutes: number | null;
+    featureMinutes: Record<string, number> | null;
+  };
+  workouts: {
+    statuses: Record<WorkoutStatus, number> | null; outcomes: Record<WorkoutOutcome, number> | null;
+    types: { key: string; started: number; completed: number }[] | null;
+  };
+};
 export type LeaderReport = LeaderQuery & {
   organizationName: string; teams: Team[]; totals: Metrics; teamRows: TeamMetrics[];
+  asOfMillis?: number; daily?: LeaderDay[]; breakdowns?: LeaderBreakdowns;
   coachActivity: { unavailable?: boolean; outreach: CoachOutreach[]; ranking: CoachTime[] };
 };
 export type RecoveryPlayer = { id: string; firstName: string; lastName: string };
