@@ -29,6 +29,7 @@ describe("admin directory presentation", () => {
     const html = renderToStaticMarkup(<MemoryRouter initialEntries={[url]}><MonitorAccounts source={{ ...directorySource, organizations: directoryRead.organizations }} /></MemoryRouter>);
     expect(html).toContain("Current club");
     expect(html).not.toContain("Open leader dashboard");
+    expect(html).not.toContain("Invite leader");
     expect(html).not.toContain("Copy leader sign-in link");
     expect(html).not.toContain("Old roster");
     expect(html).not.toContain("Legacy organization");
@@ -47,6 +48,8 @@ describe("admin directory presentation", () => {
       <MonitorAccounts preview={preview} source={{ ...directorySource, organizations: directoryRead.organizations }} />
     </MemoryRouter>);
     const html = render(false);
+    expect(html).toContain("Invite leader");
+    expect(render(true)).not.toContain("Invite leader");
     expect(html).toContain('href="/organization/leader?organizationId=vacaville"');
     expect(html).toContain('aria-label="Open leader dashboard for Vacaville United"');
     expect(html).toContain("Copy leader sign-in link");

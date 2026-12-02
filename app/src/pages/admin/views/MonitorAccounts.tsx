@@ -25,6 +25,7 @@ import { setWorkspaceMetricsScope, useWorkspaceMetrics } from "../lib/workspaceM
 import { WorkspaceAttention, WorkspaceMetricCells, WorkspaceReportControls, WorkspaceReportDetails, WorkspaceScopeHeader } from "./WorkspaceReporting";
 import type { WorkspaceMetricState, WorkspacePlayerMetric } from "./WorkspaceReporting";
 import DirectoryNavigator, { OrganizationDirectory, TeamDirectory } from "./DirectoryNavigator";
+import LeaderInvitationDialog from "./LeaderInvitationDialog";
 import { DirectoryFilters, DirectoryPlayerFilters, DirectoryWorkspaceTabs } from "./DirectoryWorkspaceControls";
 import AdminActivityReport from "./AdminActivityReport";
 import OnePagerTracking from "./OnePagerTracking";
@@ -89,6 +90,7 @@ export default function MonitorAccounts({ source = directorySource, preview = fa
 
 function LeaderDashboardLinks({ organization }: { organization: OrganizationRow }) {
   const [copyResult, setCopyResult] = useState<"copied" | "manual" | null>(null);
+  const [inviting, setInviting] = useState(false);
   async function copyLink() {
     const url = new URL(ORGANIZATION_LEADER_PATH, window.location.origin);
     try {
@@ -99,7 +101,9 @@ function LeaderDashboardLinks({ organization }: { organization: OrganizationRow 
     }
   }
   return <>
-    <Link className="primary-cta" to={adminLeaderDashboardPath(organization.id)} aria-label={`Open leader dashboard for ${organization.name}`}>
+    <button type="button" className="primary-cta" onClick={() => setInviting(true)}>Invite leader</button>
+    {inviting && <LeaderInvitationDialog organization={organization} onClose={() => setInviting(false)} />}
+    <Link className="quiet-button" to={adminLeaderDashboardPath(organization.id)} aria-label={`Open leader dashboard for ${organization.name}`}>
       <Icon name="space_dashboard" />Open leader dashboard
     </Link>
     <button type="button" className="quiet-button" onClick={copyLink}>Copy leader sign-in link</button>

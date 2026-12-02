@@ -2,6 +2,7 @@ import { Suspense, lazy } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { coachWorkspacePath } from "./lib/coach-navigation";
 import { ORGANIZATION_LEADER_PATH, readAdminLeaderOrganization } from "./lib/organization-leader-path";
+import { LEADER_INVITATION_PATH } from "./lib/leader-invitation-link";
 import UsageTracking from "./lib/insight-usage/UsageTracking";
 import UserIssueBoundary, { UserIssueCapture } from "./components/UserIssueBoundary";
 import "./pages/support/user-issues.scss";
@@ -10,6 +11,7 @@ const HomePage = lazy(() => import("./pages/home/HomePage"));
 const LandingPage = lazy(() => import("./pages/landing/LandingPage"));
 const FeedPage = lazy(() => import("./pages/feed/FeedPage"));
 const OrganizationLeaderEntry = lazy(() => import("./pages/organization/OrganizationLeaderEntry"));
+const LeaderInvitationPage = lazy(() => import("./pages/organization/LeaderInvitationPage"));
 const OrganizationPage = lazy(() => import("./pages/organization/OrganizationPage"));
 const StaffInvitePage = lazy(() => import("./pages/staff-invite/StaffInvitePage"));
 const AthletePortalPage = lazy(() => import("./pages/athlete-portal/AthletePortalPage"));
@@ -65,6 +67,7 @@ export default function App() {
           <Route path="/feed.html" element={<FeedPage />} />
 
           <Route path={ORGANIZATION_LEADER_PATH} element={<LeaderRoute />} />
+          <Route path={LEADER_INVITATION_PATH} element={<LeaderInvitationPage />} />
           <Route path="/organization" element={<OrganizationPage />} />
           <Route path="/join" element={<StaffInvitePage />} />
 

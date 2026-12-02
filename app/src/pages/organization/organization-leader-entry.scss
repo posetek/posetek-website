@@ -32,6 +32,7 @@
     background: #185c43; color: white; font: inherit; font-weight: 650; cursor: pointer;
   }
   button:hover { background: #123f30; }
+  input[readonly] { background: #f1f4f1; color: #384f41; }
   button:disabled { cursor: wait; }
   button + button { margin-left: 8px; }
   p[role="alert"] { color: #972e25; }
