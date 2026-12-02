@@ -1,5 +1,26 @@
 # AI consent version 2 — source candidate
 
+**December 1 review publication:** commit `8445fb6` contains the parent-form copy
+and tests; no website runtime changed in this follow-up. The owner authorized
+commit/push/PR preparation and directed us to assume Nolan's permission/provider
+work complete for this scope. That assumption does not record independent evidence
+verification or enable a production flow. Coordinated backend/native release and
+signed-device acceptance remain required. Keep `[skip netlify]` on the commit and
+PR title to suppress branch deployment and Deploy Preview creation; no deployment
+or App Store action is authorized.
+
+**December 1 dependency qualification:** the review branch raises the React
+Router minimum to 7.18.5 (locked at 7.18.7), and patches transitive
+`websocket-driver`/`websocket-extensions` to 0.8.3/0.3.0. This resolves the new
+router and websocket audit findings without adding exceptions or changing
+Firebase SDK versions. A clean Node 22 install, all 2,985 website unit tests and
+TypeScript and the application/Astro build pass; the dependency gate reports
+zero findings. All seven local Chromium guest checks pass, including sign-in,
+account-dialog navigation and privacy reload, with external traffic blocked. The
+initial hosted application/marketing compile checks passed, but hosted browser
+checks did not start because Ubuntu downloads exhausted the job timeout. Final validation
+belongs to draft PR #188; no hosted or signed-device acceptance is claimed.
+
 **Current status (November 21):** the owner approved a temporary represented-athlete
 AI restriction for the release candidate. The account control now says permission
 covers the caller's own canonical athlete profile; staff, coaches and linked parents
@@ -45,3 +66,30 @@ version-1 grants fail closed once enforcement changes. Compose web changes onto
 the then-approved runtime and preserve the freshly inventoried served files;
 the full main tree contains unrelated held candidates. This source note does
 not approve publication or supersede earlier production receipts.
+
+## Parental permission follow-up — local source, November 22, 2026
+
+Consent, privacy and Support copy now describe the user-selected under-13 and
+explicit-requirement policy, birth-date resolution, and native Account settings →
+Children's AI sharing. New gateway age/parent/verification refusal codes map to
+specific recovery messages. The website has no parent-account management shell;
+parents use the existing native parent account. Opening the web consent control
+still does not grant anything, and a child's own choice cannot replace parental
+approval. Backend `release/PARENTAL_AI_CONSENT_2026-11-22.md` defines the trusted
+records and coordinated release requirements. This source is not deployed.
+
+## Verification intake follow-up — local source, November 23, 2026
+
+Support and privacy copy now match the native missing-date entry, per-child
+verification request and parent-form review process in the November 30 local
+patch. Form evidence must be
+matched to the current parent and child; it does not itself grant AI permission.
+Email/payment confirmation is deferred. A server-authorized
+reviewer records completed verification; the parent then separately approves AI
+sharing. Copy explains the account bindings, method, reviewer, case reference,
+disclosure/provider scope and decision history retained by this process.
+No identity documents or call recordings are collected by this flow. Native
+screens and backend operations remain unpublished; company approval, reviewer
+training/authorization, private case retention, provider evidence and signed
+device acceptance remain release prerequisites. Keep `[skip netlify]` and do
+not publish these descriptions ahead of the coordinated flow.
