@@ -7,8 +7,7 @@ import { dailyUsageCategories, USAGE_CATEGORIES } from "../insights/lib/dailyUsa
 import { platformSlices, shortDate, USAGE_LABELS, weeklySeries, WORKOUT_LABELS, workoutTypeLabel } from "../insights/lib/expanded";
 import { shiftDate } from "../insights/lib/expandedQuery";
 import "../insights/insights.scss";
-import { availableMetrics } from "./LeaderActivity";
-import { LEADER_TIMEZONE } from "./leaderReport";
+import { availableMetrics, LEADER_TIMEZONE } from "./leaderReport";
 import type { LeaderDay, LeaderReport } from "./leaderReport";
 
 const tabs = [["players", "Players"], ["usage", "Time usage"], ["workouts", "Workouts"]] as const;

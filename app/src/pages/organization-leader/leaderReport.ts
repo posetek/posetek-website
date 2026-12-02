@@ -21,6 +21,18 @@ export type Metrics = {
   recordedMinutes: number | null;
   estimatedMinutes: number | null;
 };
+export function availableMetrics(row: Metrics) {
+  const measured = row.usageComplete !== false && (row.collectedPlayers !== 0 || row.roster === 0);
+  return {
+    ...row,
+    activePlayers: measured ? row.activePlayers : null,
+    returningPlayers: measured ? row.returningPlayers : null,
+    activeMinutes: measured ? row.activeMinutes : null,
+    collectedPlayers: row.usageComplete === false ? null : row.collectedPlayers,
+    ...(row.workoutsComplete === false ? { workoutsStarted: null, workoutsCompleted: null, estimatedMinutes: null, recordedMinutes: null } : {}),
+  };
+}
+
 export type TeamMetrics = Metrics & { teamId: string | null; teamName: string };
 type Coverage = {
   coverage: "complete" | "partial" | "unavailable";

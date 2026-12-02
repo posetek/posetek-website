@@ -1,5 +1,5 @@
 import { dateInZone } from "../insights/lib/expandedQuery";
-import { formatDay, LEADER_TIMEZONE } from "./leaderReport";
+import { availableMetrics, formatDay, LEADER_TIMEZONE } from "./leaderReport";
 import type { CoachOutreach, CoachTime, Dates, Metrics, TeamMetrics } from "./leaderReport";
 
 const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
@@ -12,18 +12,6 @@ const percentage = (value: number, roster: number) => Math.round(value * 100 / r
 function participation(value: number | null, roster: number) {
   if (!known(value)) return "Unavailable";
   return number.format(value) + " of " + number.format(roster) + (roster ? " (" + percentage(value, roster) + ")" : "");
-}
-
-function availableMetrics(row: Metrics) {
-  const measured = row.usageComplete !== false && (row.collectedPlayers !== 0 || row.roster === 0);
-  return {
-    ...row,
-    activePlayers: measured ? row.activePlayers : null,
-    returningPlayers: measured ? row.returningPlayers : null,
-    activeMinutes: measured ? row.activeMinutes : null,
-    collectedPlayers: row.usageComplete === false ? null : row.collectedPlayers,
-    ...(row.workoutsComplete === false ? { workoutsStarted: null, workoutsCompleted: null, estimatedMinutes: null, recordedMinutes: null } : {}),
-  };
 }
 
 export function HeadlineMetrics({ totals: input }: { totals: Metrics }) {
