@@ -37,6 +37,16 @@ describe("staff activation management", () => {
 
 
 describe("organization staff presentation", () => {
+  it.each([true, false])("starts the opening rule settled only for reduced motion (%s)", reduced => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(prefers-reduced-motion: reduce)" && reduced }));
+    try {
+      const html = renderToStaticMarkup(<MemoryRouter><OrganizationPage /></MemoryRouter>);
+      expect(html.includes('data-opening-settled="true"')).toBe(reduced);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("opts in on the staff route and keeps the Admin embed in its own theme", () => {
     const staff = renderToStaticMarkup(<MemoryRouter><OrganizationPage /></MemoryRouter>);
     const admin = renderToStaticMarkup(<MemoryRouter><OrganizationPage admin /></MemoryRouter>);

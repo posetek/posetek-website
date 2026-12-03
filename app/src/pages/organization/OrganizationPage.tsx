@@ -25,6 +25,8 @@ import "../../styles/track-notes.css";
 import "../../../fieldkit/assets/track-notes-fonts.css";
 import "./organization-staff-notes.scss";
 
+const reducedMotion = "(prefers-reduced-motion: reduce)";
+
 type IssuedInvitation = (IssuedAccessLink & { player?: false; organizationName?: string })
   | { playerId: string; email: string; player: true };
 
@@ -32,6 +34,17 @@ export default function OrganizationPage({ admin = false }: { admin?: boolean })
   const navigate = useNavigate();
   const [query] = useSearchParams();
   const requested = accountContext(query);
+  const [openingComplete, setOpeningComplete] = useState(() => admin || Boolean(globalThis.matchMedia?.(reducedMotion).matches));
+  useEffect(() => {
+    if (openingComplete) return;
+    const preference = window.matchMedia(reducedMotion);
+    const settleWhenReduced = ({ matches }: MediaQueryList | MediaQueryListEvent) => {
+      if (matches) setOpeningComplete(true);
+    };
+    preference.addEventListener("change", settleWhenReduced);
+    settleWhenReduced(preference);
+    return () => preference.removeEventListener("change", settleWhenReduced);
+  }, [openingComplete]);
   const [context, setContext] = useState<ClubContext | null>(null);
   const [organizationId, setOrganizationId] = useState("");
   const [teamId, setTeamId] = useState("");
@@ -267,7 +280,9 @@ export default function OrganizationPage({ admin = false }: { admin?: boolean })
     </>}
   </main>;
   if (admin) return <div className="pt-club">{body}</div>;
-  return <div className="pt-pose portal-body pt-club pt-org-staff track-notes"><OrganizationHeader ready={manager} orgId={organizationId || undefined} teamId={teamId || undefined} email={auth.currentUser?.email || undefined} onSignOut={() => { void auth.signOut().then(() => navigate("/signin")).catch(() => setError("Sign out failed. Try again.")); }} />{body}</div>;
+  return <div className="pt-pose portal-body pt-club pt-org-staff track-notes" data-opening-settled={openingComplete || undefined}
+    onAnimationEnd={event => { if (event.animationName === "staff-opening-rule") setOpeningComplete(true); }}>
+    <OrganizationHeader ready={manager} orgId={organizationId || undefined} teamId={teamId || undefined} email={auth.currentUser?.email || undefined} onSignOut={() => { void auth.signOut().then(() => navigate("/signin")).catch(() => setError("Sign out failed. Try again.")); }} />{body}</div>;
 }
 export function StaffInvitationList({ invitations, busy, onReplace, onRevoke }: {
   invitations: ClubContext["invitations"]; busy: boolean;

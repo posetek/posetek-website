@@ -130,7 +130,7 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .club-heading::after { animation: staff-opening-rule 660ms cubic-bezier(.18, .78, .25, 1) both; }
+    &:not([data-opening-settled]) .club-heading::after { animation: staff-opening-rule 660ms cubic-bezier(.18, .78, .25, 1) both; }
   }
 }
 @keyframes staff-opening-rule {
