@@ -1,14 +1,21 @@
 import { getSafeReturnToUrl, playerStatsRoute } from "./landing-helpers";
+import { ORGANIZATION_LEADER_PATH, readAdminLeaderOrganization, adminLeaderDashboardPath } from "../../lib/organization-leader-path";
 
-export type AccountRole = "admin" | "manager" | "coach" | "independent" | "player" | "pending";
+export type AccountRole = "admin" | "leader" | "manager" | "coach" | "independent" | "player" | "pending";
 
 /** Routing is a convenience. Destination pages and server membership checks still enforce access. */
 export function accountDestination(role: AccountRole, playerId: string | null, search: string, base: string, origin: string): string {
+  if (role === "leader") return ORGANIZATION_LEADER_PATH;
   const home = role === "admin" ? "/admin" : role === "manager" ? "/organization"
     : role === "coach" || role === "independent" ? "/insights" : role === "player" && playerId ? playerStatsRoute(playerId) : "/join";
   const target = getSafeReturnToUrl(search, base, origin);
   if (!target) return home;
-  const path = new URL(target).pathname;
+  const url = new URL(target);
+  const path = url.pathname;
+  if (path === ORGANIZATION_LEADER_PATH) {
+    const organizationId = readAdminLeaderOrganization(url.search);
+    return role === "admin" && organizationId ? origin + adminLeaderDashboardPath(organizationId) : home;
+  }
   if (role === "player" && ["/feed", "/feed.html"].includes(path)) return home;
   const staff = role === "admin" || role === "manager" || role === "coach" || role === "independent";
   if (path === "/admin" || path.startsWith("/admin/")) return role === "admin" ? target : home;
