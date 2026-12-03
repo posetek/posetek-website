@@ -63,6 +63,52 @@ for (const [route, title] of [
   });
 }
 
+test('Coaches opening rule runs once, respects reduced motion, and stays scoped to Coaches', { timeout: 30_000 }, async t => {
+  const page = await pageFor(t);
+  await page.addInitScript(() => {
+    window.coachOpening = { starts: 0, ends: 0 };
+    for (const [type, key] of [['animationstart', 'starts'], ['animationend', 'ends']]) {
+      document.addEventListener(type, event => {
+        if (event.animationName === 'coach-notes-opening' && event.target.matches('.coach-opening-rule')) {
+          window.coachOpening[key]++;
+        }
+      });
+    }
+  });
+
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto(origin + '/coaches/');
+  await page.waitForFunction(() => window.coachOpening.ends > 0);
+  await page.locator('[data-showcase-enhanced]').waitFor();
+  await page.getByRole('link', { name: 'Explore the sample team report' }).click();
+  await page.waitForFunction(() => document.activeElement?.id === 'demo-heading-club');
+  assert.deepEqual(await page.evaluate(() => window.coachOpening), { starts: 1, ends: 1 });
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  const rule = page.locator('.coach-opening-rule');
+  await rule.waitFor({ state: 'visible' });
+  assert.equal(await rule.evaluate(el => getComputedStyle(el).animationName), 'none');
+  assert.ok(await rule.evaluate(el => Math.abs(el.getBoundingClientRect().width - el.offsetWidth) < 1),
+    'The reduced-motion rule displays at its full width.');
+  assert.deepEqual(await page.evaluate(() => window.coachOpening), { starts: 0, ends: 0 });
+  await page.locator('.coach-opening-rule[data-settled]').waitFor();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  assert.equal(await rule.evaluate(el => getComputedStyle(el).animationName), 'none',
+    'Turning motion back on keeps the opening rule settled.');
+  const loadedFonts = await page.evaluate(async () => {
+    await document.fonts.ready;
+    return [...document.fonts].filter(face => face.status === 'loaded').map(face => face.family.replaceAll('"', ''));
+  });
+  for (const family of ['Montagu Slab', 'Manrope']) assert.ok(loadedFonts.includes(family), `${family} loads with external requests blocked.`);
+
+  await page.goto(origin + '/');
+  const playerTitle = page.getByRole('heading', { name: 'What do I train next?' });
+  await playerTitle.waitFor();
+  assert.doesNotMatch(await playerTitle.evaluate(el => getComputedStyle(el).fontFamily), /Montagu Slab/i);
+  assert.equal(await page.locator('.coach-opening-rule').count(), 0);
+});
+
 for (const route of ['/signin', '/kickai.html']) {
   test(`guest sign-in ${route}: player account dialog opens and closes`, { timeout: 30_000 }, async t => {
     const page = await pageFor(t);
