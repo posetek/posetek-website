@@ -1,0 +1,23 @@
+.leader-entry .leader-opening-rule {
+  display: block;
+  overflow: hidden;
+  height: 3px;
+  background: var(--tn-rule);
+}
+.leader-entry .leader-opening-rule i {
+  display: block;
+  width: clamp(52px, 12%, 112px);
+  height: 100%;
+  background: var(--tn-green);
+  border-right: 12px solid var(--tn-lime);
+  transform-origin: left;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .leader-entry .leader-opening-rule i:not([data-settled]) {
+    animation: leader-rule-draw 560ms cubic-bezier(.16,.7,.24,1) both;
+  }
+}
+@keyframes leader-rule-draw {
+  from { transform: scaleX(.12); }
+  to { transform: scaleX(1); }
+}

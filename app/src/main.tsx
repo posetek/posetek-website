@@ -4,7 +4,9 @@ import "./styles/base.css";
 import App from "./App";
 import { capturePlayerInvitationLink } from "./pages/landing/player-invitation-link";
 import { captureStaffAccessLink } from "./lib/account-access";
+import { captureLeaderInvitation } from "./lib/leader-invitation-link";
 
+captureLeaderInvitation(window);
 captureStaffAccessLink(window);
 capturePlayerInvitationLink(window);
 
