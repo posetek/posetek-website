@@ -228,7 +228,8 @@ function ReminderHistory({ teamId }: { teamId: string }) {
           {history.state.data.replies.length > 0 && <h4>Forwarded by Vacaville Admin</h4>}
           {history.state.data.replies.map((r) => (
             <article key={r.id}>
-              <strong>{dateLabel(r.receivedAt)}</strong>
+              <strong>{r.parentLabel || "Parent reply"}</strong>
+              <small> · {dateLabel(r.receivedAt)}</small>
               <p>{r.body}</p>
             </article>
           ))}

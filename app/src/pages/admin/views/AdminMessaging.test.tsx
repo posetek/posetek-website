@@ -15,7 +15,7 @@ vi.mock("../../../lib/organization-data", () => ({ clubCall: mocks.clubCall, get
 vi.mock("../lib/useAccountLoad", () => ({ useAccountLoad: mocks.load }));
 
 import AdminMessaging from "./AdminMessaging";
-import { ReplyInbox } from "../../coach-reminders/ReminderAdmin";
+import { ManagerReplyInbox, ReplyInbox } from "../../coach-reminders/ReminderAdmin";
 import { vacavilleId } from "../../coach-reminders/reminders";
 
 const org = { id: vacavilleId, name: "Vacaville United", schemaVersion: 2 };
@@ -36,6 +36,14 @@ beforeEach(() => {
 });
 
 describe("Vacaville admin messaging", () => {
+  it("opens the parent inbox only for a Vacaville manager in the club workspace", () => {
+    const render = (scope: ClubContext) => renderToStaticMarkup(<ManagerReplyInbox context={scope}/>);
+    expect(render({ ...context, role: "manager" })).toContain("Parent inbox");
+    expect(render({ ...context, role: "manager", organization: { ...org, id: "other-club" } })).toBe("");
+    expect(render({ ...context, role: "coach" })).toBe("");
+    expect(mocks.load).not.toHaveBeenCalled();
+  });
+
   it("links each primary view to Vacaville and marks only the current location", () => {
     const base = "/admin/messaging?orgId=" + vacavilleId;
     for (const [section, label] of [["", "Inbox"], ["forwarded", "Forwarded replies"], ["plan", "Texting plan"]]) {
