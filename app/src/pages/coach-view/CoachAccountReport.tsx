@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { auth, db } from "../../lib/firebase";
 import { clubCall } from "../../lib/organization-data";
+import CoachPageActivity from "../../lib/coach-page-activity/CoachPageActivity";
 import { CoachInput } from "./share/CoachInput";
 import { TeamResults } from "./share/TeamResults";
 import { useReportNavigation, type ReportNavigation } from "./share/ReportNavigation";
@@ -211,6 +212,7 @@ function TeamPage({
               renderFollowUpReminder={organizationId === vacavilleId ? (_, audience) => reminders(audience) : undefined}
             />
           )}
+          <CoachPageActivity uid={uid} organizationId={organizationId} teamId={teamId} />
           <footer className="ca-footer">
             <Link to={`/insights?${new URLSearchParams({ orgId: organizationId, teamId })}`}>
               Team Insights
@@ -273,6 +275,8 @@ function AssignedTeams({
     );
   const team = selectedReportTeam(choices, orgId, teamId, complete);
   if (team) return <TeamPage key={teamKey(team)} navigation={navigation} uid={uid} choices={choices} scope={team} choose={choose} />;
+  const [club] = choices;
+  const singleClub = complete && !teamId && club && choices.every(choice => choice.organizationId === club.organizationId);
   return (
     <main className="ca-state">
       <h1>My teams</h1>
@@ -295,6 +299,7 @@ function AssignedTeams({
         </p>
       )}
       <button onClick={() => retry(n => n + 1)}>Refresh my teams</button>
+      {singleClub && <CoachPageActivity uid={uid} organizationId={club.organizationId} teamId={null} />}
       <Link to="/insights">Team Insights</Link>
     </main>
   );
