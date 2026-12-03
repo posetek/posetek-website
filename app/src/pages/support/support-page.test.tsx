@@ -44,6 +44,11 @@ describe("support page", () => {
       "does not delete their players’ accounts or recordings"]) expect(html).toContain(text);
   });
 
+  it("explains how to withdraw the Apple speech choice", () => {
+    expect(html).toContain("Account settings → Stop sharing audio with Apple");
+    expect(html).toContain("your account on this device");
+  });
+
   it("describes the owner-only AI restriction without a staff exception", () => {
     const answer = html.slice(html.indexOf('id="ai-sharing"'), html.indexOf('id="diagnostic-media"'));
     expect(answer).toContain("AI-sharing permission covers your own athlete profile only.");

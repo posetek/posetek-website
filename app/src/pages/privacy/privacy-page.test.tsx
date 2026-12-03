@@ -41,7 +41,7 @@ describe("privacy policy page", () => {
   });
 
   it("discloses prospective account attribution, anonymous shared visits and unchanged historical anonymity", () => {
-    expect(POLICY_LAST_UPDATED).toBe("November 21, 2026");
+    expect(POLICY_LAST_UPDATED).toBe("December 2, 2026");
     const section = html.match(/<section id="app-feedback"[\s\S]*?<\/section>/)?.[0] ?? "";
     expect(section).toContain("before you answer");
     expect(section).toContain("requires a signed-in account");
@@ -116,9 +116,15 @@ describe("privacy policy page", () => {
     expect(html).not.toContain("with their own AI-sharing permission");
   });
 
+  it("explains the Apple speech permission and how to withdraw it", () => {
+    expect(html).toContain("Account settings → Stop sharing audio with Apple");
+    expect(html).toContain("your account on this device");
+    expect(html).not.toContain("Voice mode sends the text of what you say, not an audio recording");
+  });
+
   it("discloses voice mode, camera uses and the community feed", () => {
     const data = html.match(/<section id="information-we-collect"[\s\S]*?<\/section>/)?.[0] ?? "";
-    for (const text of ["Speech recognition runs on your iPhone", "not an audio recording", "Warm-up tracking",
+    for (const text of ["Speech recognition runs on your iPhone", "sending audio to Apple&#x27;s speech service", "Warm-up tracking",
       "Watch mode", "do not save or upload video", "Save video to cloud"]) expect(data).toContain(text);
     const sharing = html.match(/<section id="how-we-share-information"[\s\S]*?<\/section>/)?.[0] ?? "";
     for (const text of ["community feed is off unless", "teammates, coaches and staff",
