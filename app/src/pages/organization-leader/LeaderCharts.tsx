@@ -1,7 +1,6 @@
 import { useId, useMemo } from "react";
 import AdminTabs from "../admin/views/AdminTabs";
-import { ActivityChart, BreakdownChart } from "../insights/BreakdownChart";
-import { LightChartSurface } from "../insights/ChartSurface";
+import { LeaderActivityChart as ActivityChart, LeaderBreakdownChart as BreakdownChart, LeaderChartSurface } from "./LeaderChartSurface";
 import DailyUsageChart from "../insights/DailyUsageChart";
 import { dailyUsageCategories, USAGE_CATEGORIES } from "../insights/lib/dailyUsage";
 import { platformSlices, shortDate, USAGE_LABELS, weeklySeries, WORKOUT_LABELS, workoutTypeLabel } from "../insights/lib/expanded";
@@ -143,7 +142,7 @@ export default function LeaderCharts({ report, view, onView }: { report: LeaderR
   return <section className="leader-charts pt-insights" aria-label="Player and workout reports">
     <AdminTabs active={view} onChange={onView} idPrefix={id} label="Report charts" tabs={tabs} className="leader-chart-tabs"/>
     {tabs.map(([tab]) => <div id={id + "-panel-" + tab} key={tab} role="tabpanel" aria-labelledby={id + "-tab-" + tab} hidden={tab !== view} tabIndex={0}>
-      {tab === view && <LightChartSurface><LeaderChartPanel report={report} view={view}/></LightChartSurface>}
+      {tab === view && <LeaderChartSurface><LeaderChartPanel report={report} view={view}/></LeaderChartSurface>}
     </div>)}
     {measured(report.asOfMillis) && Number.isFinite(new Date(report.asOfMillis).valueOf())
       && <p className="insights-note">Report as of {displayTime.format(report.asOfMillis)} Pacific time.</p>}
