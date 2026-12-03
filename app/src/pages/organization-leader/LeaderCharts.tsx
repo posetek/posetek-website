@@ -42,7 +42,7 @@ function Players({ report, days }: { report: LeaderReport; days: LeaderDay[] | n
     {days ? <ActivityChart title="Player activity by day" labels={days.map(day => shortDate(day.date))} rowLabel="Date" unit="players"
       series={[{ label: "Active players", values: days.map(day => day.activePlayers) }, { label: "Players with tracking", values: days.map(day => day.collectedPlayers) }]}
       note="Each bar counts distinct player profiles on that Pacific date. The period total counts each profile once."/>
-      : <ChartMessage title="Player activity by day">Daily player counts are unavailable for this report.</ChartMessage>}
+      : report.period !== "allTime" && <ChartMessage title="Player activity by day">Daily player counts are unavailable for this report.</ChartMessage>}
   </div><p className="insights-note">Usage follows the player profile and includes activity by a linked guardian using that profile.</p></>;
 }
 
@@ -70,7 +70,7 @@ function Usage({ report, days }: { report: LeaderReport; days: LeaderDay[] | nul
         series={[{ label: "Website", values: weeks.values[0] }, { label: "iOS app", values: weeks.values[1] }]}
         note="Weeks start on Monday and include measured dates within the selected period. Platform totals can overlap. Total active use counts simultaneous use once."/>
       <DailyUsageChart days={days} period={period} selectedPeriodOnly/>
-    </> : <ChartMessage title="Estimated active use over time">Daily and weekly usage history is unavailable for this report.</ChartMessage>}
+    </> : report.period !== "allTime" && <ChartMessage title="Estimated active use over time">Daily and weekly usage history is unavailable for this report.</ChartMessage>}
   </>;
 }
 
@@ -98,7 +98,7 @@ function Workouts({ report, days }: { report: LeaderReport; days: LeaderDay[] | 
     {weeks ? <ActivityChart title="Workout activity by week" labels={weeks.labels} unit="logs"
       series={[{ label: "Started", values: weeks.values[0] }, { label: "Completed as logged", values: weeks.values[1] }]}
       note="Weeks start on Monday. Starts use their start date. Completions use their end date, including workouts that began before the selected period."/>
-      : <ChartMessage title="Workout activity by week">Weekly workout activity is unavailable for this report.</ChartMessage>}
+      : report.period !== "allTime" && <ChartMessage title="Workout activity by week">Weekly workout activity is unavailable for this report.</ChartMessage>}
   </>;
 }
 
@@ -121,8 +121,7 @@ function TeamComparison({ report, view }: { report: LeaderReport; view: "players
   </>;
 }
 
-function LeaderChartPanel({ report, view }: { report: LeaderReport; view: ChartView }) {
-  const days = useMemo(() => selectedDays(report), [report]);
+function LeaderChartPanel({ report, view, days }: { report: LeaderReport; view: ChartView; days: LeaderDay[] | null }) {
   if (view === "workouts") return <>
     {report.totals.workoutsComplete === false
       ? <ChartMessage title="Workout reporting unavailable">Workout records could not be read for this selection.</ChartMessage>
@@ -137,13 +136,16 @@ function LeaderChartPanel({ report, view }: { report: LeaderReport; view: ChartV
   </>;
 }
 
-export default function LeaderCharts({ report, view, onView }: { report: LeaderReport; view: ChartView; onView(view: ChartView): void }) {
+export default function LeaderCharts({ report, view, onView, onOpenWeek }: { report: LeaderReport; view: ChartView; onView(view: ChartView): void; onOpenWeek?(): void }) {
+  const days = useMemo(() => selectedDays(report), [report]);
   const id = useId();
   return <section className="leader-charts pt-insights" aria-label="Player and workout reports">
     <AdminTabs active={view} onChange={onView} idPrefix={id} label="Report charts" tabs={tabs} className="leader-chart-tabs"/>
     {tabs.map(([tab]) => <div id={id + "-panel-" + tab} key={tab} role="tabpanel" aria-labelledby={id + "-tab-" + tab} hidden={tab !== view} tabIndex={0}>
-      {tab === view && <LeaderChartSurface><LeaderChartPanel report={report} view={view}/></LeaderChartSurface>}
+      {tab === view && <LeaderChartSurface><LeaderChartPanel report={report} view={view} days={days}/></LeaderChartSurface>}
     </div>)}
+    {report.period === "allTime" && !days && <div className="leader-week-detail"><span>Select a week for daily detail.</span>
+      {onOpenWeek && <button className="leader-button" type="button" onClick={onOpenWeek}>View this week</button>}</div>}
     {measured(report.asOfMillis) && Number.isFinite(new Date(report.asOfMillis).valueOf())
       && <p className="insights-note">Report as of {displayTime.format(report.asOfMillis)} Pacific time.</p>}
   </section>;
