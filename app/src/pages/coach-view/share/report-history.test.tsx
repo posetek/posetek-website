@@ -26,6 +26,16 @@ const team: SharedTeam = {
   organizationPathway: { through: "2025-01-07", gender: "girls", series: [sprintSpeed] },
 };
 describe("approved report history", () => {
+  it("retains a reviewed pooled pathway only for its uniquely corresponding assessment", () => {
+    const pathway: NonNullable<SharedTeam["testingWindow"]>["pathway"] = [
+      { test: "Sprint", unit: "s", teamMean: 3, teamCount: 2, groups: [{ age: 15, count: 2, mean: 3 }] },
+    ];
+    const published: SharedTeam = { ...team, testingWindow: { ...assessments[0], pathway } };
+    expect(assessmentTeam(published, assessments[0]).testingWindow?.pathway).toEqual(pathway);
+    expect(assessmentTeam(published, assessments[1]).testingWindow?.pathway).toEqual([]);
+    const ambiguous = { ...published, assessments: [...assessments, { ...assessments[0], id: "duplicate-period" }] };
+    expect(assessmentTeam(ambiguous, assessments[0]).testingWindow?.pathway).toEqual([]);
+  });
   it("preserves an earlier valid sprint on latest and isolates same-day and makeup scores by assessment", () => {
     expect(assessmentTeam(team).athletes[0].report?.metrics).toEqual([prior, makeup]);
     expect(assessmentTeam(team, assessments[0]).athletes[0].report?.metrics).toEqual([prior, makeup]);

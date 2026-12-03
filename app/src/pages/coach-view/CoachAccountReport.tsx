@@ -77,13 +77,14 @@ function TeamPage({
       open = false;
     };
   }, [attempt, organizationId, teamId, uid]);
+  const deny = useCallback(() => {
+    ++generation.current;
+    pending.current = null;
+    setResult(undefined);
+    setError("This team is unavailable to your coach account.");
+  }, []);
   useEffect(() => {
     const member = db.collection("organizations").doc(organizationId).collection("members").doc(uid);
-    const deny = () => {
-      ++generation.current;
-      setResult(undefined);
-      setError("This team is unavailable to your coach account.");
-    };
     const unsubscribe = member.onSnapshot((snap) => {
       if (snap.metadata.fromCache) return;
       const data = snap.data();
@@ -110,7 +111,7 @@ function TeamPage({
       document.removeEventListener("visibilitychange", visible);
       window.removeEventListener("pageshow", restored);
     };
-  }, [organizationId, teamId, uid, refresh, invalidate]);
+  }, [organizationId, teamId, uid, refresh, invalidate, deny]);
 
   async function saveNote({ player, ...content }: CoachNoteDraft) {
     const playerId = result?.report.athletes[player]?.id;
@@ -136,7 +137,7 @@ function TeamPage({
     );
     pending.current = null;
   }
-  const schedule = () => <CoachScheduleLive organizationId={organizationId} teamId={teamId} uid={uid}/>;
+  const schedule = () => <CoachScheduleLive organizationId={organizationId} teamId={teamId} uid={uid} onDenied={deny}/>;
   const teamNames = choices.map((c) =>
     choices.some((t) => t.organizationId !== c.organizationId && t.name === c.name) ? c.club + " · " + c.name : c.name,
   );

@@ -10,6 +10,23 @@ function unavailable() {
   return Object.assign(new Error("This schedule is unavailable for this team."), { code: "permission-denied" });
 }
 
+export async function verifyScheduleGrant(organizationId: string, teamId: string, current: Current, deny: () => void) {
+  if (!current()) return null;
+  try {
+    const { teams } = await clubCall<{ teams: { organizationId: string; id: string }[] }>(
+      "getCoachReportTeams", { organizationId },
+    );
+    if (!current()) return null;
+    if (!teams.some(team => team.organizationId === organizationId && team.id === teamId)) throw unavailable();
+    return true;
+  } catch (error) {
+    if (!current()) return null;
+    const code = (error as { code?: string })?.code?.split("/").pop();
+    if (code === "permission-denied" || code === "unauthenticated") deny();
+    throw error;
+  }
+}
+
 // One athlete identifies the team to the callable. Its four-week answer is shared
 // by every player in the open dialog, including adjacent weeks and in-flight reads.
 export function teamCalendarReader(teamId: string, rosterPlayerId?: string) {

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { hasUnlinkedReceipt, readPlayerWeek, readRosterProfiles, readRosterWeek, readScheduleMarker, scheduleRoster, teamCalendarReader } from "./scheduleReads";
+import { hasUnlinkedReceipt, readPlayerWeek, readRosterProfiles, readRosterWeek, readScheduleMarker, scheduleRoster, teamCalendarReader, verifyScheduleGrant } from "./scheduleReads";
 
 const { collection, callable, context } = vi.hoisted(() => ({ collection: vi.fn(), callable: vi.fn(), context: vi.fn() }));
 vi.mock("../../lib/firebase", () => ({ db: { collection } }));
@@ -7,6 +7,16 @@ vi.mock("../../lib/organization-data", () => ({ clubCall: callable, getClubConte
 beforeEach(() => { collection.mockReset(); callable.mockReset(); context.mockReset(); });
 
 describe("signed-in schedule source", () => {
+  it("checks the exact team grant again while the coach's membership stays active", async () => {
+    const deny = vi.fn();
+    callable.mockResolvedValueOnce({ teams: [{ organizationId: "school", id: "varsity" }] })
+      .mockResolvedValueOnce({ teams: [{ organizationId: "other", id: "varsity" }, { organizationId: "school", id: "jv" }] });
+    await expect(verifyScheduleGrant("school", "varsity", () => true, deny)).resolves.toBe(true);
+    await expect(verifyScheduleGrant("school", "varsity", () => true, deny)).rejects.toMatchObject({ code: "permission-denied" });
+    expect(deny).toHaveBeenCalledOnce();
+    expect(callable.mock.calls).toEqual(Array(2).fill(["getCoachReportTeams", { organizationId: "school" }]));
+  });
+
   it("shares one buffered calendar read including pending reads and handles a new week or refresh", async () => {
     const read = teamCalendarReader("team-b", "roster-id");
     callable.mockResolvedValue({ teamId: "team-b", timezone: "America/Los_Angeles", events: [] });

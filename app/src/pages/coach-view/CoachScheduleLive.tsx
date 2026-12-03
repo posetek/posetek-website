@@ -3,7 +3,7 @@ import { auth } from "../../lib/firebase";
 import { useReadOnlyReport } from "../../lib/useReadOnlyReport";
 import { ScheduleBrowser, ScheduleTeamWeek, ScheduleWeek } from "./share/CoachSchedule";
 import { activeProgram, calendarEvents, playerSchedule, scheduleDate } from "./share/scheduleModel";
-import { hasUnlinkedReceipt, readRosterProfiles, readRosterWeek, teamCalendarReader, type RosterWeekRead } from "./scheduleReads";
+import { hasUnlinkedReceipt, readRosterProfiles, readRosterWeek, teamCalendarReader, verifyScheduleGrant, type RosterWeekRead } from "./scheduleReads";
 
 type Scope = { organizationId: string; teamId: string; uid: string };
 type Profiles = Awaited<ReturnType<typeof readRosterProfiles>>;
@@ -22,25 +22,28 @@ function scheduleRow(row: RosterWeekRead, weekStart: string, now: Date) {
   return { id, name, sessions, message };
 }
 
-export function CoachScheduleLive({ organizationId, teamId, uid }: Scope) {
+export function CoachScheduleLive({ organizationId, teamId, uid, onDenied }: Scope & { onDenied: () => void }) {
   const [revision, setRevision] = useState(0);
+  const verify = useCallback((current: () => boolean) => verifyScheduleGrant(
+    organizationId, teamId, () => current() && auth.currentUser?.uid === uid, onDenied,
+  ), [organizationId, teamId, uid, onDenied]);
   const rosterRead = useCallback(async (current: () => boolean) => {
     const allowed = () => current() && auth.currentUser?.uid === uid;
-    if (!allowed()) return null;
+    if (!await verify(allowed)) return null;
     return { players: await readRosterProfiles(organizationId, teamId, allowed), revision };
-  }, [uid, organizationId, teamId, revision]);
+  }, [uid, organizationId, teamId, revision, verify]);
   const roster = useReadOnlyReport({ key: JSON.stringify([organizationId, teamId]), read: rosterRead, revision });
   const refresh = () => setRevision(n => n + 1);
   if (!roster.data) return <div className="cr-schedule"><p role="status">
     {roster.kind === "loading" ? "Loading the team roster…" : "The schedule roster is unavailable to this account."}
   </p>{roster.kind === "error" && <button type="button" className="cr-schedule-refresh" onClick={refresh}>Retry schedule</button>}</div>;
   return <><LoadedSchedule teamId={teamId} uid={uid} organizationId={organizationId} players={roster.data.players}
-    revision={roster.data.revision} refresh={refresh}/>
+    revision={roster.data.revision} verify={verify} refresh={refresh}/>
     {roster.stale && <p role="status">Showing the last roster available for this team.</p>}</>;
 }
 
-function LoadedSchedule({ organizationId, teamId, uid, players, revision, refresh }:
-  Scope & { players: Profiles; revision: number; refresh: () => void }) {
+function LoadedSchedule({ organizationId, teamId, uid, players, revision, refresh, verify }:
+  Scope & { players: Profiles; revision: number; refresh: () => void; verify: (current: () => boolean) => Promise<true | null> }) {
   const anchor = players.find(player => player.kind === "ready")?.id;
   const calendar = useMemo(() => teamCalendarReader(teamId, anchor), [teamId, anchor]);
   const [timezone, setTimezone] = useState("");
@@ -52,9 +55,19 @@ function LoadedSchedule({ organizationId, teamId, uid, players, revision, refres
   // UTC anchors the first read until the calendar or active program supplies its zone.
   const today = scheduleDate(now, timezone || "UTC");
   return <ScheduleBrowser players={players} today={today} timezone={timezone || undefined}>
-    {({ weekStart, playerId }) => <LiveWeek organizationId={organizationId} teamId={teamId} uid={uid} players={players} revision={revision} refresh={refresh}
-      weekStart={weekStart} playerId={playerId} calendarAnchor={anchor} calendar={calendar} setTimezone={setTimezone} today={today} now={now}/>}
+    {({ weekStart, playerId }) => <VerifiedWeek key={JSON.stringify([weekStart, revision])} weekStart={weekStart} today={today} verify={verify} refresh={refresh}><LiveWeek organizationId={organizationId} teamId={teamId} uid={uid} players={players} revision={revision} refresh={refresh}
+      weekStart={weekStart} playerId={playerId} calendarAnchor={anchor} calendar={calendar} setTimezone={setTimezone} today={today} now={now}/></VerifiedWeek>}
   </ScheduleBrowser>;
+}
+
+function VerifiedWeek({ weekStart, today, verify, refresh, children }: {
+  weekStart: string; today: string; verify: (current: () => boolean) => Promise<true | null>;
+  refresh: () => void; children: React.ReactNode;
+}) {
+  const grant = useReadOnlyReport({ key: JSON.stringify([weekStart, today]), read: verify });
+  if (grant.data === true) return children;
+  if (grant.kind === "error") return <p role="status">Team access could not be verified. <button type="button" onClick={refresh}>Retry schedule</button></p>;
+  return <p role="status">Checking team access…</p>;
 }
 
 function LiveWeek({ organizationId, teamId, uid, players, revision, refresh, playerId, weekStart, today, now, calendarAnchor, calendar, setTimezone }:
