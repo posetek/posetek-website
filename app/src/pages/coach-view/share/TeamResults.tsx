@@ -45,7 +45,7 @@ function AthleteProfile({ athlete, tests, team }: { athlete: SharedAthlete; test
         const date = metric?.date || report.date;
         return <li className="cr-profile-metric" key={test}>
           <span>{test}</span>
-          <div className="cr-profile-score"><strong>{reviewed ? metric.result : "Unavailable"}</strong></div>
+          <div className="cr-profile-score">{reviewed ? <strong>{metric.result}</strong> : <span className="cr-empty-score">Unavailable</span>}</div>
           {!reviewed && team.assessments?.length ? <small>No validated score for this selection.</small> : null}
           {reviewed && <>
             {date && <small><TestDate date={date} full/></small>}

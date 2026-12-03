@@ -1,3 +1,4 @@
+import { CoachOpeningRule } from "../CoachOpening";
 import { openReportDialog } from "./reportDialog";
 import { TeamTabs } from "./TeamTabs";
 import { ReportChevron } from "./ReportChevron";
@@ -184,7 +185,7 @@ export function CoachInput({
     onCancel={event => { event.preventDefault(); if (pendingExit) resumeDraft(); else requestExit("results"); }}>
     <header className="coach-input__header">
       {coachDemo && <p className="coach-input__sample">Coach demo · Sample data</p>}
-      <h2 id="coach-input-title" ref={heading} tabIndex={-1} aria-describedby={player === null ? activeTeamTab : undefined}>Coaches Input</h2>
+      <h2 id="coach-input-title" ref={heading} tabIndex={-1} aria-describedby={player === null ? activeTeamTab : undefined}><CoachOpeningRule />Coaches Input</h2>
       {coachDemo && <p className="coach-input__local-note">Notes stay in this browser.</p>}
       {!pendingExit && <button className="coach-input__close" aria-label="Close Coaches Input" type="button"
         onClick={() => requestExit("results")} disabled={busy}>

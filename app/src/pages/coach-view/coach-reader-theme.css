@@ -1,0 +1,142 @@
+@import "../../styles/track-notes.css";
+
+.track-notes.tn-coach-document,
+.track-notes.tn-coach-reader {
+  --bg: var(--tn-paper);
+  --text: var(--tn-ink);
+  --text-primary: var(--tn-ink);
+  --muted: var(--tn-muted);
+  --text-muted: var(--tn-muted);
+  --line: var(--tn-rule);
+  --surface: var(--tn-tint);
+  --accent: var(--tn-green);
+  --lime: var(--tn-green);
+  min-height: 100dvh;
+  color: var(--tn-ink);
+  background: var(--tn-paper);
+  font-family: var(--tn-font);
+  -webkit-font-smoothing: antialiased;
+}
+
+.track-notes.tn-coach-reader::before { content: none; }
+
+.track-notes.tn-coach-reader .portal-header {
+  color: var(--tn-paper);
+  background: var(--tn-forest);
+  border-bottom: 1px solid var(--tn-forest);
+  backdrop-filter: none;
+}
+.track-notes.tn-coach-reader .portal-brand {
+  color: var(--tn-paper);
+  font-family: var(--tn-font);
+  font-weight: 800;
+  letter-spacing: .09em;
+}
+.track-notes.tn-coach-reader .portal-brand-mark {
+  color: var(--tn-forest);
+  background: var(--tn-lime);
+  border-radius: 3px;
+  box-shadow: none;
+}
+.track-notes.tn-coach-reader .cv-demo-brand > span,
+.track-notes.tn-coach-reader .ca-team-select { color: var(--tn-paper); }
+.track-notes.tn-coach-reader .portal-header :focus-visible {
+  outline: 2px solid var(--tn-lime);
+  outline-offset: 3px;
+}
+
+/* A rule marks the first visible report heading. Its text always paints at rest. */
+.track-notes :is(.tn-coach-rule, .tn-coach-opening) {
+  display: block;
+  width: 2.75rem;
+  height: 4px;
+  margin-bottom: .6rem;
+  background: var(--tn-green);
+  transform-origin: left center;
+}
+.track-notes .eyebrow .tn-coach-opening {
+  display: inline-block;
+  margin: 0 .7rem 0 0;
+  vertical-align: middle;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .track-notes .tn-coach-opening { animation: tn-coach-rule-in 360ms ease-out both; }
+}
+@keyframes tn-coach-rule-in {
+  from { transform: scaleX(.16); }
+  to { transform: scaleX(1); }
+}
+
+.tn-coach-document .locked,
+.tn-coach-reader .ca-state {
+  max-width: 40rem;
+  margin: clamp(2rem, 12vh, 7rem) auto;
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+  border-block: 1px solid var(--tn-rule);
+  border-top: 3px solid var(--tn-forest);
+}
+.track-notes.tn-coach-reader.ca-report { display: flow-root; }
+.tn-coach-reader .ca-state h1,
+.tn-coach-document .locked h1 {
+  margin: 0 0 .65rem;
+  color: var(--tn-forest);
+  font: 700 clamp(2rem, 5vw, 3.2rem)/1.05 var(--tn-display);
+  letter-spacing: -.05em;
+}
+.tn-coach-reader .ca-state p,
+.tn-coach-document .locked p { color: var(--tn-muted); }
+.tn-coach-reader .ca-teams { gap: 0; border-top: 1px solid var(--tn-rule); }
+.tn-coach-reader :is(.ca-state, .ca-footer) button,
+.tn-coach-reader .ca-team-select select {
+  color: var(--tn-ink);
+  background: var(--tn-paper);
+  border: 1px solid var(--tn-rule-strong);
+  border-radius: 0;
+  font-weight: 700;
+}
+.tn-coach-reader .ca-state .ca-teams button {
+  position: relative;
+  padding: 1rem 2.75rem 1rem .85rem;
+  border: 0;
+  border-bottom: 1px solid var(--tn-rule);
+}
+.tn-coach-reader .ca-teams button::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: 1rem;
+  top: 50%;
+  width: .5rem;
+  height: .5rem;
+  border: solid var(--tn-green);
+  border-width: 2px 2px 0 0;
+  transform: translateY(-50%) rotate(45deg);
+}
+.tn-coach-reader .ca-teams strong {
+  font: 700 1.35rem/1.2 var(--tn-display);
+  color: var(--tn-forest);
+}
+.tn-coach-reader .ca-teams span { color: var(--tn-muted); }
+.tn-coach-reader :is(.ca-state, .ca-footer) button:hover { background: var(--tn-tint); }
+.tn-coach-reader :is(.ca-state, .ca-footer) a { color: var(--tn-green); font-weight: 700; }
+.tn-coach-reader .ca-state > button + a { margin-inline-start: 1rem; }
+.tn-coach-reader .ca-state .ca-signin { background: var(--tn-lime); border-radius: 0; }
+.tn-coach-reader.ca-report > .insights-note,
+.tn-coach-reader .ca-footer {
+  width: calc(100% - 2 * clamp(16px, 4vw, 56px));
+  max-width: 1136px;
+  padding-inline: 0;
+  margin-inline: auto;
+}
+.tn-coach-reader.ca-report > .insights-note { margin-block: 0 .75rem; }
+.tn-coach-reader .ca-state .insights-note { margin-block: 1rem .5rem; }
+.tn-coach-reader .ca-footer { border-top: 1px solid var(--tn-rule); }
+.tn-coach-reader .ca-notice { color: var(--tn-muted); }
+.tn-coach-reader :is(.ca-state, .ca-footer) :focus-visible {
+  outline: 2px solid var(--tn-green);
+  outline-offset: 2px;
+}
+
+@media (max-width: 700px) {
+  .tn-coach-document .locked,
+  .tn-coach-reader .ca-state { margin-inline: 1rem; }
+}

@@ -1,3 +1,4 @@
+import { CoachOpeningRule } from "../CoachOpening";
 import { ReportChevron } from "./ReportChevron";
 import { afterReportDialogExit, openReportDialog } from "./reportDialog";
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
@@ -85,7 +86,7 @@ export function ReportDialog({ section, teamPicker, teamTab, close, children }: 
   return <dialog ref={dialog} className={`cr-dialog cr-dialog--${section}`} aria-labelledby="cr-dialog-heading"
     onCancel={event => { event.preventDefault(); close(); }}>
     <header className="cr-dialog-head">
-      <h2 ref={heading} tabIndex={-1} id="cr-dialog-heading">{title}</h2>
+      <h2 ref={heading} tabIndex={-1} id="cr-dialog-heading"><CoachOpeningRule />{title}</h2>
       <button type="button" className="cr-dialog-close" aria-label={`Close ${title}`} onClick={close}>Close</button>
       {teamPicker}
     </header>

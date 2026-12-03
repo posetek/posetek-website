@@ -28,6 +28,17 @@ for (const [engine, width] of [[chromium, 1320], [webkit, 320]]) {
     await page.goto(url);
     const dialog = page.getByRole("dialog", { name: "Coaches Input" });
     const player = dialog.getByRole("button", { name: /Player 01 .*input/i });
+    await player.waitFor();
+    // Embedded type must load even when the browser blocks every asset request.
+    const fonts = await page.evaluate(async () => {
+      const faces = await Promise.all([
+        document.fonts.load('700 16px "Montagu Slab"'),
+        document.fonts.load('600 16px Manrope'),
+      ]);
+      return faces.map(group => group.length > 0 && group.every(face => face.status === "loaded"));
+    });
+    assert.deepEqual(fonts, [true, true]);
+    assert.equal(await dialog.locator(".tn-coach-opening").evaluate(rule => getComputedStyle(rule).animationName), "none");
     await player.click();
     const choices = dialog.getByRole("group", { name: "Choose a training focus" });
     const [a, b, custom] = await choices.getByRole("button").all();

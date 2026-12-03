@@ -25,7 +25,7 @@ export async function writeOfflineReview(privateDir, publishDir, key, encrypted,
 <meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="${csp}">
 <title>Offline coach review | PoseTek</title><style>${css}</style></head>
-<body><div id="root"><main class="locked"><p id="status" role="status">Opening your offline team review…</p></main></div>
+<body class="track-notes tn-coach-document"><div id="root"><main class="locked"><span class="tn-coach-rule" aria-hidden="true"></span><p id="status" role="status">Opening your offline team review…</p></main></div>
 <script type="application/json" id="offline-report"${staffHandsetRoster ? " data-staff-handset-roster" : ""}>${data}</script><script type="module">${script}</script></body></html>`;
   await writeFile(join(privateDir, "offline.html"), html, { mode: 0o600, flag: "wx" });
 }

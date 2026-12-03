@@ -17,6 +17,10 @@ import "../insights/insights.scss";
 import "./coach-view.scss";
 import "./share/team-report.css";
 import "./coach-account-report.css";
+import "../../../fieldkit/assets/track-notes-fonts.css";
+import "./coach-reader-theme.css";
+import "./share/report-track-notes.css";
+import { CoachOpening, CoachOpeningRule } from "./CoachOpening";
 
 type SavedNote = Omit<CoachNote, "player"> & { playerId: string };
 type AccountTeam = Omit<SharedTeam, "athletes"> & {
@@ -172,7 +176,7 @@ function TeamPage({
       </header>
       {error ? (
         <main className="ca-state">
-          <h1>Coach report</h1>
+          <h1><CoachOpeningRule />Coach report</h1>
           <p role="alert">{error}</p>
           <button onClick={refresh}>Refresh</button> <Link to="/coach-report">My teams</Link>
         </main>
@@ -255,7 +259,7 @@ function AssignedTeams({
   if (error)
     return (
       <main className="ca-state">
-        <h1>My teams</h1>
+        <h1><CoachOpeningRule />My teams</h1>
         <p role="alert">Couldn’t load your assigned teams.</p>
         <button
           onClick={() => {
@@ -279,7 +283,7 @@ function AssignedTeams({
   const singleClub = complete && !teamId && club && choices.every(choice => choice.organizationId === club.organizationId);
   return (
     <main className="ca-state">
-      <h1>My teams</h1>
+      <h1><CoachOpeningRule />My teams</h1>
       {teamId && <p role="status">The requested team is unavailable to this account.</p>}
       {choices.length ? (
         <>
@@ -318,26 +322,28 @@ export default function CoachAccountReport() {
   return (
     <div
       data-clarity-mask="true"
-      className="pt-pose portal-body pt-insights is-coach-workspace cv-page cr-page ca-report"
+      className="track-notes tn-coach-reader pt-pose portal-body pt-insights is-coach-workspace cv-page cr-page ca-report"
     >
-      {uid === undefined ? (
-        <main className="ca-state" role="status">
-          Checking account…
-        </main>
-      ) : uid === null ? (
-        <main className="ca-state">
-          <h1>Coach report</h1>
-          <p>Sign in with your assigned coach account to open your teams.</p>
-          <a
-            className="cv-input-trigger ca-signin"
-            href={`/kickai.html?${new URLSearchParams({ returnTo: "/coach-report" + (params.size ? "?" + params : "") })}`}
-          >
-            Sign in
-          </a>
-        </main>
-      ) : (
-        <AssignedTeams key={uid + "/" + orgId} uid={uid} orgId={orgId} teamId={teamId} choose={choose} />
-      )}
+      <CoachOpening>
+        {uid === undefined ? (
+          <main className="ca-state" role="status">
+            Checking account…
+          </main>
+        ) : uid === null ? (
+          <main className="ca-state">
+            <h1><CoachOpeningRule />Coach report</h1>
+            <p>Sign in with your assigned coach account to open your teams.</p>
+            <a
+              className="cv-input-trigger ca-signin"
+              href={`/kickai.html?${new URLSearchParams({ returnTo: "/coach-report" + (params.size ? "?" + params : "") })}`}
+            >
+              Sign in
+            </a>
+          </main>
+        ) : (
+          <AssignedTeams key={uid + "/" + orgId} uid={uid} orgId={orgId} teamId={teamId} choose={choose} />
+        )}
+      </CoachOpening>
     </div>
   );
 }

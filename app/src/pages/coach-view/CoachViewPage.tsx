@@ -4,59 +4,64 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { auth } from "../../lib/firebase";
 import Chart from "chart.js/auto";
-import { CHART_AXIS, CHART_THEME } from "../insights/chartTheme";
 import { ATHLETES, BOTTOM, NEEDS_ATTENTION, TOP, byId, hours, type Athlete } from "./coachViewData";
 import "../../styles/pose-portal.css";
 import "../../styles/admin-theme.scss";
 import "../insights/insights.scss";
 import "./coach-view.scss";
+import "../../../fieldkit/assets/track-notes-fonts.css";
+import "./coach-reader-theme.css";
+import "./coach-example.css";
 import { athleteCheckIn, CoachFollowUp } from "./CoachFollowUp";
 import { CoachStandings } from "./CoachStandings";
 
 import { CoachRoster, type RosterAthlete } from "./CoachRoster";
 
-type ChartPoint = { name: string; value: number; color: string };
 type SnapshotAthlete = RosterAthlete & { activeDays: number; activeDays7d: number; workouts7d: number };
 type TeamSnapshot = { team: string; club: string; asOf: string; athletes: SnapshotAthlete[] };
 
 const topIds = new Set(TOP.map(a => a.id)), bottomIds = new Set(BOTTOM.map(a => a.id));
 
-const samplePoints = ATHLETES.map(a => ({
-  name: a.name,
-  value: a.performance,
-  color: topIds.has(a.id) ? CHART_THEME.accent : bottomIds.has(a.id) ? CHART_THEME.danger : CHART_THEME.neutral,
-}));
-
-function PerformanceChart({ points = samplePoints, metric = "Performance", max = 100 }: {
-  points?: ChartPoint[]; metric?: string; max?: number;
-}) {
+function PerformanceChart() {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     if (!canvas.current) return;
+    const style = getComputedStyle(canvas.current);
+    const color = (token: string) => style.getPropertyValue(token).trim();
+    const ticks = { color: color("--tn-muted"), font: { family: style.fontFamily } };
+    const pointColors = ATHLETES.map(athlete => {
+      if (topIds.has(athlete.id)) return color("--tn-green");
+      if (bottomIds.has(athlete.id)) return color("--cv-low");
+      return color("--tn-rule-strong");
+    });
     const chart = new Chart(canvas.current, {
       type: "line",
       data: {
-        labels: points.map(a => a.name),
+        labels: ATHLETES.map(a => a.name),
         datasets: [{
-          data: points.map(a => a.value),
+          data: ATHLETES.map(a => a.performance),
           showLine: false, clip: false,
           pointRadius: 6, pointHoverRadius: 8,
-          pointBackgroundColor: points.map(a => a.color),
-          pointBorderColor: CHART_THEME.surface, pointBorderWidth: 2,
+          pointBackgroundColor: pointColors,
+          pointBorderColor: color("--tn-paper"), pointBorderWidth: 2,
         }],
       },
       options: {
+        animation: false,
         maintainAspectRatio: false, layout: { padding: { top: 12, right: 10, bottom: 4 } },
-        plugins: { legend: { display: false }, tooltip: { callbacks: { title: items => points[items[0].dataIndex].name, label: item => `${metric}: ${item.parsed.y}` } } },
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: item => `Performance: ${item.parsed.y}` } } },
         scales: {
-          x: { ...CHART_AXIS, offset: true, grid: { display: false }, ticks: { ...CHART_AXIS.ticks, autoSkip: false, maxRotation: 60 } },
-          y: { ...CHART_AXIS, min: 0, max, title: { display: true, text: metric, color: CHART_THEME.text }, ticks: { ...CHART_AXIS.ticks, precision: 0 } },
+          x: { offset: true, border: { display: false }, grid: { display: false }, ticks: { ...ticks, autoSkip: false, maxRotation: 60 } },
+          y: { min: 0, max: 100, border: { display: false }, grid: { color: color("--tn-rule") },
+            title: { display: true, text: "Performance", color: ticks.color, font: ticks.font }, ticks: { ...ticks, precision: 0 } },
         },
       },
     });
+    // Canvas labels are measured before a first-time visitor's fonts finish loading.
+    void document.fonts.ready.then(() => { if (chart.canvas) chart.update("none"); });
     return () => chart.destroy();
-  }, [points, metric, max]);
-  return <div className="cv-chart-scroll" tabIndex={0} aria-label={`${metric} chart, scroll horizontally for more athletes`}><div className="cv-chart" style={{ minWidth: points.length * 67 + 50 }}><canvas ref={canvas} aria-label={`${metric} by athlete`} role="img" /></div></div>;
+  }, []);
+  return <div className="cv-chart-scroll" tabIndex={0} aria-label="Performance chart, scroll horizontally for more athletes"><div className="cv-chart" style={{ minWidth: ATHLETES.length * 67 + 50 }}><canvas ref={canvas} aria-label="Performance by athlete" role="img" /></div></div>;
 }
 
 function AthleteTable({ title, tone, athletes }: { title: string; tone: "top" | "bottom"; athletes: Athlete[] }) {
@@ -128,14 +133,14 @@ function LocalTeamPreview({ example = false }: { example?: boolean }) {
   }, [example]);
 
   return (
-    <div className="pt-pose portal-body pt-insights is-coach-workspace cv-page">
+    <div className="pt-pose portal-body pt-insights is-coach-workspace cv-page track-notes tn-coach-reader tn-coach-example">
       <header className="portal-header">
         <Link className="portal-brand" to="/" aria-label="PoseTek home"><span className="portal-brand-mark">P</span>POSETEK</Link>
         <span className="insights-note cv-demo">{example ? "Coach example · fictional data" : "Private local preview"}</span>
       </header>
       <main className="insights-shell">
         <section className="insights-heading">
-          <p className="eyebrow">Coach View</p>
+          <p className="eyebrow"><span aria-hidden="true" className="tn-coach-opening"/>Coach View</p>
           <h1>{snapshot?.team ?? "Local team snapshot"}</h1>
           {snapshot && <p>{snapshot.club} · {snapshot.athletes.length} athletes · Snapshot {snapshot.asOf}</p>}
         </section>
@@ -170,10 +175,8 @@ export default function CoachViewPage() {
 
 function DemoCoachView() {
   const navigate = useNavigate();
-  // Same shell as the signed-in coach workspace (InsightsPage): portal header,
-  // insights-shell main column and insights cards. The brand returns to the public homepage.
   return (
-    <div className="pt-pose portal-body pt-insights is-coach-workspace cv-page">
+    <div className="pt-pose portal-body pt-insights is-coach-workspace cv-page track-notes tn-coach-reader tn-coach-example">
       <header className="portal-header">
         <Link className="portal-brand" to="/" aria-label="PoseTek home"><span className="portal-brand-mark">P</span>POSETEK</Link>
         <span className="insights-note cv-demo">Prototype · demo data</span>
@@ -181,7 +184,7 @@ function DemoCoachView() {
       </header>
       <main className="insights-shell">
         <section className="insights-heading">
-          <p className="eyebrow">Coach View</p>
+          <p className="eyebrow"><span aria-hidden="true" className="tn-coach-opening"/>Coach View</p>
           <h1>Varsity squad</h1>
           <p>Last 14 days · {ATHLETES.length} athletes</p>
         </section>

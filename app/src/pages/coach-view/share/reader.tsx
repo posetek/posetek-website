@@ -10,6 +10,11 @@ import { coachDemo, coachNotesEnabled, createCoachNotes, createDemoNotes, localC
 import "./reader.css";
 import "../coach-view.scss";
 import "./team-report.css";
+import "../coach-reader-theme.css";
+import "../coach-example.css";
+import "./report-track-notes.css";
+import { CoachOpening } from "../CoachOpening";
+import { registerReaderFonts } from "./readerFonts";
 
 
 type NotesClient = Awaited<ReturnType<typeof createCoachNotes>>;
@@ -55,7 +60,7 @@ function TeamView({ teams, record, client, resultsLayout, staffTeamIndex, staffB
     setActive(i);
   }
   const brand = <strong className="portal-brand"><span aria-hidden="true" className="portal-brand-mark">P</span> POSETEK</strong>;
-  return <div className="pt-pose portal-body pt-insights is-coach-workspace cv-page cr-page"
+  return <div className="track-notes tn-coach-reader pt-pose portal-body pt-insights is-coach-workspace cv-page cr-page"
     onClickCapture={e => {
       if (!(e.target instanceof Element)) return;
       const action = clickedAction(e.target);
@@ -88,8 +93,8 @@ function showView(data: ReportBundle, client: NotesClient | null, record: Awaite
   const localStaffReport = localCoachNotes && !coachDemo && resultsLayout &&
     document.getElementById("offline-report")?.hasAttribute("data-staff-handset-roster");
   const staffTeamIndex = localStaffReport ? staffRosterIndex(teams, data.staffHandsetTeam) : -1;
-  createRoot(document.getElementById("root")!).render(<TeamView client={client} record={record} teams={teams}
-    resultsLayout={resultsLayout} staffTeamIndex={staffTeamIndex} staffBridge={staffTeamIndex >= 0 ? connectStaffBridge() : undefined}/>);
+  createRoot(document.getElementById("root")!).render(<CoachOpening><TeamView client={client} record={record} teams={teams}
+    resultsLayout={resultsLayout} staffTeamIndex={staffTeamIndex} staffBridge={staffTeamIndex >= 0 ? connectStaffBridge() : undefined}/></CoachOpening>);
 }
 
 async function openView() {
@@ -126,6 +131,8 @@ async function openView() {
   recordOpen();
   showView(data, client, record);
 }
+registerReaderFonts();
 openView().catch(() => {
+  document.querySelector(".locked .tn-coach-rule")?.classList.add("tn-coach-opening");
   document.getElementById("status")!.textContent = coachDemo ? "The coach demo couldn’t open. Reload the page to try again." : "Open the complete private link shared with you to view your team.";
 });
