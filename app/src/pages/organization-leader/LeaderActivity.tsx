@@ -1,3 +1,4 @@
+import type { Ref } from "react";
 import { dateInZone } from "../insights/lib/expandedQuery";
 import { availableMetrics, formatDay, LEADER_TIMEZONE } from "./leaderReport";
 import type { CoachOutreach, CoachTime, Dates, Metrics, TeamMetrics } from "./leaderReport";
@@ -14,13 +15,27 @@ function participation(value: number | null, roster: number) {
   return number.format(value) + " of " + number.format(roster) + (roster ? " (" + percentage(value, roster) + ")" : "");
 }
 
-export function HeadlineMetrics({ totals: input }: { totals: Metrics }) {
+function HeadlineMetric({ label, value, detail, measured }: { label: string; value: string; detail: string; measured: boolean }) {
+  return <div className="leader-metric" data-measured={measured}>
+    <dt>{label}</dt>
+    <dd><span className="leader-result">{value}<i className="leader-metric-ink" aria-hidden="true"/></span>
+      <span className="leader-checkpoint" aria-hidden="true">
+        <i className="leader-checkpoint-line"/><i className="leader-checkpoint-pin"/>
+      </span>
+    </dd>
+    <small>{detail}</small>
+  </div>;
+}
+
+export function HeadlineMetrics({ totals: input, sheetRef }: { totals: Metrics; sheetRef: Ref<HTMLDListElement> }) {
   const totals = availableMetrics(input);
-  return <dl className="leader-metrics">
-    <div><dt>Active players</dt><dd>{participation(totals.activePlayers, totals.roster)}</dd>
-      <small>{known(totals.collectedPlayers) ? participation(totals.collectedPlayers, totals.roster) + " with tracking" : "Tracking coverage unavailable"}</small></div>
-    <div><dt>Completed workouts</dt><dd>{count(totals.workoutsCompleted)}</dd><small>{known(totals.workoutsStarted) ? count(totals.workoutsStarted) + " starts during this period" : "Workout starts unavailable"}</small></div>
-    <div><dt>Recorded workout time</dt><dd>{minutes(totals.recordedMinutes)}</dd><small>Time recorded by workout timers</small></div>
+  return <dl className="leader-metrics" data-opening="settled" ref={sheetRef}>
+    <HeadlineMetric label="Active players" value={participation(totals.activePlayers, totals.roster)} measured={known(totals.activePlayers)}
+      detail={known(totals.collectedPlayers) ? participation(totals.collectedPlayers, totals.roster) + " with tracking" : "Tracking coverage unavailable"}/>
+    <HeadlineMetric label="Completed workouts" value={count(totals.workoutsCompleted)} measured={known(totals.workoutsCompleted)}
+      detail={known(totals.workoutsStarted) ? count(totals.workoutsStarted) + " starts during this period" : "Workout starts unavailable"}/>
+    <HeadlineMetric label="Recorded workout time" value={minutes(totals.recordedMinutes)} measured={known(totals.recordedMinutes)}
+      detail="Time recorded by workout timers"/>
   </dl>;
 }
 

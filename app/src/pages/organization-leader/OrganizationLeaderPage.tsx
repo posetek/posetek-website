@@ -8,7 +8,9 @@ import LeaderCharts, { type ChartView } from "./LeaderCharts";
 import { CoachActivity, CoachRanking, HeadlineMetrics, TeamActivity } from "./LeaderActivity";
 import { formatDay, getLeaderReport, getRecoveryPlayers, LEADER_TIMEZONE, reportDates, validReportDates } from "./leaderReport";
 import type { Dates, LeaderReport, Team } from "./leaderReport";
-import LeaderOpeningRule from "./LeaderOpeningRule";
+import "../../styles/track-notes.css";
+import "../../../fieldkit/assets/track-notes-fonts.css";
+import useLeaderMetricOpening from "./useLeaderMetricOpening";
 import "./organization-leader.scss";
 
 type LeaderProps = { uid: string; organizationId: string; organizationName: string; adminPreview?: boolean };
@@ -106,6 +108,7 @@ function LeaderWorkspace(props: LeaderProps) {
   const [knownTeams, setKnownTeams] = useState<Team[]>([]);
   const [signOutError, setSignOutError] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const metricSheet = useLeaderMetricOpening();
   const { startDate, endDate } = dates;
   const load = useCallback(() => getLeaderReport({ organizationId, teamId, startDate, endDate }, adminPreview), [organizationId, teamId, startDate, endDate, adminPreview]);
   const keepTeamOptions = useCallback((data: LeaderReport | null) => setKnownTeams(data?.teams ?? []), []);
@@ -132,12 +135,11 @@ function LeaderWorkspace(props: LeaderProps) {
           : <button className="leader-signout" type="button" onClick={() => { setSignOutError(false); void auth.signOut().catch(() => setSignOutError(true)); }}><Icon name="logout"/>Sign out</button>}</header>
       <main id="leader-main" tabIndex={-1}>
         <h1 ref={heading} tabIndex={-1}>{title}</h1>
-        <LeaderOpeningRule />
         {signOutError && <p role="alert">Sign-out could not be completed. Please try again.</p>}
         {view === "recovery" && !adminPreview ? <LeaderRecovery {...props}/> : <>
           <ReportFilters refresh={report.retry} loading={!report.data && !report.error} teams={report.data?.teams ?? knownTeams} teamId={teamId} onTeam={setTeamId} dates={dates} onDates={setDates} today={dateInZone(new Date(), LEADER_TIMEZONE)}/>
           {!report.data ? <LoadStatus error={report.error} retry={report.retry} loading="Loading organization report…"/> : <>
-            {view !== "coaches" && <><HeadlineMetrics totals={report.data.totals}/>
+            {view !== "coaches" && <><HeadlineMetrics totals={report.data.totals} sheetRef={metricSheet}/>
               <LeaderCharts report={report.data} view={chartView} onView={setChartView}/></>}
             {view !== "teams" && <CoachActivity unavailable={report.data.coachActivity.unavailable} rows={report.data.coachActivity.outreach} dates={dates}/>}
             {view !== "coaches" && <TeamActivity rows={report.data.teamRows} clubTotals={teamId ? undefined : report.data.totals} onTeam={selectTeam}/>}

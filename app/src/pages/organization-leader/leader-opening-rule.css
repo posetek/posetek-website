@@ -1,10 +1,10 @@
-:is(.pt-organization-leader, .leader-entry) .leader-opening-rule {
+.leader-entry .leader-opening-rule {
   display: block;
   overflow: hidden;
   height: 3px;
   background: var(--tn-rule);
 }
-:is(.pt-organization-leader, .leader-entry) .leader-opening-rule i {
+.leader-entry .leader-opening-rule i {
   display: block;
   width: clamp(52px, 12%, 112px);
   height: 100%;
@@ -13,7 +13,7 @@
   transform-origin: left;
 }
 @media (prefers-reduced-motion: no-preference) {
-  :is(.pt-organization-leader, .leader-entry) .leader-opening-rule i:not([data-settled]) {
+  .leader-entry .leader-opening-rule i:not([data-settled]) {
     animation: leader-rule-draw 560ms cubic-bezier(.16,.7,.24,1) both;
   }
 }

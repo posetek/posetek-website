@@ -1,0 +1,59 @@
+// Adapt the board's 720ms checkpoint trace and 160ms print impression.
+// The three results have different units, so each printed station gets one beat.
+.pt-organization-leader .leader-metrics {
+  --press: 160ms;
+  --leg: calc(var(--press) * 1.5);
+
+  .leader-metric { position: relative; --start: 0ms; }
+  .leader-metric:nth-child(2) { --start: var(--leg); }
+  .leader-metric:nth-child(3) { --start: calc(var(--leg) * 2); }
+
+  .leader-result { position: relative; display: inline-block; max-width: 100%; overflow: hidden; overflow-wrap: anywhere; vertical-align: bottom; }
+  .leader-metric-ink { position: absolute; inset: 0; pointer-events: none; }
+  .leader-checkpoint {
+    position: absolute; inset: -7px 0 auto; height: 14px; pointer-events: none;
+  }
+  .leader-checkpoint::before, .leader-checkpoint-line {
+    position: absolute; content: ""; inset: calc(50% - 1px) 0 auto 0; height: 2px;
+  }
+  .leader-checkpoint::before { background: var(--tn-rule); }
+  .leader-checkpoint-line { background: var(--tn-green); transform-origin: left; }
+  .leader-checkpoint-pin {
+    position: absolute; right: 5px; top: calc(50% - 5px); width: 10px; height: 10px;
+    border: 2px solid var(--tn-forest); border-radius: 50%; background: var(--tn-paper);
+  }
+  .leader-metric:last-child .leader-checkpoint-pin { background: var(--tn-lime); }
+  .leader-metric[data-measured="false"] {
+    .leader-result { font: 800 1rem/1.4 var(--tn-font); letter-spacing: 0; }
+    .leader-checkpoint::before { height: 0; border-top: 1px dashed var(--tn-rule-strong); }
+    .leader-checkpoint-line { display: none; }
+    .leader-checkpoint-pin { border: 1px dashed var(--tn-muted); border-radius: 0; background: var(--tn-paper); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    &[data-opening="waiting"] .leader-metric[data-measured="true"] {
+      .leader-checkpoint-line { transform: scaleX(0); }
+      .leader-checkpoint-pin { transform: scale(.55); opacity: .3; }
+    }
+    &[data-opening="playing"] .leader-metric[data-measured="true"] {
+      .leader-checkpoint-line { animation: leader-checkpoint-advance var(--leg) linear var(--start) both; }
+      .leader-checkpoint-pin { animation: leader-checkpoint-press var(--press) ease-out calc(var(--start) + var(--leg)) both; }
+      .leader-metric-ink {
+        background: linear-gradient(90deg, var(--tn-green) 0 2px, rgb(124 255 24 / .26) 2px 12px, transparent 12px);
+        animation: leader-result-sweep var(--press) cubic-bezier(.25,.6,.35,1) calc(var(--start) + var(--leg)) both;
+      }
+    }
+  }
+  @media (forced-colors: active) {
+    .leader-checkpoint::before, .leader-checkpoint-line { background: CanvasText; }
+    .leader-checkpoint-pin { border-color: CanvasText; }
+    .leader-metric-ink { display: none; }
+  }
+}
+
+@keyframes leader-checkpoint-advance { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes leader-checkpoint-press {
+  from { transform: scale(.55); opacity: .3; }
+  48% { transform: scale(1.16); opacity: 1; }
+  to { transform: scale(1); opacity: 1; }
+}
+@keyframes leader-result-sweep { from { transform: translateX(-12px); } to { transform: translateX(100%); } }
