@@ -128,10 +128,10 @@ export async function resolveAccountAccess(user: AccessUser, deps: AccessDepende
   if (leaderLookupFailure) throw leaderLookupFailure.error;
   return { kind: "activation", reason: "unlinked" };
 }
-export async function loadAccountAccess(user: AccessUser, isCurrent: () => boolean): Promise<AccountAccess> {
+export async function loadAccountAccess(user: AccessUser, isCurrent: () => boolean, organizationId?: string): Promise<AccountAccess> {
   const [{ db }, { getClubContext }, { findCoach, findPlayer }] = await Promise.all([import("./firebase"), import("./organization-data"), import("./identity")]);
   const { getOrganizationLeaderAccess } = await import("./organization-leader-access");
-  return resolveAccountAccess(user, { isCurrent, leader: getOrganizationLeaderAccess, context: getClubContext, coach: uid => findCoach(db, uid), player: uid => findPlayer(db, uid) });
+  return resolveAccountAccess(user, { isCurrent, leader: getOrganizationLeaderAccess, context: () => getClubContext(organizationId), coach: uid => findCoach(db, uid), player: uid => findPlayer(db, uid) });
 }
 export function matchesAccessLink(link: Pick<AccountAccessLink, "targetUID" | "purpose" | "role" | "organizationId">, uid: string, access: AccountAccess): access is ActiveAccountAccess {
   if (uid !== link.targetUID || access.kind !== "active") return false;
