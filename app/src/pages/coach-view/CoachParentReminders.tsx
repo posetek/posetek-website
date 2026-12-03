@@ -21,6 +21,7 @@ function ParentReminders({ organizationId, teamId, athletes, audience }: Props) 
   const readiness = useAccountLoad(loadReadiness);
   const sendingEnabled = readiness.state.kind === "ready" && readiness.state.data.sendingEnabled === true;
   const teamMessage = audience === "all";
+  const player = teamMessage ? undefined : athletes[audience];
   const [selected, setSelected] = useState<string[]>(() => followUpMembers(athletes, audience).map(a => a.id));
   const [body, setBody] = useState("");
   const intent = useRef<{ signature: string; id: string } | null>(null);
@@ -81,7 +82,7 @@ function ParentReminders({ organizationId, teamId, athletes, audience }: Props) 
         setSelected([]);
         setComposing(false);
         intent.current = null;
-        setNotice("Reminder submitted. Check its delivery status in Recent reminders and replies under Send to All.");
+        setNotice("Reminder submitted. Check its delivery status below.");
         setHistoryVersion(v => v + 1);
       },
     );
@@ -187,23 +188,32 @@ function ParentReminders({ organizationId, teamId, athletes, audience }: Props) 
       )}
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}
-      {teamMessage && <ReminderHistory key={historyVersion} teamId={teamId}/>}
+      {(teamMessage || player?.id) && <ReminderHistory key={historyVersion} teamId={teamId} organizationId={organizationId} player={player}/>}
     </section>
   );
 }
 
-function ReminderHistory({ teamId }: { teamId: string }) {
+function ReminderHistory({ organizationId, teamId, player }: {
+  organizationId: string;
+  teamId: string;
+  player?: ReminderAthlete;
+}) {
+  const playerId = player?.id;
   const load = useCallback(async () => {
-    const [{ reminders }, { replies }] = await Promise.all([
-      clubCall<{ reminders: Campaign[] }>("listCoachReminders", { teamId }),
-      clubCall<{ replies: ParentReply[] }>("listCoachParentReplies", { teamId }),
+    const selection = { organizationId, teamId, ...(playerId ? { playerId } : {}) };
+    const [outbound, incoming] = await Promise.all([
+      clubCall<{ reminders: Campaign[]; playerId?: string }>("listCoachReminders", selection),
+      clubCall<{ replies: ParentReply[]; playerId?: string }>("listCoachParentReplies", selection),
     ]);
-    return { reminders, replies };
-  }, [teamId]);
+    if (playerId && (outbound.playerId !== playerId || incoming.playerId !== playerId)) {
+      throw new Error("Individual message history is unavailable.");
+    }
+    return { reminders: outbound.reminders, replies: incoming.replies };
+  }, [organizationId, teamId, playerId]);
   const history = useAccountLoad(load);
   return <>
       <header>
-        <h3>Recent reminders and replies</h3>
+        <h3>{player ? "Messages linked to " + player.name : "Recent team reminders and replies"}</h3>
         <button type="button" onClick={history.refresh}>
           Refresh status
         </button>
@@ -212,7 +222,7 @@ function ReminderHistory({ teamId }: { teamId: string }) {
       {history.state.kind === "error" && <p role="alert">{history.state.message}</p>}
       {history.state.kind === "ready" && (
         <>
-          {!history.state.data.reminders.length && <p>No reminders yet.</p>}
+          {!history.state.data.reminders.length && <p>{player ? "No individually linked reminders yet." : "No reminders yet."}</p>}
           {history.state.data.reminders.map((c) => (
             <article key={c.id}>
               <strong>{dateLabel(c.createdAt)}</strong>
@@ -226,6 +236,7 @@ function ReminderHistory({ teamId }: { teamId: string }) {
             </article>
           ))}
           {history.state.data.replies.length > 0 && <h4>Forwarded by Vacaville Admin</h4>}
+          {player && !history.state.data.replies.length && <p>No forwarded replies linked to this player.</p>}
           {history.state.data.replies.map((r) => (
             <article key={r.id}>
               <strong>{r.parentLabel || "Parent reply"}</strong>
