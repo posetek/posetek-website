@@ -224,7 +224,7 @@ export function TeamResults({ teams, active, onSelectTeam, teamChoices, record, 
         {navigation.section === "activity" && (staffHandsetRoster && messagingEnabled
           ? <StaffFollowUp key={team.team} {...followUp} bridge={staffBridge}/>
           : <CompactFollowUp key={team.team} {...followUp} showCompletions messagingEnabled={messagingEnabled}
-              renderConversation={() => <ReportConversation/>} renderComposer={audience => renderFollowUpReminder?.(active, audience)}/>)}
+              renderConversation={renderFollowUpReminder ? undefined : () => <ReportConversation/>} renderComposer={audience => renderFollowUpReminder?.(active, audience)}/>)}
       </ReportDialog>
     )}
   </main>;
