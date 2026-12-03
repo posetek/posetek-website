@@ -9,7 +9,7 @@ export type ScheduleEvent = {
 };
 export type ScheduleSession = {
   id: string; title: string; minutes: number | null; date: string | null; weekStart: string; assignedDate?: string;
-  status: "done" | "upcoming" | "missed" | "carried" | "due" | "unconfirmed";
+  status: "done" | "endedEarly" | "upcoming" | "missed" | "carried" | "due" | "unconfirmed";
 };
 export type PlayerSchedule = { status: "active" | "no-program" | "unavailable"; sessions: ScheduleSession[] };
 type Program = { status: "active"; programId: string; timezone: string } | { status: "no-program" | "unavailable" };
@@ -89,28 +89,31 @@ function positiveInteger(value: unknown): value is number {
 
 type Delivery = { doc: ScheduleDoc; program: Fields; assignmentId: string; deliveryRev: number; revision: number };
 
-function completed(delivery: Delivery, logs: readonly ScheduleDoc[], opens: number, closes: number): boolean {
-  return logs.some(({ id, data }) => {
-    if (data.schemaVersion !== 2 || data.source !== "adhoc" || data.planId !== "standalone" || id !== data.workoutId) return false;
+function completionStatus(delivery: Delivery, logs: readonly ScheduleDoc[], opens: number, closes: number): "done" | "endedEarly" | null {
+  let partial = false;
+  for (const { id, data } of logs) {
+    if (data.schemaVersion !== 2 || data.source !== "adhoc" || data.planId !== "standalone" || id !== data.workoutId) continue;
     const receipt = fields(data.program);
     const { program, doc } = delivery;
     if (receipt.programId !== program.programId || receipt.weekStart !== program.weekStart ||
         receipt.assignmentId !== delivery.assignmentId || receipt.deliveryRev !== delivery.deliveryRev ||
-        receipt.delivery !== program.delivery || typeof receipt.executionId !== "string" || !receipt.executionId) return false;
+        receipt.delivery !== program.delivery || typeof receipt.executionId !== "string" || !receipt.executionId) continue;
 
     if (program.delivery === "homework") {
-      if (!id.startsWith("homework_") || fields(receipt.homework).covered !== true) return false;
-    } else if (id !== doc.id && id !== doc.id + "_x" + receipt.executionId.slice(0, 8)) return false;
+      if (!id.startsWith("homework_") || fields(receipt.homework).covered !== true) continue;
+    } else if (id !== doc.id && id !== doc.id + "_x" + receipt.executionId.slice(0, 8)) continue;
 
     const start = instant(data.startedAt);
     const end = instant(data.endedAt);
-    if (!(start >= opens && start < closes && end >= start)) return false;
-    if (data.endReason === "completed" || data.endReason === "endedEarly") return true;
-    return data.endReason === "abandoned" && Array.isArray(data.blocks) && data.blocks.some(block => {
+    if (!(start >= opens && start < closes && end >= start)) continue;
+    if (data.endReason === "completed") return "done";
+    if (data.endReason === "endedEarly") partial = true;
+    if (data.endReason === "abandoned" && Array.isArray(data.blocks) && data.blocks.some(block => {
       const { setsCompleted, workSeconds } = fields(block);
       return positiveInteger(setsCompleted) || positiveInteger(workSeconds);
-    });
-  });
+    })) partial = true;
+  }
+  return partial ? "endedEarly" : null;
 }
 
 export function playerSchedule(marker: unknown, workouts: readonly ScheduleDoc[], logs: readonly ScheduleDoc[] | null,
@@ -155,11 +158,11 @@ export function playerSchedule(marker: unknown, workouts: readonly ScheduleDoc[]
       incomplete = true;
       continue;
     }
-    const done = logs !== null && completed(delivery, logs, opens, closes);
-    if (!done && state !== "active") continue;
-    const status: ScheduleSession["status"] = done ? "done" : logs === null ? "unconfirmed" :
+    const outcome = logs && completionStatus(delivery, logs, opens, closes);
+    if (!outcome && state !== "active") continue;
+    const status: ScheduleSession["status"] = outcome ?? (logs === null ? "unconfirmed" :
       now.getTime() < opens ? "upcoming" : now.getTime() >= closes ? "missed" :
-      assigned && assignedDate && assignedDate < today ? "carried" : "due";
+      assigned && assignedDate && assignedDate < today ? "carried" : "due");
     const date = homework ? null : status === "carried" ? today : assignedDate ?? scheduleDate(new Date(opens), active.timezone);
     if (date === null ? originalWeek !== weekStart : (date < weekStart || date >= weekEnd)) continue;
     const minutes = doc.data.estimatedMinutes;

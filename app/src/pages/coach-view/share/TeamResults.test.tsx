@@ -51,6 +51,16 @@ describe("coach team results", () => {
       ["Coaches Input", "Team Results", "Athlete Follow Up", "Schedule"]);
     expect(html).not.toMatch(/<dialog|class="cr-player"|cv-followup|cr-activity-table|cr-thread-roster/);
   });
+  it("keeps school activity and testing visible without exposing messaging actions", () => {
+    const scoped = (section: ReportSection | null) => renderToStaticMarkup(
+      <TeamResults teams={teams} active={0} navigation={navigation(section)}
+        messagingEnabled={false} onSelectTeam={() => {}} record={() => {}}/>);
+    expect(scoped(null)).toContain("See sign-ins, completed workouts and training time.");
+    expect(scoped("results")).not.toContain("View messaging contact");
+    const activity = scoped("activity");
+    expect(activity).toContain("Workouts completed");
+    expect(activity).not.toMatch(/Send Message|Send to All|Open conversation|>Message</);
+  });
   it("shows one scoped activity dialog with the three distinct activity measures", () => {
     const html = render(1, "activity");
     expect(html.match(/<dialog/g)).toHaveLength(1);

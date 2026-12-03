@@ -12,6 +12,7 @@ export function accountDestination(role: AccountRole, playerId: string | null, s
   if (!target) return home;
   const url = new URL(target);
   const path = url.pathname;
+  if (path === "/coach-report") return role === "coach" ? target : home;
   if (path === ORGANIZATION_LEADER_PATH) {
     const organizationId = readAdminLeaderOrganization(url.search);
     return role === "admin" && organizationId ? origin + adminLeaderDashboardPath(organizationId) : home;

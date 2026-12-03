@@ -52,7 +52,7 @@ export function ScheduleBrowser({ players, today, firstWeek, lastWeek, timezone,
   </section>;
 }
 
-const stateLabels = { done: "Done", missed: "Missed", carried: "Carried over", due: "Due", upcoming: "Upcoming", unconfirmed: "Completion unconfirmed" };
+const stateLabels = { done: "Done", endedEarly: "Ended early", missed: "Missed", carried: "Carried over", due: "Due", upcoming: "Upcoming", unconfirmed: "Completion unconfirmed" };
 
 function WorkStatus({ session }: { session: ScheduleSession }) {
   return <div>{session.minutes != null && <span>{session.minutes} min</span>}
@@ -85,11 +85,12 @@ function teamWork(players: readonly SchedulePlayerWeek[], day: string | null): G
 
 function AssignmentGroup({ group }: { group: Group }) {
   const done = group.members.filter(member => member.work.every(session => session.status === "done")).length;
+  const partial = group.members.filter(member => member.work.some(session => session.status === "endedEarly")).length;
   const unconfirmed = group.members.filter(member => member.work.some(session => session.status === "unconfirmed")).length;
   const heading = useId();
   return <li><details className="cr-schedule-assignment">
     <summary><strong id={heading}>{group.title}</strong>
-      <small>{done} of {group.members.length} done{unconfirmed > 0 && ` · ${unconfirmed} unconfirmed`}</small>
+      <small>{done} of {group.members.length} done{partial > 0 && ` · ${partial} ended early`}{unconfirmed > 0 && ` · ${unconfirmed} unconfirmed`}</small>
     </summary>
     <ul aria-labelledby={heading}>{group.members.map(member => <li key={member.id} className="cr-schedule-work">
       <strong>{member.name}</strong>

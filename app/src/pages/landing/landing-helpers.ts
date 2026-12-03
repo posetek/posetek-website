@@ -176,6 +176,7 @@ const RETURN_TO_ALLOWED_PATHS = new Set([
   "/join",
   "/organization",
   "/organization/leader",
+  "/coach-report",
   "/programs",
   "/insights",
 ]);

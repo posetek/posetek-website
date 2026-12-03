@@ -99,7 +99,7 @@ function countTestedPlayers(team: SharedTeam) {
 }
 
 function RosterResults({ team, index, children, onOpen, onMessage, staffHandsetRoster, expanded, onExpand }: {
-  team: SharedTeam; index: number; children: ReactNode; onOpen: () => void; onMessage: (player: number | null) => void; staffHandsetRoster: boolean;
+  team: SharedTeam; index: number; children: ReactNode; onOpen: () => void; onMessage?: (player: number | null) => void; staffHandsetRoster: boolean;
   expanded: boolean; onExpand: () => void;
 }) {
   const tests = [...new Set(team.athletes.flatMap(athlete => athlete.report?.metrics.map(metric => testName(metric.label)) ?? []))];
@@ -117,7 +117,7 @@ function RosterResults({ team, index, children, onOpen, onMessage, staffHandsetR
       <span className="tn-sheet-mark" aria-hidden="true"/>
     </button>
     <div id={`cr-players-${index}`} hidden={!expanded}>
-      {staffHandsetRoster && <button type="button" className="cr-staff-player" aria-label="Send text to Demo Player" onClick={() => onMessage(null)}>
+      {staffHandsetRoster && onMessage && <button type="button" className="cr-staff-player" aria-label="Send text to Demo Player" onClick={() => onMessage(null)}>
         <span className="cr-name"><strong>Demo Player</strong><small>Staff test</small></span>
         <span>Send text</span><ReportChevron/>
       </button>}
@@ -142,7 +142,7 @@ function RosterResults({ team, index, children, onOpen, onMessage, staffHandsetR
               <span className="tn-sheet-mark" aria-hidden="true"/>
             </summary>
             <AthleteProfile athlete={athlete} team={team} tests={tests}/>
-            <button type="button" className="cr-profile-contact" onClick={() => onMessage(player)}>View messaging contact</button>
+            {onMessage && <button type="button" className="cr-profile-contact" onClick={() => onMessage(player)}>View messaging contact</button>}
           </details>;
         })}
         {team.athletes.length === 0 && <p className="cr-no-results">No players on this roster.</p>}
@@ -151,12 +151,12 @@ function RosterResults({ team, index, children, onOpen, onMessage, staffHandsetR
   </section>;
 }
 
-export function TeamResults({ teams, active, onSelectTeam, teamChoices, record, navigation, renderInput, renderSchedule, renderFollowUpReminder, followUpPlayerIds, staffHandsetRoster = false, staffBridge, legacyResults = false }: {
+export function TeamResults({ teams, active, onSelectTeam, teamChoices, record, navigation, renderInput, renderSchedule, renderFollowUpReminder, followUpPlayerIds, staffHandsetRoster = false, staffBridge, messagingEnabled = true, legacyResults = false }: {
   teams: SharedTeam[]; active: number; onSelectTeam: (team: number) => void; teamChoices?: TeamChoices; record: RecordAction;
   navigation: ReportNavigation; renderInput?: () => ReactNode; renderSchedule?: () => ReactNode;
   followUpPlayerIds?: readonly string[];
   renderFollowUpReminder?: (index: number, audience: FollowUpAudience) => ReactNode;
-  staffHandsetRoster?: boolean; staffBridge?: StaffBridge; legacyResults?: boolean;
+  messagingEnabled?: boolean; staffHandsetRoster?: boolean; staffBridge?: StaffBridge; legacyResults?: boolean;
 }) {
   const [mode, setMode] = useState<TeamAnalysisMode>("standings");
   const team = teams[active];
@@ -195,7 +195,7 @@ export function TeamResults({ teams, active, onSelectTeam, teamChoices, record, 
       </header>
       <div id="cr-home-content" role={choices.names.length === 2 ? "tabpanel" : undefined}
         aria-labelledby={choices.names.length === 2 ? "cr-home-content-tab-" + choices.active : undefined}>
-        <SectionCards tested={countTestedPlayers(team)} players={team.athletes.length} canAddNotes={Boolean(renderInput)} open={section => {
+        <SectionCards messagingEnabled={messagingEnabled} tested={countTestedPlayers(team)} players={team.athletes.length} canAddNotes={Boolean(renderInput)} open={section => {
           setRecipient(undefined);
           navigation.open(section);
         }}/>
@@ -209,7 +209,7 @@ export function TeamResults({ teams, active, onSelectTeam, teamChoices, record, 
         {navigation.section === "schedule" && (renderSchedule ? renderSchedule() : <SnapshotSchedule team={team}/>)}
         {navigation.section === "results" && (legacyResults
           ? <><CoachStandings athletes={team.athletes}/><CoachRoster athletes={team.athletes}/></>
-          : <RosterResults key={team.team} team={roster} index={active} onMessage={openMessageRecipient} staffHandsetRoster={staffHandsetRoster}
+          : <RosterResults key={team.team} team={roster} index={active} onMessage={messagingEnabled ? openMessageRecipient : undefined} staffHandsetRoster={staffHandsetRoster}
               expanded={Boolean(expandedRosters[team.team])}
               onExpand={() => setExpandedRosters(open => ({ ...open, [team.team]: !open[team.team] }))}
               onOpen={() => record("one-pager", active)}>
@@ -221,9 +221,9 @@ export function TeamResults({ teams, active, onSelectTeam, teamChoices, record, 
               </div>}
               <TeamAnalysis team={standings} mode={mode} onModeChange={setMode}/>
             </RosterResults>)}
-        {navigation.section === "activity" && (staffHandsetRoster
+        {navigation.section === "activity" && (staffHandsetRoster && messagingEnabled
           ? <StaffFollowUp key={team.team} {...followUp} bridge={staffBridge}/>
-          : <CompactFollowUp key={team.team} {...followUp} showCompletions
+          : <CompactFollowUp key={team.team} {...followUp} showCompletions messagingEnabled={messagingEnabled}
               renderConversation={() => <ReportConversation/>} renderComposer={audience => renderFollowUpReminder?.(active, audience)}/>)}
       </ReportDialog>
     )}
