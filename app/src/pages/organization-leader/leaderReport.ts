@@ -6,7 +6,9 @@ const dayFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numer
 export const formatDay = (day: string) => dayFormat.format(new Date(day + "T12:00:00Z"));
 export const LEADER_TIMEZONE = "America/Los_Angeles";
 export type Dates = { startDate: string; endDate: string };
-export type LeaderQuery = Dates & { organizationId: string; teamId: string | null };
+type LeaderScope = { organizationId: string; teamId: string | null };
+type ReportPeriod = (Dates & { period?: undefined }) | { period: "allTime" };
+export type LeaderQuery = LeaderScope & ReportPeriod;
 export type Team = { id: string; name: string };
 export type Metrics = {
   roster: number;
@@ -69,7 +71,8 @@ export type LeaderBreakdowns = {
     types: { key: string; started: number; completed: number }[] | null;
   };
 };
-export type LeaderReport = LeaderQuery & {
+export type LeaderReport = LeaderScope & Dates & {
+  period?: "allTime";
   organizationName: string; teams: Team[]; totals: Metrics; teamRows: TeamMetrics[];
   asOfMillis?: number; daily?: LeaderDay[]; breakdowns?: LeaderBreakdowns;
   coachActivity: { unavailable?: boolean; outreach: CoachOutreach[]; ranking: CoachTime[] };
@@ -81,21 +84,37 @@ export function reportDates(days: number, today = dateInZone(new Date(), LEADER_
 }
 
 export function validReportDates(dates: Dates, today: string) {
-  const realDay = (day: string) => {
-    const stamp = Date.parse(day + "T12:00:00Z");
-    return /^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(stamp) && new Date(stamp).toISOString().slice(0, 10) === day;
-  };
-  return realDay(dates.startDate) && realDay(dates.endDate) && dates.startDate <= dates.endDate
-    && dates.endDate <= today && dates.startDate >= shiftDate(today, -364);
+  return realDay(dates.startDate) && realDay(dates.endDate) && dates.startDate <= dates.endDate && dates.endDate <= today
+    && (dates.startDate >= shiftDate(today, -364) || dates.startDate >= shiftDate(dates.endDate, -6));
+}
+
+function realDay(day: string) {
+  const stamp = Date.parse(day + "T12:00:00Z");
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(stamp) && new Date(stamp).toISOString().slice(0, 10) === day;
+}
+
+// Calculate from Pacific calendar labels in UTC so a DST transition never shifts the week.
+export function reportWeek(day: string, today: string, offset = 0): Dates {
+  const daysSinceMonday = (new Date(day + "T12:00:00Z").getUTCDay() + 6) % 7;
+  const startDate = shiftDate(day, 7 * offset - daysSinceMonday);
+  const sunday = shiftDate(startDate, 6);
+  return { startDate, endDate: sunday < today ? sunday : today };
 }
 
 // Reject a stale, incomplete or incorrectly scoped response before a row reaches the page.
 export function checkReport(report: LeaderReport, expected: LeaderQuery) {
   if (!report || report.organizationId !== expected.organizationId || report.teamId !== expected.teamId
-    || report.startDate !== expected.startDate || report.endDate !== expected.endDate || !report.totals
+    || report.period !== expected.period || !report.totals
     || !Array.isArray(report.teams) || !Array.isArray(report.teamRows)
     || !Array.isArray(report.coachActivity?.outreach) || !Array.isArray(report.coachActivity?.ranking)) {
     throw new Error("Report scope unavailable");
+  }
+  if (expected.period === "allTime") {
+    if (!realDay(report.startDate) || !realDay(report.endDate) || report.startDate > report.endDate) {
+      throw new Error("Report dates unavailable");
+    }
+  } else if (report.startDate !== expected.startDate || report.endDate !== expected.endDate) {
+    throw new Error("Report dates unavailable");
   }
   if (expected.teamId && (!report.teams.some(team => team.id === expected.teamId)
     || report.teamRows.some(row => row.teamId !== expected.teamId)
@@ -106,9 +125,10 @@ export function checkReport(report: LeaderReport, expected: LeaderQuery) {
 }
 
 export async function getLeaderReport(query: LeaderQuery, adminPreview = false) {
-  const { organizationId, teamId, startDate, endDate } = query;
+  const { organizationId, teamId } = query;
+  const period = query.period === "allTime" ? { period: "allTime" } : { startDate: query.startDate, endDate: query.endDate };
   const result = await cloud.httpsCallable("getOrganizationLeaderReport", { timeout: 540_000 })({
-    organizationId, ...(teamId ? { teamId } : {}), startDate, endDate, ...(adminPreview ? { adminPreview: true } : {}),
+    organizationId, ...(teamId ? { teamId } : {}), ...period, ...(adminPreview ? { adminPreview: true } : {}),
   });
   return checkReport(result.data as LeaderReport, query);
 }

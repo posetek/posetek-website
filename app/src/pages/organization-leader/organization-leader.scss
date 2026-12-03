@@ -47,6 +47,10 @@
   .leader-filters, .leader-filters form { display: flex; align-items: end; flex-wrap: wrap; gap: 12px 16px; }
   .leader-filters { margin: 0 0 20px; padding-inline: 0; border-width: 0 0 1px; font-size: 14px; }
   .leader-refresh { margin-inline-start: auto; }
+  .leader-week-controls { display: flex; flex-wrap: wrap; gap: 6px; }
+  .leader-week-controls button:disabled { color: var(--muted); border-color: var(--edge); cursor: default; }
+  .leader-week-detail { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-block: 12px; }
+  .leader-history-note { flex-basis: 100%; margin: 0; color: var(--muted); }
   .leader-filters label { display: grid; gap: 4px; min-width: 0; font-size: 13px; font-weight: 800; }
   .leader-filters select, .leader-filters input, .leader-button, .account-recovery :is(.primary-cta,.quiet-button) { max-width: 100%; min-height: 44px; padding: 8px 11px; color: var(--tn-ink); background: var(--tn-paper); border: 1px solid var(--tn-rule-strong); border-radius: 0; }
   .leader-filters select, .account-recovery select {
@@ -137,7 +141,8 @@
     .leader-toolbar > span > strong { display: block; flex-basis: 100%; }
     .leader-filters, .leader-panel, .account-recovery { padding: 14px; }
     .leader-refresh { margin-inline-start: auto; }
-    .leader-filters label { flex: 1 1 125px; }
+    .leader-filters label { flex: 1 1 125px; max-width: 100%; }
+    .leader-filters select { width: 100%; min-width: 0; text-overflow: ellipsis; }
     .leader-filters form { width: 100%; }
     .leader-filters :is(input, select), .account-recovery :is(select, textarea) { font-size: 16px; }
     .leader-dates { padding: 0; }

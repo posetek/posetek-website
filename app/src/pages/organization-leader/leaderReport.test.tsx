@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { clubCall } from "../../lib/organization-data";
 import { getAdminLeaderPreviewAccess, getOrganizationLeaderAccess } from "../../lib/organization-leader-access";
-import { checkReport, getLeaderReport, getRecoveryPlayers, reportDates, validReportDates } from "./leaderReport";
+import { checkReport, getLeaderReport, getRecoveryPlayers, reportDates, reportWeek, validReportDates } from "./leaderReport";
 import type { CoachOutreach, LeaderQuery, LeaderReport, Metrics } from "./leaderReport";
 import { CoachActivity, CoachRanking, TeamActivity } from "./LeaderActivity";
 
@@ -29,6 +29,31 @@ describe("organization leader report contract", () => {
     expect(validReportDates({ startDate: "2025-12-01", endDate: "2026-01-01" }, "2026-12-01")).toBe(false);
     expect(validReportDates({ startDate: "2026-11-01", endDate: "2026-11-01" }, "2026-12-01")).toBe(true);
     for (const bad of ["2026-02-30", "tomorrow", "2026-12-02"]) expect(validReportDates({ startDate: bad, endDate: bad }, "2026-12-01")).toBe(false);
+  });
+  it("navigates Monday–Sunday in Pacific calendar dates and stops the current week at today", () => {
+    const today = "2027-01-01";
+    const current = reportWeek(today, today);
+    expect(current).toEqual({ startDate: "2026-12-28", endDate: today });
+    const previous = reportWeek(current.endDate, today, -1);
+    expect(previous).toEqual({ startDate: "2026-12-21", endDate: "2026-12-27" });
+    expect(reportWeek(previous.endDate, today, 1)).toEqual(current);
+    expect(reportWeek("2024-03-10", today)).toEqual({ startDate: "2024-03-04", endDate: "2024-03-10" });
+    expect(reportWeek("2024-11-03", today)).toEqual({ startDate: "2024-10-28", endDate: "2024-11-03" });
+    expect(validReportDates(reportWeek("2024-02-29", today), today)).toBe(true);
+    expect(validReportDates({ startDate: "2024-02-26", endDate: "2024-03-04" }, today)).toBe(false);
+  });
+  it("requests all time without a fabricated start, verifies the resolved period and preserves Admin and team scope", async () => {
+    const scoped = { organizationId: "club-a", teamId: "team-a", period: "allTime" } as const;
+    const lifetime = { ...report, ...scoped, startDate: "2023-02-01" };
+    invoke.mockResolvedValue({ data: lifetime });
+    await expect(getLeaderReport(scoped, true)).resolves.toBe(lifetime);
+    expect(invoke).toHaveBeenCalledWith({ ...scoped, adminPreview: true });
+    expect(() => checkReport({ ...lifetime, period: undefined }, scoped)).toThrow();
+    expect(() => checkReport(lifetime, { ...query, teamId: scoped.teamId, startDate: lifetime.startDate })).toThrow();
+    expect(() => checkReport({ ...lifetime, teamId: null }, scoped)).toThrow();
+    for (const startDate of ["", "2026-02-30", "2099-01-01"]) {
+      expect(() => checkReport({ ...lifetime, startDate }, scoped)).toThrow();
+    }
   });
   it("requests only the explicitly scoped leader callable and checks the echo", async () => {
     invoke.mockResolvedValue({ data: report });
