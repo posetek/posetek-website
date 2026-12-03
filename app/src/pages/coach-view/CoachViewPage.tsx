@@ -14,6 +14,7 @@ import "./coach-reader-theme.css";
 import "./coach-example.css";
 import { athleteCheckIn, CoachFollowUp } from "./CoachFollowUp";
 import { CoachStandings } from "./CoachStandings";
+import { CoachOpening, CoachOpeningRule } from "./CoachOpening";
 
 import { CoachRoster, type RosterAthlete } from "./CoachRoster";
 
@@ -140,7 +141,7 @@ function LocalTeamPreview({ example = false }: { example?: boolean }) {
       </header>
       <main className="insights-shell">
         <section className="insights-heading">
-          <p className="eyebrow"><span aria-hidden="true" className="tn-coach-opening"/>Coach View</p>
+          <p className="eyebrow"><CoachOpening><CoachOpeningRule /></CoachOpening>Coach View</p>
           <h1>{snapshot?.team ?? "Local team snapshot"}</h1>
           {snapshot && <p>{snapshot.club} · {snapshot.athletes.length} athletes · Snapshot {snapshot.asOf}</p>}
         </section>
@@ -184,7 +185,7 @@ function DemoCoachView() {
       </header>
       <main className="insights-shell">
         <section className="insights-heading">
-          <p className="eyebrow"><span aria-hidden="true" className="tn-coach-opening"/>Coach View</p>
+          <p className="eyebrow"><CoachOpening><CoachOpeningRule /></CoachOpening>Coach View</p>
           <h1>Varsity squad</h1>
           <p>Last 14 days · {ATHLETES.length} athletes</p>
         </section>

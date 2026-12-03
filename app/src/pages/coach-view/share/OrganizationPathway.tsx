@@ -17,6 +17,7 @@ export function ComparisonChart({ series, team, cohort, showProtocolName }: {
   const { teamMean, teamCount, ageBasis, unit } = series;
   const timing = series.metric === "completionTime";
   const asTested = timing && series.timingScope === "as-tested";
+  const seriesKey = JSON.stringify([series.test, ageBasis, unit, series.metric, timing && !asTested ? series.protocolKey : null]);
   const description = asTested ? "Marker distances vary across testing setups. Compare times from the same setup to assess performance."
     : timing ? series.description.replace(/(?:One verified result per player in this setup|Elapsed time on this course)\.\s*/g, "").trim() : series.description;
   return <>
@@ -28,7 +29,7 @@ export function ComparisonChart({ series, team, cohort, showProtocolName }: {
           {teamCount != null && <> · {teamCount} {teamCount === 1 ? "player" : "players"}</>}</>}</span>}
     </p>
     <p className="cr-pathway-axis">{asTested ? "Mean completion time (seconds)" : timing ? "Mean completion time (seconds) · Lower is faster" : units[unit]}</p>
-    <PathwayBars groups={series.groups} basis={ageBasis} unit={unit} teamMean={teamMean}
+    <PathwayBars seriesKey={seriesKey} groups={series.groups} basis={ageBasis} unit={unit} teamMean={teamMean}
       label={`${cohort} ${series.test} ${timing ? "completion time" : "results"} by ${basisLabels[ageBasis].toLowerCase()}`}/>
     <p className="cr-age-axis">{basisLabels[ageBasis]}</p>
   </>;

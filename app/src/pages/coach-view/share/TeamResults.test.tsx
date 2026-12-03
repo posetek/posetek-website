@@ -63,7 +63,8 @@ describe("coach team results", () => {
     const html = render(active);
     expect(html.match(/class="cr-roster"/g)).toHaveLength(1);
     expect(html).toContain(`id="cr-team-results" data-results-team="${active}"`);
-    expect(html).toContain(`<dl class="cr-count"><dt>Players</dt><dd>${teams[active].athletes.length}</dd></dl>`);
+    const count = html.match(/<dl class="cr-count">([\s\S]*?)<\/dl>/)?.[1] ?? "";
+    expect(textContent(count)).toBe(`Players ${teams[active].athletes.length}`);
     for (const [i, team] of teams.entries()) {
       expect(html).toContain(`aria-selected="${i === active}" tabindex="${i === active ? 0 : -1}">${team.shortName}</button>`);
       for (const athlete of team.athletes) expect(html.includes(`aria-label="Open ${athlete.name} profile"`)).toBe(i === active);

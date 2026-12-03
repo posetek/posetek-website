@@ -33,7 +33,12 @@ function FocusChoice({ option, letter, selected, busy, choose }: {
 }) {
   const id = `coach-focus-${letter}`;
   const score = option?.score;
-  return <button type="button" disabled={busy} aria-pressed={selected} onClick={choose}
+  const [chosenHere, setChosenHere] = useState(false);
+  return <button type="button" disabled={busy} aria-pressed={selected} data-ink-choice={chosenHere || undefined}
+    onClick={() => {
+      if (!selected) setChosenHere(true);
+      choose();
+    }}
     aria-controls={letter === "C" ? "coach-input-manual-presets" : undefined}
     aria-expanded={letter === "C" ? selected : undefined}
     aria-labelledby={id + "-letter " + id + "-title"} aria-describedby={id + "-direction" + (option ? " " + id + "-evidence" : "")}>

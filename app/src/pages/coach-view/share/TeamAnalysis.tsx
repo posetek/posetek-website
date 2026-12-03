@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { ordinal, testName } from "../CoachStandings";
 import { formatTestingWindow, hasScore, rosterName, type SharedTeam, type TeamAgeSeries, type TeamTestComparison } from "./reportData";
+import { ChartCheckpoint } from "./ChartCheckpoint";
 import { OrganizationPathway } from "./OrganizationPathway";
 import { PathwayBars } from "./PathwayBars";
 import "./team-analysis.css";
@@ -35,7 +36,7 @@ function preferredSeries(a: TeamAgeSeries, b: TeamAgeSeries) {
     b.date.localeCompare(a.date) || Number(b.test === "Vertical jump") - Number(a.test === "Vertical jump");
 }
 
-function StandingsChart({ rows, pooled }: { rows: Standing[]; pooled: boolean }) {
+function StandingsChart({ rows, pooled, seriesKey }: { rows: Standing[]; pooled: boolean; seriesKey: string }) {
   const ranked = [...rows].sort((a, b) => b.percentile - a.percentile || a.name.localeCompare(b.name));
   return <>
     <div className="cr-standing-headers" aria-hidden="true">
@@ -47,7 +48,9 @@ function StandingsChart({ rows, pooled }: { rows: Standing[]; pooled: boolean })
           <li className="cr-standing-row" key={i} data-percentile={percentile}>
             <span className="cr-standing-name">{name}</span>
             <span className="cr-standing-rank">
-              <span className="cr-standing-track" aria-hidden="true"><i style={{ width: percentile + "%" }}/></span>
+              <span className="cr-standing-track" aria-hidden="true">
+                <i style={{ width: percentile + "%" }}><ChartCheckpoint key={seriesKey} fraction={percentile / 100}/></i>
+              </span>
               <b>{ordinal(percentile)}<span className="cr-chart-sr"> percentile</span></b>
             </span>
             <span className="cr-standing-value">{result}</span>
@@ -64,7 +67,9 @@ function playerCount(count: number) {
   return count + (count === 1 ? " player" : " players");
 }
 
-function PathwayChart({ series, teamName, club }: { series: TeamTestComparison; teamName: string; club: string }) {
+function PathwayChart({ series, teamName, club, seriesKey }: {
+  series: TeamTestComparison; teamName: string; club: string; seriesKey: string;
+}) {
   const { groups, teamMean, teamCount, unit } = series;
   const axis = {
     s: "Mean time (seconds) · Lower is faster",
@@ -77,7 +82,7 @@ function PathwayChart({ series, teamName, club }: { series: TeamTestComparison; 
         <> <strong>{numberFormat.format(teamMean)} {unit}</strong> · {playerCount(teamCount)}</>}</span>
     </p>
     <p className="cr-pathway-axis">{axis}</p>
-    <PathwayBars groups={groups} unit={unit} basis="recorded-age" teamMean={teamMean} label="School averages by age"/>
+    <PathwayBars seriesKey={seriesKey} groups={groups} unit={unit} basis="recorded-age" teamMean={teamMean} label="School averages by age"/>
     <p className="cr-age-axis">Recorded age (years)</p>
   </div>;
 }
@@ -110,11 +115,12 @@ export function TeamAnalysis({ team, mode, onModeChange }: {
   const period = testingWindow ? formatTestingWindow(testingWindow) : date && showDate(date);
   const series = testingWindow ? pathway.find(row => row.test === test) : datedPathway.find(row => row.test === test && row.date === date);
   const rows = standings.filter(row => row.test === test && (testingWindow || row.date === date));
+  const seriesKey = JSON.stringify([test, period]);
   let chart;
   if (isPathway && series) {
-    chart = <PathwayChart series={series} teamName={teamName} club={team.club}/>;
+    chart = <PathwayChart seriesKey={seriesKey} series={series} teamName={teamName} club={team.club}/>;
   } else if (!isPathway && rows.length) {
-    chart = <StandingsChart rows={rows} pooled={Boolean(testingWindow)}/>;
+    chart = <StandingsChart seriesKey={seriesKey} rows={rows} pooled={Boolean(testingWindow)}/>;
   } else {
     const hasPlayerScores = team.athletes.some(athlete => athlete.report?.metrics.some(hasScore));
     chart = <p className="cr-chart-note">{isPathway ? "No age-group averages available." : hasPlayerScores

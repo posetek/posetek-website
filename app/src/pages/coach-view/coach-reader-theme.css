@@ -1,4 +1,5 @@
 @import "../../styles/track-notes.css";
+@import "./share/report-capture-sheet.css";
 
 .track-notes.tn-coach-document,
 .track-notes.tn-coach-reader {
@@ -45,7 +46,8 @@
   outline-offset: 3px;
 }
 
-/* A rule marks the first visible report heading. Its text always paints at rest. */
+/* The first visible heading gets the board's paper reveal. The ink passes
+   behind the text so the title and controls are readable from the first frame. */
 .track-notes :is(.tn-coach-rule, .tn-coach-opening) {
   display: block;
   width: 2.75rem;
@@ -60,11 +62,27 @@
   vertical-align: middle;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .track-notes .tn-coach-opening { animation: tn-coach-rule-in 360ms ease-out both; }
+  .track-notes :is(.ca-state, .locked, .insights-heading, .cr-dialog-head):has(.tn-coach-opening) {
+    position: relative;
+  }
+  .track-notes :is(.ca-state, .locked, .insights-heading, .cr-dialog-head, .coach-input__header):has(.tn-coach-opening) {
+    isolation: isolate;
+  }
+  .track-notes .tn-coach-opening[data-develop]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent calc(50% - 2px), var(--tn-green) calc(50% - 2px) 50%, var(--tn-tint) 50%) 0 0 / 200% 100%;
+    opacity: 0;
+    animation: tn-coach-develop 420ms cubic-bezier(.2, .65, .25, 1);
+  }
 }
-@keyframes tn-coach-rule-in {
-  from { transform: scaleX(.16); }
-  to { transform: scaleX(1); }
+@keyframes tn-coach-develop {
+  from { background-position-x: 100%; opacity: .82; }
+  85% { opacity: 1; }
+  to { background-position-x: 0%; opacity: 0; }
 }
 
 .tn-coach-document .locked,

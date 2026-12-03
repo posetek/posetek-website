@@ -41,6 +41,25 @@
   border-inline-start: 1px solid var(--tn-rule);
 }
 .track-notes.tn-coach-reader .cr-count dd { font-size: clamp(2.35rem, 4.5vw, 4.2rem); }
+.tn-count-print { display: inline-grid; position: relative; }
+.tn-count-print > span { grid-area: 1 / 1; text-align: end; }
+.tn-count-prior { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .tn-count-prior[data-previous] { display: block; animation: tn-count-cover 220ms cubic-bezier(.25,.6,.35,1) both; }
+  .tn-count-prior[data-previous]::before { content: attr(data-previous); }
+  .tn-count-prior[data-previous] + span { animation: tn-count-uncover 220ms cubic-bezier(.25,.6,.35,1) both; }
+  .tn-count-print:has([data-previous])::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-inline-start: 2px solid var(--tn-green);
+    animation: tn-count-sweep 220ms cubic-bezier(.25,.6,.35,1) both;
+  }
+  @keyframes tn-count-cover { from { clip-path: inset(0); } to { clip-path: inset(0 0 0 100%); } }
+  @keyframes tn-count-uncover { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+  @keyframes tn-count-sweep { from { transform: translateX(0); } to { transform: translateX(100%); } }
+}
 .track-notes.tn-coach-reader .cr-cards {
   gap: 1px;
   padding: 1px;

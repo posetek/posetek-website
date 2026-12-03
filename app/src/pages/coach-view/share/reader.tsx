@@ -13,7 +13,7 @@ import "./team-report.css";
 import "../coach-reader-theme.css";
 import "../coach-example.css";
 import "./report-track-notes.css";
-import { CoachOpening } from "../CoachOpening";
+import { CoachOpening, developCoachHeading } from "../CoachOpening";
 import { registerReaderFonts } from "./readerFonts";
 
 
@@ -133,6 +133,7 @@ async function openView() {
 }
 registerReaderFonts();
 openView().catch(() => {
-  document.querySelector(".locked .tn-coach-rule")?.classList.add("tn-coach-opening");
+  const rule = document.querySelector<HTMLElement>(".locked .tn-coach-rule");
+  if (rule) developCoachHeading(rule);
   document.getElementById("status")!.textContent = coachDemo ? "The coach demo couldn’t open. Reload the page to try again." : "Open the complete private link shared with you to view your team.";
 });

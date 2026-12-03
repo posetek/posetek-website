@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { ChartCheckpoint } from "./ChartCheckpoint";
 import type { OrganizationSeries } from "./reportData";
 
 type AgeGroup = Omit<OrganizationSeries["groups"][number], "status"> & {
@@ -7,9 +8,9 @@ type AgeGroup = Omit<OrganizationSeries["groups"][number], "status"> & {
 const numbers = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 const gaps = { unavailable: "No published mean", "small-group": "Mean not reported", incompatible: "Different protocol" };
 
-export function PathwayBars({ groups, unit, basis, teamMean, label }: {
+export function PathwayBars({ groups, unit, basis, teamMean, label, seriesKey }: {
   groups: AgeGroup[]; unit: OrganizationSeries["unit"]; basis: OrganizationSeries["ageBasis"];
-  teamMean: number | null; label: string;
+  teamMean: number | null; label: string; seriesKey: string;
 }) {
   const viewport = useRef<HTMLDivElement>(null);
   const grid = useRef<HTMLDivElement>(null);
@@ -68,6 +69,7 @@ export function PathwayBars({ groups, unit, basis, teamMean, label }: {
               </div>
               {status === "published" && mean != null
                 ? <div className="cr-age-bar" style={{ height: mean / ceiling * 100 + "%" }}>
+                    <ChartCheckpoint key={seriesKey} fraction={mean / ceiling}/>
                     <strong className="cr-age-value">{numbers.format(mean)} {unit}</strong>
                   </div>
                 : <span className="cr-age-gap">{status === "published" ? gaps.unavailable : gaps[status]}</span>}

@@ -1,5 +1,5 @@
 import { ReportChevron } from "./ReportChevron";
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { CoachStandings, ordinal, testName, type Metric } from "../CoachStandings";
 import { type createUsage, usageEnabled } from "./usage";
 import { TeamAnalysis, type TeamAnalysisMode } from "./TeamAnalysis";
@@ -20,6 +20,32 @@ type RecordAction = Awaited<ReturnType<typeof createUsage>>;
 
 const shortDateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 const fullDateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+
+function RosterCount({ count }: { count: number }) {
+  const last = useRef(count);
+  const priorInk = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const previous = last.current;
+    last.current = count;
+    const ink = priorInk.current;
+    if (previous === count || !ink || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    ink.dataset.previous = String(previous);
+    const settle = () => { delete ink.dataset.previous; };
+    ink.addEventListener("animationend", settle);
+    ink.addEventListener("animationcancel", settle);
+    return () => {
+      settle();
+      ink.removeEventListener("animationend", settle);
+      ink.removeEventListener("animationcancel", settle);
+    };
+  }, [count]);
+  return <dl className="cr-count"><dt>Players</dt><dd>
+    <span className="tn-count-print" key={count}>
+      <span aria-hidden="true" ref={priorInk} className="tn-count-prior" />
+      <span>{count}</span>
+    </span>
+  </dd></dl>;
+}
 
 function TestDate({ date, full = false }: { date: string; full?: boolean }) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return <>{date}</>;
@@ -45,7 +71,7 @@ function AthleteProfile({ athlete, tests, team }: { athlete: SharedAthlete; test
         const date = metric?.date || report.date;
         return <li className="cr-profile-metric" key={test}>
           <span>{test}</span>
-          <div className="cr-profile-score">{reviewed ? <strong>{metric.result}</strong> : <span className="cr-empty-score">Unavailable</span>}</div>
+          <div className="cr-profile-score">{reviewed ? <strong data-printed-score="">{metric.result}</strong> : <span className="cr-empty-score">Unavailable</span>}</div>
           {!reviewed && team.assessments?.length ? <small>No validated score for this selection.</small> : null}
           {reviewed && <>
             {date && <small><TestDate date={date} full/></small>}
@@ -77,12 +103,17 @@ function RosterResults({ team, index, children, onOpen, onMessage, staffHandsetR
 }) {
   const tests = [...new Set(team.athletes.flatMap(athlete => athlete.report?.metrics.map(metric => testName(metric.label)) ?? []))];
   const playersWithResults = countTestedPlayers(team);
+  const [rosterOpenedHere, setRosterOpenedHere] = useState(false);
   return <section className="cr-roster" id="cr-team-results" data-results-team={index} aria-label={`${rosterName(team)} results`}>
     {children}
-    <button type="button" className="cr-roster-toggle" aria-expanded={expanded} aria-controls={`cr-players-${index}`} onClick={onExpand}>
+    <button type="button" className="cr-roster-toggle" aria-expanded={expanded} aria-controls={`cr-players-${index}`}
+      data-sheet-activated={rosterOpenedHere || undefined} onClick={() => {
+        setRosterOpenedHere(true);
+        onExpand();
+      }}>
       <span>Team roster</span>
-      <small>{team.athletes.length} {team.athletes.length === 1 ? "player" : "players"} · {playersWithResults} with results</small>
-      <ReportChevron/>
+      <small><b>{team.athletes.length}</b> {team.athletes.length === 1 ? "player" : "players"} · <b>{playersWithResults}</b> with results</small>
+      <span className="tn-sheet-mark" aria-hidden="true"/>
     </button>
     <div id={`cr-players-${index}`} hidden={!expanded}>
       {staffHandsetRoster && <button type="button" className="cr-staff-player" aria-label="Send text to Demo Player" onClick={() => onMessage(null)}>
@@ -107,7 +138,7 @@ function RosterResults({ team, index, children, onOpen, onMessage, staffHandsetR
                 return <span className="cr-score-cell" key={test}><ScoreCell metric={metric} fallbackDate={athlete.report?.date}/></span>;
               })}
               <span className="cr-mobile-score">{highlight && <><span>{testName(highlight.label)}</span><ScoreCell metric={highlight} fallbackDate={athlete.report?.date}/></>}</span>
-              <ReportChevron/>
+              <span className="tn-sheet-mark" aria-hidden="true"/>
             </summary>
             <AthleteProfile athlete={athlete} team={team} tests={tests}/>
             <button type="button" className="cr-profile-contact" onClick={() => onMessage(player)}>View messaging contact</button>
@@ -158,7 +189,7 @@ export function TeamResults({ teams, active, onSelectTeam, teamChoices, record, 
     <div inert={navigation.section !== null}>
       <header className="cr-heading">
         <div><p>{team.club}</p><h1>{rosterName(team)}</h1></div>
-        <dl className="cr-count"><dt>Players</dt><dd>{team.athletes.length}</dd></dl>
+        <RosterCount count={team.athletes.length}/>
         {choices.names.length > 1 && <div className="cr-team-choice">{picker("cr-home-content")}</div>}
       </header>
       <div id="cr-home-content" role={choices.names.length === 2 ? "tabpanel" : undefined}

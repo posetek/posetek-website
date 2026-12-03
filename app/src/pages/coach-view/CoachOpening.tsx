@@ -2,12 +2,26 @@ import { createContext, useCallback, useContext, useLayoutEffect, useRef, type R
 
 const PlayOpening = createContext<((rule: HTMLElement) => void) | null>(null);
 
+export function developCoachHeading(rule: HTMLElement) {
+  rule.classList.add("tn-coach-opening");
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  rule.dataset.develop = "";
+  const settle = (event: AnimationEvent) => {
+    if (event.animationName !== "tn-coach-develop") return;
+    delete rule.dataset.develop;
+    rule.removeEventListener("animationend", settle);
+    rule.removeEventListener("animationcancel", settle);
+  };
+  rule.addEventListener("animationend", settle);
+  rule.addEventListener("animationcancel", settle);
+}
+
 export function CoachOpening({ children }: { children: ReactNode }) {
   const played = useRef(false);
   const playOnce = useCallback((rule: HTMLElement) => {
     if (played.current) return;
     played.current = true;
-    rule.classList.add("tn-coach-opening");
+    developCoachHeading(rule);
   }, []);
   return <PlayOpening.Provider value={playOnce}>{children}</PlayOpening.Provider>;
 }

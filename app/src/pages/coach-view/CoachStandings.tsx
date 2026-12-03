@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { ChartCheckpoint } from "./share/ChartCheckpoint";
+import { hasScore } from "./share/reportData";
 
 export type Metric = {
   label: string;
@@ -47,6 +49,8 @@ export function CoachStandings({ athletes }: { athletes: { name: string; report?
       <ol className="cv-columns" style={{minWidth: rows.length * 74}}>
         {rows.map(({name, metric}) => <li key={name} data-band={metric?.band}>
           <div className="cv-column"><div className="cv-column-fill" style={{height: `${metric?.percentile ?? 0}%`}}>
+            {hasScore(metric) && metric.percentile != null &&
+              <ChartCheckpoint key={test} fraction={metric.percentile / 100}/>}
             <b>{metric?.percentile != null ? ordinal(metric.percentile) : "—"}</b>
           </div></div>
           <strong>{name}</strong><small>{metric?.result ?? "Unscored"}</small>
@@ -63,7 +67,7 @@ export function ReportBody({ report }: { report: OnePager }) {
   return <>
     <p className="cv-date">Tested {report.date}</p>
     <div className="cv-scores">{report.metrics.map(m => <div className="cv-score" data-band={m.band} key={m.label}>
-      <div className="cv-score-title"><strong>{testName(m.label)}</strong><b>{m.result ?? "Unavailable"}</b></div>
+      <div className="cv-score-title"><strong>{testName(m.label)}</strong><b data-printed-score={hasScore(m) ? "" : undefined}>{m.result ?? "Unavailable"}</b></div>
       <div className="cv-meter" aria-hidden="true">{m.percentile != null && <i style={{width: `${m.percentile}%`}}/>}</div>
       <div className="cv-score-meta"><strong>{m.percentile != null ? `${ordinal(m.percentile)} percentile` : "Unranked"}</strong>
         {m.average && <span>{report.comparisonLabel} {m.average}{m.count ? ` · n=${m.count}` : ""}</span>}

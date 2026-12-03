@@ -18,13 +18,45 @@ before(async () => {
 });
 after(() => rm(directory, { recursive: true, force: true }));
 
+async function demoPage(t, engine, width, reducedMotion) {
+  const browser = await engine.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width, height: 844 }, reducedMotion });
+  await page.route("**/*", route => route.request().url() === url
+    ? route.fulfill({ contentType: "text/html", body: html }) : route.abort());
+  return page;
+}
+
 for (const [engine, width] of [[chromium, 1320], [webkit, 320]]) {
+  test(`coach report develops once and stamps a chosen focus in ${engine.name()}`, async t => {
+    const page = await demoPage(t, engine, width, "no-preference");
+    await page.addInitScript(() => {
+      window.coachAnimationStarts = [];
+      document.addEventListener("animationstart", event => {
+        window.coachAnimationStarts.push({
+          name: event.animationName,
+          target: event.target.id,
+          heading: event.target.closest("h2")?.id,
+          pseudo: event.pseudoElement,
+        });
+      }, true);
+    });
+    await page.goto(url);
+    const dialog = page.getByRole("dialog", { name: "Coaches Input" });
+    await page.waitForFunction(() => window.coachAnimationStarts.some(event => event.name === "tn-coach-develop"));
+    const tabs = dialog.getByRole("tab");
+    const otherTeam = await tabs.nth(1).innerText();
+    await tabs.first().press("End");
+    await dialog.getByRole("tab", { name: otherTeam, selected: true }).waitFor();
+    await dialog.locator(".coach-input__player").first().press("Enter");
+    await dialog.getByRole("button", { name: /^A / }).press("Enter");
+    await page.waitForFunction(() => window.coachAnimationStarts.some(event =>
+      event.name === "tn-coach-ink-press" && event.target === "coach-focus-A-letter"));
+    const openings = await page.evaluate(() => window.coachAnimationStarts.filter(event => event.name === "tn-coach-develop"));
+    assert.deepEqual(openings.map(({ heading, pseudo }) => [heading, pseudo]), [["coach-input-title", "::after"]]);
+  });
   test(`blank coaching notes and custom focus in ${engine.name()} at ${width}px`, async t => {
-    const browser = await engine.launch();
-    t.after(() => browser.close());
-    const page = await browser.newPage({ viewport: { width, height: 844 }, reducedMotion: "reduce" });
-    await page.route("**/*", route => route.request().url() === url
-      ? route.fulfill({ contentType: "text/html", body: html }) : route.abort());
+    const page = await demoPage(t, engine, width, "reduce");
     await page.goto(url);
     const dialog = page.getByRole("dialog", { name: "Coaches Input" });
     const player = dialog.getByRole("button", { name: /Player 01 .*input/i });
@@ -38,7 +70,7 @@ for (const [engine, width] of [[chromium, 1320], [webkit, 320]]) {
       return faces.map(group => group.length > 0 && group.every(face => face.status === "loaded"));
     });
     assert.deepEqual(fonts, [true, true]);
-    assert.equal(await dialog.locator(".tn-coach-opening").evaluate(rule => getComputedStyle(rule).animationName), "none");
+    assert.equal(await dialog.locator(".tn-coach-opening").evaluate(rule => getComputedStyle(rule, "::after").animationName), "none");
     await player.click();
     const choices = dialog.getByRole("group", { name: "Choose a training focus" });
     const [a, b, custom] = await choices.getByRole("button").all();
@@ -51,6 +83,7 @@ for (const [engine, width] of [[chromium, 1320], [webkit, 320]]) {
       await option.press("Enter");
       assert.equal(await option.getAttribute("aria-pressed"), "true");
       assert.equal(await choices.locator('[aria-pressed="true"]').count(), 1);
+      assert.equal(await option.locator(".coach-input__letter").evaluate(letter => getComputedStyle(letter).animationName), "none");
       assert.equal(await field.inputValue(), "");
       assert.equal(await field.getAttribute("placeholder"), null);
       assert(await save.isDisabled());
