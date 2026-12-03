@@ -1,3 +1,9 @@
+## Coach Schedule demo — December 2, 2026
+
+The [public coach demo](https://posetek-coach-demo-839600313930.us-east1.run.app/) runs on its own origin. Schedule shows the selected team's week and expands a session to show the assigned players and their completion status. The two sample rosters and their assignments come from the demo generator.
+
+From `app/`, run `node scripts/build-coach-demo.mjs <empty-output-directory>` to build the single-file demo. The static [demo host](app/scripts/coach-demo-host/) serves that file and blocks outgoing app connections. For release, verify the generated page matches the reviewed artifact, test a tagged Cloud Run revision on desktop and phone, then promote the verified revision on the existing demo service.
+
 ## Players and Coaches website — November 27, 2026
 
 The public Players page follows a recorded sprint into a sample player’s development pathway and Figure-8 workout. The Coaches page follows a recorded dribble into a sample team report with six tests. Coaches can compare the squad with club age groups, open a player’s assigned drill, review logged workout minutes and compare retests. [Players](https://posetek.net/) · [Coaches](https://posetek.net/coaches/) · [Workout-time dashboard](https://posetek.net/coaches/#workout-time)

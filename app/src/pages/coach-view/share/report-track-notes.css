@@ -1,0 +1,286 @@
+/* The same report is mounted in the authenticated workspace and the private
+   reader. Keep the paper palette local, including native top-layer dialogs. */
+.track-notes.tn-coach-reader .cr-report {
+  --cr-ink: var(--tn-ink);
+  --cr-muted: var(--tn-muted);
+  --cr-line: var(--tn-rule);
+  --cr-panel: var(--tn-tint);
+  --lime: var(--tn-green);
+  --muted: var(--tn-muted);
+  color: var(--tn-ink);
+  font-family: var(--tn-font);
+  font-variant-numeric: tabular-nums;
+}
+.track-notes.tn-coach-reader .cr-report :is(h1, h2, h3, h4),
+.track-notes.tn-coach-reader :is(.cr-count dd, .cr-cards strong, .cr-profile-score strong) {
+  color: var(--tn-forest);
+  font-family: var(--tn-display);
+  font-weight: 700;
+  letter-spacing: -.045em;
+}
+.track-notes.tn-coach-reader .cr-heading {
+  padding-block: clamp(1.25rem, 4vw, 3.75rem) 1.5rem;
+  border-bottom: 2px solid var(--tn-forest);
+}
+.track-notes.tn-coach-reader .cr-heading h1 {
+  font-size: clamp(2.4rem, 5.25vw, 4.75rem);
+  letter-spacing: -.06em;
+  line-height: 1.04;
+  overflow-wrap: anywhere;
+}
+.track-notes.tn-coach-reader .cr-heading > div:first-child > p,
+.track-notes.tn-coach-reader .coach-input__sample {
+  margin-bottom: .55rem;
+  color: var(--tn-green);
+  font: 700 .78rem/1.4 var(--tn-font);
+  text-transform: uppercase;
+  letter-spacing: .09em;
+}
+.track-notes.tn-coach-reader .cr-count {
+  padding-inline-start: clamp(1rem, 2.5vw, 2.5rem);
+  border-inline-start: 1px solid var(--tn-rule);
+}
+.track-notes.tn-coach-reader .cr-count dd { font-size: clamp(2.35rem, 4.5vw, 4.2rem); }
+.tn-count-print { display: inline-grid; position: relative; }
+.tn-count-print > span { grid-area: 1 / 1; text-align: end; }
+.tn-count-prior { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .tn-count-prior[data-previous] { display: block; animation: tn-count-cover 220ms cubic-bezier(.25,.6,.35,1) both; }
+  .tn-count-prior[data-previous]::before { content: attr(data-previous); }
+  .tn-count-prior[data-previous] + span { animation: tn-count-uncover 220ms cubic-bezier(.25,.6,.35,1) both; }
+  .tn-count-print:has([data-previous])::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-inline-start: 2px solid var(--tn-green);
+    animation: tn-count-sweep 220ms cubic-bezier(.25,.6,.35,1) both;
+  }
+  @keyframes tn-count-cover { from { clip-path: inset(0); } to { clip-path: inset(0 0 0 100%); } }
+  @keyframes tn-count-uncover { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+  @keyframes tn-count-sweep { from { transform: translateX(0); } to { transform: translateX(100%); } }
+}
+.track-notes.tn-coach-reader .cr-cards {
+  gap: 1px;
+  padding: 1px;
+  background: var(--tn-rule);
+}
+.track-notes.tn-coach-reader .cr-cards button {
+  row-gap: .65rem;
+  border: 0;
+  border-radius: 0;
+  padding: clamp(1rem, 2vw, 1.6rem);
+  background: var(--tn-paper);
+  color: var(--tn-forest);
+  align-content: start;
+}
+.track-notes.tn-coach-reader .cr-cards strong { font-size: clamp(1.35rem, 2.2vw, 1.9rem); }
+.track-notes.tn-coach-reader .cr-cards span { max-width: 34ch; }
+.track-notes.tn-coach-reader .cr-cards .cr-chevron {
+  box-sizing: content-box;
+  padding: 5px;
+  border: 1px solid var(--tn-rule);
+  color: var(--tn-green);
+}
+.track-notes.tn-coach-reader .cr-cards button:is(:hover, :focus-visible, :active) { background: var(--tn-tint); }
+.track-notes.tn-coach-reader .cr-cards button:is(:hover, :focus-visible) .cr-chevron {
+  border-color: var(--tn-forest);
+  background: var(--tn-forest);
+  color: var(--tn-lime);
+}
+
+/* Panel headers stay visible while their report or note editor scrolls. */
+.track-notes.tn-coach-reader :is(.cr-dialog, .coach-input) {
+  color: var(--tn-ink);
+  color-scheme: light;
+  background: var(--tn-paper);
+  border: 1px solid var(--tn-forest);
+  border-radius: 0;
+  box-shadow: 0 12px 44px rgb(8 36 23 / 14%);
+}
+.track-notes.tn-coach-reader :is(.cr-dialog, .coach-input)::backdrop,
+.track-notes.tn-coach-reader .cr-review-shade { background: rgb(8 36 23 / 53%); }
+.track-notes.tn-coach-reader :is(.cr-dialog-head, .coach-input__header) {
+  background: var(--tn-paper);
+  border-top: 4px solid var(--tn-forest);
+  border-bottom: 1px solid var(--tn-rule);
+}
+.track-notes.tn-coach-reader :is(.cr-dialog-head, .coach-input__header) h2 {
+  font-size: clamp(1.7rem, 3.1vw, 2.6rem);
+  line-height: 1.1;
+}
+.track-notes.tn-coach-reader :is(.cr-dialog-close, .coach-input__close, .cr-activity-action button, .cr-draft button, .coach-reminders button) {
+  border: 1px solid var(--tn-rule-strong);
+  border-radius: 0;
+  background: var(--tn-paper);
+  color: var(--tn-ink);
+  font-family: var(--tn-font);
+  font-weight: 700;
+}
+.track-notes.tn-coach-reader :is(.cr-team-tabs, .cr-chart-modes) {
+  gap: 0;
+  padding: 0;
+  border: 1px solid var(--tn-rule-strong);
+  border-radius: 0;
+  background: var(--tn-paper);
+}
+.track-notes.tn-coach-reader :is(.cr-team-tabs, .cr-chart-modes) button {
+  border: 0;
+  border-radius: 0;
+  color: var(--tn-ink);
+}
+.track-notes.tn-coach-reader :is(.cr-team-tabs, .cr-chart-modes) button + button { border-inline-start: 1px solid var(--tn-rule-strong); }
+.track-notes.tn-coach-reader :is(.cr-team-tabs, .cr-chart-modes) button:is(:hover, :focus-visible) { background: var(--tn-tint); }
+.track-notes.tn-coach-reader :is(.cr-team-tabs, .cr-chart-modes) button:is([aria-selected="true"], [aria-pressed="true"]) {
+  background: var(--tn-forest);
+  color: var(--tn-paper);
+}
+.track-notes.tn-coach-reader .cr-team-select { color: var(--tn-muted); }
+.track-notes.tn-coach-reader .cr-report :is(.cr-team-select select, .cr-chart-filters select, .cr-protocol-value, .cr-staff-compose select) {
+  color-scheme: light;
+  background-color: var(--tn-paper); /* Retain the native select's separate chevron background. */
+  border: 1px solid var(--tn-rule-strong);
+  border-radius: 0;
+  color: var(--tn-ink);
+}
+.track-notes.tn-coach-reader .cr-report :is(button, a, summary, select, textarea, input, [tabindex="0"]):focus-visible {
+  outline: 2px solid var(--tn-green);
+  outline-offset: -3px;
+}
+.track-notes.tn-coach-reader .cr-report :is(.cr-team-tabs, .cr-chart-modes) button:is([aria-selected="true"], [aria-pressed="true"]):focus-visible {
+  outline-color: var(--tn-lime);
+}
+
+/* Chart keys and printed values retain their distinct shapes on paper. */
+.track-notes.tn-coach-reader .cr-analysis {
+  --cr-chart-track: var(--tn-rule);
+  --cr-chart-bar: var(--tn-green);
+  --cr-chart-line: var(--tn-forest);
+  background: var(--tn-paper);
+  border-color: var(--tn-rule);
+  border-radius: 0;
+}
+.track-notes.tn-coach-reader .cr-analysis-toolbar { background: var(--tn-tint); }
+.track-notes.tn-coach-reader :is(.cr-standing-row, .cr-age-grid) { border-color: var(--tn-rule); }
+.track-notes.tn-coach-reader .cr-age-grid::before { border-color: var(--tn-rule); }
+.track-notes.tn-coach-reader :is(.cr-standing-track, .cr-age-bar) { border-radius: 0; }
+.track-notes.tn-coach-reader .cr-age-key::before { border-radius: 0; }
+.track-notes.tn-coach-reader :is(.cr-age-value, .cr-age-gap) { background: var(--tn-paper); }
+.track-notes.tn-coach-reader .cr-average-line {
+  filter: none;
+  box-shadow: 0 1px var(--tn-paper);
+}
+.track-notes.tn-coach-reader .cr-standing-value,
+.track-notes.tn-coach-reader .cr-age-value {
+  color: var(--tn-forest);
+  font-family: var(--tn-display);
+  font-weight: 700;
+}
+.track-notes.tn-coach-reader :is(.cr-standing-scroll, .cr-age-scroll, .cr-activity-scroll, .coach-input__roster) {
+  scrollbar-color: var(--tn-rule-strong) var(--tn-tint);
+}
+.track-notes.tn-coach-reader .cr-roster-toggle {
+  border-radius: 0;
+  border-color: var(--tn-rule-strong);
+  background: var(--tn-tint);
+}
+.track-notes.tn-coach-reader .cr-roster-toggle[aria-expanded="true"] { box-shadow: inset 3px 0 var(--tn-green); }
+.track-notes.tn-coach-reader .cr-labels { background: var(--tn-tint); }
+.track-notes.tn-coach-reader .cr-player > summary { border-radius: 0; }
+.track-notes.tn-coach-reader .cr-profile,
+.track-notes.tn-coach-reader .cr-profile-metric { border-radius: 0; background: var(--tn-paper); }
+.track-notes.tn-coach-reader .cr-profile h4,
+.track-notes.tn-coach-reader .cr-follow-compose h3 { font-size: 1.35rem; }
+.track-notes.tn-coach-reader .cr-profile-score { overflow-wrap: anywhere; }
+.track-notes.tn-coach-reader .cr-profile-score strong { font-size: clamp(1.24rem, 2.1vw, 1.65rem); }
+.track-notes.tn-coach-reader .cr-profile-score .cr-empty-score { font-size: .86rem; }
+.track-notes.tn-coach-reader .cr-profile-activity { border-top: 1px solid var(--tn-rule); padding-block-start: .75rem; }
+.track-notes.tn-coach-reader .cr-player .cr-score-cell b { color: var(--tn-ink); }
+.track-notes.tn-coach-reader .cr-dialog--results .cr-roster-toggle > .cr-chevron { animation: none; }
+
+/* One player per ruled row. Selected training focuses retain the check and
+   label as well as a highlighted margin. */
+.track-notes.tn-coach-reader .coach-input {
+  --input-ink: var(--tn-ink);
+  --input-muted: var(--tn-muted);
+  --input-line: var(--tn-rule);
+  --input-fill: var(--tn-paper);
+  --input-accent: var(--tn-green);
+}
+.track-notes.tn-coach-reader .coach-input .cr-team-tabs,
+.track-notes.tn-coach-reader .coach-input .cr-team-select { margin-block-end: 1rem; }
+.track-notes.tn-coach-reader .coach-input :is(.coach-input__roster, .coach-input__primary, .coach-input__secondary, .coach-input__letter),
+.track-notes.tn-coach-reader :is(.coach-input__presets, .coach-input__suggestions) button { border-radius: 0; }
+.track-notes.tn-coach-reader .coach-input :is(.coach-input__player, .coach-input__secondary, .coach-input__close):is(:hover, :focus-visible),
+.track-notes.tn-coach-reader :is(.coach-input__suggestions, .coach-input__presets) button:is(:hover, :focus-visible) { background: var(--tn-tint); }
+.track-notes.tn-coach-reader .coach-input .coach-input__letter {
+  border-color: var(--tn-rule-strong);
+  color: var(--tn-forest);
+  font-family: var(--tn-display);
+}
+.track-notes.tn-coach-reader :is(.coach-input__suggestions, .coach-input__presets) button[aria-pressed="true"] {
+  border-color: var(--tn-green);
+  box-shadow: inset 3px 0 var(--tn-green);
+  background: var(--tn-tint);
+}
+.track-notes.tn-coach-reader .coach-input__suggestions button[aria-pressed="true"] .coach-input__letter,
+.track-notes.tn-coach-reader .coach-input__row-status b {
+  border-color: var(--tn-green);
+  background: var(--tn-lime);
+  color: var(--tn-forest);
+}
+.track-notes.tn-coach-reader .coach-input__selected strong { color: var(--tn-forest); font: 700 1.22rem/1.25 var(--tn-display); }
+.track-notes.tn-coach-reader .coach-input__entry textarea,
+.track-notes.tn-coach-reader .cr-draft textarea,
+.track-notes.tn-coach-reader .coach-reminders textarea {
+  border: 1px solid var(--tn-rule-strong);
+  border-radius: 0;
+  color: var(--tn-ink);
+  background: var(--tn-paper);
+}
+.track-notes.tn-coach-reader .coach-input__save-bar { background: var(--tn-paper); }
+.track-notes.tn-coach-reader .coach-input .coach-input__error,
+.track-notes.tn-coach-reader :is(.cr-staff-compose, .coach-reminders) [role="alert"] { color: #923a20; }
+
+.track-notes.tn-coach-reader .cr-activity-scroll { border-radius: 0; background: var(--tn-paper); }
+.track-notes.tn-coach-reader .cr-activity-table thead th { color: var(--tn-ink); }
+.track-notes.tn-coach-reader .cr-activity-demo-row,
+.track-notes.tn-coach-reader .cr-transcript li { background: var(--tn-tint); }
+.track-notes.tn-coach-reader .cr-activity-name { text-decoration-color: var(--tn-rule-strong); }
+.track-notes.tn-coach-reader .cr-activity-action button:hover,
+.track-notes.tn-coach-reader .cr-dialog-close:hover { background: var(--tn-tint); }
+.track-notes.tn-coach-reader .cr-activity-row .cr-activity-action button { color: var(--tn-green); }
+.track-notes.tn-coach-reader .cr-report :is(.cr-compose-audience, .cr-team-messages) > summary {
+  background: var(--tn-tint);
+  border-block: 1px solid var(--tn-rule);
+}
+.track-notes.tn-coach-reader .coach-reminders fieldset { border-radius: 0; }
+.track-notes.tn-coach-reader .coach-reminders button { min-height: 44px; padding: .45rem .85rem; }
+.track-notes.tn-coach-reader .coach-reminders input[type="checkbox"] { accent-color: var(--tn-green); }
+.track-notes.tn-coach-reader :is(.cr-follow-bulk button, .cr-reminder-send, .cr-draft button[type="submit"], .coach-reminders button[type="submit"], .coach-reminders .primary-cta, .coach-input .coach-input__primary) {
+  border: 1px solid var(--tn-forest);
+  border-radius: 0;
+  background: var(--tn-forest);
+  color: var(--tn-paper);
+}
+.track-notes.tn-coach-reader .cr-report :is(.cr-follow-bulk button, .cr-reminder-send, .cr-draft button[type="submit"], .coach-reminders button[type="submit"], .coach-reminders .primary-cta, .coach-input__primary):focus-visible {
+  outline-color: var(--tn-lime);
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* The featured opening is handled once by the reader. A team change can
+     remount the open dialog, so its new contents must already be settled. */
+  .track-notes.tn-coach-reader :is(.cr-dialog, .coach-input)[data-motion="opening"] {
+    opacity: 1;
+    transform: none;
+  }
+  .track-notes.tn-coach-reader :is(.cr-dialog, .coach-input)[data-motion="opening"]::backdrop,
+  .track-notes.tn-coach-reader .cr-review-shade:has(+ dialog[data-motion="opening"]) { opacity: 1; }
+}
+@media (forced-colors: active) {
+  .track-notes.tn-coach-reader :is(.cr-team-tabs, .cr-chart-modes) button:is([aria-selected="true"], [aria-pressed="true"]),
+  .track-notes.tn-coach-reader :is(.coach-input__suggestions, .coach-input__presets) button[aria-pressed="true"] {
+    border: 2px solid Highlight;
+  }
+  .track-notes.tn-coach-reader .cr-standing-track i,
+  .track-notes.tn-coach-reader .cr-age-bar { background: Highlight; forced-color-adjust: none; }
+}

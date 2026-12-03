@@ -1,0 +1,187 @@
+/* Shared by the fictional example and the standings/roster panels in older report snapshots. */
+.tn-coach-reader {
+  --cv-low: #a23f32;
+}
+
+.tn-coach-example .insights-card,
+.tn-coach-reader :is(.cv-standings, .cv-roster, .cv-attention) {
+  min-width: 0;
+  padding: clamp(16px, 2.5vw, 30px);
+  border: 1px solid var(--tn-rule);
+  border-top: 2px solid var(--tn-forest);
+  border-radius: 0;
+  background: var(--tn-paper);
+  color: var(--tn-ink);
+  box-shadow: none;
+}
+
+.tn-coach-example .card-heading h2,
+.tn-coach-reader :is(.cv-standings, .cv-roster, .cv-attention) .card-heading h2,
+.tn-coach-reader .cv-player-report h3 {
+  margin: 0;
+  color: var(--tn-forest);
+  font: 650 clamp(23px, 2.6vw, 32px)/1.16 var(--tn-display);
+  letter-spacing: -.045em;
+}
+.tn-coach-example .card-heading p,
+.tn-coach-reader :is(.cv-standings, .cv-roster, .cv-attention) .card-heading p {
+  margin: 5px 0 0;
+  color: var(--tn-muted);
+}
+.tn-coach-reader .cv-roster .card-heading { flex-wrap: wrap; align-items: baseline; }
+.tn-coach-reader .cv-roster .card-heading > span {
+  color: var(--tn-muted);
+  font: 650 12px/1.4 var(--tn-font);
+}
+
+.tn-coach-reader .cv-test-select select, .tn-coach-reader .cv-group,
+.tn-coach-reader .cv-recipients button {
+  min-height: 44px;
+  border: 1px solid var(--tn-rule-strong);
+  border-radius: 0;
+  background: var(--tn-paper);
+  color: var(--tn-ink);
+  color-scheme: light;
+}
+.tn-coach-reader .cv-standings .cv-test-select { color: var(--tn-muted); }
+.tn-coach-reader .cv-test-select select {
+  appearance: none;
+  padding-right: 32px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--tn-green) 50%),
+    linear-gradient(135deg, var(--tn-green) 50%, transparent 50%);
+  background-position: right 17px center, right 12px center;
+  background-repeat: no-repeat;
+  background-size: 5px 5px;
+}
+@media (forced-colors: active) {
+  .tn-coach-reader .cv-test-select select { appearance: auto; background-image: none; }
+}
+.tn-coach-reader [data-band] { --band: var(--tn-rule-strong); }
+.tn-coach-reader [data-band="strong"] { --band: var(--tn-green); }
+.tn-coach-reader [data-band="practice"] { --band: var(--cv-low); }
+.tn-coach-reader .cv-column {
+  border-color: var(--tn-rule);
+  background: repeating-linear-gradient(to top, transparent 0 calc(25% - 1px), var(--tn-rule) calc(25% - 1px) 25%);
+}
+.tn-coach-reader .cv-column-fill { border-radius: 0; }
+.tn-coach-reader .cv-column-fill b, .tn-coach-reader .cv-score-title b {
+  color: var(--tn-forest);
+  font-family: var(--tn-display);
+}
+.tn-coach-reader .cv-columns li > strong { color: var(--tn-ink); }
+.tn-coach-reader :is(.cv-columns li > small, .cv-score-meta, .cv-bands dt, .cv-score-meta strong, .cv-date, .cv-legend) {
+  color: var(--tn-muted);
+}
+.tn-coach-reader .cv-roster-scroll > details { border-color: var(--tn-rule); }
+.tn-coach-reader .cv-roster-scroll > details[open] > summary {
+  background: var(--tn-forest);
+  color: white;
+}
+.tn-coach-reader .cv-roster-scroll > details[open] > summary span { color: white; }
+.tn-coach-reader .cv-roster-scroll > details[open] > summary .cr-chevron { color: var(--tn-lime); transform: rotate(90deg); }
+.tn-coach-reader .cv-player-report { background: var(--tn-tint); color: var(--tn-ink); }
+.tn-coach-reader .cv-player-report h3 { font-size: 22px; }
+.tn-coach-reader .cv-meter { height: 5px; border-radius: 0; background: var(--tn-rule); }
+.tn-coach-reader .cv-meter i::after { height: 11px; border-radius: 0; background: var(--tn-forest); }
+.tn-coach-reader .cv-bands { border-color: var(--tn-rule); }
+
+.tn-coach-example.pt-insights {
+  --surface-0: var(--tn-paper);
+  --surface-1: var(--tn-paper);
+  --surface-border: var(--tn-rule);
+}
+.tn-coach-example .portal-header {
+  min-height: 60px;
+  height: auto;
+  padding: 10px max(16px, calc((100% - 1120px) / 2));
+}
+.tn-coach-example .cv-demo { color: var(--tn-paper); line-height: 1.35; }
+.tn-coach-example .portal-header .quiet-button {
+  min-height: 44px;
+  flex-shrink: 0;
+  padding: 8px 14px;
+  border: 1px solid var(--tn-rule-strong);
+  border-radius: 0;
+  background: var(--tn-paper);
+  color: var(--tn-ink);
+  font: 700 13px/1.4 var(--tn-font);
+}
+.tn-coach-example .insights-shell {
+  width: min(100%, 1184px);
+  padding: clamp(26px, 4vw, 54px) clamp(14px, 3vw, 32px) 72px;
+}
+.tn-coach-example .insights-heading { margin-bottom: clamp(20px, 3vw, 32px); }
+.tn-coach-example .insights-heading .eyebrow {
+  margin: 0 0 10px;
+  color: var(--tn-green);
+  font: 800 11px/1.5 var(--tn-font);
+  letter-spacing: .1em;
+}
+.track-notes.tn-coach-example .insights-heading h1 {
+  margin: 0 0 6px;
+  color: var(--tn-forest);
+  font: 700 clamp(40px, 5vw, 68px)/1.05 var(--tn-display);
+  letter-spacing: -.06em;
+}
+.tn-coach-example .cv-table-card .eyebrow {
+  margin: 0 0 12px;
+  color: var(--tn-green);
+  font: 650 24px/1.2 var(--tn-display);
+  letter-spacing: -.04em;
+  text-transform: none;
+}
+.tn-coach-example .cv-table-card .cv-bottom { color: var(--cv-low); }
+.tn-coach-example .cv-table th { font-size: 11px; letter-spacing: .03em; }
+.tn-coach-example .cv-table td { border-color: var(--tn-rule); }
+.tn-coach-example .cv-table td:first-child { color: var(--tn-forest); }
+.tn-coach-example .cv-message { animation: none; }
+.tn-coach-example .cv-reason, .tn-coach-example .cv-to { color: var(--tn-muted); }
+.tn-coach-example .cv-who .player-avatar {
+  border: 1px solid var(--tn-rule);
+  border-radius: 0;
+  background: var(--tn-tint);
+  color: var(--tn-forest);
+}
+.tn-coach-example .cv-message textarea {
+  border: 1px solid var(--tn-rule-strong);
+  border-radius: 0;
+  background: var(--tn-paper);
+  color: var(--tn-ink);
+}
+.tn-coach-example .cv-recipients button[aria-pressed="true"], .tn-coach-example .cv-group[aria-pressed="true"],
+.tn-coach-example .primary-cta.cv-send {
+  border: 1px solid var(--tn-forest);
+  border-radius: 0;
+  background: var(--tn-forest);
+  color: white;
+}
+.tn-coach-example .cv-recipients button[aria-pressed="true"] span { color: var(--tn-lime); }
+.tn-coach-example .cv-send:hover:enabled { background: var(--tn-green); }
+.tn-coach-example .cv-toast {
+  border-radius: 0;
+  background: var(--tn-forest);
+  color: white;
+  font-size: 16px;
+  box-shadow: none;
+}
+.tn-coach-example :is(button, a, select, textarea, summary, [tabindex="0"]):focus-visible {
+  outline: 2px solid var(--tn-green);
+  outline-offset: 2px;
+}
+.tn-coach-example .cv-roster-scroll > details > summary:focus-visible {
+  outline-color: var(--tn-green);
+  outline-offset: -3px;
+}
+.tn-coach-example .cv-roster-scroll > details[open] > summary:focus-visible { outline-color: var(--tn-lime); }
+@media (max-width: 820px) {
+  .tn-coach-example .portal-header .portal-brand .portal-brand-mark { display: grid; flex-shrink: 0; width: 26px; height: 26px; font-size: 16px; }
+}
+@media (max-width: 420px) {
+  .tn-coach-example .portal-header { gap: 8px; }
+  .tn-coach-example .portal-brand { gap: 5px; font-size: 12px; }
+  .tn-coach-example .cv-table th, .tn-coach-example .cv-table td { padding-inline: 3px; }
+  .tn-coach-example .cv-table th { font-size: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tn-coach-example .cv-toast { transition: none; }
+}

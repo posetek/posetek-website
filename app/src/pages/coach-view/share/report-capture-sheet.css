@@ -1,0 +1,85 @@
+/* The roster summary uses the Field Kit capture sheet's ruled count and stamp.
+   The native player disclosures and the roster button still own their state. */
+.track-notes.tn-coach-reader .cr-roster .cr-roster-toggle {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .15rem .75rem;
+  margin-block-end: 0;
+  border: 0;
+  border-block: 2px solid var(--tn-ink);
+  border-radius: 0;
+  padding: .7rem .875rem;
+  background: var(--tn-paper);
+  box-shadow: none;
+}
+.track-notes.tn-coach-reader .cr-roster-toggle > span:first-child {
+  font: 700 .83rem/1.4 var(--tn-font);
+}
+.track-notes.tn-coach-reader .cr-roster-toggle > small {
+  grid-column: 1;
+  color: var(--tn-muted);
+  font: 650 .86rem/1.45 var(--tn-font);
+}
+.track-notes.tn-coach-reader .cr-roster-toggle > small b {
+  color: var(--tn-green);
+  font: 750 clamp(1.4rem, 3vw, 2rem)/1.15 var(--tn-display);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.track-notes.tn-coach-reader .cr-roster .cr-roster-toggle:is(:hover, :focus-visible) {
+  background: var(--tn-tint);
+}
+.track-notes.tn-coach-reader .tn-sheet-mark {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  justify-self: end;
+  width: 1.15rem;
+  height: 1.15rem;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  color: inherit;
+}
+.track-notes.tn-coach-reader .cv-roster-scroll > details[open] > summary:focus-visible {
+  outline-color: var(--tn-lime);
+  outline-offset: -3px;
+}
+.track-notes.tn-coach-reader .cr-roster-toggle > .tn-sheet-mark {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  width: 2rem;
+  height: 2rem;
+}
+.track-notes.tn-coach-reader .tn-sheet-mark::before,
+.track-notes.tn-coach-reader .tn-sheet-mark::after {
+  content: "";
+  grid-area: 1 / 1;
+  width: 42%;
+  border-top: 1.5px solid currentColor;
+}
+.track-notes.tn-coach-reader .tn-sheet-mark::after { transform: rotate(90deg); }
+.track-notes.tn-coach-reader :is([aria-expanded="true"], details[open] > summary) > .tn-sheet-mark::after {
+  transform: rotate(0deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tn-coach-reader .tn-sheet-mark::after { transition: transform 160ms ease-out; }
+
+  .tn-coach-reader .cr-roster-toggle[data-sheet-activated][aria-expanded="true"] + div,
+  .tn-coach-reader .cr-player[open] > .cr-profile,
+  .tn-coach-reader .cv-roster-scroll > details[open] > .cv-player-report {
+    animation: tn-coach-sheet-in 160ms ease-out;
+  }
+  .tn-coach-reader :is(.cr-player, .cv-roster-scroll > details)[open] [data-printed-score],
+  .tn-coach-reader .coach-input__suggestions [data-ink-choice][aria-pressed="true"] .coach-input__letter {
+    transform-origin: center 72%;
+    animation: tn-coach-ink-press 200ms cubic-bezier(.25, .6, .35, 1);
+  }
+}
+@keyframes tn-coach-sheet-in {
+  from { transform: translateY(-4px); opacity: .78; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@keyframes tn-coach-ink-press {
+  from { transform: scale(1.08); }
+  48% { transform: scale(.965); text-shadow: .012em .018em var(--tn-green); }
+  to { transform: scale(1); text-shadow: none; }
+}
