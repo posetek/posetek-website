@@ -25,6 +25,10 @@ outside the approved change. The latest production receipt below identifies the 
 also use the current published deploy to carry forward the app and sign-in
 entry. Keep `[skip netlify]` on every source and receipt merge.
 
+## Signed-in coach report — December 2, 2026
+
+Production `6b10d4ea75a045188a148c37` serves [the coach report](https://posetek.net/coach-report) on runtime `1f5ade8`. The protected baseline contains 3,070 files and 37 local recovery mappings. [Source PR #198](https://github.com/posetek/posetek-website/pull/198) · [Production receipt](docs/releases/receipts/SIGNED_IN_COACH_REPORT_PRODUCTION.json)
+
 ## Players and Coaches website — November 27, 2026
 
 Production `6b0a72c5ef66d82681227a7b` serves the public Players and Coaches pages. The protected baseline contains 3,041 files and 37 local recovery mappings. [Source PR #184](https://github.com/posetek/posetek-website/pull/184) · [Production receipt](docs/releases/receipts/CLUB_PLAYER_MARKETING_PRODUCTION.json)
