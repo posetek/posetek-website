@@ -1,0 +1,139 @@
+// The staff route opts in here. Admin embeds the same forms and /join shares .pt-club.
+.pt-club.pt-org-staff {
+  --admin-line: var(--tn-rule);
+  --admin-bg: var(--tn-paper);
+  --admin-accent: var(--tn-green);
+  --cr-line: var(--tn-rule);
+  --lime: var(--tn-green);
+  --muted: var(--tn-muted);
+  --text: var(--tn-ink);
+  --staff-error: #8c2b20;
+  background: var(--tn-paper);
+  color: var(--tn-ink);
+  font-family: var(--tn-font);
+  line-height: 1.5;
+
+  &::before { content: none; }
+
+  .organization-header-shell {
+    --surface-0: var(--tn-forest);
+    --surface-1: #153c29;
+    --surface-2: #1b4430;
+    --surface-border: #5e7c69;
+    --text-primary: white;
+    --text-muted: #d8e9db;
+    --accent: var(--tn-lime);
+    --radius-sm: 2px;
+    --radius-md: 2px;
+    color-scheme: dark;
+    font-family: var(--tn-font);
+    .admin-topbar { max-width: 1184px; margin-inline: auto; padding-inline: var(--staff-gutter); }
+    .admin-header .portal-brand .admin-badge { border-radius: 2px; }
+    .admin-account-panel p { color: var(--text-muted); overflow-wrap: anywhere; }
+    :is(a, summary, button):focus-visible { outline: 2px solid var(--tn-lime); outline-offset: 2px; }
+    details[open] > .admin-menu-panel { animation: none; }
+  }
+
+  --staff-gutter: clamp(16px, 4vw, 48px);
+  .club-shell { width: min(100%, 1184px); max-width: none; padding: clamp(26px, 4.5vw, 64px) var(--staff-gutter) clamp(48px, 8vw, 100px); }
+  .club-heading { position: relative; align-items: center; padding-bottom: clamp(18px, 2.5vw, 34px); border-bottom: 1px solid var(--tn-rule); }
+  .club-heading::after {
+    content: ""; position: absolute; inset: auto auto -1px 0; width: clamp(54px, 10%, 110px); height: 4px;
+    background: var(--tn-green); transform-origin: left;
+  }
+  .club-heading > div, .club-title { min-width: 0; }
+  .club-heading .eyebrow, .access-link-card .eyebrow {
+    margin: 0 0 9px; color: var(--tn-green); font: 800 11px/1.5 var(--tn-font); letter-spacing: .12em;
+  }
+  .club-heading p:last-child { margin: 9px 0 0; }
+  .club-logo { width: clamp(46px, 6vw, 72px); height: clamp(46px, 6vw, 72px); border: 1px solid var(--tn-rule); border-radius: 0; background: white; }
+  :is(h1, h2, h3, h4) { font-family: var(--tn-display); font-weight: 700; color: var(--tn-forest); overflow-wrap: anywhere; }
+  h1 { margin: 0; font-size: clamp(34px, 4.5vw, 62px); letter-spacing: -.055em; line-height: 1.08; }
+  h2 { margin: 0 0 14px; font-size: clamp(23px, 2.4vw, 34px); letter-spacing: -.045em; line-height: 1.15; }
+  h3 { font-size: clamp(19px, 1.65vw, 24px); letter-spacing: -.035em; line-height: 1.25; }
+  p, small { color: var(--tn-muted); }
+  .club-shell :is(p, label, dd, strong, legend, summary) { overflow-wrap: anywhere; }
+  :is(.club-card, .access-link-card, .coach-reminders) {
+    margin: clamp(16px, 2vw, 28px) 0 0; padding: clamp(15px, 2.3vw, 30px);
+    border: 1px solid var(--tn-rule); border-top: 2px solid var(--tn-forest); border-radius: 0;
+    background: var(--tn-paper); color: var(--tn-ink);
+  }
+  .club-section-title { gap: 10px 16px; flex-wrap: wrap; margin-bottom: 15px; }
+  .club-section-title h2 { margin: 0 auto 0 0; }
+  .club-section-title > span { font-size: 13px; font-weight: 650; color: var(--tn-muted); font-variant-numeric: tabular-nums; }
+  .club-team-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 8px; }
+  .club-team {
+    align-content: start; gap: 4px; display: grid; padding: 13px 16px; border: 1px solid var(--tn-rule-strong);
+    color: var(--tn-ink); background: var(--tn-paper); border-radius: 0; min-width: 0;
+  }
+  .club-team strong { font: 700 clamp(17px, 1.55vw, 22px)/1.25 var(--tn-display); letter-spacing: -.035em; }
+  .club-team:hover { background: var(--tn-tint); }
+  .club-team[aria-pressed="true"] { background: var(--tn-tint); border-color: var(--tn-green); box-shadow: inset 4px 0 var(--tn-green); }
+  :is(.club-team, .club-staff, .club-player) span { color: var(--tn-muted); }
+  .club-team span { font-variant-numeric: tabular-nums; }
+  :is(.club-staff, .club-player, .recovery-row) { padding: 15px 0; border-color: var(--tn-rule); }
+  .club-player { flex-wrap: wrap; }
+  .club-player > a { flex: 1 1 145px; }
+  .club-player-invitation { flex: 2 1 215px; }
+  .club-player .club-move { width: auto; flex: 1 1 150px; }
+  .club-player a, .club-staff a, .club-inline-link { color: var(--tn-green); }
+  .club-player a strong, .club-staff > div > strong { font-size: 16px; }
+  .club-player-invitation code, .access-link-code, .club-code code { color: var(--tn-forest); background: var(--tn-tint); }
+  .club-player-invitation code { padding: 4px 7px; }
+
+  .club-shell label, .club-shell legend { color: var(--tn-ink); font-size: 14px; font-weight: 650; }
+  .club-shell :is(input, select, textarea) {
+    min-width: 0; max-width: 100%; border: 1px solid var(--tn-rule-strong); border-radius: 2px;
+    color: var(--tn-ink); background: var(--tn-paper); font: 500 16px/1.4 var(--tn-font);
+  }
+  .club-shell input::placeholder, .club-shell textarea::placeholder { color: var(--tn-muted); opacity: 1; }
+  .club-shell input[type="checkbox"] { width: 20px; min-height: 20px; height: 20px; flex-shrink: 0; accent-color: var(--tn-green); }
+  .club-shell :is(.club-inline, .club-fields) { gap: 12px; }
+  .club-inline > label, .club-fields > label, .club-team-checks { min-width: 0; }
+  .club-team-checks, .coach-reminders fieldset { border-radius: 0; border-color: var(--tn-rule); }
+  .club-shell :is(.primary-cta, .quiet-button), .coach-reminders button {
+    min-height: 44px; max-width: 100%; margin-inline: 0; padding: 8px 14px; border: 1px solid var(--tn-rule-strong);
+    border-radius: 2px; color: var(--tn-ink); background: var(--tn-paper); font: 700 14px/1.35 var(--tn-font);
+    text-decoration: none; text-align: center; white-space: normal; overflow-wrap: anywhere;
+  }
+  .club-shell :is(.quiet-button, .coach-reminders button):enabled:hover, .club-shell a.quiet-button:hover { background: var(--tn-tint); }
+  .club-shell .primary-cta { color: white; background: var(--tn-forest); border-color: var(--tn-forest); }
+  .club-shell .primary-cta:is(:enabled, a):hover { background: var(--tn-green); }
+  .club-shell :is(button, input, select, textarea):disabled { opacity: .65; cursor: default; }
+  .club-shell :is(input, select, textarea, a, button, summary):focus-visible { outline: 3px solid var(--tn-green); outline-offset: 2px; }
+  .club-shell :is(input, select, textarea):user-invalid { border-color: var(--staff-error); }
+
+  .club-edit, .recovery-target, .recovery-request-detail { border: 1px solid var(--tn-rule); border-radius: 0; background: var(--tn-tint); }
+  .club-edit .quiet-button { margin-left: 8px; }
+  .coach-reminders details { border-block-start: 1px solid var(--tn-rule); }
+  .coach-reminders details > summary { color: var(--tn-green); min-height: 44px; }
+  .coach-reminders label:has(input[type="checkbox"]) { flex-direction: row; align-items: center; }
+  .coach-reminders blockquote { color: var(--tn-ink); background: var(--tn-tint); border-color: var(--tn-green); }
+  .coach-reminders ul { padding-inline-start: 1.3em; overflow-wrap: anywhere; }
+  .coach-reminders [role="alert"], .club-player-invitation .admin-copy-error { color: var(--staff-error); }
+  .access-link-card dt { color: var(--tn-muted); }
+  .access-link-card .access-link-code { border-radius: 0; border-color: var(--tn-rule); }
+  .club-message, .account-recovery [role="status"] { padding: 12px 16px; border-left: 3px solid var(--tn-green); border-radius: 0; color: var(--tn-ink); background: var(--tn-tint); }
+  .club-message.error, .account-recovery [role="alert"] { padding: 12px 16px; color: var(--staff-error); background: #fff4ee; border-left: 3px solid var(--staff-error); }
+
+  @media (max-width: 640px) {
+    .club-heading { align-items: start; }
+    .club-title { gap: 10px; }
+    .club-section-title { align-items: center; flex-direction: row; }
+    .club-section-title h2 { flex-basis: 100%; }
+    .club-team-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); }
+    .club-player { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .club-player > button { justify-self: start; }
+    .club-player .club-move { width: 100%; }
+    .recovery-password { flex-wrap: wrap; }
+    .recovery-password input { flex: 1 1 150px; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .club-heading::after { animation: staff-opening-rule 660ms cubic-bezier(.18, .78, .25, 1) both; }
+  }
+}
+@keyframes staff-opening-rule {
+  from { transform: scaleX(.1); }
+  to { transform: scaleX(1); }
+}

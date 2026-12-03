@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router-dom";
 vi.mock("../../lib/firebase", () => ({ auth: {} }));
 vi.mock("../../lib/organization-data", () => ({ clubCall: vi.fn(), getClubContext: vi.fn() }));
-import { StaffInvitationList } from "./OrganizationPage";
+import OrganizationPage, { StaffInvitationList } from "./OrganizationPage";
 import type { ClubContext } from "../../lib/organization-data";
 const invitation: ClubContext["invitations"][number] = { id: "invite", email: "coach@example.test", firstName: "Example", lastName: "Coach", role: "coach", teamIds: ["team"], status: "pending", expiresAtMillis: Date.now() + 100_000, activationMode: "manual", activationStatus: "pending" };
 const render = (entry = invitation) => renderToStaticMarkup(<StaffInvitationList invitations={[entry]} busy={false} onReplace={() => {}} onRevoke={() => {}} />);
@@ -31,5 +32,18 @@ describe("staff activation management", () => {
     expect(render({ ...invitation, activationStatus: "consuming" })).toContain("Completing setup");
     for (const activationStatus of ["consuming", "blocked", undefined] as const) expect(render({ ...invitation, activationStatus })).not.toContain("<button");
     expect(render({ ...invitation, status: "claimed", activationStatus: "blocked" })).toContain("Needs PoseTek review");
+  });
+});
+
+
+describe("organization staff presentation", () => {
+  it("opts in on the staff route and keeps the Admin embed in its own theme", () => {
+    const staff = renderToStaticMarkup(<MemoryRouter><OrganizationPage /></MemoryRouter>);
+    const admin = renderToStaticMarkup(<MemoryRouter><OrganizationPage admin /></MemoryRouter>);
+    expect(staff).toContain("pt-org-staff track-notes");
+    expect(staff).toContain("organization-header-shell");
+    expect(admin).toContain('class="pt-club"');
+    expect(admin).not.toContain("pt-org-staff");
+    expect(admin).not.toContain("track-notes");
   });
 });

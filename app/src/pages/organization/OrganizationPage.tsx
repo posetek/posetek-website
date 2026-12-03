@@ -21,6 +21,9 @@ import { emptyStaffPlayerProfile, missingRequirement, staffPlayerProfileFields }
 import { StaffPlayerProfileFields } from "../../components/StaffPlayerProfileFields";
 import "../../styles/pose-portal.css";
 import "./organization.scss";
+import "../../styles/track-notes.css";
+import "../../../fieldkit/assets/track-notes-fonts.css";
+import "./organization-staff-notes.scss";
 
 type IssuedInvitation = (IssuedAccessLink & { player?: false; organizationName?: string })
   | { playerId: string; email: string; player: true };
@@ -264,7 +267,7 @@ export default function OrganizationPage({ admin = false }: { admin?: boolean })
     </>}
   </main>;
   if (admin) return <div className="pt-club">{body}</div>;
-  return <div className="pt-pose portal-body pt-club"><OrganizationHeader ready={manager} orgId={organizationId || undefined} teamId={teamId || undefined} email={auth.currentUser?.email || undefined} onSignOut={() => { void auth.signOut().then(() => navigate("/signin")).catch(() => setError("Sign out failed. Try again.")); }} />{body}</div>;
+  return <div className="pt-pose portal-body pt-club pt-org-staff track-notes"><OrganizationHeader ready={manager} orgId={organizationId || undefined} teamId={teamId || undefined} email={auth.currentUser?.email || undefined} onSignOut={() => { void auth.signOut().then(() => navigate("/signin")).catch(() => setError("Sign out failed. Try again.")); }} />{body}</div>;
 }
 export function StaffInvitationList({ invitations, busy, onReplace, onRevoke }: {
   invitations: ClubContext["invitations"]; busy: boolean;
