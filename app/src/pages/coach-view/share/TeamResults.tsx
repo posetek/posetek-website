@@ -10,6 +10,7 @@ import { assessmentTeam, hasScore, rosterName, type SharedAthlete, type SharedTe
 import { ReportConversation, StaffFollowUp } from "./StaffMessages";
 import type { StaffBridge } from "./staffBridge";
 import { TeamTabs, type TeamChoices } from "./TeamTabs";
+import { SnapshotSchedule } from "./CoachSchedule";
 import { ReportDialog, SectionCards, type ReportNavigation } from "./ReportNavigation";
 import "./team-results.css";
 import "./report-home.css";
@@ -150,9 +151,9 @@ function RosterResults({ team, index, children, onOpen, onMessage, staffHandsetR
   </section>;
 }
 
-export function TeamResults({ teams, active, onSelectTeam, teamChoices, record, navigation, renderInput, renderFollowUpReminder, followUpPlayerIds, staffHandsetRoster = false, staffBridge, legacyResults = false }: {
+export function TeamResults({ teams, active, onSelectTeam, teamChoices, record, navigation, renderInput, renderSchedule, renderFollowUpReminder, followUpPlayerIds, staffHandsetRoster = false, staffBridge, legacyResults = false }: {
   teams: SharedTeam[]; active: number; onSelectTeam: (team: number) => void; teamChoices?: TeamChoices; record: RecordAction;
-  navigation: ReportNavigation; renderInput?: () => ReactNode;
+  navigation: ReportNavigation; renderInput?: () => ReactNode; renderSchedule?: () => ReactNode;
   followUpPlayerIds?: readonly string[];
   renderFollowUpReminder?: (index: number, audience: FollowUpAudience) => ReactNode;
   staffHandsetRoster?: boolean; staffBridge?: StaffBridge; legacyResults?: boolean;
@@ -205,6 +206,7 @@ export function TeamResults({ teams, active, onSelectTeam, teamChoices, record, 
       <ReportDialog key={`${navigation.section}-${team.team}`} section={navigation.section} teamPicker={panelPicker}
         teamTab={choices.names.length === 2 ? "cr-panel-content-tab-" + choices.active : undefined} close={navigation.close}>
         {navigation.section === "input" && <p>Coaching notes are unavailable on this read-only report.</p>}
+        {navigation.section === "schedule" && (renderSchedule ? renderSchedule() : <SnapshotSchedule team={team}/>)}
         {navigation.section === "results" && (legacyResults
           ? <><CoachStandings athletes={team.athletes}/><CoachRoster athletes={team.athletes}/></>
           : <RosterResults key={team.team} team={roster} index={active} onMessage={openMessageRecipient} staffHandsetRoster={staffHandsetRoster}

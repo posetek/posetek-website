@@ -7,6 +7,7 @@ const sections = {
   input: { title: "Coaches Input", detail: "Choose what each player works on next." },
   results: { title: "Team Results", detail: "View the roster and testing history." },
   activity: { title: "Athlete Follow Up", detail: "Check app activity and message players or the team." },
+  schedule: { title: "Schedule", detail: "See when the team trains and who’s finished their work." },
 } as const;
 export type ReportSection = keyof typeof sections;
 export type ReportNavigation = {
@@ -50,11 +51,12 @@ export function useReportNavigation(hasInput: boolean): ReportNavigation {
   return { section, firstInput, open, close, reportRef };
 }
 
-export function SectionCards({ open, canAddNotes, tested, players }: {
+export function SectionCards({ open, canAddNotes, tested, players, only }: {
   open: (section: ReportSection) => void; canAddNotes: boolean; tested: number; players: number;
+  only?: readonly ReportSection[];
 }) {
   return <nav className="cr-cards" aria-label="Report sections">
-    {(Object.keys(sections) as ReportSection[]).map(section => {
+    {(only ?? Object.keys(sections) as ReportSection[]).map(section => {
       const { title, detail } = sections[section];
       let description: string = detail;
       if (section === "input" && !canAddNotes) description = "Read-only report";

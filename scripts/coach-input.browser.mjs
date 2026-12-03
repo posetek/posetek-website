@@ -28,6 +28,35 @@ async function demoPage(t, engine, width, reducedMotion) {
 }
 
 for (const [engine, width] of [[chromium, 1320], [webkit, 320]]) {
+  test(`Schedule starts with the selected team's week in ${engine.name()}`, async t => {
+    const page = await demoPage(t, engine, width, "reduce");
+    await page.goto(url);
+    await page.getByRole("dialog", { name: "Coaches Input" }).press("Escape");
+    await page.getByRole("dialog", { name: "Team Results" }).press("Escape");
+    const card = page.getByRole("button", { name: "Schedule", exact: true });
+    await card.press("Enter");
+    const dialog = page.getByRole("dialog", { name: "Schedule" });
+    const selector = dialog.getByRole("combobox", { name: "Player" });
+    assert.equal(await selector.inputValue(), "");
+    const varsity = dialog.locator("details").filter({ has: page.getByText("First touch on the turn", { exact: true }) });
+    assert.match(await varsity.locator("summary").innerText(), /1 of 12 done.*1 unconfirmed/);
+    await varsity.locator("summary").press("Enter");
+    for (const [name, state] of [["Player 01", "Due"], ["Player 03", "Done"], ["Player 05", "Completion unconfirmed"]]) {
+      const row = varsity.getByRole("listitem").filter({ has: page.getByText(name, { exact: true }) });
+      assert((await row.innerText()).includes(state));
+    }
+    await selector.selectOption({ label: "Player 01" });
+    assert.equal(await dialog.locator(".cr-schedule-assignment").count(), 0);
+    await dialog.getByRole("tab", { name: "JV", exact: true }).click();
+    assert.equal(await selector.inputValue(), "");
+    assert.equal(await dialog.getByText("First touch on the turn").count(), 0);
+    const junior = dialog.locator("details").filter({ has: page.getByText("Receiving with the back foot", { exact: true }) });
+    assert.match(await junior.locator("summary").innerText(), /1 of 9 done.*1 unconfirmed/);
+    await junior.locator("summary").press("Enter");
+    await junior.getByText("Player 25", { exact: true }).waitFor({ state: "visible" });
+    await dialog.press("Escape");
+    assert(await card.evaluate(element => document.activeElement === element));
+  });
   test(`coach report develops once and stamps a chosen focus in ${engine.name()}`, async t => {
     const page = await demoPage(t, engine, width, "no-preference");
     await page.addInitScript(() => {

@@ -5,13 +5,14 @@ import { clubCall } from "../../lib/organization-data";
 import CoachPageActivity from "../../lib/coach-page-activity/CoachPageActivity";
 import { CoachInput } from "./share/CoachInput";
 import { TeamResults } from "./share/TeamResults";
-import { useReportNavigation, type ReportNavigation } from "./share/ReportNavigation";
+import { ReportDialog, SectionCards, useReportNavigation, type ReportNavigation } from "./share/ReportNavigation";
 import { sameNoteContent, type CoachNote, type CoachNoteDraft } from "./share/coachNotes";
 import type { SharedTeam } from "./share/reportData";
 import { vacavilleId } from "../coach-reminders/reminders";
 import type { FollowUpAudience } from "./share/FollowUpComposer";
 import { selectedReportTeam, teamKey, watchReportTeams, type TeamChoice } from "./coachReportTeams";
 import { CoachParentReminders } from "./CoachParentReminders";
+import { CoachScheduleLive } from "./CoachScheduleLive";
 import "../../styles/pose-portal.css";
 import "../insights/insights.scss";
 import "./coach-view.scss";
@@ -140,6 +141,7 @@ function TeamPage({
     <CoachParentReminders organizationId={organizationId} teamId={teamId}
       athletes={result.report.athletes.map(({ id, name }) => ({ id, name }))} audience={audience}/>
   );
+  const schedule = () => <CoachScheduleLive organizationId={organizationId} teamId={teamId} uid={uid}/>;
   const teamNames = choices.map((c) =>
     choices.some((t) => t.organizationId !== c.organizationId && t.name === c.name) ? c.club + " · " + c.name : c.name,
   );
@@ -187,7 +189,15 @@ function TeamPage({
       ) : (
         <>
           {!result.hasApprovedSnapshot && (
-            <p className="ca-notice">The roster and report for {scope.name} are awaiting publication.</p>
+            <main ref={navigation.reportRef} className="insights-shell cr-report">
+              <div inert={navigation.section === "schedule"}>
+                <header className="cr-heading"><div><p>{scope.club}</p><h1>{scope.name}</h1></div></header>
+                <p className="ca-notice">The testing report for {scope.name} is awaiting publication.</p>
+                <SectionCards only={["schedule"]} canAddNotes={false} tested={0} players={0} open={navigation.open}/>
+              </div>
+              {navigation.section === "schedule" &&
+                <ReportDialog section="schedule" close={navigation.close} teamPicker={teamSelect}>{schedule()}</ReportDialog>}
+            </main>
           )}
           {result.hasApprovedSnapshot && (
             <TeamResults
@@ -198,6 +208,7 @@ function TeamPage({
                 onSelect: index => choose(choices[index]) }}
               record={() => {}}
               navigation={navigation}
+              renderSchedule={schedule}
               renderInput={() => (
                 <CoachInput
                   authenticated

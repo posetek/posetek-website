@@ -83,6 +83,70 @@ function pathwayFor(test, index, program, peers) {
   };
 }
 
+const sampleWeeks = ["2026-04-06", "2026-04-13", "2026-04-20"];
+const scheduleAsOf = "2026-04-15";
+const programs = [
+  {
+    events: [
+      { day: 1, kind: "training", title: "Varsity team training", startTime: "16:00", endTime: "17:30" },
+      { day: 5, kind: "game", title: "Varsity match", startTime: "10:00", endTime: null },
+    ],
+    individual: ["First touch on the turn", "Short passing on the move"],
+    homework: "Weak-foot wall passes",
+  },
+  {
+    events: [
+      { day: 3, kind: "training", title: "JV team training", startTime: "15:30", endTime: "16:30" },
+      { day: 5, kind: "game", title: "JV match", startTime: null, endTime: null },
+    ],
+    individual: ["Receiving with the back foot", "Close-control turns"],
+    homework: "Ball control circuit",
+  },
+];
+
+function weekDate(monday, day) {
+  const date = new Date(monday + "T00:00:00Z");
+  date.setUTCDate(date.getUTCDate() + day);
+  return date.toISOString().slice(0, 10);
+}
+
+function sampleSchedule(teamIndex, roster) {
+  const program = programs[teamIndex];
+  const weeks = sampleWeeks.map(weekStart => {
+    const events = program.events.map(({ day, ...event }) => ({ ...event, date: weekDate(weekStart, day) }));
+    const players = roster.map((player, i) => {
+      if (i === roster.length - 1) return { playerName: player.name, sessions: [] };
+      const completed = activityFor(player.number).firstWorkoutCompleted === true;
+      const id = "demo-" + player.number + "-" + weekStart;
+      const slot = i % 2;
+      const title = program.individual[slot];
+      let date = weekDate(weekStart, slot === 0 ? 2 : 0);
+      const assignedDate = date;
+      let status = "upcoming";
+      if (weekStart === sampleWeeks[0]) status = completed ? "done" : "missed";
+      if (weekStart === sampleWeeks[1]) {
+        status = slot === 0 ? "due" : "carried";
+        if (i === 2 && completed) status = "done";
+        if (i === 4) status = "unconfirmed";
+        date = scheduleAsOf;
+      }
+      const sessions = [
+        {
+          id: id + "-individual", title, minutes: slot === 0 ? 15 : 12, weekStart, date, status,
+          ...(status === "carried" ? { assignedDate } : {}),
+        },
+        {
+          id: id + "-homework", title: program.homework, minutes: slot === 0 ? 10 : null,
+          weekStart, date: null, status: weekStart === sampleWeeks[0] ? "unconfirmed" : weekStart === sampleWeeks[1] ? "due" : "upcoming",
+        },
+      ];
+      return { playerName: player.name, sessions };
+    });
+    return { weekStart, events, players };
+  });
+  return { asOf: scheduleAsOf, timezone: "America/Los_Angeles", weeks };
+}
+
 export function createCoachDemoSnapshot() {
   let number = 0;
   const rosters = squads.map(({ size, ages }) => Array.from({ length: size }, (_, index) =>
@@ -105,6 +169,7 @@ export function createCoachDemoSnapshot() {
     });
     return {
       team, shortName: team, club: "Demo program", asOf: "Apr 15, 2026", athletes,
+      schedule: sampleSchedule(teamIndex, roster),
       testingWindow: { startDate, endDate, pathway: tests.map((test, i) => pathwayFor(test, i, program, peers[i])) },
     };
   });
