@@ -2,6 +2,16 @@ import { createHash } from "node:crypto";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
+// Keep the full notices in the document that travels with the bundled fonts.
+export async function withCoachFontNotices(html) {
+  const notices = await Promise.all(["MANROPE-OFL.txt", "MONTAGU-SLAB-OFL.txt"].map(async file => {
+    const source = await readFile(new URL(`../fieldkit/assets/${file}`, import.meta.url), "utf8");
+    const text = source.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+    return `<pre data-license="${file}">${text}</pre>`;
+  }));
+  return html.replace(/<\/body>(?=\s*<\/html>\s*$)/i, () => `<template id="coach-font-notices">\n${notices.join("\n")}\n</template>\n</body>`);
+}
+
 export async function inlineReaderAssets(publishDir, { staffHandsetRoster = false } = {}) {
   const assets = join(publishDir, "assets");
   const files = await readdir(assets);
@@ -27,5 +37,5 @@ export async function writeOfflineReview(privateDir, publishDir, key, encrypted,
 <title>Offline coach review | PoseTek</title><style>${css}</style></head>
 <body class="track-notes tn-coach-document"><div id="root"><main class="locked"><span class="tn-coach-rule" aria-hidden="true"></span><p id="status" role="status">Opening your offline team review…</p></main></div>
 <script type="application/json" id="offline-report"${staffHandsetRoster ? " data-staff-handset-roster" : ""}>${data}</script><script type="module">${script}</script></body></html>`;
-  await writeFile(join(privateDir, "offline.html"), html, { mode: 0o600, flag: "wx" });
+  await writeFile(join(privateDir, "offline.html"), await withCoachFontNotices(html), { mode: 0o600, flag: "wx" });
 }

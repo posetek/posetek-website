@@ -42,3 +42,28 @@ test("keeps private data outside the public build entry point and preserves exis
   }), /synthetic coach demo/);
   assert.deepEqual(await readdir(output), ["sample.json"]);
 });
+
+test("ships the complete vendored font notices in hosted, offline and demo documents", async t => {
+  const folder = await mkdtemp(join(tmpdir(), "test-coach-font-notices-"));
+  t.after(() => rm(folder, { recursive: true, force: true }));
+  const input = join(folder, "team.json");
+  const demo = join(folder, "demo");
+  await writeFile(input, JSON.stringify({ team: "Test team", club: "Example club", asOf: "2026-11-23", athletes: [] }));
+  const env = { ...process.env, TMPDIR: folder, TMP: folder, TEMP: folder, VITE_COACH_NOTES: "local", POSETEK_STAFF_HANDSET_ROSTER: "0" };
+  await Promise.all([
+    execute(process.execPath, ["scripts/build-coach-share.mjs", input], { cwd: app, env }),
+    execute(process.execPath, ["scripts/build-coach-demo.mjs", demo], { cwd: app, env }),
+  ]);
+
+  const share = (await readdir(folder)).find(name => name.startsWith("coach-share-"));
+  const names = ["MANROPE-OFL.txt", "MONTAGU-SLAB-OFL.txt"];
+  const source = await Promise.all(names.map(name => readFile(join(app, "fieldkit/assets", name), "utf8")));
+  for (const path of [join(folder, share, "publish/index.html"), join(folder, share, "offline.html"), join(demo, "index.html")]) {
+    const html = await readFile(path, "utf8");
+    const templates = [...html.matchAll(/<template id="coach-font-notices">([\s\S]*?)<\/template>/g)];
+    assert.equal(templates.length, 1, path);
+    const entries = [...templates[0][1].matchAll(/<pre data-license="([^"]+)">([\s\S]*?)<\/pre>/g)];
+    assert.deepEqual(entries.map(entry => entry[1]), names);
+    assert.deepEqual(entries.map(entry => entry[2].replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&")), source);
+  }
+});

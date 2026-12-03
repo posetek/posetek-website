@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "vite";
+import { withCoachFontNotices, writeOfflineReview } from "./standalone-coach-review.mjs";
 import { positionLabel } from "../src/pages/athlete-portal/player/stats/stats-format.ts";
 import historyFields from "./coach-report-history.cjs";
 import { pathwayUnits, staffRosterIndex } from "../src/pages/coach-view/share/reportData.ts";
@@ -133,6 +134,7 @@ await build({
   root: fileURLToPath(new URL("../src/pages/coach-view/share/", import.meta.url)),
   configFile: false,
   base: "./",
+  plugins: [{ name: "coach-font-notices", transformIndexHtml: withCoachFontNotices }],
   build: { outDir: publishDir, target: "es2020", sourcemap: false },
 });
 
@@ -155,6 +157,5 @@ if (process.env.VITE_COACH_NOTES === "1") {
     modules: process.env.COACH_NOTES_NODE_MODULES,
   });
 } else if (process.env.VITE_COACH_NOTES === "local") {
-  const { writeOfflineReview } = await import("./standalone-coach-review.mjs");
   await writeOfflineReview(privateDir, publishDir, key, encrypted, { staffHandsetRoster });
 }

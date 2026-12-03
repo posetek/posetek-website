@@ -4,7 +4,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "vite";
 import { coachDemoVersion, createCoachDemoSnapshot } from "./coach-demo-snapshot.mjs";
-import { inlineReaderAssets } from "./standalone-coach-review.mjs";
+import { inlineReaderAssets, withCoachFontNotices } from "./standalone-coach-review.mjs";
 
 if (process.argv.length !== 3 || !process.argv[2] || process.argv[2].startsWith("-")) {
   throw new Error("Usage: node scripts/build-coach-demo.mjs <new-output-dir>");
@@ -36,7 +36,7 @@ try {
 <body class="track-notes tn-coach-document"><div id="root"><main class="locked"><span class="tn-coach-rule" aria-hidden="true"></span><p id="status" role="status">Opening the coach demo…</p>
 <noscript>Enable JavaScript to explore the sample team.</noscript></main></div>
 <script type="application/json" id="coach-demo-data">${sample}</script><script type="module">${script}</script></body></html>`;
-  await writeFile(join(output, "index.html"), html, { flag: "wx" });
+  await writeFile(join(output, "index.html"), await withCoachFontNotices(html), { flag: "wx" });
   console.log("Public synthetic coach demo:", join(output, "index.html"));
 } finally {
   await rm(temporary, { recursive: true, force: true });
