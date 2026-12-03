@@ -8,6 +8,7 @@ import LeaderCharts, { type ChartView } from "./LeaderCharts";
 import { CoachActivity, CoachRanking, HeadlineMetrics, TeamActivity } from "./LeaderActivity";
 import { formatDay, getLeaderReport, getRecoveryPlayers, LEADER_TIMEZONE, reportDates, validReportDates } from "./leaderReport";
 import type { Dates, LeaderReport, Team } from "./leaderReport";
+import LeaderOpeningRule from "./LeaderOpeningRule";
 import "./organization-leader.scss";
 
 type LeaderProps = { uid: string; organizationId: string; organizationName: string; adminPreview?: boolean };
@@ -115,7 +116,7 @@ function LeaderWorkspace(props: LeaderProps) {
     setTeamId(value);
     setView("overview");
   }
-  return <div className="pt-organization-leader" data-clarity-mask="true">
+  return <div className="pt-organization-leader track-notes" data-clarity-mask="true">
     <a className="leader-skip" href="#leader-main">Skip to dashboard</a>
     <aside className="leader-rail">
       <div className="leader-brand"><img src="/brand/posetek-p.svg" alt="" width="36" height="36"/><div><strong>PoseTek</strong><small>{adminPreview ? "Admin preview · Read only" : "Organization leader"}</small></div></div>
@@ -131,6 +132,7 @@ function LeaderWorkspace(props: LeaderProps) {
           : <button className="leader-signout" type="button" onClick={() => { setSignOutError(false); void auth.signOut().catch(() => setSignOutError(true)); }}><Icon name="logout"/>Sign out</button>}</header>
       <main id="leader-main" tabIndex={-1}>
         <h1 ref={heading} tabIndex={-1}>{title}</h1>
+        <LeaderOpeningRule />
         {signOutError && <p role="alert">Sign-out could not be completed. Please try again.</p>}
         {view === "recovery" && !adminPreview ? <LeaderRecovery {...props}/> : <>
           <ReportFilters refresh={report.retry} loading={!report.data && !report.error} teams={report.data?.teams ?? knownTeams} teamId={teamId} onTeam={setTeamId} dates={dates} onDates={setDates} today={dateInZone(new Date(), LEADER_TIMEZONE)}/>

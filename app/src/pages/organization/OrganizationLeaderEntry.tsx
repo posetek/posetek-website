@@ -6,6 +6,7 @@ import { adminLeaderDashboardPath } from "../../lib/organization-leader-path";
 import OrganizationLeaderPage from "../organization-leader/OrganizationLeaderPage";
 import { authErrorCode } from "../landing/account-entry";
 import LeaderSignIn from "./LeaderSignIn";
+import LeaderOpeningRule from "../organization-leader/LeaderOpeningRule";
 import "./organization-leader-entry.scss";
 
 type Session = { uid: string; access: LeaderAccess | AdminLeaderPreviewAccess } | { error: true };
@@ -98,8 +99,9 @@ export default function OrganizationLeaderEntry({ adminOrganizationId }: { admin
   return <>
     {leader && <div hidden={checking}><OrganizationLeaderPage key={JSON.stringify([leader.uid, leader.organizationId])}
       uid={leader.uid} organizationId={leader.organizationId} organizationName={leader.organizationName} adminPreview={leader.role === "admin-preview"} /></div>}
-    {(checking || !leader) && <div className="leader-entry" data-clarity-mask="true"><main>
+    {(checking || !leader) && <div className="leader-entry track-notes" data-clarity-mask="true"><main>
       <div className="leader-entry-brand"><img src="/brand/posetek-p.svg" width="32" height="32" alt="" /><strong>PoseTek</strong></div>
+      {!checking && <LeaderOpeningRule />}
       <h1>Organization dashboard</h1>
       {checking ? <p role="status">Checking your organization access…</p>
         : !session ? (adminOrganizationId !== undefined
