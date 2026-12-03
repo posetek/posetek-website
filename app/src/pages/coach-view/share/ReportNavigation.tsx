@@ -51,15 +51,16 @@ export function useReportNavigation(hasInput: boolean): ReportNavigation {
   return { section, firstInput, open, close, reportRef };
 }
 
-export function SectionCards({ open, canAddNotes, tested, players, only }: {
+export function SectionCards({ open, canAddNotes, tested, players, only, messagingEnabled = true }: {
   open: (section: ReportSection) => void; canAddNotes: boolean; tested: number; players: number;
-  only?: readonly ReportSection[];
+  only?: readonly ReportSection[]; messagingEnabled?: boolean;
 }) {
   return <nav className="cr-cards" aria-label="Report sections">
     {(only ?? Object.keys(sections) as ReportSection[]).map(section => {
       const { title, detail } = sections[section];
       let description: string = detail;
       if (section === "input" && !canAddNotes) description = "Read-only report";
+      if (section === "activity" && !messagingEnabled) description = "See sign-ins, completed workouts and training time.";
       if (section === "results" && tested) {
         description = players === 1 ? "View this player’s test scores." : `Compare scores for ${tested} of ${players} players.`;
       }

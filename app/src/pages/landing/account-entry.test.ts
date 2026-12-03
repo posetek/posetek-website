@@ -8,6 +8,15 @@ const base = origin + "/signin";
 const route = (role: AccountRole, target = "", player = "canonical-player") => accountDestination(role, player, target ? "?returnTo=" + encodeURIComponent(target) : "", base, origin);
 
 describe("account entry destinations", () => {
+  it("returns only signed-in club coaches to their selected report", () => {
+    const target = "/coach-report?orgId=school&teamId=varsity";
+    expect(route("coach", target)).toBe(origin + target);
+    expect(route("coach", "/coach-report?orgId=school")).toBe(origin + "/coach-report?orgId=school");
+    expect(route("coach", "https://elsewhere.example" + target)).toBe(route("coach"));
+    for (const role of ["admin", "leader", "manager", "independent", "player", "pending"] as const) {
+      expect(route(role, target)).toBe(route(role));
+    }
+  });
   it.each(["/join", "/organization?orgId=club&teamId=team", "/programs?player=athlete&orgId=club", "/insights?orgId=club"]) ("accepts the explicit same-origin destination %s", target => {
     expect(getSafeReturnToUrl("?returnTo=" + encodeURIComponent(target), base, origin)).toBe(origin + target);
   });

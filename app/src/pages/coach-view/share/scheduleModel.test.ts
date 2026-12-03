@@ -105,13 +105,21 @@ describe("the coach's team-program week", () => {
     expect(sessions([workout], [{ ...log, data: { ...log.data, ...patch } }])[0].status).toBe("carried");
   });
 
+  it("counts a completed execution over a partial execution in either read order", () => {
+    const replayId = workout.id + "_x12345678";
+    const partial = { id: replayId, data: { ...log.data, workoutId: replayId, endReason: "endedEarly" } };
+    for (const receipts of [[partial, log], [log, partial]]) {
+      expect(sessions([workout], receipts)[0].status).toBe("done");
+    }
+  });
+
   it("matches the second-device ID exactly and recognizes actual work on abandoned executions", () => {
     const replayId = workout.id + "_x12345678";
-    for (const [id, state] of [[replayId, "done"], [replayId + "9", "carried"], ["different", "carried"]]) {
+    for (const [id, state] of [[replayId, "endedEarly"], [replayId + "9", "carried"], ["different", "carried"]]) {
       expect(sessions([workout], [{ id, data: { ...log.data, workoutId: id, endReason: "endedEarly" } }])[0].status).toBe(state);
     }
     for (const block of [{ setsCompleted: 1 }, { workSeconds: 1 }]) {
-      expect(sessions([workout], [{ ...log, data: { ...log.data, endReason: "abandoned", blocks: [block] } }])[0].status).toBe("done");
+      expect(sessions([workout], [{ ...log, data: { ...log.data, endReason: "abandoned", blocks: [block] } }])[0].status).toBe("endedEarly");
     }
   });
 

@@ -26,6 +26,13 @@ describe("managed activation without email", () => {
     expect(deps.delay).not.toHaveBeenCalled();
     for (const fn of [deps.sendEmailVerification, deps.sendPasswordResetEmail, deps.createUser, deps.deleteUser]) expect(fn).not.toHaveBeenCalled();
   });
+  it("requires a restored unrelated account to switch before submitting a new coach password", async () => {
+    const { deps, state } = setup();
+    state.user = { uid: "different-account" };
+    await expect(activateManagedAccount(link, code, "chosen-secret", deps)).rejects.toThrow("account named on this access link");
+    expect(deps.complete).not.toHaveBeenCalled();
+    expect(deps.signIn).not.toHaveBeenCalled();
+  });
   it("does not supply or reset an existing activation account's password", async () => {
     const { deps, state } = setup(); state.user = { uid: "new" };
     await activateManagedAccount({ ...link, accountMode: "existing", requiresSignIn: true }, code, undefined, deps);

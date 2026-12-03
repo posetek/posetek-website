@@ -37,16 +37,16 @@ function DemoReminder({ onBack, children }: { onBack: () => void; children: Reac
 }
 
 export function CompactFollowUp({ team, showCompletions = Boolean(team.assessments), staffPilot, renderComposer, playerIds,
-  initialSelection, renderConversation, demoPreview, onMessageOpen }: {
+  initialSelection, renderConversation, demoPreview, onMessageOpen, messagingEnabled = true }: {
   team: SharedTeam; showCompletions?: boolean; staffPilot?: boolean; initialSelection?: FollowUpSelection;
   renderComposer?: (audience: FollowUpAudience) => ReactNode;
   playerIds?: readonly string[]; renderConversation?: (player: number | null) => ReactNode;
-  onMessageOpen?: () => void; demoPreview?: string;
+  messagingEnabled?: boolean; onMessageOpen?: () => void; demoPreview?: string;
 }) {
   const name = rosterName(team);
   const [draft, setDraft] = useState(initialSelection);
-  const demo = Boolean(staffPilot && renderConversation);
-  const audience = draft?.audience === "demo" && !demo ? undefined : draft?.audience;
+  const demo = Boolean(messagingEnabled && staffPilot && renderConversation);
+  const audience = !messagingEnabled || (draft?.audience === "demo" && !demo) ? undefined : draft?.audience;
   const keys = playerIds ?? team.athletes.map(athlete => athlete.name);
   const rosterChanged = draft && audience !== undefined && audience !== "demo" &&
     (!keys.length || keys.length !== team.athletes.length || (audience !== "all" && !keys[audience]) ||
@@ -88,7 +88,7 @@ export function CompactFollowUp({ team, showCompletions = Boolean(team.assessmen
               <th scope="col">Signed in</th>
               {showCompletions && <th scope="col">Workouts completed</th>}
               <th scope="col">Workout timer</th>
-              <th scope="col" className="cr-activity-action">Message</th>
+              {messagingEnabled && <th scope="col" className="cr-activity-action">Message</th>}
             </tr></thead>
             <tbody>
               {demo && <tr className="cr-activity-demo-row">
@@ -100,20 +100,20 @@ export function CompactFollowUp({ team, showCompletions = Boolean(team.assessmen
               </tr>}
               {team.athletes.map((athlete, i) =>
               <tr className="cr-activity-row" key={i}>
-                <th scope="row">{renderConversation ? <button type="button" className="cr-activity-name" data-follow-up={i}
+                <th scope="row">{messagingEnabled && renderConversation ? <button type="button" className="cr-activity-name" data-follow-up={i}
                   aria-label={`Open conversation with ${athlete.name}`} onClick={e => compose(e, i, true)}>{athlete.name}</button> : athlete.name}</th>
                 <td data-label="Signed in"><Milestone value={athlete.activity?.signedIn}/></td>
                 {showCompletions && <td data-label="Workouts done">{athlete.activity?.firstWorkoutCompleted == null ? "Unconfirmed" : athlete.workouts}</td>}
                 <td data-label="Timer">{timerText(athlete.activity)}</td>
-                <td className="cr-activity-action">
+                {messagingEnabled && <td className="cr-activity-action">
                   <button type="button" aria-label={`Send Message to ${athlete.name}`} onClick={e => compose(e, i)}>Send Message</button>
-                </td>
+                </td>}
               </tr>
             )}</tbody>
           </table>
         </div>
         {team.athletes.length === 0 && <p className="cr-no-results">No team players are on this roster.</p>}
-        {team.athletes.length > 0 && <div className="cr-follow-bulk"><button type="button" onClick={e => compose(e, "all")}>Send to All</button></div>}
+        {messagingEnabled && team.athletes.length > 0 && <div className="cr-follow-bulk"><button type="button" onClick={e => compose(e, "all")}>Send to All</button></div>}
       </> : <p className="cr-no-results">No players on this roster.</p>}
     </div>
     {rosterChanged ? <div className="cr-follow-compose">

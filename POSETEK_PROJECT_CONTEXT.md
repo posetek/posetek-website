@@ -1,3 +1,7 @@
+## Signed-in James Logan coach report candidate — December 2, 2026
+
+The signed-in reader checks the coach’s current team grants before opening Schedule, Team Results, Coaches Input or Athlete Follow Up. The school rollout and its read-only metadata check are documented in [the coach schedule runbook](ops/club-organization/COACH_SCHEDULE_ROLLOUT.md). The public synthetic demo has a separate release.
+
 ## Coach Schedule demo — December 2, 2026
 
 The [public coach demo](https://posetek-coach-demo-839600313930.us-east1.run.app/) runs on its own origin. Schedule shows the selected team's week and expands a session to show the assigned players and their completion status. The two sample rosters and their assignments come from the demo generator.

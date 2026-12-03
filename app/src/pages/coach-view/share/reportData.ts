@@ -92,7 +92,12 @@ export function rosterName(team: SharedTeam) {
 /** Use the assessment ID to keep unrelated testing on the same date separate. */
 export function assessmentTeam(team: SharedTeam, assessment?: Assessment): SharedTeam {
   if (!assessment) return team;
-  return { ...team, testingWindow: { ...assessment, pathway: [] }, athletes: team.athletes.map(athlete => {
+  const window = team.testingWindow;
+  const matches = team.assessments?.filter(item =>
+    window && item.startDate === window.startDate && item.endDate === window.endDate);
+  const pathway = window && matches?.length === 1 && matches[0].id === assessment.id &&
+    assessment.startDate === window.startDate && assessment.endDate === window.endDate ? window.pathway : [];
+  return { ...team, testingWindow: { ...assessment, pathway }, athletes: team.athletes.map(athlete => {
     if (!athlete.report) return athlete;
     const { report } = athlete;
     const entry = report.history?.find(item => item.assessmentId === assessment.id);

@@ -18,7 +18,7 @@ export async function authenticateCoach(mode: "create" | "existing", email: stri
   if (auth.currentUser?.uid !== uid) throw new Error("The signed-in account changed. Sign in again before activating.");
   return { token, isCurrent: () => auth.currentUser?.uid === uid };
 }
-export async function coachEnrollmentCall<T>(name: "inspectCoachEnrollmentLink" | "claimCoachEnrollmentLink", data: Record<string, unknown>, token?: string): Promise<T> {
+export async function coachEnrollmentCall<T>(name: "inspectCoachEnrollmentLink" | "claimCoachEnrollmentLink" | "getCoachReportTeams", data: Record<string, unknown>, token?: string): Promise<T> {
   const response = await fetch(`https://us-central1-kickai-69dd0.cloudfunctions.net/${name}`, {
     method: "POST", headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: JSON.stringify({ data }), signal: AbortSignal.timeout(70000),
