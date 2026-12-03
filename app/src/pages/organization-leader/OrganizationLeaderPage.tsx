@@ -12,6 +12,7 @@ import type { LeaderReport, Team } from "./leaderReport";
 import "../../styles/track-notes.css";
 import "../../../fieldkit/assets/track-notes-fonts.css";
 import useLeaderMetricOpening from "./useLeaderMetricOpening";
+import { LeaderReportSections } from "./LeaderSectionMotion";
 import "./organization-leader.scss";
 
 type LeaderProps = { uid: string; organizationId: string; organizationName: string; adminPreview?: boolean };
@@ -101,13 +102,13 @@ function LeaderWorkspace(props: LeaderProps) {
         {signOutError && <p role="alert">Sign-out could not be completed. Please try again.</p>}
         {view === "recovery" && !adminPreview ? <LeaderRecovery {...props}/> : <>
           <LeaderReportFilters refresh={report.retry} loading={!report.data && !report.error} teams={report.data?.teams ?? knownTeams} teamId={teamId} onTeam={setTeamId} selection={selection} onSelect={setSelection} report={report.data} today={today}/>
-          {!report.data ? <LoadStatus error={report.error} retry={report.retry} loading="Loading organization report…"/> : <>
+          {!report.data ? <LoadStatus error={report.error} retry={report.retry} loading="Loading organization report…"/> : <LeaderReportSections key={view}>
             {view === "overview" && <><HeadlineMetrics totals={report.data.totals} sheetRef={metricSheet}/>
               <LeaderCharts report={report.data} view={chartView} onView={setChartView} onOpenWeek={() => setSelection({kind: "week", ...reportWeek(today, today)})}/></>}
             <CoachActivity unavailable={report.data.coachActivity.unavailable} rows={report.data.coachActivity.outreach} dates={report.data}/>
             {view === "overview" && <TeamActivity rows={report.data.teamRows} clubTotals={teamId ? undefined : report.data.totals} onTeam={selectTeam}/>}
             <CoachRanking unavailable={report.data.coachActivity.unavailable} rows={report.data.coachActivity.ranking}/>
-          </>}
+          </LeaderReportSections>}
         </>}
       </main>
     </div>

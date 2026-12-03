@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { clubCall } from "../../lib/organization-data";
 import { getAdminLeaderPreviewAccess, getOrganizationLeaderAccess } from "../../lib/organization-leader-access";
 import { checkReport, getLeaderReport, getRecoveryPlayers, reportDates, reportWeek, validReportDates } from "./leaderReport";
-import type { CoachOutreach, LeaderQuery, LeaderReport, Metrics } from "./leaderReport";
+import type { CoachOutreach, LeaderQuery, LeaderReport, Metrics, TeamMetrics } from "./leaderReport";
 import { CoachActivity, CoachRanking, TeamActivity } from "./LeaderActivity";
 
 const { invoke, callable } = vi.hoisted(() => {
@@ -131,6 +131,41 @@ describe("organization leader evidence", () => {
     expect(html).toContain("Organization total"); expect(html).toContain("Unassigned players");
     const absent = renderToStaticMarkup(<TeamActivity rows={[{ ...report.teamRows[0], collectedPlayers: 0, activePlayers: 0 }]} onTeam={() => {}}/>);
     expect(absent).toMatch(/data-label="Player activity"><strong>Unavailable/);
+  });
+  it("leads with the supplied total and previews the highest and lowest measured roster shares", () => {
+    const teams = [
+      { teamId: "c", teamName: "C", roster: 3, activePlayers: 1 },
+      { teamId: "d", teamName: "D", roster: 9, activePlayers: 3 },
+      { teamId: "a", teamName: "A", roster: 1000, activePlayers: 331 },
+      { teamId: "b", teamName: "B", roster: 4, activePlayers: 0 },
+      { teamId: "e", teamName: "E", roster: 8, activePlayers: 0, collectedPlayers: 0 },
+      { teamId: "f", teamName: "F", roster: 0, activePlayers: 0, collectedPlayers: 0 },
+      { teamId: null, teamName: "Unassigned", roster: 2, activePlayers: 2 },
+    ].map(data => ({ ...totals, collectedPlayers: data.roster, ...data }));
+    const html = renderToStaticMarkup(<TeamActivity rows={teams} clubTotals={totals} onTeam={() => {}}/>);
+    const [preview, expanded] = html.split('<details class="leader-team-disclosure">');
+    expect(preview.indexOf("Organization total")).toBeLessThan(preview.indexOf("Highest engagement"));
+    expect(preview).toContain("8 of 12 (67%)");
+    expect(preview).toMatch(/Highest engagement.*2 teams tied.*?>C<.*1 of 3 \(33%\) active/);
+    expect(preview).toMatch(/Lowest engagement.*?>B<.*0 of 4 \(0%\) active/);
+    expect(preview).not.toContain("Unassigned players");
+    expect(expanded).toContain("<summary>All 6 teams</summary>");
+    expect([...expanded.matchAll(/class="leader-team-link">([A-F])</g)].map(match => match[1])).toEqual(["C", "D", "A", "B", "E", "F"]);
+    expect(expanded).toContain("Engagement unavailable");
+    expect(expanded).toContain("No rostered players");
+    expect(expanded).toContain("Unassigned players");
+  });
+  it("handles tied, unrankable and single-team reports without claiming misleading extremes", () => {
+    const selection = (rows: TeamMetrics[], clubTotals?: Metrics) => renderToStaticMarkup(<TeamActivity rows={rows} clubTotals={clubTotals} onTeam={() => {}}/>);
+    const team = report.teamRows[0];
+    const tied = selection([team, { ...team, teamId: "b", teamName: "B" }], totals);
+    expect(tied).toContain("Tied engagement");
+    expect(tied).not.toContain("Lowest engagement");
+    expect(selection([{ ...team, usageComplete: false }], totals)).toContain("Engagement rankings are unavailable");
+    const single = selection([team]);
+    expect(single).toContain(team.teamName);
+    expect(single).not.toContain("Organization total");
+    expect(single).not.toContain("<details");
   });
   it("keeps known unavailability and missing eligibility history visible on the same row", () => {
     const html = renderToStaticMarkup(<CoachActivity dates={query} rows={[{ ...coach, unavailablePlayers: 2, eligibilityUnknownPlayers: 1 }]}/>);

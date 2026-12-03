@@ -1,4 +1,5 @@
-import type { Ref } from "react";
+import type { ReactNode, Ref } from "react";
+import "./leader-team-participation.css";
 import { dateInZone } from "../insights/lib/expandedQuery";
 import { availableMetrics, formatDay, LEADER_TIMEZONE } from "./leaderReport";
 import type { CoachOutreach, CoachTime, Dates, Metrics, TeamMetrics } from "./leaderReport";
@@ -49,20 +50,69 @@ function MetricCells({ row: input }: { row: Metrics }) {
   </>;
 }
 
+function ParticipationTable({ caption, children }: { caption: string; children: ReactNode }) {
+  return <table className="leader-table">
+    <caption className="leader-sr">{caption}</caption>
+    <thead><tr><th scope="col">Team</th><th scope="col">Player activity</th><th scope="col">Usage tracking</th><th scope="col">Workouts</th><th scope="col">Training time</th></tr></thead>
+    <tbody>{children}</tbody>
+  </table>;
+}
+
+function TeamName({ team, onTeam }: { team: TeamMetrics; onTeam(teamId: string): void }) {
+  const { teamId, teamName } = team;
+  return teamId ? <button type="button" className="leader-team-link" onClick={() => onTeam(teamId)}>{teamName}</button> : <>Unassigned players</>;
+}
+
+function EngagementHighlights({ teams, onTeam }: { teams: { row: TeamMetrics; rate: number }[]; onTeam(teamId: string): void }) {
+  if (!teams.length) return <p>Engagement rankings are unavailable for this period.</p>;
+  const highest = teams[0].rate;
+  const lowest = teams[teams.length - 1].rate;
+  const groups = highest === lowest
+    ? [{ label: teams.length === 1 ? "Only ranked team" : "Tied engagement", rate: highest }]
+    : [{ label: "Highest engagement", rate: highest }, { label: "Lowest engagement", rate: lowest }];
+
+  return <dl className="leader-team-highlights">{groups.map(({ label, rate }) => {
+    const tied = teams.filter(team => team.rate === rate);
+    const { row } = tied[0];
+    return <div key={label}>
+      <dt>{label}{tied.length > 1 && <span> · {tied.length} teams tied</span>}</dt>
+      <dd><TeamName team={row} onTeam={onTeam}/>
+        <strong>{participation(row.activePlayers, row.roster)} active</strong>
+      </dd>
+    </div>;
+  })}</dl>;
+}
+
 export function TeamActivity({ rows, clubTotals, onTeam }: { rows: TeamMetrics[]; clubTotals?: Metrics; onTeam(teamId: string): void }) {
-  return <section className="leader-panel" aria-labelledby="leader-team-heading">
+  const teams = rows.filter(row => row.teamId).map(row => {
+    const { activePlayers, roster } = availableMetrics(row);
+    return { row, rate: known(activePlayers) && roster > 0 ? activePlayers / roster : null };
+  }).sort((a, b) => (b.rate ?? -1) - (a.rate ?? -1) || a.row.teamName.localeCompare(b.row.teamName, "en", { numeric: true }));
+  const ranked = teams.filter((team): team is { row: TeamMetrics; rate: number } => team.rate !== null);
+  const unassigned = rows.find(row => !row.teamId);
+  const teamRows = teams.map(({ row, rate }) => <tr key={row.teamId}>
+    <th scope="row"><TeamName team={row} onTeam={onTeam}/>{clubTotals && rate === null && <small>{row.roster ? "Engagement unavailable" : "No rostered players"}</small>}</th>
+    <MetricCells row={row}/>
+  </tr>);
+  const table = <ParticipationTable caption="Participation, tracking coverage and workouts by team">
+    {teamRows}{unassigned && <tr><th scope="row">Unassigned players</th><MetricCells row={unassigned}/></tr>}
+  </ParticipationTable>;
+
+  return <section className="leader-panel leader-team-participation" aria-labelledby="leader-team-heading">
     <h2 id="leader-team-heading">Team participation</h2>
-    <p>Usage and workout totals use current rosters. Returning players were active on at least two days in the period.</p>
-    {!rows.length && <p>No teams in this reporting scope.</p>}
-    {(rows.length > 0 || clubTotals) && <table className="leader-table">
-      <caption className="leader-sr">Participation, tracking coverage and workouts by team</caption>
-      <thead><tr><th>Team</th><th>Player activity</th><th>Usage tracking</th><th>Workouts</th><th>Training time</th></tr></thead>
-      <tbody>{rows.map(row => <tr key={row.teamId ?? "__unassigned"}>
-        <th scope="row">{row.teamId ? <button type="button" className="leader-team-link" onClick={() => onTeam(row.teamId!)}>{row.teamName}</button> : "Unassigned players"}</th>
-        <MetricCells row={row}/>
-      </tr>)}</tbody>
-      {clubTotals && <tfoot><tr><th scope="row">Organization total</th><MetricCells row={clubTotals}/></tr></tfoot>}
-    </table>}
+    {clubTotals && <ParticipationTable caption="Organization participation totals">
+      <tr className="leader-organization-total"><th scope="row">Organization total</th><MetricCells row={clubTotals}/></tr>
+    </ParticipationTable>}
+    {teams.length > 0 && clubTotals && <>
+      <p>Engagement is the share of each current roster with recorded activity during this period.</p>
+      <EngagementHighlights teams={ranked} onTeam={onTeam}/>
+    </>}
+    {!teams.length && <p>No teams in this reporting scope.</p>}
+    {teams.length > 0 && clubTotals ? <details className="leader-team-disclosure">
+      <summary>All {teams.length} {teams.length === 1 ? "team" : "teams"}</summary>
+      <p>Teams are sorted by engagement. Returning players were active on at least two days in the period.</p>
+      {table}
+    </details> : rows.length > 0 && table}
   </section>;
 }
 
