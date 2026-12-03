@@ -33,6 +33,9 @@ describe("privacy policy page", () => {
 
   it("keeps the first-party usage measurement disclosure the Insights release relies on", () => {
     expect(html).toContain("estimated active time and feature categories");
+    expect(html).toContain("sharing app activity is optional for your own account");
+    expect(html).toContain("Account settings → Share app activity");
+    expect(html).toContain("Parent sessions do not share a child&#x27;s app activity");
     expect(html).toContain("selected buttons");
     expect(html).toContain("Detailed named journeys expire after 90 days");
     expect(html).toContain("phone or tablet browsers");
