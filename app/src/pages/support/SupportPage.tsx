@@ -89,6 +89,7 @@ export default function SupportPage() {
           </Question>
 
           <Question id="outdoor-sharing">
+            <p>For workouts and drill results, open <Link to="/feed?panel=settings">Community sharing settings</Link> from athlete Home on the website. Choose whether to share workouts, select an audience, and save. Sharing saved rep videos with that audience is a separate choice. You can turn either choice off here.</p>
             <p>When your organization has outdoor sharing enabled, open your run, walk, hike or ride summary on the iPhone where you recorded it. Under Share this activity, choose your organization, team or friends in your organization. Choose Only me to withdraw an existing share. If you have changed organizations, use the option to remove it from your previous organization. An offline change takes effect when the server confirms it. If you no longer have the activity on that phone, contact <SupportEmail />.</p>
             <p>To stop automatic sharing on that iPhone, turn off Share future GPS activities with my organization. On the website, open Activity options to report a post or a comment. On your own post, choose Report a comment on this activity. On someone else's post, choose Report a problem. Identify the comment and describe the issue, then select Send report. To block an athlete, open their options in People &amp; friends and select Block.</p>
           </Question>

@@ -25,10 +25,12 @@ var sampleContext = {
   staff: false,
   admin: false,
   enabled: true,
+  sharingRevision: null,
   preferences: {
+    shareWorkouts: false,
     audience: `organization`,
     automatic: true,
-    videos: true
+    videos: false
   }
 };
 var sampleActivityDefaults = {
@@ -523,7 +525,7 @@ function FeedPage({ embedded = false, organizationId: workspaceOrganizationId, o
               </button>)}
             </nav>
             <div className={`social-feed`} aria-busy={loading}>
-              {activities.map(e => <ActivityCard activity={e} organizationId={organizationId} preview={preview} onChange={e => setActivities(t => t.map(t => t.id === e.id ? e : t))} onPerson={e => {
+              {activities.map(e => <ActivityCard activity={e} shareWorkouts={context.preferences.shareWorkouts === true} organizationId={organizationId} preview={preview} onChange={e => setActivities(t => t.map(t => t.id === e.id ? e : t))} onPerson={e => {
                 if (embedded && onNavigatePlayer) onNavigatePlayer(e);
                 else navigate(communityPersonPath(location.pathname, location.search, e));
               }} key={`${context.uid}:${e.id}`} />)}
@@ -551,10 +553,9 @@ function FeedPage({ embedded = false, organizationId: workspaceOrganizationId, o
             </p>}
           </>}
           {panel === `people` && <People context={context} linkedPlayer={linkedPlayer} preview={preview} organizationId={organizationId} key={context.uid + (organizationId || ``) + (linkedPlayer || ``)} />}
-          {panel === `settings` && <SharingSettings context={context} preview={preview} organizationId={organizationId} onSave={e => setContext({
-            ...context,
-            preferences: e
-          })} key={`${context.uid}:${organizationId || ``}`} />}
+          {panel === `settings` && <SharingSettings context={context} preview={preview} organizationId={organizationId} onSave={(preferences, sharingRevision) =>
+            setContext(current => current === context ? { ...current, preferences, sharingRevision } : current)
+          } key={`${context.uid}:${organizationId || ``}`} />}
           {panel === `moderation` && context.admin && <Moderation organizationId={organizationId} />}
         </>}
       </Content>
@@ -605,8 +606,10 @@ function FeedPage({ embedded = false, organizationId: workspaceOrganizationId, o
     window.scrollTo({ top: 0 });
   }}>{content}</PlayerShell> : content;
 }
-function ActivityCard({ activity, organizationId, preview, onChange, onPerson }) {
-  let viewAsPlayerId = new URLSearchParams(useLocation().search).get(`viewAsPlayerId`) || void 0;
+function ActivityCard({ activity, shareWorkouts = false, organizationId, preview, onChange, onPerson }) {
+  const location = useLocation();
+  let viewAsPlayerId = new URLSearchParams(location.search).get(`viewAsPlayerId`) || void 0;
+  const outdoor = !!(activity.outdoorActivity || activity.outdoorAudience);
   let [busy, setBusy] = React.useState(false);
   let [error, setError] = React.useState(``);
   let [commentsOpen, setCommentsOpen] = React.useState(false);
@@ -802,10 +805,11 @@ function ActivityCard({ activity, organizationId, preview, onChange, onPerson })
       {activity.mine && <>
         <label>
           {`Audience`}
-          <select disabled={busy || !!viewAsPlayerId} value={activity.audience} onChange={n => void runAction(async () => {
+          <select disabled={busy || !!viewAsPlayerId || (!outdoor && !shareWorkouts)} value={activity.audience} onChange={n => void runAction(async () => {
             await callSocial(`setSocialVisibility`, {
               id: activity.id,
               audience: n.target.value,
+              ...(!outdoor && { sharingDisclosureVersion: 1 }),
               organizationId: organizationId,
               viewAsPlayerId: viewAsPlayerId
             });
@@ -817,10 +821,14 @@ function ActivityCard({ activity, organizationId, preview, onChange, onPerson })
           </select>
         </label>
         {activity.outdoorAudience && <p>Your iPhone audience is set to {outdoorAudienceLabels[activity.outdoorAudience]}. Feed settings can narrow who sees this activity.</p>}
-        <button disabled={busy || !!viewAsPlayerId} onClick={() => void runAction(async () => {
+        {!outdoor && <p>{shareWorkouts ? 'Your audience in Sharing settings limits who can see this activity.' : <>
+          To share this activity, allow workout sharing in <Link to={communityPanelPath(location.pathname, location.search, 'settings')}>Sharing settings</Link>.
+        </>}</p>}
+        <button disabled={busy || !!viewAsPlayerId || (!outdoor && !shareWorkouts && activity.hidden)} onClick={() => void runAction(async () => {
           await callSocial(`setSocialVisibility`, {
             id: activity.id,
             hidden: !activity.hidden,
+            ...(!outdoor && { sharingDisclosureVersion: 1 }),
             organizationId: organizationId,
             viewAsPlayerId: viewAsPlayerId
           });
@@ -1137,68 +1145,71 @@ function SharingSettings({ context, organizationId, preview, onSave }) {
   let [preferences, setPreferences] = React.useState(context.preferences);
   let [busy, setBusy] = React.useState(false);
   let [notice, setNotice] = React.useState(``);
+  const supportsConsent = typeof context.preferences.shareWorkouts === 'boolean' &&
+    (context.sharingRevision === null || typeof context.sharingRevision === 'string');
   return <section className={`social-settings`}>
-    <p className={`social-eyebrow`}>
-      {`Your activity. Your choice.`}
-    </p>
-    <h1>
-      {`Sharing settings`}
-    </h1>
-    <p>
-      {`These defaults apply to activity without an individual audience override. Video sharing applies to all of your activity.`}
-    </p>
-    {context.playerId ? <form onSubmit={e => {
+    <h1>Sharing settings</h1>
+    {!context.playerId ? <p>Activity sharing preferences belong to athlete accounts.</p> : !supportsConsent ? <p role="status">
+      Workout and video sharing settings are unavailable. Reload this page to check again.
+    </p> : <form onSubmit={e => {
       e.preventDefault();
-      if (preview || viewAsPlayerId) {
-        setNotice(`Read-only preview — settings were not saved.`);
+      if (busy || preview || viewAsPlayerId) return;
+      if (auth.currentUser?.uid !== context.uid) {
+        setNotice('Your account changed. Reload before saving sharing settings.');
         return;
       }
       setBusy(true);
+      setNotice('');
       callSocial(`saveSocialPreferences`, {
-        ...preferences,
-        organizationId: organizationId,
-        viewAsPlayerId: viewAsPlayerId
-      }).then(() => {
-        setNotice(`Sharing settings saved.`);
-        onSave(preferences);
-      }).catch(e => setNotice(e.message)).finally(() => setBusy(false));
+        shareWorkouts: preferences.shareWorkouts,
+        videos: preferences.videos,
+        audience: preferences.audience,
+        automatic: preferences.automatic,
+        expectedSharing: context.preferences,
+        expectedSharingRevision: context.sharingRevision,
+        expectedUid: context.uid,
+        sharingDisclosureVersion: 1,
+        organizationId
+      }).then(result => {
+        if (auth.currentUser?.uid !== context.uid) return;
+        if (typeof result?.sharingRevision !== 'string' || !result.sharingRevision) {
+          setNotice('Could not confirm your sharing settings. Reload to check them.');
+          return;
+        }
+        setNotice('Sharing settings saved.');
+        onSave(preferences, result.sharingRevision);
+      }).catch(error => setNotice(error.code === 'functions/aborted'
+        ? 'Your sharing settings changed elsewhere. Reload this page to review them before saving.'
+        : error.message)).finally(() => setBusy(false));
     }}>
-      <fieldset disabled={busy || !!viewAsPlayerId}>
+      <fieldset disabled={busy || preview || !!viewAsPlayerId}>
+        <label className="social-check">
+          <input type="checkbox" checked={preferences.shareWorkouts} onChange={e => {
+            const enabled = e.target.checked;
+            setPreferences({ ...preferences, shareWorkouts: enabled, videos: enabled && preferences.videos });
+          }} />
+          Share my workouts and drill results in Community
+        </label>
+        <p>This includes past and future completed workouts and measured sessions, with drill names, results and rep counts. Organization + friends includes players, coaches and staff in your organization and accepted connections, including those in other organizations.</p>
         <label>
-          {`Default audience`}
-          <select value={preferences.audience} onChange={e => setPreferences({
-            ...preferences,
-            audience: e.target.value
-          })}>
-            {Object.entries(audienceLabels).map(([e, t]) => <option value={e} key={e}>
-              {t}
-            </option>)}
+          Audience
+          <select value={preferences.audience} onChange={e => setPreferences({ ...preferences, audience: e.target.value })}>
+            {Object.entries(audienceLabels).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
           </select>
         </label>
-        <label className={`social-check`}>
-          <input type={`checkbox`} checked={preferences.automatic} onChange={e => setPreferences({
-            ...preferences,
-            automatic: e.target.checked
-          })} />
-          {`Automatically share recorded sessions and finished workouts`}
+        <label className="social-check">
+          <input type="checkbox" checked={preferences.automatic} onChange={e => setPreferences({ ...preferences, automatic: e.target.checked })} />
+          Automatically include eligible activity in my feed audience
         </label>
-        <label className={`social-check`}>
-          <input type={`checkbox`} checked={preferences.videos} onChange={e => setPreferences({
-            ...preferences,
-            videos: e.target.checked
-          })} />
-          {`Include saved rep videos`}
+        <p>When automatic sharing is off, use Activity options to share individual workouts after allowing workout sharing. For outdoor activities, your iPhone sharing choice also applies.</p>
+        <label className="social-check">
+          <input type="checkbox" disabled={!preferences.shareWorkouts} checked={preferences.shareWorkouts && preferences.videos} onChange={e => setPreferences({ ...preferences, videos: e.target.checked })} />
+          Share saved rep videos with the same audience
         </label>
-        <p>
-          {`Turning off sharing stops new video links immediately. A link already issued can remain playable for up to five minutes.`}
-        </p>
-        <button className={`social-primary`} disabled={busy || !!viewAsPlayerId}>
-          {`Save preferences`}
-        </button>
+        <p>You can withdraw either choice here. Once saved, turning off workout sharing hides those activities from other feed viewers. Turning off video sharing stops new playback links for other viewers. A link already issued can play for up to five minutes.</p>
+        <button className="social-primary">Save preferences</button>
       </fieldset>
-    </form> : <p>
-      {`Activity sharing preferences belong to athlete accounts.`}
-    </p>}
+    </form>}
     {notice && <p role={`status`}>
       {notice}
     </p>}
@@ -1321,4 +1332,4 @@ function AdminDirectory({ organizationId, selectedPlayer, onSwitch }) {
     </p>}
   </section>;
 }
-export { ActivityCard, FeedPage as default };
+export { ActivityCard, SharingSettings, FeedPage as default };

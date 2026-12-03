@@ -51,7 +51,9 @@ describe("support page", () => {
     expect(html).toContain("Your children&#x27;s accounts, recordings and results remain available to them");
   });
 
-  it("explains the outdoor audience controls and AI Coach reporting", () => {
+  it("explains workout and video opt-in, outdoor audience controls and AI Coach reporting", () => {
+    expect(html).toContain('href="/feed?panel=settings"');
+    expect(html).toContain("Sharing saved rep videos with that audience is a separate choice");
     expect(html).toContain("When your organization has outdoor sharing enabled");
     expect(html).toContain("Choose Only me to withdraw an existing share");
     expect(html).toContain("turn off Share future GPS activities with my organization");

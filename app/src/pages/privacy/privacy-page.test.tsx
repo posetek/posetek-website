@@ -154,8 +154,10 @@ describe("privacy policy page", () => {
       "Watch mode", "do not save or upload video", "Save video to cloud"]) expect(data).toContain(text);
     const sharing = html.match(/<section id="how-we-share-information"[\s\S]*?<\/section>/)?.[0] ?? "";
     for (const text of ["signed-in players and authorized staff", "accepted connection with someone in a participating organization",
-      "Outdoor activity sharing must also be enabled", "teammates, coaches and staff",
-      "shared automatically with the player&#x27;s organization and accepted connections", "PoseTek administrators, who can also hide any activity"])
+      "Outdoor activity sharing must also be enabled", "players, coaches and staff",
+      "stay private in Community until the player turns on workout sharing", "past and future",
+      "sharing saved rep videos with the same audience requires a separate opt-in", "up to five minutes",
+      "accepted connections, including those in other organizations", "PoseTek administrators, who can also hide any activity"])
       expect(sharing).toContain(text);
   });
 

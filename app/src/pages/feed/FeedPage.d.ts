@@ -1,8 +1,9 @@
 import type { ReactElement } from "react";
-import type { SocialActivity } from "./contracts";
+import type { SocialActivity, SocialContext, SocialPreferences } from "./contracts";
 
 export interface ActivityCardProps {
   activity: SocialActivity;
+  shareWorkouts?: boolean;
   organizationId?: string;
   preview: boolean;
   onChange(activity: SocialActivity): void;
@@ -12,3 +13,12 @@ export interface ActivityCardProps {
 /** /feed and /feed.html share this page. ?preview=1 uses sample data only. */
 export default function FeedPage(props?: { embedded?: boolean; organizationId?: string; onNavigatePlayer?: (playerId: string) => void }): ReactElement;
 export function ActivityCard(props: ActivityCardProps): ReactElement;
+export function SharingSettings(props: {
+  context: Pick<SocialContext, "uid" | "playerId"> & {
+    preferences: Omit<SocialPreferences, "shareWorkouts"> & { shareWorkouts?: boolean };
+    sharingRevision?: string | null;
+  };
+  organizationId?: string;
+  preview: boolean;
+  onSave(preferences: SocialPreferences, sharingRevision: string): void;
+}): ReactElement;
