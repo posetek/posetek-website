@@ -1,3 +1,5 @@
+@use "./leader-metric-opening";
+
 .pt-organization-leader {
   --forest: var(--tn-forest);
   --surface: var(--tn-paper);
@@ -37,7 +39,7 @@
   .leader-signout { border: 0; background: transparent; min-height: 44px; white-space: nowrap; }
   main { max-width: 1550px; margin: auto; padding: 32px clamp(16px, 3vw, 48px) 72px; }
   main:focus, h1:focus { outline: 0; }
-  h1 { margin: 0 0 18px; color: var(--forest); font: 700 clamp(32px, 4vw, 60px)/1.04 var(--tn-display); letter-spacing: -.058em; overflow-wrap: anywhere; }
+  h1 { margin: 0; padding-bottom: 18px; border-bottom: 2px solid var(--tn-rule); color: var(--forest); font: 700 clamp(32px, 4vw, 60px)/1.04 var(--tn-display); letter-spacing: -.058em; overflow-wrap: anywhere; }
   h2 { margin: 0; color: var(--forest); font: 700 clamp(21px, 2vw, 28px)/1.18 var(--tn-display); letter-spacing: -.045em; }
   p { margin: .35rem 0 0; color: var(--muted); }
   .leader-panel, .leader-filters, .account-recovery { margin-top: 14px; padding: 18px 20px; background: var(--tn-paper); border: 1px solid var(--edge); border-radius: 0; }
@@ -58,7 +60,7 @@
   .account-recovery .primary-cta { color: var(--tn-paper); background: var(--forest); border-color: var(--forest); }
   .account-recovery button:disabled { opacity: .6; cursor: default; }
   .leader-dates { align-self: end; padding: 0 0 11px; font-size: 13px; }
-  .leader-metrics { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 0; margin: 0; border: 1px solid var(--edge); border-block-start: 2px solid var(--forest); }
+  .leader-metrics { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 0; margin: 0; border: 1px solid var(--edge); }
   .leader-metrics div { min-width: 0; background: var(--tn-paper); padding: 16px 18px; }
   .leader-metrics dt, .leader-metrics small { color: var(--muted); font-size: 13px; }
   .leader-metrics dd { margin: 6px 0 4px; font: 700 clamp(26px,2.8vw,40px)/1.13 var(--tn-display); color: var(--forest); letter-spacing: -.055em; }
