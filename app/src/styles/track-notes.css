@@ -1,0 +1,15 @@
+/* Shared print colors and type roles. The variables inherit into component shadow roots. */
+.track-notes {
+  --tn-paper: #fff;
+  --tn-forest: #082417;
+  --tn-ink: #103a29;
+  --tn-green: #14643e;
+  --tn-muted: #476255;
+  --tn-rule: #b8cbbf;
+  --tn-rule-strong: #688572;
+  --tn-tint: #f1f7f2;
+  --tn-lime: #7cff18;
+  --tn-display: "Montagu Slab", Georgia, serif;
+  --tn-font: Manrope, system-ui, sans-serif;
+  color-scheme: light;
+}
