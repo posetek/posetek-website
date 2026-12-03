@@ -5,6 +5,7 @@ import { captureLeaderInvitation, forgetLeaderInvitation, initialLeaderInvitatio
 import { acceptLeaderInvitation, inspectLeaderInvitation, type LeaderInvitation } from "../../lib/organization-leader-invitations";
 import { ORGANIZATION_LEADER_PATH } from "../../lib/organization-leader-path";
 import { accountError, authErrorCode } from "../landing/account-entry";
+import LeaderOpeningRule from "../organization-leader/LeaderOpeningRule";
 import "./organization-leader-entry.scss";
 
 const unavailable = "This invitation is no longer available. Open the latest invitation email or ask your PoseTek administrator for a new link.";
@@ -128,8 +129,9 @@ export default function LeaderInvitationPage() {
     window.addEventListener("hashchange", readLink);
     return () => { window.removeEventListener("hashchange", readLink); };
   }, []);
-  return <div className="leader-entry" data-clarity-mask="true"><main>
+  return <div className="leader-entry track-notes" data-clarity-mask="true"><main>
     <div className="leader-entry-brand"><img src="/brand/posetek-p.svg" width="32" height="32" alt="" /><strong>PoseTek</strong></div>
+    <LeaderOpeningRule />
     <Invitation key={token} token={token} />
   </main></div>;
 }

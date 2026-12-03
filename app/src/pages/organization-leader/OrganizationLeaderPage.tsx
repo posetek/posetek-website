@@ -8,12 +8,14 @@ import LeaderCharts, { type ChartView } from "./LeaderCharts";
 import { CoachActivity, CoachRanking, HeadlineMetrics, TeamActivity } from "./LeaderActivity";
 import { formatDay, getLeaderReport, getRecoveryPlayers, LEADER_TIMEZONE, reportDates, validReportDates } from "./leaderReport";
 import type { Dates, LeaderReport, Team } from "./leaderReport";
+import "../../styles/track-notes.css";
+import "../../../fieldkit/assets/track-notes-fonts.css";
+import useLeaderMetricOpening from "./useLeaderMetricOpening";
 import "./organization-leader.scss";
 
 type LeaderProps = { uid: string; organizationId: string; organizationName: string; adminPreview?: boolean };
 const sections = [
   { id: "overview", label: "Overview", icon: "space_dashboard" },
-  { id: "teams", label: "Teams and workouts", icon: "fitness_center" },
   { id: "coaches", label: "Coach activity", icon: "chat_bubble_outline" },
   { id: "recovery", label: "Player sign-in help", icon: "key" }
 ] as const;
@@ -105,6 +107,7 @@ function LeaderWorkspace(props: LeaderProps) {
   const [knownTeams, setKnownTeams] = useState<Team[]>([]);
   const [signOutError, setSignOutError] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const metricSheet = useLeaderMetricOpening();
   const { startDate, endDate } = dates;
   const load = useCallback(() => getLeaderReport({ organizationId, teamId, startDate, endDate }, adminPreview), [organizationId, teamId, startDate, endDate, adminPreview]);
   const keepTeamOptions = useCallback((data: LeaderReport | null) => setKnownTeams(data?.teams ?? []), []);
@@ -115,13 +118,13 @@ function LeaderWorkspace(props: LeaderProps) {
     setTeamId(value);
     setView("overview");
   }
-  return <div className="pt-organization-leader" data-clarity-mask="true">
+  return <div className="pt-organization-leader track-notes" data-clarity-mask="true">
     <a className="leader-skip" href="#leader-main">Skip to dashboard</a>
     <aside className="leader-rail">
       <div className="leader-brand"><img src="/brand/posetek-p.svg" alt="" width="36" height="36"/><div><strong>PoseTek</strong><small>{adminPreview ? "Admin preview · Read only" : "Organization leader"}</small></div></div>
       <nav aria-label="Organization leader navigation">{sections.filter(section => !adminPreview || section.id !== "recovery").map(section => <button type="button" key={section.id}
         aria-current={view === section.id ? "page" : undefined} onClick={() => {
-          if (section.id !== view && (section.id === "teams" || section.id === "overview")) setChartView(section.id === "teams" ? "workouts" : "players");
+          if (section.id === "overview" && view !== "overview") setChartView("players");
           setView(section.id);
         }}><Icon name={section.icon}/>{section.label}</button>)}</nav>
     </aside>
@@ -135,11 +138,11 @@ function LeaderWorkspace(props: LeaderProps) {
         {view === "recovery" && !adminPreview ? <LeaderRecovery {...props}/> : <>
           <ReportFilters refresh={report.retry} loading={!report.data && !report.error} teams={report.data?.teams ?? knownTeams} teamId={teamId} onTeam={setTeamId} dates={dates} onDates={setDates} today={dateInZone(new Date(), LEADER_TIMEZONE)}/>
           {!report.data ? <LoadStatus error={report.error} retry={report.retry} loading="Loading organization report…"/> : <>
-            {view !== "coaches" && <><HeadlineMetrics totals={report.data.totals}/>
+            {view === "overview" && <><HeadlineMetrics totals={report.data.totals} sheetRef={metricSheet}/>
               <LeaderCharts report={report.data} view={chartView} onView={setChartView}/></>}
-            {view !== "teams" && <CoachActivity unavailable={report.data.coachActivity.unavailable} rows={report.data.coachActivity.outreach} dates={dates}/>}
-            {view !== "coaches" && <TeamActivity rows={report.data.teamRows} clubTotals={teamId ? undefined : report.data.totals} onTeam={selectTeam}/>}
-            {view !== "teams" && <CoachRanking unavailable={report.data.coachActivity.unavailable} rows={report.data.coachActivity.ranking}/>}
+            <CoachActivity unavailable={report.data.coachActivity.unavailable} rows={report.data.coachActivity.outreach} dates={dates}/>
+            {view === "overview" && <TeamActivity rows={report.data.teamRows} clubTotals={teamId ? undefined : report.data.totals} onTeam={selectTeam}/>}
+            <CoachRanking unavailable={report.data.coachActivity.unavailable} rows={report.data.coachActivity.ranking}/>
           </>}
         </>}
       </main>
