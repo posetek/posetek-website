@@ -48,7 +48,7 @@ describe("support page", () => {
     expect(html).toContain("select Parent on the Create Account screen");
     expect(html).toContain("enter your parent code or link");
     expect(html).toContain("Account settings → Delete parent account");
-    expect(html).toContain("Your children&#x27;s accounts, recordings and results remain available to them");
+    expect(html).toContain("choose whether to keep or delete their profile, recordings, results and training history");
   });
 
   it("explains workout and video opt-in, outdoor audience controls and AI Coach reporting", () => {

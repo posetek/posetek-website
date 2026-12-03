@@ -123,7 +123,7 @@ describe("privacy policy page", () => {
 
   it("distinguishes the parent's own deletion from the child's request", () => {
     expect(html).toContain("Account settings → Delete parent account");
-    expect(html).toContain("Each child keeps their account, recordings and training history");
+    expect(html).toContain("Children with their own login or another linked parent keep their profiles.");
   });
 
   it("discloses opt-in outdoor audiences, the shared route and withdrawal", () => {
