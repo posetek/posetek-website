@@ -170,6 +170,7 @@ var audienceLabels = {
   friends: `Friends only`,
   private: `Only me`
 };
+const outdoorAudienceLabels = { ...audienceLabels, organization: 'My organization', friends: 'Friends in my organization' };
 function Icon({ name }) {
   return <span className={`material-symbols-outlined`} aria-hidden={`true`}>
     {name}
@@ -798,28 +799,27 @@ function ActivityCard({ activity, organizationId, preview, onChange, onPerson })
       <summary>
         {`Activity options`}
       </summary>
-      {activity.mine ? <>
+      {activity.mine && <>
         <label>
           {`Audience`}
           <select disabled={busy || !!viewAsPlayerId} value={activity.audience} onChange={n => void runAction(async () => {
             await callSocial(`setSocialVisibility`, {
               id: activity.id,
               audience: n.target.value,
-              hidden: activity.hidden,
               organizationId: organizationId,
               viewAsPlayerId: viewAsPlayerId
             });
             await refreshActivity();
           })}>
-            {Object.entries(audienceLabels).map(([e, t]) => <option value={e} key={e}>
+            {Object.entries(activity.outdoorAudience ? outdoorAudienceLabels : audienceLabels).map(([e, t]) => <option value={e} key={e}>
               {t}
             </option>)}
           </select>
         </label>
+        {activity.outdoorAudience && <p>Your iPhone audience is set to {outdoorAudienceLabels[activity.outdoorAudience]}. Feed settings can narrow who sees this activity.</p>}
         <button disabled={busy || !!viewAsPlayerId} onClick={() => void runAction(async () => {
           await callSocial(`setSocialVisibility`, {
             id: activity.id,
-            audience: activity.audience,
             hidden: !activity.hidden,
             organizationId: organizationId,
             viewAsPlayerId: viewAsPlayerId
@@ -828,7 +828,8 @@ function ActivityCard({ activity, organizationId, preview, onChange, onPerson })
         })}>
           {activity.hidden ? `Show activity again` : `Hide activity from others`}
         </button>
-      </> : <form onSubmit={n => {
+      </>}
+      <form onSubmit={n => {
         n.preventDefault();
         runAction(async () => {
           await callSocial(`reportSocialActivity`, {
@@ -842,13 +843,13 @@ function ActivityCard({ activity, organizationId, preview, onChange, onPerson })
         });
       }}>
         <label>
-          {`Report a problem`}
+          {activity.mine ? `Report a comment on this activity` : `Report a problem`}
           <textarea required={true} maxLength={500} value={reportReason} onChange={e => setReportReason(e.target.value)} />
         </label>
         <button disabled={busy || !!viewAsPlayerId}>
           {`Send report`}
         </button>
-      </form>}
+      </form>
     </details>
     {commentsOpen && <Comments activity={activity} preview={preview} organizationId={organizationId} onChanged={refreshActivity} />}
     {notice && <p className={`social-notice`} role={`status`}>

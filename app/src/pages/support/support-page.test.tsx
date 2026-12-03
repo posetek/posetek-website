@@ -35,13 +35,29 @@ describe("support page", () => {
     expect(answer).toContain("no support email is required");
     expect(answer).toContain("Deletion is permanent");
     for (const text of ["Account menu (the initials button) → Account settings → Delete account", "AI conversations and memories",
-      "community feed posts and comments", "about a day after you confirm", "always within 30 days"])
+      "community feed posts and comments", "about a day after you confirm", "Our policy is to complete deletion within 30 days"])
       expect(answer).toContain(text);
   });
   it("gives native consent routes without conflating withdrawal, media and account deletion", () => {
     for (const text of ["Account settings → AI sharing", "retry when connected", "Drill Settings",
       "off by default", "including queued media", "Diagnostic logs still send", "it is not account deletion",
       "does not delete their players’ accounts or recordings"]) expect(html).toContain(text);
+  });
+
+  it("directs parents to their own invitation and account deletion", () => {
+    expect(html).toContain("select Parent on the Create Account screen");
+    expect(html).toContain("enter your parent code or link");
+    expect(html).toContain("Account settings → Delete parent account");
+    expect(html).toContain("Your children&#x27;s accounts, recordings and results remain available to them");
+  });
+
+  it("explains the outdoor audience controls and AI Coach reporting", () => {
+    expect(html).toContain("When your organization has outdoor sharing enabled");
+    expect(html).toContain("Choose Only me to withdraw an existing share");
+    expect(html).toContain("turn off Share future GPS activities with my organization");
+    expect(html).toContain("People &amp; friends and select Block");
+    expect(html).toContain("On your own post, choose Report a comment on this activity");
+    expect(html).toContain("Report response below the completed reply");
   });
 
   it("explains how to withdraw the Apple speech choice", () => {

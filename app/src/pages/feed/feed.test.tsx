@@ -111,6 +111,22 @@ describe("feed offline rendering", () => {
     expect(html).toContain("Watch saved rep");
     expect(html).toContain("Hide activity from others");
   });
+
+  it("shows the saved feed choice and the original iPhone audience on an outdoor activity", () => {
+    const run = { ...activity, audience: 'private', outdoorAudience: 'team' } satisfies SocialActivity;
+    const html = renderToStaticMarkup(<MemoryRouter><ActivityCard activity={run} organizationId="org"
+      preview={false} onChange={() => {}} onPerson={() => {}} /></MemoryRouter>);
+    expect(html).toMatch(/<option value="private" selected="">Only me<\/option>/);
+    expect(html).toContain("Your iPhone audience is set to Team only.");
+    expect(html).toContain("Friends in my organization");
+  });
+
+  it.each([true, false])("lets an athlete report comments when the post is theirs: %s", mine => {
+    const html = renderToStaticMarkup(<MemoryRouter><ActivityCard activity={{ ...activity, mine }}
+      organizationId="club-1" preview={false} onChange={() => {}} onPerson={() => {}} /></MemoryRouter>);
+    expect(html).toContain(mine ? "Report a comment on this activity" : "Report a problem");
+    expect(html).toContain("Send report");
+  });
 });
 
 describe('Community route context', () => {

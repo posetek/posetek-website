@@ -56,6 +56,7 @@ export interface SocialActivity {
   canViewVideo: boolean;
   mine: boolean;
   audience: SocialAudience;
+  outdoorAudience?: SocialAudience;
   hidden: boolean;
   kudos: number;
   liked: boolean;
@@ -106,7 +107,7 @@ export interface SocialRequests {
   setSocialKudos: ActivityRequest & { liked: boolean };
   saveSocialComment: ActivityRequest & { commentId: string } &
     ({ text: string; remove?: false } | { remove: true });
-  setSocialVisibility: ActivityRequest & { audience: SocialAudience; hidden: boolean };
+  setSocialVisibility: ActivityRequest & ({ audience: SocialAudience; hidden?: boolean } | { hidden: boolean; audience?: SocialAudience });
   socialConnection: SocialViewer & { playerId: string; action: ConnectionAction };
   saveSocialPreferences: SocialViewer & SocialPreferences;
   reportSocialActivity: ActivityRequest & { reason: string };

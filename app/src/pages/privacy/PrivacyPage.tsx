@@ -79,12 +79,12 @@ export default function PrivacyPage() {
           <ul>
             <li>We collect the information needed to run a training platform: account details, player profile information, training videos, performance results, and basic app usage and diagnostic data.</li>
             <li>Training videos and performance data are linked to the player's account so we can show progress over time.</li>
-            <li>Players' data may be visible to their own club's authorized coaches and administrators. Where a club has turned on the community feed, workout and drill activity can also be seen by teammates, according to the player's sharing settings. It is not public.</li>
+            <li>Players' data may be visible to their own club's authorized coaches and administrators. When the community feed is available, teammates and accepted connections may also see workout and drill activity, according to the player's sharing settings.</li>
             <li>AI coaching, workout generation and voice assistance send information to AI providers only after the athlete gives explicit permission for their own profile in Account settings → AI sharing. Permission can be withdrawn at any time. AI requests by staff or linked parents and guardians for another athlete are temporarily unavailable.</li>
             <li>The camera is used for drill recording, warm-up tracking and the hands-free Watch mode. Warm-up tracking and Watch mode analyze the camera image on the phone and do not save or upload video.</li>
             <li>We do not sell personal information. We do not show third-party ads. We do not track users across other companies' apps or websites.</li>
-            <li>Many of our players are minors. We require a parent or guardian's consent for players under 13, and parents can review or delete their child's information at any time.</li>
-            <li>You can request permanent deletion in the player workspace under Account menu (the initials button) → Account settings → Delete account. No support email is required.</li>
+            <li>Many of our players are minors. Parental consent is required for players under 13. Parents and guardians can ask to review or delete their child's information.</li>
+            <li>Players can request permanent deletion under Account menu (the initials button) → Account settings → Delete account. In the iPhone app, parents can delete their own account under Account settings → Delete parent account. Their children's accounts and recordings stay with the children.</li>
           </ul>
         </PolicySection>
 
@@ -98,10 +98,10 @@ export default function PrivacyPage() {
             <li><strong>Performance and training data:</strong> results from measured drills and performance tests, technique analysis results (including body-position and movement data derived from video), workouts assigned and completed, and progress over time.</li>
             <li><strong>Messages to the AI coach:</strong> the questions and requests you type or dictate when using AI features, voice transcripts used for supported voice-request routing, and the responses generated. The AI coach can also keep short notes ("memories") about your goals and preferences so later answers fit you better; you can review them, delete them one at a time or all at once, or turn memory off.</li>
             <li><strong>Voice and speech recognition:</strong> voice mode and supported workout or capture controls listen for commands and turn speech into text. Speech recognition runs on your iPhone when the device supports it. If on-device recognition is unavailable, the app asks before sending audio to Apple's speech service for transcription. This optional choice applies to your account on this device; after allowing it, you can withdraw it in Account settings → Stop sharing audio with Apple. Listening pauses while a rep is being recorded. Text sent to AI providers is covered separately by the AI-sharing permission described in <a href="#ai-and-automated-processing">Section {sectionNumber("ai-and-automated-processing")}</a>.</li>
-            <li><strong>Outdoor activities and location:</strong> when you start tracking a run, walk, hike or bike ride and allow location access, the app records precise GPS coordinates on your iPhone, including while the activity continues in the background. The full route is stored on that device. Activity summaries, such as distance and duration, can be saved to your training history. If you share an outdoor activity, its summary may include a simplified route drawing with the areas around the start and finish removed; that drawing contains no latitude or longitude values.</li>
-            <li><strong>Community activity:</strong> where your club has turned on the community feed, the comments and kudos you post, the athletes you connect with, and your sharing settings.</li>
+            <li><strong>Outdoor activities and location:</strong> when you allow location access and start a run, walk, hike or bike ride, the app records precise GPS coordinates on your iPhone, including in the background. The full route stays on that device. If outdoor sharing is enabled for your organization, you can share distance, elapsed and moving time, and a simplified route drawing with your organization, team or friends in your organization. The drawing omits the areas around the start and finish and contains no latitude or longitude values, but its shape may still reveal parts of your route. Outdoor activities are private unless you choose an audience or turn on automatic sharing for future recordings on that phone.</li>
+            <li><strong>Community activity:</strong> when you use the feed, we collect the comments and kudos you post, the athletes you connect with, and your sharing settings.</li>
             <li><strong>Coach and club input:</strong> feedback, comments, workout adjustments, and notes that coaches or administrators add to a player's profile.</li>
-            <li><strong>Communications:</strong> information you send us when you contact support or submit an interest or booking form on our website.</li>
+            <li><strong>Communications:</strong> information you send us when you contact support or submit an interest or booking form on our website. If you report an AI Coach response, we receive your note, the conversation and response identifiers, your account and player identifiers, and app and device information; the response report does not include a diagnostic log.</li>
           </ul>
 
           <h3>Information collected automatically</h3>
@@ -142,10 +142,10 @@ export default function PrivacyPage() {
             <li>show players, parents, and authorized coaches a player's progress over time;</li>
             <li>show testing coverage, workout participation, and estimated active use to PoseTek administrators and the player's currently authorized club managers and coaches;</li>
             <li>provide AI coaching, workout generation and voice assistance, with the athlete's AI-sharing permission;</li>
-            <li>show workout and drill activity to teammates in the community feed, where a club has turned it on;</li>
+            <li>show eligible workout and drill activity to authorized viewers according to the player's feed settings;</li>
             <li>provide customer support and respond to requests;</li>
             <li>monitor, debug, secure, and improve the Services;</li>
-            <li>develop and improve our analysis, benchmarks, and recommendations, using de-identified or aggregated data wherever practical; and</li>
+            <li>show aggregate performance benchmarks for groups such as age and playing position; and</li>
             <li>comply with legal obligations and enforce our terms.</li>
           </ul>
           <p>We do not use personal information for third-party advertising or for tracking across other companies' apps and websites.</p>
@@ -169,7 +169,7 @@ export default function PrivacyPage() {
               We send the information needed for the requested feature. Your AI-sharing choice authorizes that processing, not training a provider's models. Provider terms and account settings also govern how submitted information is handled, including retention for security, abuse prevention and legal obligations. Withdrawing permission does not immediately erase copies retained for those purposes.
             </li>
             <li><strong>Withdrawing permission:</strong> you can withdraw at any time in Account settings → AI sharing. Withdrawal stops new AI requests; requests already sent may finish, and withdrawal does not delete existing conversations or reports (deleting your account does). If account-wide withdrawal cannot be confirmed because of a connection failure, the app keeps AI sharing off on that device and asks you to retry.</li>
-            <li><strong>Separate from device permissions:</strong> AI permission is separate from microphone and speech-recognition permission. Permission is not transferred to another account or device.</li>
+            <li><strong>Account and device choices.</strong> On the athlete website, AI requests use the permission saved for your account, including when you sign in on another browser. A browser where you turned AI sharing off keeps that local choice until you allow sharing there. The iPhone app also checks its locally saved AI choice for your account. The microphone and speech-recognition permissions are separate. The choice to send audio to Apple for transcription applies only to your account on that installation.</li>
             <li><strong>Other people's data:</strong> AI-sharing permission covers your own athlete profile only. AI for another athlete is temporarily unavailable to coaches, club administrators, PoseTek staff and linked parents or guardians. Account access or a guardian link does not authorize sharing that athlete's information with AI providers. These AI features remain unavailable until athlete or guardian authority can be verified; ordinary authorized access to saved workouts and results remains available.</li>
             <li><strong>Parental AI permission:</strong> athletes under 13, and accounts marked as requiring parental permission, need approval from a verified parent or legal guardian in addition to the athlete's own AI-sharing choice. A valid birth date is required before AI use. A linked parent can request verification in the app’s Account settings → Children’s AI sharing. An authorized PoseTek reviewer reviews eligible parent-form evidence before the parent can approve. We store the parent and athlete account links, verification method, reviewer, private case reference, timestamps, disclosure version, approved providers and purposes, and permission or withdrawal history. When existing form evidence is used, we also store a private response reference, a fingerprint of the original notice, and the reviewer's confirmation that the response matches the parent and child accounts. This flow does not collect identity documents. A form response, verification request or completed review does not itself approve AI sharing. A parent link or liability waiver alone is not verification. Withdrawing parental permission stops new AI requests for that child across devices; requests already sent may finish. Approval does not enable AI requests from a parent's or staff account.</li>
           </ul>
@@ -177,8 +177,7 @@ export default function PrivacyPage() {
           <h3>Limits of automated feedback</h3>
           <ul>
             <li>Content generated by AI, and other feedback and plans generated by the Services, is coaching guidance only. It is not medical advice and is not a substitute for a qualified coach's or medical professional's judgment.</li>
-            <li>Your AI-sharing permission does not cover reusing individual analysis reviews, annotations or private review notes for model training or evaluation. That reuse is temporarily unavailable; human review and feedback to the athlete remain available.</li>
-            <li>We may use de-identified and aggregated training and performance data to improve our own models and to build benchmarks (for example, comparing results against players of a similar age and position). This data is not used to identify any individual player.</li>
+            <li>Your AI-sharing permission does not cover reusing individual analysis reviews, annotations or private review notes for model training or evaluation. You can still receive a human review and feedback on your own results.</li>
           </ul>
         </PolicySection>
 
@@ -188,10 +187,10 @@ export default function PrivacyPage() {
             <li><strong>With the player's club and coaches.</strong> If a player is connected to a club or team on PoseTek, that club's authorized coaches and administrators can view the player's profile, videos, performance results, workouts, and estimated active use in order to coach the player. Players are not visible to the public, or to other clubs except athletes a player chooses to connect with in the community feed.</li>
             <li><strong>With teammates.</strong> Authorized players on the same team can see teammate names and qualifying performance results in team leaderboards. This does not grant them access to another player's full private profile or recordings.</li>
             <li>
-              <strong>In the community feed.</strong> The community feed is off unless PoseTek has turned it on for a club, and it may not be available to you. Where it is on:
+              <strong>In the community feed.</strong> When PoseTek enables the feed, signed-in players and authorized staff can use it. Workout and drill activity can appear for players in participating organizations and for players who have an accepted connection with someone in a participating organization. Outdoor activity sharing must also be enabled for the recording athlete’s organization.
               <ul>
                 <li>a player's completed workouts and drill results (for example the drill, the result and the number of reps) appear as activity that teammates, coaches and staff in that organization can see, along with athletes the player has connected with;</li>
-                <li>each player chooses in their sharing settings who sees their activity (their organization, their team, their connections, or only themselves), whether new activity is shared automatically, and whether viewers may watch saved rep videos. Unless the player changes these settings, activity is shared automatically with the player's organization and any rep videos saved to the cloud can be watched from it. A single activity can also be hidden;</li>
+                <li>each player chooses in their sharing settings who sees their activity (their organization, their team, their connections, or only themselves), whether new activity is shared automatically, and whether viewers may watch saved rep videos. Unless the player changes these settings, workout and drill activity is shared automatically with the player's organization and accepted connections. Those viewers may also watch rep videos saved to the cloud. A single activity can also be hidden;</li>
                 <li>kudos and comments are visible to everyone who can see the activity, with the name of the person who posted them;</li>
                 <li>a comment can be removed by the person who wrote it, by the athlete whose activity it is on, and by PoseTek administrators, who can also hide any activity and review reports of inappropriate content.</li>
               </ul>
@@ -219,10 +218,10 @@ export default function PrivacyPage() {
 
           <h3>Players under 13</h3>
           <ul>
-            <li>We do not knowingly allow a child under 13 to create an account or provide personal information without verifiable consent from a parent or legal guardian. Accounts for players under 13 are set up through the player's club, after the club has collected consent from the player's parent or guardian.</li>
-            <li>We collect from children only the information reasonably necessary to provide the Services described in this Policy: account and profile details, training videos, and performance data.</li>
+            <li>A parent or legal guardian must give verifiable consent before PoseTek collects personal information from a child under 13. Families should arrange this with the child's club before setting up the player's account. A parent can create a separate login in the iPhone app using a parent code or link. Linking the accounts does not grant permission to share the child's data with AI providers.</li>
+            <li>Depending on the features used, children's information may include account and profile details, training videos, performance data, coach input, outdoor activity summaries, diagnostics, and AI conversations. AI sharing requires the permissions described in <a href="#ai-and-automated-processing">Section {sectionNumber("ai-and-automated-processing")}</a>.</li>
             <li>We do not show advertising to children, do not use children's information for behavioral advertising, and do not make children's information publicly available.</li>
-            <li>A child's information is shared only as described in <a href="#how-we-share-information">Section {sectionNumber("how-we-share-information")}</a>: with the child's linked parent or guardian, with authorized coaches and administrators at the child's own club, and with service providers that help us operate the Services.</li>
+            <li>A child's information may be shared as described in <a href="#how-we-share-information">Section {sectionNumber("how-we-share-information")}</a>, including with a linked parent or guardian, authorized club staff, eligible teammates or connections where sharing is enabled, and service providers.</li>
           </ul>
 
           <h3>Parents' and guardians' rights</h3>
@@ -230,7 +229,7 @@ export default function PrivacyPage() {
           <ul>
             <li>review the personal information we hold about their child;</li>
             <li>ask us to correct or delete that information, including videos;</li>
-            <li>request deletion of their child's account and all of its data, either in the app from the child's account (Account menu → Account settings → Delete account) or by email;</li>
+            <li>request deletion of their child's account and associated data through the child's own account (Account menu → Account settings → Delete account), where the child has a sign-in, or by email;</li>
             <li>refuse to permit further collection or use of their child's information, which will end the child's use of the Services; and</li>
             <li>withdraw consent previously given.</li>
           </ul>
@@ -253,7 +252,7 @@ export default function PrivacyPage() {
         <PolicySection id="data-retention">
           <ul>
             <li>We keep account, profile, video, and performance information for as long as the account is active, so that players can see their progress over time.</li>
-            <li>When an account is deleted, we delete the associated personal information, including training videos, within 30 days, except information we are legally required to retain. Deletion starts as soon as the request is confirmed, and a final cleanup pass runs about 24 hours later to catch anything that was still uploading, so a request normally completes about a day after it is confirmed; a request that needs a step retried still completes within the 30 days. Backups are overwritten on a rolling schedule of up to 90 days.</li>
+            <li>Our policy is to delete personal information associated with a confirmed account-deletion request, including training videos, within 30 days, except information we are legally required to retain. A final cleanup pass runs about 24 hours later to catch pending uploads. You can check the request status using your receipt, including while a step is being retried. Our backup retention policy allows up to 90 days for backup copies to expire.</li>
             <li>Accounts that are inactive for 24 months may be deleted after notice to the email address on file.</li>
             <li>Detailed active-use records are retained for 90 days and daily usage summaries for 24 months. Older app builds and dates before collection began may have no usage measurements.</li>
             <li>Restricted deletion-job and receipt records are kept for up to 90 days after completion to verify the request and prevent deleted data from being restored. Removing a player from a team keeps their account and recordings; it is not account deletion.</li>
@@ -266,7 +265,7 @@ export default function PrivacyPage() {
           <ul>
             <li><strong>Access and correction.</strong> You can view and update most account and profile information in the app.</li>
             <li>
-              <strong>Delete your account.</strong> In the player workspace, open Account menu (the initials button) → Account settings → Delete account (coaches and staff open Account settings from the account icon at the top of their home screen). Confirm your identity and the permanent deletion. This deletes:
+              <strong>Delete your account.</strong> In a player's own account, open Account menu (the initials button) → Account settings → Delete account (coaches and staff open Account settings from the account icon at the top of their home screen). Confirm your identity and the permanent deletion. This deletes:
               <ul>
                 <li>your account and sign-in;</li>
                 <li>your athlete profile and personal details;</li>
@@ -275,13 +274,14 @@ export default function PrivacyPage() {
                 <li>your AI conversations, reports and AI coach memories, and your AI-sharing permission; and</li>
                 <li>your community feed activity, comments, kudos and connections.</li>
               </ul>
-              Deletion normally completes about a day after you confirm, and always within 30 days (see <a href="#data-retention">Data retention</a>). You can check completion using the deletion receipt on the sign-in screen. De-identified or aggregated statistics that can no longer be linked to you may remain. You may also contact <ContactEmail /> for help; email is not required to use in-app deletion, and requests by email remain available. Deletion is permanent. Deleting a coach's account does not delete their players' accounts or recordings, and removing a player from a team is not account deletion.
+              A final cleanup pass starts about a day after you confirm. Our policy is to complete deletion within 30 days (see <a href="#data-retention">Data retention</a>). You can check completion using the deletion receipt on the sign-in screen. De-identified or aggregated statistics that can no longer be linked to you may remain. You may also contact <ContactEmail /> for help; email is not required to use in-app deletion, and requests by email remain available. Deletion is permanent. Deleting a coach's account does not delete their players' accounts or recordings, and removing a player from a team is not account deletion.
             </li>
+            <li><strong>Delete your parent account.</strong> In the iPhone app, sign in as the parent and open Account settings → Delete parent account. Confirm your identity and the request, then keep the receipt to check its status. This deletes your parent login and links to your children. Each child keeps their account, recordings and training history. For a child's deletion options, see <a href="#childrens-privacy">Children's privacy</a>.</li>
             <li><strong>AI sharing.</strong> Allow, decline or withdraw AI sharing at any time in Account settings → AI sharing. In the AI coach you can review and delete its memories, or turn memory off.</li>
             <li><strong>App activity.</strong> On iPhone, you can choose whether to share first-party app activity for your own account in Account settings → Share app activity. This choice is separate from website usage measurement and PostHog. Parent sessions do not share a child's app activity through this setting.</li>
             <li><strong>Apple speech service.</strong> After allowing network speech recognition, use Account settings → Stop sharing audio with Apple to withdraw that choice for this account on this device.</li>
             <li><strong>App usage sharing.</strong> PostHog is disabled in App Store and TestFlight versions. During an enabled internal development test, turn sharing off in Account settings → Share app usage. Turning it off stops new events; queued or sent events may remain.</li>
-            <li><strong>Community feed.</strong> Where the feed is on, choose who sees your activity, whether it is shared automatically and whether rep videos can be watched, and hide individual activities.</li>
+            <li><strong>Community feed.</strong> Where the feed is on, choose who sees your activity, whether it is shared automatically and whether rep videos can be watched, and hide individual activities. To withdraw an outdoor share, open its summary on the iPhone where you recorded it and choose Only me or remove it from your previous organization. An offline change takes effect when the server confirms it. If you no longer have that history, contact <ContactEmail />.</li>
             <li><strong>Diagnostic media.</strong> Sharing diagnostic videos and images for troubleshooting is off unless you turn it on in Drill Settings, and you can turn it off at any time.</li>
             <li><strong>Permissions.</strong> You can turn off camera, microphone, speech recognition and photo library access in your device settings. Recording, warm-up tracking and Watch mode do not work without camera access, and voice mode does not work without the microphone.</li>
             <li><strong>Club connection.</strong> You can ask to disconnect from a club, which ends that club's access to the player's information going forward.</li>
