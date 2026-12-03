@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { coachReportDestination } from "../../lib/coach-report-destination";
 import { accountError } from "../landing/account-entry";
 import { COACH_CODE, coachEnrollmentDestination } from "./invitation";
 import type { CoachInvitation } from "./invitation";
@@ -44,20 +45,25 @@ export default function CoachEnrollmentPage() {
       if (!session.isCurrent()) throw new Error("The signed-in account changed. Sign in again before activating.");
       const result = await coachEnrollmentCall<{ organizationId: string; teamIds: string[] }>("claimCoachEnrollmentLink", { code, firstName: firstName.trim(), lastName: lastName.trim() }, session.token);
       if (!session.isCurrent()) throw new Error("The signed-in account changed. Sign in normally to check your access.");
-      setDestination(coachEnrollmentDestination(result)); setPassword("");
+      const destination = await coachReportDestination(result.organizationId, coachEnrollmentDestination(result), session.isCurrent,
+        organizationId => coachEnrollmentCall("getCoachReportTeams", { organizationId }, session.token));
+      if (!destination || !session.isCurrent()) throw new Error("The signed-in account changed. Sign in normally to check your access.");
+      setDestination(destination); setPassword("");
     } catch (e) {
       setError(e instanceof Error && !("code" in e) ? e.message : accountError(e));
     } finally { setBusy(false); }
   }
+  const opensReport = destination.startsWith("/coach-report?");
   return <main className="coach-join-page">
     <a className="coach-join-brand" href="/">PoseTek</a>
     <div className="coach-join-card">
       <h1>{destination ? "Your coach account is ready." : "Welcome, coach."}</h1>
-      <p className="coach-join-intro">{destination ? "Your assigned teams, player progress and workout prescribing are together in Team Insights." : "Enter your own name and login details to join your assigned teams."}</p>
+      <p className="coach-join-intro">{!destination ? "Enter your own name and login details to join your assigned teams." : opensReport
+        ? "Open your team to see testing, activity and assigned work." : "Your assigned teams, player progress and workout prescribing are together in Team Insights."}</p>
       {loading && <p role="status">Checking your invitation…</p>}
       {invitation?.status === "ready" && <CoachInvitationSummary invitation={invitation} />}
       {error && <p className="coach-join-error" role="alert">{error}</p>}
-      {destination ? <a className="coach-join-primary" href={destination}>Open Team Insights <span aria-hidden="true">→</span></a>
+      {destination ? <a className="coach-join-primary" href={destination}>{opensReport ? "Open coach report" : "Open Team Insights"} <span aria-hidden="true">→</span></a>
         : invitation?.status === "claimed" ? <div><p>This invitation has already been used. Sign in with your coach account to open Team Insights.</p><a className="coach-join-primary" href="/signin">Sign in</a></div>
         : invitation?.status === "ready" && <>
           <fieldset className="coach-join-mode" disabled={busy}><legend>Your account</legend>

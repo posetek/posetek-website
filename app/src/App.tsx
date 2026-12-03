@@ -12,6 +12,7 @@ const OrganizationPage = lazy(() => import("./pages/organization/OrganizationPag
 const StaffInvitePage = lazy(() => import("./pages/staff-invite/StaffInvitePage"));
 const AthletePortalPage = lazy(() => import("./pages/athlete-portal/AthletePortalPage"));
 const DrillSharePage = lazy(() => import("./pages/drill-share/DrillSharePage"));
+const CoachAccountReport = lazy(() => import("./pages/coach-view/CoachAccountReport"));
 const InsightsPage = lazy(() => import("./pages/insights/InsightsPage"));
 const AdminPage = lazy(() => import("./pages/admin/AdminPage"));
 const ProgramsPage = lazy(() => import("./pages/programs/ProgramsPage"));
@@ -61,6 +62,7 @@ export default function App() {
 
           <Route path="/dashboard" element={<CoachWorkspaceAlias />} />
           <Route path="/programs" element={<ProgramsPage />} />
+          <Route path="/coach-report" element={<CoachAccountReport />} />
           <Route path="/insights" element={<InsightsPage />} />
 
           {/* The admin console mounts its own nested routes; `/*` is what lets
