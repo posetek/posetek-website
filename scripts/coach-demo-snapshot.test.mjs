@@ -86,3 +86,52 @@ test("age pathways pool each player once across teams and include every measured
     assert.deepEqual(series.groups, expected);
   }
 });
+
+test("synthetic schedules keep team events, dated player sessions and weekly homework in their own scope", () => {
+  const { teams } = createCoachDemoSnapshot();
+  const ids = new Set();
+  for (const team of teams) {
+    const { weeks, timezone, asOf } = team.schedule;
+    assert.equal(timezone, "America/Los_Angeles");
+    assert.equal(asOf, "2026-04-15");
+    assert.deepEqual(weeks.map(week => week.weekStart), ["2026-04-06", "2026-04-13", "2026-04-20"]);
+    for (const week of weeks) {
+      assert.deepEqual(week.players.map(p => p.playerName), team.athletes.map(p => p.name));
+      const sunday = new Date(week.weekStart + "T00:00:00Z");
+      sunday.setUTCDate(sunday.getUTCDate() + 6);
+      const inWeek = date => date >= week.weekStart && date <= sunday.toISOString().slice(0, 10);
+      assert(week.events.every(e => inWeek(e.date) && e.title.startsWith(team.shortName)));
+      assert.deepEqual(week.events.map(e => e.kind), ["training", "game"]);
+      assert.deepEqual(week.players.at(-1).sessions, []);
+      for (const [i, player] of week.players.slice(0, -1).entries()) {
+        assert.equal(player.sessions.length, 2);
+        const [dated, homework] = player.sessions;
+        assert(inWeek(dated.date));
+        assert.equal(homework.date, null);
+        for (const session of player.sessions) {
+          assert(!ids.has(session.id));
+          ids.add(session.id);
+          assert.equal(session.weekStart, week.weekStart);
+          assert(session.minutes === null || session.minutes > 0);
+        }
+        if (dated.status === "done") assert(team.athletes[i].workouts > 0);
+        if (dated.status === "carried") {
+          assert.equal(dated.date, asOf);
+          assert(inWeek(dated.assignedDate) && dated.assignedDate < asOf);
+        }
+      }
+      assert.notEqual(week.players[0].sessions[0].title, week.players[1].sessions[0].title);
+    }
+  }
+  const [varsity, jv] = teams.map(t => t.schedule.weeks[1]);
+  assert.notEqual(varsity.players[0].sessions[0].title, jv.players[0].sessions[0].title);
+  for (const week of [varsity, jv]) {
+    const sample = week.players.slice(0, 5).map(player => player.sessions[0]);
+    assert.deepEqual([sample[0].status, sample[2].status, sample[4].status], ["due", "done", "unconfirmed"]);
+    assert.equal(sample[0].title, sample[2].title);
+    assert.equal(sample[0].title, sample[4].title);
+    assert.equal(sample[0].date, sample[2].date);
+    assert.equal(sample[0].date, sample[4].date);
+  }
+  assert(jv.events.some(e => e.startTime === null && e.endTime === null));
+});

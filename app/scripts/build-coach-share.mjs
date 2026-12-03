@@ -7,6 +7,7 @@ import { build } from "vite";
 import { withCoachFontNotices, writeOfflineReview } from "./standalone-coach-review.mjs";
 import { positionLabel } from "../src/pages/athlete-portal/player/stats/stats-format.ts";
 import historyFields from "./coach-report-history.cjs";
+import { isCalendarDate, selectSchedule } from "./coach-report-schedule.mjs";
 import { pathwayUnits, staffRosterIndex } from "../src/pages/coach-view/share/reportData.ts";
 
 // One private input file per team. Only fields displayed by the share reader are sealed.
@@ -54,18 +55,13 @@ function selectAthlete({ name, position, positionCode, workouts, testingAttempts
 if (process.env.VITE_COACH_NOTES === "demo") throw new Error("Build the synthetic coach demo with build-coach-demo.mjs.");
 const input = process.argv[2];
 if (!input || process.argv.length !== 3) throw new Error("Usage: node scripts/build-coach-share.mjs <prepared-team.json>");
-function isTestDate(value) {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const time = new Date(value + "T00:00:00Z");
-  return Number.isFinite(time.getTime()) && time.toISOString().slice(0, 10) === value;
-}
 
 // An age-group mean represents one or more tested athletes in the same testing group.
 function selectPathway(series, dated) {
   if (!Array.isArray(series)) throw new Error("Expected a list of test comparisons.");
   const seen = new Set();
   return series.map(({ date, test, unit, groups, teamCount, teamMean }) => {
-    if (!Object.hasOwn(pathwayUnits, test) || pathwayUnits[test] !== unit || (dated ? !isTestDate(date) : date != null) ||
+    if (!Object.hasOwn(pathwayUnits, test) || pathwayUnits[test] !== unit || (dated ? !isCalendarDate(date) : date != null) ||
         !Array.isArray(groups) || !Number.isSafeInteger(teamCount) || teamCount < 0 ||
         (teamMean !== null && (teamCount < 1 || !Number.isFinite(teamMean) || teamMean <= 0))) {
       throw new Error("Invalid test comparison.");
@@ -83,19 +79,20 @@ function selectPathway(series, dated) {
   });
 }
 
-function selectTeam({ team, shortName, club, asOf, athletes, gender, pathway, testingWindow, assessments, organizationPathway }) {
+function selectTeam({ team, shortName, club, asOf, athletes, gender, pathway, testingWindow, assessments, organizationPathway, schedule }) {
   if (!team || !club || !asOf || !Array.isArray(athletes)) throw new Error("Incomplete team snapshot.");
   const context = historyFields.selectReportContext({ gender, assessments, organizationPathway });
   const selected = { team, shortName, club, asOf, athletes: athletes.map(a => selectAthlete(a, context.assessments)), ...context };
+  if (schedule != null) selected.schedule = selectSchedule(schedule, selected.athletes);
   if (testingWindow != null) {
     const { startDate, endDate } = testingWindow;
-    if (!isTestDate(startDate) || !isTestDate(endDate) || startDate > endDate || pathway != null) {
+    if (!isCalendarDate(startDate) || !isCalendarDate(endDate) || startDate > endDate || pathway != null) {
       throw new Error("A combined assessment needs one testing window and its own comparisons.");
     }
     for (const athlete of selected.athletes) {
       for (const metric of athlete.report?.metrics ?? []) {
         if (metric.result == null) continue;
-        if (!isTestDate(metric.date) || metric.date < startDate || metric.date > endDate) {
+        if (!isCalendarDate(metric.date) || metric.date < startDate || metric.date > endDate) {
           throw new Error("A scored result falls outside the declared testing window.");
         }
       }

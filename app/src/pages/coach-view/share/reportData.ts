@@ -1,5 +1,6 @@
 import type { Metric } from "../CoachStandings";
 import type { RosterAthlete } from "../CoachRoster";
+import type { ScheduleSnapshot } from "./CoachSchedule";
 
 export function hasScore(metric?: Metric): metric is Metric & { result: string } {
   const result = metric?.result?.trim();
@@ -64,6 +65,7 @@ export type SharedTeam = {
   layout?: string; team: string; shortName?: string; club: string; asOf: string; athletes: SharedAthlete[];
   pathway?: TeamAgeSeries[]; testingWindow?: TestingWindow; assessments?: Assessment[];
   gender?: TeamGender;
+  schedule?: ScheduleSnapshot;
   organizationPathway?: { through: string; gender?: TeamGender; twoMarkerTests?: string[]; series: OrganizationSeries[] };
 };
 

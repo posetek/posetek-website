@@ -45,10 +45,10 @@ function textContent(html: string) {
 }
 
 describe("coach team results", () => {
-  it("offers exactly three section choices on the home screen and mounts no report detail until opened", () => {
+  it("offers four section choices on the home screen and mounts no report detail until opened", () => {
     const html = render(0, null);
     expect([...html.matchAll(/aria-haspopup="dialog" aria-label="([^"]+)"/g)].map(match => match[1])).toEqual(
-      ["Coaches Input", "Team Results", "Athlete Follow Up"]);
+      ["Coaches Input", "Team Results", "Athlete Follow Up", "Schedule"]);
     expect(html).not.toMatch(/<dialog|class="cr-player"|cv-followup|cr-activity-table|cr-thread-roster/);
   });
   it("shows one scoped activity dialog with the three distinct activity measures", () => {
