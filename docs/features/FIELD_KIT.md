@@ -30,7 +30,9 @@ An operating-system reduced-motion preference takes precedence over optional ani
 
 The standalone board is the visual reference for the public Coaches page at `/coaches/`. The page keeps its recorded dribble, team test selector, player practice focus, retest comparison and inquiry links. A green timing rule draws once when the public page opens. Reduced motion shows it in its final position.
 
-The authenticated coach report, standalone one-pager and demos will follow the combined reader changes in [#175](https://github.com/posetek/posetek-website/pull/175), [#186](https://github.com/posetek/posetek-website/pull/186) and [#191](https://github.com/posetek/posetek-website/pull/191). The staff workspace follows #186, and the leader dashboard, sign-in and invitation follow [#192](https://github.com/posetek/posetek-website/pull/192). The coach role in Insights has shared dependencies on the active roster and reporting branches. Keep the design changes local to each page as those branches integrate.
+The organization leader dashboard, read-only Admin preview, sign-in and invitation use the same Track Notes theme on `main`. The first visible row of measured figures plays a checkpoint trace once per dashboard visit. Reduced motion displays the settled values. In Overview, the Workouts chart and Team participation table provide the team breakdown. [Leader presentation PR #195](https://github.com/posetek/posetek-website/pull/195)
+
+The authenticated coach report, standalone one-pager and demos have a tested design branch awaiting the combined reader changes in [#175](https://github.com/posetek/posetek-website/pull/175), [#186](https://github.com/posetek/posetek-website/pull/186) and [#191](https://github.com/posetek/posetek-website/pull/191). The general staff workspace follows #186. The coach role in Insights has shared dependencies on the active roster and reporting branches.
 
 ## Use in a Svelte page
 
