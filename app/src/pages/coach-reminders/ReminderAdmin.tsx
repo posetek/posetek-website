@@ -18,6 +18,17 @@ export function AdminDisclosure({ title, children }: { title: string; children: 
   );
 }
 
+export function ManagerReplyInbox({ context }: { context: ClubContext }) {
+  if (context.role !== "manager" || context.organization?.id !== vacavilleId) return null;
+  return (
+    <section className="club-card coach-reminders">
+      <AdminDisclosure title="Parent inbox">
+        <ReplyInbox context={context} />
+      </AdminDisclosure>
+    </section>
+  );
+}
+
 type PageOfReplies = { replies: ParentReply[]; nextCursor?: string | null };
 export function ReplyInbox({ context, forwardedOnly = false }: { context: ClubContext; forwardedOnly?: boolean }) {
   const [pages, setPages] = useState<string[]>([]);
