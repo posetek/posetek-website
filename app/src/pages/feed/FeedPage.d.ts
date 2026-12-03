@@ -4,6 +4,7 @@ import type { SocialActivity, SocialContext, SocialPreferences } from "./contrac
 export interface ActivityCardProps {
   activity: SocialActivity;
   shareWorkouts?: boolean;
+  sharingRevision?: string | null;
   organizationId?: string;
   preview: boolean;
   onChange(activity: SocialActivity): void;

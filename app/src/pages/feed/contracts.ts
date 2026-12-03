@@ -109,7 +109,7 @@ export interface SocialRequests {
   setSocialKudos: ActivityRequest & { liked: boolean };
   saveSocialComment: ActivityRequest & { commentId: string } &
     ({ text: string; remove?: false } | { remove: true });
-  setSocialVisibility: ActivityRequest & { sharingDisclosureVersion?: 1 } & ({ audience: SocialAudience; hidden?: boolean } | { hidden: boolean; audience?: SocialAudience });
+  setSocialVisibility: ActivityRequest & { sharingDisclosureVersion?: 1; expectedSharingRevision?: string | null } & ({ audience: SocialAudience; hidden?: boolean } | { hidden: boolean; audience?: SocialAudience });
   socialConnection: SocialViewer & { playerId: string; action: ConnectionAction };
   saveSocialPreferences: SocialViewer & SocialPreferences & {
     sharingDisclosureVersion: 1;

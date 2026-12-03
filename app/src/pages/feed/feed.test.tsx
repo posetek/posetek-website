@@ -196,7 +196,7 @@ describe("social callable transport", () => {
       getSocialAdminDirectory: { organizationId: "club-1" },
       setSocialKudos: { id: "activity-1", liked: true },
       saveSocialComment: { id: "activity-1", commentId: "uuid-1", text: "Great session!" },
-      setSocialVisibility: { id: "activity-1", audience: "friends", hidden: false },
+      setSocialVisibility: { id: "activity-1", audience: "friends", hidden: false, sharingDisclosureVersion: 1, expectedSharingRevision: "current" },
       socialConnection: { playerId: "player-2", action: "accept" },
       saveSocialPreferences: { ...unshared, ...consentRequest, audience: "team", shareWorkouts: true },
       reportSocialActivity: { id: "activity-1", reason: "Please review" },

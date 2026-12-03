@@ -525,7 +525,7 @@ function FeedPage({ embedded = false, organizationId: workspaceOrganizationId, o
               </button>)}
             </nav>
             <div className={`social-feed`} aria-busy={loading}>
-              {activities.map(e => <ActivityCard activity={e} shareWorkouts={context.preferences.shareWorkouts === true} organizationId={organizationId} preview={preview} onChange={e => setActivities(t => t.map(t => t.id === e.id ? e : t))} onPerson={e => {
+              {activities.map(e => <ActivityCard activity={e} shareWorkouts={context.preferences.shareWorkouts === true} sharingRevision={context.sharingRevision} organizationId={organizationId} preview={preview} onChange={e => setActivities(t => t.map(t => t.id === e.id ? e : t))} onPerson={e => {
                 if (embedded && onNavigatePlayer) onNavigatePlayer(e);
                 else navigate(communityPersonPath(location.pathname, location.search, e));
               }} key={`${context.uid}:${e.id}`} />)}
@@ -606,7 +606,7 @@ function FeedPage({ embedded = false, organizationId: workspaceOrganizationId, o
     window.scrollTo({ top: 0 });
   }}>{content}</PlayerShell> : content;
 }
-function ActivityCard({ activity, shareWorkouts = false, organizationId, preview, onChange, onPerson }) {
+function ActivityCard({ activity, shareWorkouts = false, sharingRevision, organizationId, preview, onChange, onPerson }) {
   const location = useLocation();
   let viewAsPlayerId = new URLSearchParams(location.search).get(`viewAsPlayerId`) || void 0;
   const outdoor = !!(activity.outdoorActivity || activity.outdoorAudience);
@@ -809,7 +809,7 @@ function ActivityCard({ activity, shareWorkouts = false, organizationId, preview
             await callSocial(`setSocialVisibility`, {
               id: activity.id,
               audience: n.target.value,
-              ...(!outdoor && { sharingDisclosureVersion: 1 }),
+              ...(!outdoor && { sharingDisclosureVersion: 1, expectedSharingRevision: sharingRevision }),
               organizationId: organizationId,
               viewAsPlayerId: viewAsPlayerId
             });
@@ -828,7 +828,7 @@ function ActivityCard({ activity, shareWorkouts = false, organizationId, preview
           await callSocial(`setSocialVisibility`, {
             id: activity.id,
             hidden: !activity.hidden,
-            ...(!outdoor && { sharingDisclosureVersion: 1 }),
+            ...(!outdoor && { sharingDisclosureVersion: 1, expectedSharingRevision: sharingRevision }),
             organizationId: organizationId,
             viewAsPlayerId: viewAsPlayerId
           });
