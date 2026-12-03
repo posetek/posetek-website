@@ -21,33 +21,45 @@ export default function useLeaderMetricOpening() {
   }, []);
 
   return useCallback((sheet: HTMLDListElement | null) => {
-    if (!sheet || used.current) return;
-    if (window.matchMedia(reduceMotion).matches) { used.current = true; return; }
+    if (!sheet) return;
+    // React can detach and reattach the ref while the very same sheet remains
+    // visible. Preserve its in-flight CSS and reattach completion listeners.
+    const inFlight = sheet.dataset.opening === "playing";
+    if (used.current && !inFlight) return;
+    const settle = () => { sheet.dataset.opening = "settled"; };
+    if (window.matchMedia(reduceMotion).matches) { used.current = true; settle(); return; }
     current.current = sheet;
-    // Leave the paper rule in place while waiting for the first visible report.
-    // Set this before paint so a completed trace never flashes and rewinds.
-    sheet.dataset.opening = "waiting";
+    const measuredPins = sheet.querySelectorAll('.leader-metric[data-measured="true"] .leader-checkpoint-pin');
+    const lastPin = measuredPins.item(measuredPins.length - 1);
+    const didFinish = (event: AnimationEvent) => {
+      if (event.target === lastPin && event.animationName === "leader-checkpoint-press") settle();
+    };
+    const didCancel = (event: AnimationEvent) => {
+      if (event.animationName.startsWith("leader-")) settle();
+    };
+    // The first measured checkpoint can have a delayed start. Settle from the
+    // final pin's real event, independently of when WebKit computes the styles.
+    sheet.addEventListener("animationend", didFinish);
+    sheet.addEventListener("animationcancel", didCancel);
     const observer = new IntersectionObserver(entries => {
       if (!entries.some(entry => entry.isIntersecting) || current.current !== sheet) return;
       observer.disconnect();
       if (used.current) return;
       used.current = true;
-      if (window.matchMedia(reduceMotion).matches) {
-        sheet.dataset.opening = "settled";
-        return;
-      }
-
-      sheet.dataset.opening = "playing";
-      const marks = sheet.getAnimations({ subtree: true });
-      void Promise.allSettled(marks.map(mark => mark.finished)).then(() => {
-        sheet.dataset.opening = "settled";
-      });
+      if (!lastPin || window.matchMedia(reduceMotion).matches) settle();
+      else sheet.dataset.opening = "playing";
     });
-    observer.observe(sheet);
+    if (!inFlight) {
+      // Set this before paint so a completed trace never flashes and rewinds.
+      sheet.dataset.opening = "waiting";
+      observer.observe(sheet);
+    }
     return () => {
       observer.disconnect();
+      sheet.removeEventListener("animationend", didFinish);
+      sheet.removeEventListener("animationcancel", didCancel);
       current.current = null;
-      sheet.dataset.opening = "settled";
+      queueMicrotask(() => { if (!sheet.isConnected) settle(); });
     };
   }, []);
 }
