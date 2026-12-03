@@ -3,7 +3,7 @@ import * as React from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { auth } from "../../lib/firebase";
 import { callSocial } from "./api";
-import { formatMeasurement, mergeActivities, initials, formatDate } from "./model";
+import { formatMeasurement, mergeActivities, initials, formatDate, commentCountText } from "./model";
 import PlayerShell, { playerTabPath } from "../athlete-portal/player/PlayerShell";
 import { communityPanel, communityPanelPath, communityPersonPath } from "./navigation";
 import { coachWorkspacePath } from "../../lib/coach-navigation";
@@ -554,7 +554,7 @@ function FeedPage({ embedded = false, organizationId: workspaceOrganizationId, o
             ...context,
             preferences: e
           })} key={`${context.uid}:${organizationId || ``}`} />}
-          {panel === `moderation` && context.admin && <Moderation organizationId={organizationId} />}
+          {panel === `moderation` && context.admin && <Moderation key={JSON.stringify([context.uid, organizationId])} organizationId={organizationId} />}
         </>}
       </Content>
       {!sharedChrome && <aside className={`social-right`}>
@@ -612,6 +612,7 @@ function ActivityCard({ activity, organizationId, preview, onChange, onPerson })
   let [videoUrl, setVideoUrl] = React.useState(``);
   let [videoNotice, setVideoNotice] = React.useState(``);
   let [reportReason, setReportReason] = React.useState(``);
+  let reportSubmissionId = React.useRef(null);
   let [notice, setNotice] = React.useState(``);
   let mounted = React.useRef(true);
   let viewerUid = auth.currentUser?.uid;
@@ -766,7 +767,7 @@ function ActivityCard({ activity, organizationId, preview, onChange, onPerson })
         {activity.kudos ? `${activity.kudos} gave kudos` : `Be the first to give kudos`}
       </span>
       <span>
-        {activity.comments ? `${activity.comments} comments` : ``}
+        {activity.comments ? `${commentCountText(activity.comments, activity.commentsCountCapped)} comments` : activity.commentsCountCapped ? "Comments" : ""}
       </span>
     </div>
     <div className={`social-card-actions`}>
@@ -831,19 +832,26 @@ function ActivityCard({ activity, organizationId, preview, onChange, onPerson })
       </> : <form onSubmit={n => {
         n.preventDefault();
         runAction(async () => {
-          await callSocial(`reportSocialActivity`, {
+          reportSubmissionId.current ??= crypto.randomUUID();
+          const result = await callSocial(`reportSocialActivity`, {
             id: activity.id,
             reason: reportReason,
+            submissionId: reportSubmissionId.current,
             organizationId: organizationId,
             viewAsPlayerId: viewAsPlayerId
           });
+          if (result.ok !== true) throw new Error("The server did not confirm this report.");
+          reportSubmissionId.current = null;
           setReportReason(``);
           setNotice(`Report sent to PoseTek.`);
         });
       }}>
         <label>
           {`Report a problem`}
-          <textarea required={true} maxLength={500} value={reportReason} onChange={e => setReportReason(e.target.value)} />
+          <textarea required={true} maxLength={500} disabled={busy} value={reportReason} onChange={e => {
+            reportSubmissionId.current = null;
+            setReportReason(e.target.value);
+          }} />
         </label>
         <button disabled={busy || !!viewAsPlayerId}>
           {`Send report`}
@@ -1203,51 +1211,115 @@ function SharingSettings({ context, organizationId, preview, onSave }) {
     </p>}
   </section>;
 }
+const moderationOutcomes = {
+  hide: "Activity hidden",
+  removeComment: "Comment removed",
+  dismiss: "Report dismissed",
+  suspend: "Social access suspended",
+  resume: "Social access resumed",
+  restore: "Content restored",
+};
+
 function Moderation({ organizationId }) {
-  let viewAsPlayerId = new URLSearchParams(useLocation().search).get(`viewAsPlayerId`) || void 0;
-  let [reports, setReports] = React.useState([]);
-  let [error, setError] = React.useState(``);
-  let [busy, setBusy] = React.useState(false);
-  let loadReports = React.useCallback(async () => {
-    let n = await callSocial(`moderateSocialActivity`, {
-      organizationId: organizationId,
-      viewAsPlayerId: viewAsPlayerId
-    });
-    setReports(n.reports || []);
-  }, [organizationId, viewAsPlayerId]);
-  /* oxlint-disable react/set-state-in-effect -- Preserve deployed state resets before loading a different viewer, audience, or directory. */
+  const viewAsPlayerId = new URLSearchParams(useLocation().search).get("viewAsPlayerId") || undefined;
+  const [reports, setReports] = React.useState([]);
+  const [resolved, setResolved] = React.useState(false);
+  const [cursor, setCursor] = React.useState(null);
+  const [error, setError] = React.useState("");
+  const [loaded, setLoaded] = React.useState(false);
+  const [busy, setBusy] = React.useState(false);
+  const [media, setMedia] = React.useState(null);
+  const request = React.useRef(0);
+
+  const loadReports = React.useCallback(async (after) => {
+    const generation = ++request.current;
+    try {
+      const page = await callSocial("moderateSocialActivity", {
+        organizationId, viewAsPlayerId, resolved, ...(after && { cursor: after }),
+      });
+      if (generation !== request.current) return;
+      setReports(previous => after ? mergeActivities(previous, page.reports || []) : (page.reports || []));
+      setCursor(page.cursor || null);
+      setLoaded(true);
+    } catch (error) {
+      if (generation === request.current) throw error;
+    }
+  }, [organizationId, viewAsPlayerId, resolved]);
+
   React.useEffect(() => {
-    loadReports().catch(e => setError(e.message));
-  }, [loadReports]); /* oxlint-enable react/set-state-in-effect */
+    loadReports().catch(error => setError(error.message));
+    return () => { request.current += 1; };
+  }, [loadReports]);
+
+  async function act(report, action) {
+    setBusy(true);
+    setError("");
+    setMedia(null);
+    try {
+      const result = await callSocial("moderateSocialActivity", {
+        reportId: report.id, action, organizationId, viewAsPlayerId,
+      });
+      if (action === "media") {
+        if (!result.url) throw new Error("This video is no longer available.");
+        setMedia({ id: report.id, url: result.url });
+      } else {
+        if (result.ok !== true) throw new Error("The server did not confirm this moderation action.");
+        await loadReports();
+      }
+    } catch (error) {
+      setError(error.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return <section>
-    <h1>
-      {`Activity reports`}
-    </h1>
-    {error && <p role={`alert`}>
-      {error}
-    </p>}
-    {reports.map(n => <article className={`social-card`} key={n.id}>
-      <p>
-        {n.reason}
-      </p>
-      <Link to={`/feed?activity=${n.activityId}&organizationId=${organizationId || ``}`}>
-        {`Review activity`}
-      </Link>
-      {[true, false].map(r => <button disabled={busy || !!viewAsPlayerId} onClick={() => {
-        setBusy(true);
-        callSocial(`moderateSocialActivity`, {
-          id: n.activityId,
-          hidden: r,
-          organizationId: organizationId,
-          viewAsPlayerId: viewAsPlayerId
-        }).then(loadReports).catch(e => setError(e.message)).finally(() => setBusy(false));
-      }} key={String(r)}>
-        {r ? `Hide activity` : `Dismiss report / restore`}
-      </button>)}
-    </article>)}
-    {!reports.length && <p>
-      {`No open reports.`}
-    </p>}
+    <h1>Social reports</h1>
+    <label>Show reports{" "}
+      <select value={resolved ? "resolved" : "open"} disabled={busy}
+        onChange={event => { setResolved(event.target.value === "resolved"); setLoaded(false); setReports([]); setCursor(null); setMedia(null); setError(""); }}>
+        <option value="open">Open</option><option value="resolved">Resolved</option>
+      </select>
+    </label>
+    {error && <p role="alert">{error}</p>}
+    {reports.map(report => {
+      const reviewerDisabled = busy || !!viewAsPlayerId;
+      return <article className="social-card" key={report.id}>
+        <h2>{report.commentId ? "Reported comment" : "Reported activity"}</h2>
+        {report.evidence && <>
+          <p>{report.evidence.title} · {report.evidence.author}</p>
+          {report.evidence.text && <p>{report.evidence.text}</p>}
+        </>}
+        <p>{report.reason}</p>
+        {report.details && <p>{report.details}</p>}
+        {report.resolved && <p>{moderationOutcomes[report.resolution] || "Report resolved"}</p>}
+        {report.evidence?.hasVideo && <button type="button" disabled={reviewerDisabled}
+          onClick={() => act(report, "media")}>Watch reported video</button>}
+        {media?.id === report.id && <video controls src={media.url} />}
+        {!report.resolved && <>
+          <button type="button" disabled={reviewerDisabled}
+            onClick={() => act(report, report.commentId ? "removeComment" : "hide")}>
+            {report.commentId ? "Remove comment" : "Hide activity"}
+          </button>
+          <button type="button" disabled={reviewerDisabled}
+            onClick={() => act(report, "dismiss")}>Dismiss report</button>
+          {report.targetUid && <button type="button" disabled={reviewerDisabled}
+            onClick={() => {
+              if (window.confirm("Suspend this account’s Social access?")) act(report, "suspend");
+            }}>Suspend Social access</button>}
+        </>}
+        {["hide", "removeComment"].includes(report.resolution) && <button type="button" disabled={reviewerDisabled}
+          onClick={() => act(report, "restore")}>{report.commentId ? "Restore comment" : "Restore activity"}</button>}
+        {report.resolution === "suspend" && <button type="button" disabled={reviewerDisabled}
+          onClick={() => act(report, "resume")}>Resume Social access</button>}
+      </article>;
+    })}
+    {!loaded && !error && <p role="status">Loading reports…</p>}
+    {loaded && !reports.length && <p>{resolved ? "No resolved reports." : "No open reports."}</p>}
+    {cursor && <button type="button" disabled={busy} onClick={async () => {
+      setBusy(true);
+      try { await loadReports(cursor); } catch (error) { setError(error.message); } finally { setBusy(false); }
+    }}>Load more reports</button>}
   </section>;
 }
 function AdminDirectory({ organizationId, selectedPlayer, onSwitch }) {

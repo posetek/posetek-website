@@ -3,6 +3,11 @@ export function formatMeasurement(value: number, unit: string): string {
   return `${Number.isInteger(value) ? value : value.toFixed(unit === "s" ? 2 : 1)}${unit ? ` ${unit}` : ""}`;
 }
 
+export function commentCountText(count: number, capped?: boolean): string {
+  if (!capped) return String(count);
+  return count > 0 ? `${count}+` : "";
+}
+
 /** Newer page data replaces an existing card while keeping its original position. */
 export function mergeActivities<T extends { id: string }>(existing: T[], incoming: T[]): T[] {
   return [...new Map([...existing, ...incoming].map(activity => [activity.id, activity])).values()];

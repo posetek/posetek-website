@@ -6,7 +6,7 @@ import FeedPage, { ActivityCard } from "./FeedPage";
 import { createSocialApi } from "./api";
 import { socialCallableNames } from "./contracts";
 import type { SocialActivity, SocialRequests, SocialResponses, SocialCallableName } from "./contracts";
-import { formatMeasurement, initials, mergeActivities } from "./model";
+import { commentCountText, formatMeasurement, initials, mergeActivities } from "./model";
 import { communityPanel, communityPanelPath, communityPersonPath } from "./navigation";
 import { PLAYER_TABS, communityPath, playerTabPath } from "../athlete-portal/player/PlayerShell";
 
@@ -30,6 +30,11 @@ function renderPage(path: string): string {
 }
 
 describe("feed offline rendering", () => {
+  it("marks capped comment counts without displaying a false zero", () => {
+    expect(commentCountText(30, true)).toBe("30+");
+    expect(commentCountText(0, true)).toBe("");
+    expect(commentCountText(0)).toBe("0");
+  });
   it("keeps the live design preview, sample evidence, filters and navigation", () => {
     const html = renderPage("/feed?preview=1");
     expect(html).toContain("Design preview · sample activity · no account changes");
@@ -189,6 +194,15 @@ describe("social callable transport", () => {
     expect(httpsCallable).not.toHaveBeenCalled();
   });
 
+  it("sends report-level moderation actions without allowing athlete preview writes", async () => {
+    const invoke = vi.fn(async () => ({ data: { ok: true } }));
+    const api = createSocialApi({ httpsCallable: () => invoke });
+    const dismiss = { reportId: "report-1", action: "dismiss" } as const;
+    await expect(api("moderateSocialActivity", { ...dismiss, viewAsPlayerId: "athlete" })).rejects.toThrow("read-only");
+    await api("moderateSocialActivity", dismiss);
+    expect(invoke).toHaveBeenCalledExactlyOnceWith(dismiss);
+  });
+
   it("keeps preview reads and moderation listing available to server authorization", async () => {
     const result: SocialResponses["getSocialActivity"] = activity;
     const invoke = vi.fn(async () => ({ data: result }));
@@ -207,7 +221,7 @@ describe("social callable transport", () => {
 
   it("documents every callable used by the recovered UI with no deployed runtime dependency", () => {
     const source = readFileSync(new URL("./FeedPage.jsx", import.meta.url), "utf8");
-    const used = [...new Set([...source.matchAll(/callSocial\(`([^`]+)`/g)].map(match => match[1]))].sort();
+    const used = [...new Set([...source.matchAll(/callSocial\((["'`])([^"'`]+)\1/g)].map(match => match[2]))].sort();
     expect(used).toEqual([...socialCallableNames].sort());
     expect(source).not.toMatch(/from ["'](?:https?:|.*(?:index-|firebase-|rolldown-runtime-))/);
     const names: SocialCallableName[] = [...socialCallableNames];
