@@ -1,0 +1,13 @@
+{
+  "generatedBy": "agent-kit/scripts/sync.mjs",
+  "skills": {
+    "execute-plan": {
+      "source": "agent-kit/plugins/posetek/skills/execute-plan",
+      "digest": "e900290112ea44be"
+    },
+    "kickoff": {
+      "source": "agent-kit/plugins/posetek/skills/kickoff",
+      "digest": "385cd3d0bd2fa091"
+    }
+  }
+}

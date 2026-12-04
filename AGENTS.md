@@ -1,5 +1,47 @@
 # PoseTek website context
 
+<!-- BEGIN posetek-shared: generated from agent-kit/shared/AGENTS_BLOCK.md; edit it there -->
+
+## How PoseTek works with agents (shared across all PoseTek repos)
+
+Team guide: `posetek/agent-kit` → `PLAYBOOK.md`. This block is generated from
+`agent-kit/shared/AGENTS_BLOCK.md`; propose changes there, not here.
+
+**Plan first.** For anything bigger than a typo-sized edit, produce a plan and get
+human approval before editing: scope, the files touched, numbered tasks with
+acceptance criteria, and verification. Claude Code: `/kickoff`. Codex: `$kickoff`.
+
+**Orchestrate, then delegate.** The strong model (Opus/Fable, or Codex at high
+reasoning) plans, integrates and reviews. Implementation of planned tasks goes to
+the `implementer` subagent (Sonnet), and searching and log reading go to `scout` (Haiku).
+`/execute-plan` runs this loop. Without subagents, do one planned task at a time.
+
+**Tests first where behavior is testable.** A bug fix starts with a failing test
+that reproduces the bug. New logic starts with a failing test of its behavior: watch
+it fail (*red*), implement until it passes (*green*), and never weaken the test to
+get there. Exempt: UI layout/styling (use screenshots), device-only camera work,
+spikes, config and docs. The plan names each task's test or its exemption.
+
+**Verify honestly.** Report every check you ran and its result. Anything not run,
+including device, signed-in and hosted checks, is reported as **unverified**.
+
+**Guardrails (all repos).** Work on a feature branch or worktree, never `main`.
+Agents never deploy, publish Firebase rules, run release scripts, or write to
+production data. A human does those after review. Use synthetic data only, never
+production exports or real athlete details. A checkout another session owns gets a
+worktree. Repo-specific guardrails follow below this block.
+
+**Repo ownership.** `posetek-backend`: Firebase rules/indexes and Functions,
+`Services/` (agent-gateway, Bodyscan, pg-sync, processors), `contracts/`.
+`posetek-mobile-app`: the iOS client. `posetek_website`: the web client and Netlify
+delivery. A change that crosses repos is planned in the owning repo first.
+
+**Where guidance goes.** Team-wide → PR to `agent-kit`. Repo-only → this
+`AGENTS.md`, below this block. Claude-only → `CLAUDE.md`. Personal → your
+`~/.claude/CLAUDE.md` or `.claude/settings.local.json`.
+
+<!-- END posetek-shared -->
+
 ## Website checkout and local validation policy
 
 Start sessions in the primary checkout read-only; opening a session or checking
@@ -376,7 +418,7 @@ source version, project background, key files, release workflow, and review resu
 
 `README.md` contains fresh-clone setup, preview, validation, and collaboration steps.
 
-The shared website repository is `https://github.com/dk242/posetek_website.git`.
+The shared website repository is `https://github.com/posetek/posetek_website`.
 The user requires website changes to be committed here and the repository updated
 for collaborators. Preserve teammates' commits, include required source and assets,
 and update the handoff docs with confirmed project decisions. Keep generated output,
@@ -384,14 +426,14 @@ local reference captures, dependencies, and credentials out of Git.
 
 ## Agent gateway
 
-**The agent-gateway lives only in `python-video-processor/Services/agent-gateway`.**
-This repository's `services/agent-gateway/` copy was retired and deleted; do not
-re-add it, and do not edit or deploy a gateway from here. Gateway changes go to
-that repository.
+**The agent-gateway lives only in `posetek-backend/Services/agent-gateway`**
+(formerly `python-video-processor`). This repository's `services/agent-gateway/`
+copy was retired and deleted; do not re-add it, and do not edit or deploy a
+gateway from here. Gateway changes go to the backend repo.
 
 **The gateway is released only through
-`python-video-processor/Services/agent-gateway/scripts/release.sh`, from a pushed
-commit on its `main`.** No `gcloud run deploy --source`, no `git archive` of a
+`posetek-backend/Services/agent-gateway/scripts/release.sh`, from a pushed
+commit on its `main`, by a human.** No `gcloud run deploy --source`, no `git archive` of a
 website directory, no branch or dirty-tree deploys. `scripts/release-training-expansion.cjs`,
 which deployed `git archive HEAD:services/agent-gateway` to Cloud Run, was deleted
 with the copy; a website script or doc that deploys the gateway is a defect.
@@ -404,20 +446,18 @@ at the time, not instructions or a current source pointer.
 
 ## Firebase rules
 
-**Firestore and Storage rules live only in `PoseTek-mobile-app/firebase/`**
-(`firestore.rules`, `storage.rules`). They are published only by
-`python firebase/operations.py publish` in that repo, and never from here.
+**Firestore and Storage rules live only in `posetek/posetek-backend`** (`firebase/`),
+and are published only by that repo's guarded operator procedure, never from here.
 This repository has no rules files, and `firebase.json` carries Firestore
 *indexes* only, so no form of `firebase deploy` from this checkout can publish
 rules. Do not re-add a `rules` key to `firebase.json` or to any other config here,
-and do not add a rules file. A rules change is a change to the mobile repo.
+and do not add a rules file. A rules change is a change to the backend repo.
 
-The suites in `app/rules-tests/` test the canonical files. Run them with
-`node scripts/run-rules-tests.mjs` (see `app/rules-tests/README.md`). They
-default to a sibling `../PoseTek-mobile-app` checkout, and `RULES_PATH` /
-`STORAGE_RULES_PATH` override that. Rules, receipts and releases in
-`deployment/*.json`, including the composed `whole-body-firestore.rules`
-(deleted), are historical records of past publishes, not instructions.
+`node scripts/run-rules-tests.mjs` delegates to the pinned backend suite; see
+[docs/features/BACKEND_MIGRATION.md](docs/features/BACKEND_MIGRATION.md).
+Rules, receipts and releases in `deployment/*.json`, including the composed
+`whole-body-firestore.rules` (deleted), are historical records of past publishes,
+not instructions.
 
 ## Build, preview and release
 
