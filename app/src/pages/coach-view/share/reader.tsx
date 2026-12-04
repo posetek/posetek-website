@@ -4,6 +4,8 @@ import { TeamResults } from "./TeamResults";
 import { useReportNavigation } from "./ReportNavigation";
 import { rosterName, staffRosterIndex, type SharedTeam } from "./reportData";
 import { clickedAction, createUsage } from "./usage";
+import { SnapshotSchedule } from "./CoachSchedule";
+import { ScheduleChangeRequest } from "./ScheduleChangeRequest";
 import { CoachInput } from "./CoachInput";
 import { connectStaffBridge, type StaffBridge } from "./staffBridge";
 import { coachDemo, coachNotesEnabled, createCoachNotes, createDemoNotes, localCoachNotes, sameNoteContent, type CoachNote, type CoachNoteDraft } from "./coachNotes";
@@ -79,6 +81,9 @@ function TeamView({ teams, record, client, resultsLayout, staffTeamIndex, staffB
     </header>
     <TeamResults teams={teams} active={active} onSelectTeam={selectTeam} record={record}
       messagingEnabled={staffHandsetRoster} staffHandsetRoster={staffHandsetRoster} staffBridge={staffHandsetRoster ? staffBridge : undefined} navigation={navigation} legacyResults={!resultsLayout}
+      renderSchedule={() => <><SnapshotSchedule team={teams[active]}/>{coachDemo
+        ? <ScheduleChangeRequest key={active}/>
+        : <p className="cr-schedule-notice">To request a change, open Schedule in your signed-in coach report.</p>}</>}
       renderInput={client ? () => <TeamInput key={active} team={teams[active]} teamIndex={active} teams={teams.map(rosterName)}
         onSelectTeam={selectTeam} client={client} onClose={navigation.close} firstInput={navigation.firstInput}/> : undefined}/>
   </div>;
