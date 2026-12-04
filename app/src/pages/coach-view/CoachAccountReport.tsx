@@ -52,6 +52,7 @@ function TeamPage({
   uid: string;
 }) {
   const { organizationId, id: teamId } = scope;
+  const familyRemindersAvailable = import.meta.env.PUBLIC_COACH_FAMILY_TEXTING === "enabled" && organizationId === vacavilleId;
   const [result, setResult] = useState<ReportResponse>();
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -223,8 +224,8 @@ function TeamPage({
                 />
               )}
               followUpPlayerIds={result.report.athletes.map(a => a.id)}
-              messagingEnabled={organizationId === vacavilleId}
-              renderFollowUpReminder={organizationId === vacavilleId ? (_, audience) => (
+              messagingEnabled={familyRemindersAvailable}
+              renderFollowUpReminder={familyRemindersAvailable ? (_, audience) => (
                 <CoachParentReminders organizationId={organizationId} teamId={teamId}
                   athletes={result.report.athletes} audience={audience} />
               ) : undefined}
