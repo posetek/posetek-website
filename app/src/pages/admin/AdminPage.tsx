@@ -45,6 +45,7 @@ const PhonePerformance = lazy(() => import("./views/PhonePerformance"));
 const DevicePerformance = lazy(() => import("./views/DevicePerformance"));
 const DevicePerformanceDetail = lazy(() => import("./views/DevicePerformanceDetail"));
 const UserIssues = lazy(() => import("./views/UserIssues"));
+const ScheduleRequests = lazy(() => import("./views/ScheduleRequests"));
 const AppFeedback = lazy(() => import("./views/AppFeedback"));
 const BallStrikingSessions = lazy(() => import("./views/BallStrikingSessions"));
 const D1ReferralWorkspace = lazy(() => import("./views/D1ReferralWorkspace"));
@@ -148,6 +149,7 @@ function AdminConsole({ session, preview = false }: { session: AdminSession; pre
           <Route path="device-performance/advanced/:installId" element={<DevicePerformanceDetail preview={preview} />} />
           <Route path="device-performance/:installId" element={<PhonePerformance preview={preview} />} />
           <Route path="user-issues" element={<UserIssues preview={preview} />} />
+          <Route path="schedule-requests" element={<ScheduleRequests preview={preview} />} />
           <Route path="feedback" element={<AppFeedback preview={preview} />} />
           <Route path="academy-referrals/*" element={<D1ReferralWorkspace preview={preview} />} />
           <Route path="programs/personalized" element={<PlannerRedirect />} />

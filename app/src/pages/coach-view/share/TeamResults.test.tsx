@@ -51,7 +51,7 @@ describe("coach team results", () => {
       ["Coaches Input", "Team Results", "Athlete Follow Up", "Schedule"]);
     expect(html).not.toMatch(/<dialog|class="cr-player"|cv-followup|cr-activity-table|cr-thread-roster/);
   });
-  it("keeps school activity and testing visible without exposing messaging actions", () => {
+  it("keeps the roster usable and shows unavailable texting with disabled controls", () => {
     const scoped = (section: ReportSection | null) => renderToStaticMarkup(
       <TeamResults teams={teams} active={0} navigation={navigation(section)}
         messagingEnabled={false} onSelectTeam={() => {}} record={() => {}}/>);
@@ -59,7 +59,10 @@ describe("coach team results", () => {
     expect(scoped("results")).not.toContain("View messaging contact");
     const activity = scoped("activity");
     expect(activity).toContain("Workouts completed");
-    expect(activity).not.toMatch(/Send Message|Send to All|Open conversation|>Message</);
+    expect(activity).toContain("Team texting is coming soon.");
+    expect(activity.match(/<button[^>]*disabled=""[^>]*aria-describedby="cr-texting-status"[^>]*>/g)).toHaveLength(2);
+    expect(activity).toContain("Send to All");
+    expect(activity).not.toMatch(/Open conversation|<textarea/);
   });
   it("shows one scoped activity dialog with the three distinct activity measures", () => {
     const html = render(1, "activity");

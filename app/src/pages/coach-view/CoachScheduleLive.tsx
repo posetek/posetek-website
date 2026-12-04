@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { ScheduleChangeRequest } from "./share/ScheduleChangeRequest";
+import { clubCall } from "../../lib/organization-data";
 import { auth } from "../../lib/firebase";
 import { useReadOnlyReport } from "../../lib/useReadOnlyReport";
 import { ScheduleBrowser, ScheduleTeamWeek, ScheduleWeek } from "./share/CoachSchedule";
@@ -34,11 +36,22 @@ export function CoachScheduleLive({ organizationId, teamId, uid, onDenied }: Sco
   }, [uid, organizationId, teamId, revision, verify]);
   const roster = useReadOnlyReport({ key: JSON.stringify([organizationId, teamId]), read: rosterRead, revision });
   const refresh = () => setRevision(n => n + 1);
+  async function submitRequest(requestId: string, body: string) {
+    if (auth.currentUser?.uid !== uid) throw new Error("Coach session changed");
+    const { request } = await clubCall<{ request?: { id: string; body: string; organizationId: string; teamId: string } }>(
+      "submitCoachScheduleRequest", { organizationId, teamId, requestId, body },
+    );
+    if (auth.currentUser?.uid !== uid || !request?.id ||
+      request.body !== body || request.teamId !== teamId || request.organizationId !== organizationId) {
+      throw new Error("Schedule request not confirmed");
+    }
+  }
   if (!roster.data) return <div className="cr-schedule"><p role="status">
     {roster.kind === "loading" ? "Loading the team roster…" : "The schedule roster is unavailable to this account."}
   </p>{roster.kind === "error" && <button type="button" className="cr-schedule-refresh" onClick={refresh}>Retry schedule</button>}</div>;
   return <><LoadedSchedule teamId={teamId} uid={uid} organizationId={organizationId} players={roster.data.players}
     revision={roster.data.revision} verify={verify} refresh={refresh}/>
+    <ScheduleChangeRequest key={JSON.stringify([uid, organizationId, teamId])} submit={submitRequest}/>
     {roster.stale && <p role="status">Showing the last roster available for this team.</p>}</>;
 }
 

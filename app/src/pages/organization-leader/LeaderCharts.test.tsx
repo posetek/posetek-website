@@ -33,6 +33,15 @@ describe("organization leader charts", () => {
     expect(html).not.toContain("Workout outcomes");
     expect(html).not.toContain("href=");
   });
+  it("keeps all-time breakdowns and offers weekly detail when the full day series is omitted", () => {
+    const allTime: LeaderReport = { ...report, period: "allTime", startDate: "2022-09-01", daily: undefined };
+    for (const [view, title] of [["players", "Player engagement"], ["usage", "Active use by platform"], ["workouts", "Workout outcomes"]] as const) {
+      const html = renderToStaticMarkup(<LeaderCharts report={allTime} view={view} onView={() => {}} onOpenWeek={() => {}}/>);
+      expect(html).toContain(title);
+      expect(html).toContain("View this week");
+      expect(html).not.toContain("history is unavailable");
+    }
+  });
   it("uses exclusive platform minutes and the canonical feature buckets while respecting the page date filter", () => {
     const html = render("usage");
     expect(html).toMatch(/Website only<\/span><\/th><td>15<\/td><td>50%/);

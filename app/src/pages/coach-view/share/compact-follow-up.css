@@ -131,3 +131,14 @@
   .cr-activity-demo-row th { min-width: 0; flex: 1; }
   .cr-activity-demo-row .cr-activity-action { flex-shrink: 0; }
 }
+
+/* These controls stay visible until team texting opens. */
+.cr-report .cr-team-activity :is(.cr-activity-action, .cr-follow-bulk) button:disabled {
+  background: #e8e9e8;
+  color: #555b58;
+  border: 1px solid #bec2bf;
+  box-shadow: none;
+  cursor: default;
+  opacity: 1;
+}
+.cr-team-activity .cr-activity-heading strong { font-size: .875rem; }

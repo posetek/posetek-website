@@ -28,6 +28,25 @@ async function demoPage(t, engine, width, reducedMotion) {
 }
 
 for (const [engine, width] of [[chromium, 1320], [webkit, 320]]) {
+  test(`Switching a report team keeps the active dialog open in ${engine.name()}`, async t => {
+    const page = await demoPage(t, engine, width, "no-preference");
+    await page.goto(url);
+    for (const section of ["Coaches Input", "Team Results", "Schedule", "Athlete Follow Up"]) {
+      if (section === "Schedule" || section === "Athlete Follow Up")
+        await page.getByRole("button", { name: section, exact: true }).click();
+      const dialog = page.getByRole("dialog", { name: section });
+      await dialog.waitFor();
+      const original = await dialog.elementHandle();
+      for (const name of ["JV", "Varsity"]) {
+        await dialog.getByRole("tab", { selected: true }).press("ArrowRight");
+        await dialog.getByRole("tab", { name, exact: true, selected: true }).waitFor();
+        assert(await original.evaluate(node => node.open && node.isConnected && node.dataset.motion === "open"));
+        assert.equal(await page.evaluate(() => document.activeElement?.textContent), name);
+      }
+      await dialog.press("Escape");
+    }
+  });
+
   test(`Schedule starts with the selected team's week in ${engine.name()}`, async t => {
     const page = await demoPage(t, engine, width, "reduce");
     await page.goto(url);

@@ -53,20 +53,40 @@ function TeamPage({
 }) {
   const { organizationId, id: teamId } = scope;
   const familyRemindersAvailable = import.meta.env.PUBLIC_COACH_FAMILY_TEXTING === "enabled" && organizationId === vacavilleId;
+  const scopeKey = teamKey(scope);
+  const [loadedScope, setLoadedScope] = useState(scopeKey);
   const [result, setResult] = useState<ReportResponse>();
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const pending = useRef<Omit<SavedNote, "createdAt"> | null>(null);
   const generation = useRef(0);
+  const switchId = useRef(0);
+  const prepared = useRef<{ key: string; result: ReportResponse } | null>(null);
+  const [teamStatus, setTeamStatus] = useState("");
+  // Replace the data and its route in the same render. Browser Back and direct
+  // entry have no prepared response and follow the regular authorization check.
+  if (loadedScope !== scopeKey) {
+    setLoadedScope(scopeKey);
+    setResult(prepared.current?.key === scopeKey ? prepared.current.result : undefined);
+    setError("");
+    setTeamStatus("");
+  }
   const invalidate = useCallback(() => ++generation.current, []);
   const refresh = useCallback(() => {
     ++generation.current;
+    prepared.current = null;
+    setTeamStatus("");
     setResult(undefined);
     setError("");
     setAttempt((a) => a + 1);
   }, []);
+  useEffect(() => { pending.current = null; }, [scopeKey]);
   useEffect(() => {
     const id = ++generation.current;
+    if (prepared.current?.key === scopeKey) {
+      prepared.current = null;
+      return;
+    }
     let open = true;
     const current = () => open && id === generation.current && auth.currentUser?.uid === uid;
     clubCall<ReportResponse>("getCoachTeamReport", { organizationId, teamId })
@@ -79,10 +99,11 @@ function TeamPage({
     return () => {
       open = false;
     };
-  }, [attempt, organizationId, teamId, uid]);
+  }, [attempt, organizationId, teamId, scopeKey, uid]);
   const deny = useCallback(() => {
     ++generation.current;
     pending.current = null;
+    prepared.current = null;
     setResult(undefined);
     setError("This team is unavailable to your coach account.");
   }, []);
@@ -116,6 +137,26 @@ function TeamPage({
     };
   }, [organizationId, teamId, uid, refresh, invalidate, deny]);
 
+  async function openTeam(next: TeamChoice) {
+    const request = ++switchId.current;
+    const session = generation.current;
+    const current = () => request === switchId.current && session === generation.current && auth.currentUser?.uid === uid;
+    if (teamKey(next) === scopeKey) {
+      setTeamStatus("");
+      return;
+    }
+    setTeamStatus(`Opening ${next.name}…`);
+    try {
+      const nextReport = await clubCall<ReportResponse>("getCoachTeamReport", {
+        organizationId: next.organizationId, teamId: next.id,
+      });
+      if (!current()) return;
+      prepared.current = { key: teamKey(next), result: nextReport };
+      choose(next);
+    } catch {
+      if (current()) setTeamStatus(`Couldn’t open ${next.name}. Select the team to try again.`);
+    }
+  }
   async function saveNote({ player, ...content }: CoachNoteDraft) {
     const playerId = result?.report.athletes[player]?.id;
     if (!playerId || auth.currentUser?.uid !== uid) throw new Error("Team access changed.");
@@ -152,7 +193,7 @@ function TeamPage({
         value={teamKey(scope)}
         onChange={(e) => {
           const next = choices.find((t) => teamKey(t) === e.target.value);
-          if (next) choose(next);
+          if (next) void openTeam(next);
         }}
       >
         {choices.map((t, i) => (
@@ -171,7 +212,7 @@ function TeamPage({
             <span className="portal-brand-mark">P</span> POSETEK
           </Link>
           <div className="cv-header-actions">
-            {(!result?.hasApprovedSnapshot || error) && teamSelect}
+            {(!result?.hasApprovedSnapshot || error) && <>{teamSelect}{teamStatus && <span role="status">{teamStatus}</span>}</>}
           </div>
         </div>
       </header>
@@ -204,8 +245,9 @@ function TeamPage({
               teams={[result.report]}
               active={0}
               onSelectTeam={() => {}}
+              teamIdentity={scopeKey}
               teamChoices={{ names: teamNames, active: teamIndex,
-                onSelect: index => choose(choices[index]) }}
+                status: teamStatus, onSelect: index => void openTeam(choices[index]) }}
               record={() => {}}
               navigation={navigation}
               renderSchedule={schedule}
@@ -215,7 +257,9 @@ function TeamPage({
                   teamName={scope.name}
                   teams={teamNames}
                   teamIndex={teamIndex}
-                  onSelectTeam={(i) => choose(choices[i])}
+                  teamStatus={teamStatus}
+                  teamIdentity={scopeKey}
+                  onSelectTeam={(i) => void openTeam(choices[i])}
                   players={result.report.athletes}
                   notes={indexNotes(result.notes, result.report.athletes)}
                   saveNote={saveNote}
@@ -293,7 +337,7 @@ function AssignedTeams({
       </main>
     );
   const team = selectedReportTeam(choices, orgId, teamId, complete);
-  if (team) return <TeamPage key={teamKey(team)} navigation={navigation} uid={uid} choices={choices} scope={team} choose={choose} />;
+  if (team) return <TeamPage navigation={navigation} uid={uid} choices={choices} scope={team} choose={choose} />;
   const [club] = choices;
   const singleClub = complete && !teamId && club && choices.every(choice => choice.organizationId === club.organizationId);
   return (

@@ -14,6 +14,8 @@ interface CoachInputProps {
   teamName: string;
   teams?: string[];
   teamIndex?: number;
+  teamStatus?: string;
+  teamIdentity?: string;
   onSelectTeam?: (index: number) => void;
   players: SharedAthlete[];
   notes: CoachNote[];
@@ -59,7 +61,7 @@ function FocusChoice({ option, letter, selected, busy, choose }: {
 }
 
 export function CoachInput({
-  teamName, teams, teamIndex = 0, onSelectTeam, players, notes, saveNote, onClose, loadError, loading, authenticated, firstInput = true,
+  teamName, teams, teamIndex = 0, teamStatus, teamIdentity, onSelectTeam, players, notes, saveNote, onClose, loadError, loading, authenticated, firstInput = true,
 }: CoachInputProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -76,6 +78,19 @@ export function CoachInput({
   const [message, setMessage] = useState("");
   const [saveError, setSaveError] = useState("");
   const [pendingExit, setPendingExit] = useState<"results" | "roster" | null>(null);
+  // Team tabs are available from the roster. Discard any team-local editor state
+  // on an external navigation as well, before it could label a different player.
+  const [editorTeam, setEditorTeam] = useState(teamIdentity ?? teamIndex);
+  if (editorTeam !== (teamIdentity ?? teamIndex)) {
+    setEditorTeam(teamIdentity ?? teamIndex);
+    setPlayer(null);
+    setChoice(null);
+    setCustomCategory(null);
+    setDetail("");
+    setMessage("");
+    setSaveError("");
+    setPendingExit(null);
+  }
   const teamOptions = teams && teams.length > 1 && onSelectTeam ? teams : [];
   const activeTeamTab = teamOptions.length === 2 ? `cr-input-players-tab-${teamIndex}` : undefined;
   const activeTeamName = teams?.[teamIndex] || teamName;
@@ -206,7 +221,7 @@ export function CoachInput({
       </section> : <>
         {loadError && <p className="coach-input__error" role="alert">{loadError}</p>}
         {player === null ? <>
-          {teamOptions.length > 0 && <TeamTabs names={teamOptions} active={teamIndex} onSelect={i => onSelectTeam?.(i)}
+          {teamOptions.length > 0 && <TeamTabs names={teamOptions} active={teamIndex} status={teamStatus} onSelect={i => onSelectTeam?.(i)}
             label="Choose input team" controls="cr-input-players"/>}
           <div className="coach-input__section-heading">
             <h3>Choose a player</h3><span>{players.length} {players.length === 1 ? "player" : "players"}</span>

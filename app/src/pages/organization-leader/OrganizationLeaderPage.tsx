@@ -4,10 +4,11 @@ import { auth } from "../../lib/firebase";
 import { adminDirectoryPath } from "../admin/lib/adminNavigation";
 import Icon from "../admin/views/AdminWorkspaceIcon";
 import { dateInZone } from "../insights/lib/expandedQuery";
+import LeaderReportFilters, { type Selection } from "./LeaderReportFilters";
 import LeaderCharts, { type ChartView } from "./LeaderCharts";
 import { CoachActivity, CoachRanking, HeadlineMetrics, TeamActivity } from "./LeaderActivity";
-import { formatDay, getLeaderReport, getRecoveryPlayers, LEADER_TIMEZONE, reportDates, validReportDates } from "./leaderReport";
-import type { Dates, LeaderReport, Team } from "./leaderReport";
+import { getLeaderReport, getRecoveryPlayers, LEADER_TIMEZONE, reportDates, reportWeek } from "./leaderReport";
+import type { LeaderReport, Team } from "./leaderReport";
 import "../../styles/track-notes.css";
 import "../../../fieldkit/assets/track-notes-fonts.css";
 import useLeaderMetricOpening from "./useLeaderMetricOpening";
@@ -20,46 +21,6 @@ const sections = [
   { id: "recovery", label: "Player sign-in help", icon: "key" }
 ] as const;
 type Section = typeof sections[number]["id"];
-const periods = [{ days: 7, label: "Last 7 days" }, { days: 30, label: "Last 30 days" }, { days: 90, label: "Last 90 days" }, { days: 365, label: "Last year" }];
-
-function ReportFilters({ teams, teamId, onTeam, dates, onDates, today, refresh, loading }: {
-  teams: Team[]; teamId: string | null; onTeam(value: string | null): void;
-  dates: Dates; onDates(value: Dates): void; today: string; refresh(): void; loading: boolean;
-}) {
-  const preset = periods.find(item => dates.endDate === today && reportDates(item.days, today).startDate === dates.startDate);
-  const [custom, setCustom] = useState(!preset);
-  const [draft, setDraft] = useState(dates);
-  const [error, setError] = useState("");
-  function selectPeriod(value: string) {
-    setError("");
-    if (value === "custom") { setDraft(dates); setCustom(true); return; }
-    const period = periods.find(item => item.days === Number(value));
-    if (period) { setCustom(false); onDates(reportDates(period.days, today)); }
-  }
-  return <section className="leader-filters" aria-label="Report scope">
-    <label>Team<select aria-label="Team" value={teamId ?? ""} onChange={event => onTeam(event.target.value || null)}>
-      <option value="">All teams</option>{teams.map(team => <option value={team.id} key={team.id}>{team.name}</option>)}
-    </select></label>
-    <label>Period<select aria-label="Period" value={custom ? "custom" : (preset?.days ?? "custom")} onChange={event => selectPeriod(event.target.value)}>
-      {periods.map(item => <option value={item.days} key={item.days}>{item.label}</option>)}<option value="custom">Custom dates</option>
-    </select></label>
-    {custom && <form onSubmit={event => {
-      event.preventDefault();
-      if (!validReportDates(draft, today)) { setError("Choose dates within the past year, starting on or before the end date."); return; }
-      setError(""); onDates(draft);
-    }}>
-      <label>From<input type="date" required value={draft.startDate} min={reportDates(365, today).startDate} max={today}
-        onChange={event => setDraft({ ...draft, startDate: event.target.value })}/></label>
-      <label>Through<input type="date" required value={draft.endDate} min={reportDates(365, today).startDate} max={today}
-        onChange={event => setDraft({ ...draft, endDate: event.target.value })}/></label>
-      <button type="submit" className="leader-button">Apply dates</button>
-    </form>}
-    <p className="leader-dates">{formatDay(dates.startDate)} – {formatDay(dates.endDate)} · Pacific time</p>
-    <button type="button" className="leader-button leader-refresh" disabled={loading} onClick={refresh}>Refresh report</button>
-    {error && <p role="alert">{error}</p>}
-  </section>;
-}
-
 type ReadState<T> = { key: string; data?: T; error?: string };
 // The key also guards the first render after changing scope, before effect cleanup.
 function useLeaderRead<T>(uid: string, key: string, load: () => Promise<T>, onResult?: (data: T | null) => void) {
@@ -103,15 +64,18 @@ function LeaderWorkspace(props: LeaderProps) {
   const [view, setView] = useState<Section>("overview");
   const [chartView, setChartView] = useState<ChartView>("players");
   const [teamId, setTeamId] = useState<string | null>(null);
-  const [dates, setDates] = useState(() => reportDates(7));
+  const today = dateInZone(new Date(), LEADER_TIMEZONE);
+  const [selection, setSelection] = useState<Selection>(() => ({ kind: "range", ...reportDates(7, today) }));
   const [knownTeams, setKnownTeams] = useState<Team[]>([]);
   const [signOutError, setSignOutError] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const metricSheet = useLeaderMetricOpening();
-  const { startDate, endDate } = dates;
-  const load = useCallback(() => getLeaderReport({ organizationId, teamId, startDate, endDate }, adminPreview), [organizationId, teamId, startDate, endDate, adminPreview]);
+  const load = useCallback(() => {
+    const period = selection.kind === "allTime" ? { period: "allTime" as const } : { startDate: selection.startDate, endDate: selection.endDate };
+    return getLeaderReport({ organizationId, teamId, ...period }, adminPreview);
+  }, [organizationId, teamId, selection, adminPreview]);
   const keepTeamOptions = useCallback((data: LeaderReport | null) => setKnownTeams(data?.teams ?? []), []);
-  const report = useLeaderRead(uid, JSON.stringify([organizationId, teamId, startDate, endDate]), load, keepTeamOptions);
+  const report = useLeaderRead(uid, JSON.stringify([organizationId, teamId, selection]), load, keepTeamOptions);
   useEffect(() => { heading.current?.focus({ preventScroll: true }); }, [view]);
   const title = view === "overview" ? "Organization overview" : sections.find(item => item.id === view)!.label;
   function selectTeam(value: string | null) {
@@ -136,11 +100,11 @@ function LeaderWorkspace(props: LeaderProps) {
         <h1 ref={heading} tabIndex={-1}>{title}</h1>
         {signOutError && <p role="alert">Sign-out could not be completed. Please try again.</p>}
         {view === "recovery" && !adminPreview ? <LeaderRecovery {...props}/> : <>
-          <ReportFilters refresh={report.retry} loading={!report.data && !report.error} teams={report.data?.teams ?? knownTeams} teamId={teamId} onTeam={setTeamId} dates={dates} onDates={setDates} today={dateInZone(new Date(), LEADER_TIMEZONE)}/>
+          <LeaderReportFilters refresh={report.retry} loading={!report.data && !report.error} teams={report.data?.teams ?? knownTeams} teamId={teamId} onTeam={setTeamId} selection={selection} onSelect={setSelection} report={report.data} today={today}/>
           {!report.data ? <LoadStatus error={report.error} retry={report.retry} loading="Loading organization report…"/> : <>
             {view === "overview" && <><HeadlineMetrics totals={report.data.totals} sheetRef={metricSheet}/>
-              <LeaderCharts report={report.data} view={chartView} onView={setChartView}/></>}
-            <CoachActivity unavailable={report.data.coachActivity.unavailable} rows={report.data.coachActivity.outreach} dates={dates}/>
+              <LeaderCharts report={report.data} view={chartView} onView={setChartView} onOpenWeek={() => setSelection({kind: "week", ...reportWeek(today, today)})}/></>}
+            <CoachActivity unavailable={report.data.coachActivity.unavailable} rows={report.data.coachActivity.outreach} dates={report.data}/>
             {view === "overview" && <TeamActivity rows={report.data.teamRows} clubTotals={teamId ? undefined : report.data.totals} onTeam={selectTeam}/>}
             <CoachRanking unavailable={report.data.coachActivity.unavailable} rows={report.data.coachActivity.ranking}/>
           </>}

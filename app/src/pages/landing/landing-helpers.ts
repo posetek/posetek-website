@@ -164,6 +164,7 @@ const RETURN_TO_ALLOWED_PATHS = new Set([
   "/admin/access",
   "/admin/user-issues",
   "/admin/feedback",
+  "/admin/schedule-requests",
   "/feedback",
   "/feedback/",
   "/feedback.html",
