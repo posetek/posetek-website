@@ -78,7 +78,7 @@ function TeamView({ teams, record, client, resultsLayout, staffTeamIndex, staffB
       </div>
     </header>
     <TeamResults teams={teams} active={active} onSelectTeam={selectTeam} record={record}
-      staffHandsetRoster={staffHandsetRoster} staffBridge={staffHandsetRoster ? staffBridge : undefined} navigation={navigation} legacyResults={!resultsLayout}
+      messagingEnabled={staffHandsetRoster} staffHandsetRoster={staffHandsetRoster} staffBridge={staffHandsetRoster ? staffBridge : undefined} navigation={navigation} legacyResults={!resultsLayout}
       renderInput={client ? () => <TeamInput key={active} team={teams[active]} teamIndex={active} teams={teams.map(rosterName)}
         onSelectTeam={selectTeam} client={client} onClose={navigation.close} firstInput={navigation.firstInput}/> : undefined}/>
   </div>;

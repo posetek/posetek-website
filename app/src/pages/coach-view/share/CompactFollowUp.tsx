@@ -78,6 +78,7 @@ export function CompactFollowUp({ team, showCompletions = Boolean(team.assessmen
   return <section className="cr-team-activity" aria-label={`${name} activity`}>
     <div hidden={audience !== undefined}>
       <div className="cr-activity-heading">
+        {!messagingEnabled && <strong id="cr-texting-status">Team texting is coming soon.</strong>}
         <span>{team.asOf ? `All time · As of ${team.asOf}` : "Activity history unavailable"}</span>
       </div>
       {team.athletes.length || demo ? <>
@@ -88,7 +89,7 @@ export function CompactFollowUp({ team, showCompletions = Boolean(team.assessmen
               <th scope="col">Signed in</th>
               {showCompletions && <th scope="col">Workouts completed</th>}
               <th scope="col">Workout timer</th>
-              {messagingEnabled && <th scope="col" className="cr-activity-action">Message</th>}
+              <th scope="col" className="cr-activity-action">Message</th>
             </tr></thead>
             <tbody>
               {demo && <tr className="cr-activity-demo-row">
@@ -105,15 +106,15 @@ export function CompactFollowUp({ team, showCompletions = Boolean(team.assessmen
                 <td data-label="Signed in"><Milestone value={athlete.activity?.signedIn}/></td>
                 {showCompletions && <td data-label="Workouts done">{athlete.activity?.firstWorkoutCompleted == null ? "Unconfirmed" : athlete.workouts}</td>}
                 <td data-label="Timer">{timerText(athlete.activity)}</td>
-                {messagingEnabled && <td className="cr-activity-action">
-                  <button type="button" aria-label={`Send Message to ${athlete.name}`} onClick={e => compose(e, i)}>Send Message</button>
-                </td>}
+                <td className="cr-activity-action">
+                  <button type="button" disabled={!messagingEnabled} aria-describedby={messagingEnabled ? undefined : "cr-texting-status"} aria-label={`Send Message to ${athlete.name}`} onClick={messagingEnabled ? e => compose(e, i) : undefined}>Send Message</button>
+                </td>
               </tr>
             )}</tbody>
           </table>
         </div>
         {team.athletes.length === 0 && <p className="cr-no-results">No team players are on this roster.</p>}
-        {messagingEnabled && team.athletes.length > 0 && <div className="cr-follow-bulk"><button type="button" onClick={e => compose(e, "all")}>Send to All</button></div>}
+        {team.athletes.length > 0 && <div className="cr-follow-bulk"><button type="button" disabled={!messagingEnabled} aria-describedby={messagingEnabled ? undefined : "cr-texting-status"} onClick={messagingEnabled ? e => compose(e, "all") : undefined}>Send to All</button></div>}
       </> : <p className="cr-no-results">No players on this roster.</p>}
     </div>
     {rosterChanged ? <div className="cr-follow-compose">
