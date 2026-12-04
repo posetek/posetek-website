@@ -51,4 +51,16 @@ describe("support page", () => {
     expect(answer).not.toContain("Verified PoseTek staff administrators may use AI features");
   });
 
+  it("explains workout and video opt-in, outdoor audience controls and Community reporting", () => {
+    expect(html).toContain('href="/feed?panel=settings"');
+    expect(html).toContain("Sharing saved rep videos with that audience is a separate choice");
+    expect(html).toContain("Submit video for review");
+    expect(html).toContain("Your audience can see it only after approval");
+    expect(html).toContain("When your organization has outdoor sharing enabled");
+    expect(html).toContain("Choose Only me to withdraw an existing share");
+    expect(html).toContain("turn off Share future GPS activities with my organization");
+    expect(html).toContain("People &amp; friends and select Block");
+    expect(html).toContain("Report comment beside the comment");
+    expect(html).toContain("On your own post, choose Report a comment on this activity");
+  });
 });

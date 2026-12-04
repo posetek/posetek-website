@@ -88,6 +88,12 @@ export default function SupportPage() {
             <p>An iPhone or iPad running iOS {MINIMUM_IOS_VERSION} or later, a PoseTek account, and camera access so you can record training videos. Coaches and players can also sign in at <Link to="/signin">posetek.net/signin</Link> from any modern browser.</p>
           </Question>
 
+          <Question id="outdoor-sharing">
+            <p>For workouts and drill results, open <Link to="/feed?panel=settings">Community sharing settings</Link> from athlete Home on the website. Choose whether to share workouts, select an audience, and save. Sharing saved rep videos with that audience is a separate choice. To share a recording, open Activity options on your workout and select Submit video for review. A PoseTek moderator can watch the submitted clip. Your audience can see it only after approval. You can turn either sharing choice off in your settings.</p>
+            <p>When your organization has outdoor sharing enabled, open your run, walk, hike or ride summary on the iPhone where you recorded it. Under Share this activity, choose your organization, team or friends in your organization. Choose Only me to withdraw an existing share. If you have changed organizations, use the option to remove it from your previous organization. An offline change takes effect when the server confirms it. If you no longer have the activity on that phone, contact <SupportEmail />.</p>
+            <p>To stop automatic sharing on that iPhone, turn off Share future GPS activities with my organization. On the website, open Activity options on someone else's post and choose Report a problem. To report a comment, open the post’s comments and choose Report comment beside the comment. On your own post, choose Report a comment on this activity to open its comments. Describe the issue and select Send report. To block an athlete, open their options in People &amp; friends and select Block.</p>
+          </Question>
+
           <Question id="create-account">
             <p>Create an account from the sign-in screen in the app or at <Link to="/signin">posetek.net/signin</Link>. If your club uses PoseTek, use the signup link or code your coach gave you, so your account connects to your spot on the team's roster. We send a verification email when you sign up; check your spam folder if it doesn't arrive.</p>
             <p>If your link or code doesn't work, ask your coach to send it again, or email us.</p>
