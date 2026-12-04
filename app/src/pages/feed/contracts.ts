@@ -8,6 +8,7 @@ export type ConnectionAction = "request" | "accept" | "remove" | "block" | "unbl
 export type ConnectionRelationship = "none" | "sent" | "received" | "accepted" | "blocked";
 
 export interface SocialPreferences {
+  shareWorkouts: boolean;
   audience: SocialAudience;
   automatic: boolean;
   videos: boolean;
@@ -32,6 +33,7 @@ export interface SocialContext {
   admin: boolean;
   enabled: boolean;
   preferences: SocialPreferences;
+  sharingRevision: string | null;
   adminViewer?: boolean;
   previewPlayerId?: string | null;
 }
@@ -56,6 +58,7 @@ export interface SocialActivity {
   canViewVideo: boolean;
   mine: boolean;
   audience: SocialAudience;
+  outdoorAudience?: SocialAudience;
   hidden: boolean;
   kudos: number;
   liked: boolean;
@@ -106,9 +109,14 @@ export interface SocialRequests {
   setSocialKudos: ActivityRequest & { liked: boolean };
   saveSocialComment: ActivityRequest & { commentId: string } &
     ({ text: string; remove?: false } | { remove: true });
-  setSocialVisibility: ActivityRequest & { audience: SocialAudience; hidden: boolean };
+  setSocialVisibility: ActivityRequest & { sharingDisclosureVersion?: 1; expectedSharingRevision?: string | null } & ({ audience: SocialAudience; hidden?: boolean } | { hidden: boolean; audience?: SocialAudience });
   socialConnection: SocialViewer & { playerId: string; action: ConnectionAction };
-  saveSocialPreferences: SocialViewer & SocialPreferences;
+  saveSocialPreferences: SocialViewer & SocialPreferences & {
+    sharingDisclosureVersion: 1;
+    expectedUid: string;
+    expectedSharing: SocialPreferences;
+    expectedSharingRevision: string | null;
+  };
   reportSocialActivity: ActivityRequest & { reason: string };
   moderateSocialActivity: SocialViewer & ({ id?: never; hidden?: never } | { id: string; hidden: boolean });
 }
@@ -125,7 +133,7 @@ export interface SocialResponses {
   saveSocialComment: MutationResult;
   setSocialVisibility: MutationResult;
   socialConnection: MutationResult;
-  saveSocialPreferences: MutationResult;
+  saveSocialPreferences: MutationResult & { sharingRevision: string };
   reportSocialActivity: MutationResult;
   moderateSocialActivity: { reports: SocialReport[]; ok?: never } | { reports?: never; ok: true };
 }
