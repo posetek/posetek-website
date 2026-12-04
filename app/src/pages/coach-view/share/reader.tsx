@@ -28,7 +28,15 @@ function TeamInput({ team, teamIndex, teams, onSelectTeam, client, onClose, firs
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const pending = useRef<CoachNote | null>(null);
+  const [notesTeam, setNotesTeam] = useState(teamIndex);
+  if (notesTeam !== teamIndex) {
+    setNotesTeam(teamIndex);
+    setNotes([]);
+    setLoading(true);
+    setLoadError("");
+  }
   useEffect(() => {
+    pending.current = null;
     let active = true;
     client.list(teamIndex).then(saved => {
       if (active) setNotes(saved.filter(note => note.player >= 0 && note.player < team.athletes.length));
@@ -46,6 +54,7 @@ function TeamInput({ team, teamIndex, teams, onSelectTeam, client, onClose, firs
     }
     await client.save(teamIndex, note);
     const saved = note;
+    if (pending.current !== saved) return;
     setNotes(previous => [saved, ...previous.filter(item => item.id !== saved.id)]);
     pending.current = null;
   }
@@ -84,7 +93,7 @@ function TeamView({ teams, record, client, resultsLayout, staffTeamIndex, staffB
       renderSchedule={() => <><SnapshotSchedule team={teams[active]}/>{coachDemo
         ? <ScheduleChangeRequest key={active}/>
         : <p className="cr-schedule-notice">To request a change, open Schedule in your signed-in coach report.</p>}</>}
-      renderInput={client ? () => <TeamInput key={active} team={teams[active]} teamIndex={active} teams={teams.map(rosterName)}
+      renderInput={client ? () => <TeamInput team={teams[active]} teamIndex={active} teams={teams.map(rosterName)}
         onSelectTeam={selectTeam} client={client} onClose={navigation.close} firstInput={navigation.firstInput}/> : undefined}/>
   </div>;
 }
