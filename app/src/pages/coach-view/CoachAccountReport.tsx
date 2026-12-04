@@ -192,7 +192,7 @@ function TeamPage({
               <div inert={navigation.section === "schedule"}>
                 <header className="cr-heading"><div><p>{scope.club}</p><h1>{scope.name}</h1></div></header>
                 <p className="ca-notice">The testing report for {scope.name} is awaiting publication.
-                  {organizationId === vacavilleId && " Family reminders will appear in Athlete Follow Up when the roster is published."}</p>
+                  {familyRemindersAvailable && " Family reminders will appear in Athlete Follow Up when the roster is published."}</p>
                 <SectionCards only={["schedule"]} canAddNotes={false} tested={0} players={0} open={navigation.open}/>
               </div>
               {navigation.section === "schedule" &&
