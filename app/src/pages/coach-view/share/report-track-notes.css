@@ -247,9 +247,9 @@
 .track-notes.tn-coach-reader .cr-activity-demo-row,
 .track-notes.tn-coach-reader .cr-transcript li { background: var(--tn-tint); }
 .track-notes.tn-coach-reader .cr-activity-name { text-decoration-color: var(--tn-rule-strong); }
-.track-notes.tn-coach-reader .cr-activity-action button:hover,
+.track-notes.tn-coach-reader .cr-activity-action button:enabled:hover,
 .track-notes.tn-coach-reader .cr-dialog-close:hover { background: var(--tn-tint); }
-.track-notes.tn-coach-reader .cr-activity-row .cr-activity-action button { color: var(--tn-green); }
+.track-notes.tn-coach-reader .cr-activity-row .cr-activity-action button:enabled { color: var(--tn-green); }
 .track-notes.tn-coach-reader .cr-report :is(.cr-compose-audience, .cr-team-messages) > summary {
   background: var(--tn-tint);
   border-block: 1px solid var(--tn-rule);
@@ -257,18 +257,17 @@
 .track-notes.tn-coach-reader .coach-reminders fieldset { border-radius: 0; }
 .track-notes.tn-coach-reader .coach-reminders button { min-height: 44px; padding: .45rem .85rem; }
 .track-notes.tn-coach-reader .coach-reminders input[type="checkbox"] { accent-color: var(--tn-green); }
-.track-notes.tn-coach-reader :is(.cr-follow-bulk button, .cr-reminder-send, .cr-draft button[type="submit"], .coach-reminders button[type="submit"], .coach-reminders .primary-cta, .coach-input .coach-input__primary) {
+.track-notes.tn-coach-reader :is(.cr-follow-bulk button:enabled, .cr-reminder-send, .cr-draft button[type="submit"], .coach-reminders button[type="submit"], .coach-reminders .primary-cta, .coach-input .coach-input__primary) {
   border: 1px solid var(--tn-forest);
   border-radius: 0;
   background: var(--tn-forest);
   color: var(--tn-paper);
 }
-.track-notes.tn-coach-reader .cr-report :is(.cr-follow-bulk button, .cr-reminder-send, .cr-draft button[type="submit"], .coach-reminders button[type="submit"], .coach-reminders .primary-cta, .coach-input__primary):focus-visible {
+.track-notes.tn-coach-reader .cr-report :is(.cr-follow-bulk button:enabled, .cr-reminder-send, .cr-draft button[type="submit"], .coach-reminders button[type="submit"], .coach-reminders .primary-cta, .coach-input__primary):focus-visible {
   outline-color: var(--tn-lime);
 }
 @media (prefers-reduced-motion: no-preference) {
-  /* The featured opening is handled once by the reader. A team change can
-     remount the open dialog, so its new contents must already be settled. */
+  /* The reader plays its featured opening once. Dialog content is immediately readable. */
   .track-notes.tn-coach-reader :is(.cr-dialog, .coach-input)[data-motion="opening"] {
     opacity: 1;
     transform: none;

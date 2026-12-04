@@ -55,3 +55,12 @@
   border: 1px solid var(--tn-rule-strong); background: var(--tn-paper);
   color: var(--tn-forest); font: inherit; font-weight: 700; cursor: pointer;
 }
+
+.cr-schedule-request { margin-top: 1.25rem; border-block-start: 1px solid var(--tn-rule); color: var(--tn-ink); }
+.cr-schedule-request > summary { padding-block: .85rem; cursor: pointer; font-weight: 750; color: var(--tn-forest); }
+.cr-schedule-request form { display: grid; gap: .55rem; max-width: 38rem; padding-bottom: .75rem; }
+.cr-schedule-request form p { margin: 0; color: var(--tn-muted); }
+.cr-schedule-request form label { font-weight: 700; }
+.cr-schedule-request textarea { width: 100%; box-sizing: border-box; padding: .55rem; resize: vertical; color: var(--tn-ink); background: var(--tn-paper); border: 1px solid var(--tn-rule-strong); font: inherit; }
+.cr-schedule-request button { justify-self: start; min-height: 44px; padding: .5rem .9rem; background: var(--tn-forest); color: var(--tn-paper); border: 0; font: inherit; font-weight: 750; cursor: pointer; }
+.cr-schedule-request button:disabled { background: var(--tn-tint); color: var(--tn-muted); cursor: default; }
