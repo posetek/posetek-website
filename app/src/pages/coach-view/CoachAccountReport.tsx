@@ -9,6 +9,8 @@ import { ReportDialog, SectionCards, useReportNavigation, type ReportNavigation 
 import { sameNoteContent, type CoachNote, type CoachNoteDraft } from "./share/coachNotes";
 import type { SharedTeam } from "./share/reportData";
 import { selectedReportTeam, teamKey, watchReportTeams, type TeamChoice } from "./coachReportTeams";
+import { CoachParentReminders } from "./CoachParentReminders";
+import { vacavilleId } from "../coach-reminders/reminders";
 import { CoachScheduleLive } from "./CoachScheduleLive";
 import "../../styles/pose-portal.css";
 import "../insights/insights.scss";
@@ -50,6 +52,7 @@ function TeamPage({
   uid: string;
 }) {
   const { organizationId, id: teamId } = scope;
+  const familyRemindersAvailable = import.meta.env.PUBLIC_COACH_FAMILY_TEXTING === "enabled" && organizationId === vacavilleId;
   const scopeKey = teamKey(scope);
   const [loadedScope, setLoadedScope] = useState(scopeKey);
   const [result, setResult] = useState<ReportResponse>();
@@ -229,7 +232,8 @@ function TeamPage({
             <main ref={navigation.reportRef} className="insights-shell cr-report">
               <div inert={navigation.section === "schedule"}>
                 <header className="cr-heading"><div><p>{scope.club}</p><h1>{scope.name}</h1></div></header>
-                <p className="ca-notice">The testing report for {scope.name} is awaiting publication.</p>
+                <p className="ca-notice">The testing report for {scope.name} is awaiting publication.
+                  {familyRemindersAvailable && " Family reminders will appear in Athlete Follow Up when the roster is published."}</p>
                 <SectionCards only={["schedule"]} canAddNotes={false} tested={0} players={0} open={navigation.open}/>
               </div>
               {navigation.section === "schedule" &&
@@ -264,7 +268,11 @@ function TeamPage({
                 />
               )}
               followUpPlayerIds={result.report.athletes.map(a => a.id)}
-              messagingEnabled={false}
+              messagingEnabled={familyRemindersAvailable}
+              renderFollowUpReminder={familyRemindersAvailable ? (_, audience) => (
+                <CoachParentReminders organizationId={organizationId} teamId={teamId}
+                  athletes={result.report.athletes} audience={audience} />
+              ) : undefined}
             />
           )}
           {trackCoachTime && <CoachPageActivity uid={uid} organizationId={organizationId} teamId={teamId} />}
