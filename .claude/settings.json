@@ -1,0 +1,20 @@
+{
+  "extraKnownMarketplaces": {
+    "posetek": {
+      "source": {
+        "source": "github",
+        "repo": "posetek/agent-kit"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "posetek@posetek": true
+  },
+  "model": "opusplan",
+  "env": {
+    "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet"
+  },
+  "permissions": {
+    "defaultMode": "plan"
+  }
+}
