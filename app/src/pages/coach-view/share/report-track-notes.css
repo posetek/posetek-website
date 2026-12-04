@@ -267,8 +267,7 @@
   outline-color: var(--tn-lime);
 }
 @media (prefers-reduced-motion: no-preference) {
-  /* The featured opening is handled once by the reader. A team change can
-     remount the open dialog, so its new contents must already be settled. */
+  /* The reader plays its featured opening once. Dialog content is immediately readable. */
   .track-notes.tn-coach-reader :is(.cr-dialog, .coach-input)[data-motion="opening"] {
     opacity: 1;
     transform: none;

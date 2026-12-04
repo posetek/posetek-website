@@ -1,5 +1,5 @@
 import { ReportChevron } from "./ReportChevron";
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { CoachStandings, ordinal, testName, type Metric } from "../CoachStandings";
 import { type createUsage, usageEnabled } from "./usage";
 import { TeamAnalysis, type TeamAnalysisMode } from "./TeamAnalysis";
@@ -151,8 +151,8 @@ function RosterResults({ team, index, children, onOpen, onMessage, staffHandsetR
   </section>;
 }
 
-export function TeamResults({ teams, active, onSelectTeam, teamChoices, record, navigation, renderInput, renderSchedule, renderFollowUpReminder, followUpPlayerIds, staffHandsetRoster = false, staffBridge, messagingEnabled = true, legacyResults = false }: {
-  teams: SharedTeam[]; active: number; onSelectTeam: (team: number) => void; teamChoices?: TeamChoices; record: RecordAction;
+export function TeamResults({ teams, active, onSelectTeam, teamChoices, teamIdentity, record, navigation, renderInput, renderSchedule, renderFollowUpReminder, followUpPlayerIds, staffHandsetRoster = false, staffBridge, messagingEnabled = true, legacyResults = false }: {
+  teams: SharedTeam[]; active: number; onSelectTeam: (team: number) => void; teamChoices?: TeamChoices; teamIdentity?: string; record: RecordAction;
   navigation: ReportNavigation; renderInput?: () => ReactNode; renderSchedule?: () => ReactNode;
   followUpPlayerIds?: readonly string[];
   renderFollowUpReminder?: (index: number, audience: FollowUpAudience) => ReactNode;
@@ -203,8 +203,9 @@ export function TeamResults({ teams, active, onSelectTeam, teamChoices, record, 
       {usageEnabled && <p className="cv-usage-note">PoseTek records demo opens and which controls are used. Player details and message text stay private.</p>}
     </div>
     {navigation.section === "input" && renderInput ? renderInput() : navigation.section && (
-      <ReportDialog key={`${navigation.section}-${team.team}`} section={navigation.section} teamPicker={panelPicker}
+      <ReportDialog key={navigation.section} section={navigation.section} teamPicker={panelPicker}
         teamTab={choices.names.length === 2 ? "cr-panel-content-tab-" + choices.active : undefined} close={navigation.close}>
+        <Fragment key={teamIdentity ?? active}>
         {navigation.section === "input" && <p>Coaching notes are unavailable on this read-only report.</p>}
         {navigation.section === "schedule" && (renderSchedule ? renderSchedule() : <SnapshotSchedule team={team}/>)}
         {navigation.section === "results" && (legacyResults
@@ -225,6 +226,7 @@ export function TeamResults({ teams, active, onSelectTeam, teamChoices, record, 
           ? <StaffFollowUp key={team.team} {...followUp} bridge={staffBridge}/>
           : <CompactFollowUp key={team.team} {...followUp} showCompletions messagingEnabled={messagingEnabled}
               renderConversation={() => <ReportConversation/>} renderComposer={audience => renderFollowUpReminder?.(active, audience)}/>)}
+        </Fragment>
       </ReportDialog>
     )}
   </main>;
