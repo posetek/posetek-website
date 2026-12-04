@@ -25,6 +25,10 @@ outside the approved change. The latest production receipt below identifies the 
 also use the current published deploy to carry forward the app and sign-in
 entry. Keep `[skip netlify]` on every source and receipt merge.
 
+## Coach schedule requests and texting availability — December 3, 2026
+
+Production `6b120c9ad3a27e27546c5bc1` serves team-scoped schedule requests, the staff review queue and disabled family texting controls. The protected baseline contains 3,102 files and 37 recovery mappings. [Production receipt](docs/releases/receipts/COACH_SCHEDULE_REQUESTS_AND_TEXTING_STATUS_PRODUCTION.json)
+
 ## Signed-in coach report — December 2, 2026
 
 Production `6b10d4ea75a045188a148c37` serves [the coach report](https://posetek.net/coach-report) on runtime `1f5ade8`. The protected baseline contains 3,070 files and 37 local recovery mappings. [Source PR #198](https://github.com/posetek/posetek-website/pull/198) · [Production receipt](docs/releases/receipts/SIGNED_IN_COACH_REPORT_PRODUCTION.json)
