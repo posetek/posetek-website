@@ -3,7 +3,7 @@ import * as React from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { auth } from "../../lib/firebase";
 import { callSocial } from "./api";
-import { formatMeasurement, mergeActivities, initials, formatDate, commentCountText } from "./model";
+import { formatMeasurement, mergeActivities, initials, formatDate, commentCountText, openReportAge } from "./model";
 import PlayerShell, { playerTabPath } from "../athlete-portal/player/PlayerShell";
 import { communityPanel, communityPanelPath, communityPersonPath } from "./navigation";
 import { coachWorkspacePath } from "../../lib/coach-navigation";
@@ -25,10 +25,12 @@ var sampleContext = {
   staff: false,
   admin: false,
   enabled: true,
+  sharingRevision: null,
   preferences: {
+    shareWorkouts: false,
     audience: `organization`,
     automatic: true,
-    videos: true
+    videos: false
   }
 };
 var sampleActivityDefaults = {
@@ -170,6 +172,7 @@ var audienceLabels = {
   friends: `Friends only`,
   private: `Only me`
 };
+const outdoorAudienceLabels = { ...audienceLabels, organization: 'My organization', friends: 'Friends in my organization' };
 function Icon({ name }) {
   return <span className={`material-symbols-outlined`} aria-hidden={`true`}>
     {name}
@@ -190,7 +193,8 @@ function FeedPage({ embedded = false, organizationId: workspaceOrganizationId, o
   let [error, setError] = React.useState(``);
   let [scope, setScope] = React.useState(`all`);
   let requestedPanel = communityPanel(location.search);
-  let panel = requestedPanel === `moderation` && !context?.admin ? `feed` : requestedPanel;
+  const withdrawalOnly = context?.enabled === false && !!context.playerId && !context.admin;
+  let panel = withdrawalOnly ? `settings` : requestedPanel === `moderation` && !context?.admin ? `feed` : requestedPanel;
   let setPanel = next => navigate(communityPanelPath(location.pathname, location.search, next));
   let [activities, setActivities] = React.useState(preview ? sampleActivities : []);
   let [cursor, setCursor] = React.useState(null);
@@ -322,7 +326,7 @@ function FeedPage({ embedded = false, organizationId: workspaceOrganizationId, o
   /* oxlint-disable react/set-state-in-effect -- Preserve deployed state resets before loading a different viewer, audience, or directory. */
   /* oxlint-disable react-hooks/exhaustive-deps -- These refs are request counters, not DOM nodes; cleanup must invalidate their latest values. */
   React.useEffect(() => {
-    if (context) {
+    if (context && context.enabled !== false) {
       setActivities([]);
       setCursor(null);
       loadFeed();
@@ -454,8 +458,8 @@ function FeedPage({ embedded = false, organizationId: workspaceOrganizationId, o
       </aside>}
       <Content className={`social-main`}>
         {sharedChrome && <nav className="social-toolbar" aria-label="Community sections">
-          <button aria-current={panel === `feed` ? `page` : undefined} onClick={() => setPanel(`feed`)}><Icon name="dynamic_feed" /><span>Activity</span></button>
-          <button aria-current={panel === `people` ? `page` : undefined} onClick={() => setPanel(`people`)}><Icon name="person_add" /><span>Find people</span></button>
+          {!withdrawalOnly && <button aria-current={panel === `feed` ? `page` : undefined} onClick={() => setPanel(`feed`)}><Icon name="dynamic_feed" /><span>Activity</span></button>}
+          {!withdrawalOnly && <button aria-current={panel === `people` ? `page` : undefined} onClick={() => setPanel(`people`)}><Icon name="person_add" /><span>Find people</span></button>}
           <button aria-current={panel === `settings` ? `page` : undefined} onClick={() => setPanel(`settings`)}><Icon name="tune" /><span>Sharing settings</span></button>
           {context?.admin && <button aria-current={panel === `moderation` ? `page` : undefined} onClick={() => setPanel(`moderation`)}><Icon name="flag" /><span>Reports</span></button>}
         </nav>}
@@ -522,7 +526,7 @@ function FeedPage({ embedded = false, organizationId: workspaceOrganizationId, o
               </button>)}
             </nav>
             <div className={`social-feed`} aria-busy={loading}>
-              {activities.map(e => <ActivityCard activity={e} organizationId={organizationId} preview={preview} onChange={e => setActivities(t => t.map(t => t.id === e.id ? e : t))} onPerson={e => {
+              {activities.map(e => <ActivityCard activity={e} shareWorkouts={context.preferences.shareWorkouts === true} sharingRevision={context.sharingRevision} organizationId={organizationId} preview={preview} onChange={e => setActivities(t => t.map(t => t.id === e.id ? e : t))} onPerson={e => {
                 if (embedded && onNavigatePlayer) onNavigatePlayer(e);
                 else navigate(communityPersonPath(location.pathname, location.search, e));
               }} key={`${context.uid}:${e.id}`} />)}
@@ -550,10 +554,9 @@ function FeedPage({ embedded = false, organizationId: workspaceOrganizationId, o
             </p>}
           </>}
           {panel === `people` && <People context={context} linkedPlayer={linkedPlayer} preview={preview} organizationId={organizationId} key={context.uid + (organizationId || ``) + (linkedPlayer || ``)} />}
-          {panel === `settings` && <SharingSettings context={context} preview={preview} organizationId={organizationId} onSave={e => setContext({
-            ...context,
-            preferences: e
-          })} key={`${context.uid}:${organizationId || ``}`} />}
+          {panel === `settings` && <SharingSettings context={context} preview={preview} organizationId={organizationId} onSave={(preferences, sharingRevision) =>
+            setContext(current => current === context ? { ...current, preferences, sharingRevision } : current)
+          } key={`${context.uid}:${organizationId || ``}`} />}
           {panel === `moderation` && context.admin && <Moderation key={JSON.stringify([context.uid, organizationId])} organizationId={organizationId} />}
         </>}
       </Content>
@@ -604,15 +607,15 @@ function FeedPage({ embedded = false, organizationId: workspaceOrganizationId, o
     window.scrollTo({ top: 0 });
   }}>{content}</PlayerShell> : content;
 }
-function ActivityCard({ activity, organizationId, preview, onChange, onPerson }) {
-  let viewAsPlayerId = new URLSearchParams(useLocation().search).get(`viewAsPlayerId`) || void 0;
+function ActivityCard({ activity, shareWorkouts = false, sharingRevision, organizationId, preview, onChange, onPerson }) {
+  const location = useLocation();
+  let viewAsPlayerId = new URLSearchParams(location.search).get(`viewAsPlayerId`) || void 0;
+  const outdoor = !!(activity.outdoorActivity || activity.outdoorAudience);
   let [busy, setBusy] = React.useState(false);
   let [error, setError] = React.useState(``);
   let [commentsOpen, setCommentsOpen] = React.useState(false);
   let [videoUrl, setVideoUrl] = React.useState(``);
   let [videoNotice, setVideoNotice] = React.useState(``);
-  let [reportReason, setReportReason] = React.useState(``);
-  let reportSubmissionId = React.useRef(null);
   let [notice, setNotice] = React.useState(``);
   let mounted = React.useRef(true);
   let viewerUid = auth.currentUser?.uid;
@@ -799,29 +802,50 @@ function ActivityCard({ activity, organizationId, preview, onChange, onPerson })
       <summary>
         {`Activity options`}
       </summary>
-      {activity.mine ? <>
+      {activity.mine && <>
+        {activity.canSubmitVideoForReview === true && !preview && !viewAsPlayerId && <>
+          <p>Submit this saved rep to let a PoseTek moderator watch it. Your Community audience can watch only after approval, while your video sharing is on.</p>
+          <button type="button" disabled={busy} onClick={() => void runAction(async () => {
+            if (!viewerUid || viewerUid !== activity.authorUid || viewerUid !== auth.currentUser?.uid) {
+              throw new Error("Your account changed. Reload before submitting this video.");
+            }
+            const result = await callSocial("getSocialMedia", { id: activity.id, action: "submitForReview", expectedUid: viewerUid, organizationId });
+            if (!mounted.current || auth.currentUser?.uid !== viewerUid) return;
+            const messages = {
+              pending: "Video awaiting review. Your Community audience cannot watch it yet.",
+              approved: "This video is approved for your current sharing audience.",
+              rejected: "This video was declined and is private in Community.",
+            };
+            if (!Object.hasOwn(messages, result?.status)) throw new Error("The server did not confirm the video review request.");
+            setNotice(messages[result.status]);
+          })}>Submit video for review</button>
+        </>}
         <label>
           {`Audience`}
-          <select disabled={busy || !!viewAsPlayerId} value={activity.audience} onChange={n => void runAction(async () => {
+          <select disabled={busy || !!viewAsPlayerId || (!outdoor && !shareWorkouts)} value={activity.audience} onChange={n => void runAction(async () => {
             await callSocial(`setSocialVisibility`, {
               id: activity.id,
               audience: n.target.value,
-              hidden: activity.hidden,
+              ...(!outdoor && { sharingDisclosureVersion: 1, expectedSharingRevision: sharingRevision }),
               organizationId: organizationId,
               viewAsPlayerId: viewAsPlayerId
             });
             await refreshActivity();
           })}>
-            {Object.entries(audienceLabels).map(([e, t]) => <option value={e} key={e}>
+            {Object.entries(activity.outdoorAudience ? outdoorAudienceLabels : audienceLabels).map(([e, t]) => <option value={e} key={e}>
               {t}
             </option>)}
           </select>
         </label>
-        <button disabled={busy || !!viewAsPlayerId} onClick={() => void runAction(async () => {
+        {activity.outdoorAudience && <p>Your iPhone audience is set to {outdoorAudienceLabels[activity.outdoorAudience]}. Feed settings can narrow who sees this activity.</p>}
+        {!outdoor && <p>{shareWorkouts ? 'Your audience in Sharing settings limits who can see this activity.' : <>
+          To share this activity, allow workout sharing in <Link to={communityPanelPath(location.pathname, location.search, 'settings')}>Sharing settings</Link>.
+        </>}</p>}
+        <button disabled={busy || !!viewAsPlayerId || (!outdoor && !shareWorkouts && activity.hidden)} onClick={() => void runAction(async () => {
           await callSocial(`setSocialVisibility`, {
             id: activity.id,
-            audience: activity.audience,
             hidden: !activity.hidden,
+            ...(!outdoor && { sharingDisclosureVersion: 1, expectedSharingRevision: sharingRevision }),
             organizationId: organizationId,
             viewAsPlayerId: viewAsPlayerId
           });
@@ -829,34 +853,10 @@ function ActivityCard({ activity, organizationId, preview, onChange, onPerson })
         })}>
           {activity.hidden ? `Show activity again` : `Hide activity from others`}
         </button>
-      </> : <form onSubmit={n => {
-        n.preventDefault();
-        runAction(async () => {
-          reportSubmissionId.current ??= crypto.randomUUID();
-          const result = await callSocial(`reportSocialActivity`, {
-            id: activity.id,
-            reason: reportReason,
-            submissionId: reportSubmissionId.current,
-            organizationId: organizationId,
-            viewAsPlayerId: viewAsPlayerId
-          });
-          if (result.ok !== true) throw new Error("The server did not confirm this report.");
-          reportSubmissionId.current = null;
-          setReportReason(``);
-          setNotice(`Report sent to PoseTek.`);
-        });
-      }}>
-        <label>
-          {`Report a problem`}
-          <textarea required={true} maxLength={500} disabled={busy} value={reportReason} onChange={e => {
-            reportSubmissionId.current = null;
-            setReportReason(e.target.value);
-          }} />
-        </label>
-        <button disabled={busy || !!viewAsPlayerId}>
-          {`Send report`}
-        </button>
-      </form>}
+      </>}
+      {activity.mine ? <button type="button" onClick={() => setCommentsOpen(true)}>
+        Report a comment on this activity
+      </button> : <ReportForm activityId={activity.id} organizationId={organizationId} readOnly={preview || !!viewAsPlayerId} />}
     </details>
     {commentsOpen && <Comments activity={activity} preview={preview} organizationId={organizationId} onChanged={refreshActivity} />}
     {notice && <p className={`social-notice`} role={`status`}>
@@ -866,6 +866,49 @@ function ActivityCard({ activity, organizationId, preview, onChange, onPerson })
       {error}
     </p>}
   </article>;
+}
+function ReportForm({ activityId, commentId, organizationId, readOnly }) {
+  const [reason, setReason] = React.useState("");
+  const [busy, setBusy] = React.useState(false);
+  const [notice, setNotice] = React.useState("");
+  const [error, setError] = React.useState("");
+  const submissionId = React.useRef(null);
+
+  async function submit(event) {
+    event.preventDefault();
+    if (readOnly || busy) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      submissionId.current ??= crypto.randomUUID();
+      const result = await callSocial("reportSocialActivity", {
+        id: activityId, ...(commentId && { commentId }), reason, submissionId: submissionId.current, organizationId,
+      });
+      if (result.ok !== true) throw new Error("The server did not confirm this report.");
+      submissionId.current = null;
+      setReason("");
+      setNotice("Report sent to PoseTek.");
+    } catch (error) {
+      setError(error.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <form onSubmit={submit}>
+    <label>
+      {commentId ? "Why are you reporting this comment?" : "Report a problem"}
+      <textarea required maxLength={500} disabled={busy || readOnly} value={reason} onChange={event => {
+        submissionId.current = null;
+        setNotice("");
+        setReason(event.target.value);
+      }} />
+    </label>
+    <button disabled={busy || readOnly}>Send report</button>
+    {notice && <p role="status">{notice}</p>}
+    {error && <p role="alert">{error}</p>}
+  </form>;
 }
 function Comments({ activity, organizationId, preview, onChanged }) {
   let viewAsPlayerId = new URLSearchParams(useLocation().search).get(`viewAsPlayerId`) || void 0;
@@ -936,6 +979,10 @@ function Comments({ activity, organizationId, preview, onChanged }) {
       <small>
         {formatDate(n.createdAt)}
       </small>
+      {n.uid !== auth.currentUser?.uid && <details>
+        <summary>Report comment</summary>
+        <ReportForm activityId={activity.id} commentId={n.id} organizationId={organizationId} readOnly={preview || !!viewAsPlayerId} />
+      </details>}
       {n.canDelete && <button disabled={busy || !!viewAsPlayerId} onClick={() => void saveComment(async () => {
         await callSocial(`saveSocialComment`, {
           id: activity.id,
@@ -1144,68 +1191,75 @@ function SharingSettings({ context, organizationId, preview, onSave }) {
   let [preferences, setPreferences] = React.useState(context.preferences);
   let [busy, setBusy] = React.useState(false);
   let [notice, setNotice] = React.useState(``);
+  const withdrawalOnly = context.enabled === false;
+  const supportsConsent = typeof context.preferences.shareWorkouts === 'boolean' &&
+    (context.sharingRevision === null || typeof context.sharingRevision === 'string');
   return <section className={`social-settings`}>
-    <p className={`social-eyebrow`}>
-      {`Your activity. Your choice.`}
-    </p>
-    <h1>
-      {`Sharing settings`}
-    </h1>
-    <p>
-      {`These defaults apply to activity without an individual audience override. Video sharing applies to all of your activity.`}
-    </p>
-    {context.playerId ? <form onSubmit={e => {
+    <h1>Sharing settings</h1>
+    {!context.playerId ? <p>Activity sharing preferences belong to athlete accounts.</p> : !supportsConsent ? <p role="status">
+      Workout and video sharing settings are unavailable. Reload this page to check again.
+    </p> : <form onSubmit={e => {
       e.preventDefault();
-      if (preview || viewAsPlayerId) {
-        setNotice(`Read-only preview — settings were not saved.`);
+      if (busy || preview || viewAsPlayerId) return;
+      if (auth.currentUser?.uid !== context.uid) {
+        setNotice('Your account changed. Reload before saving sharing settings.');
         return;
       }
       setBusy(true);
+      setNotice('');
       callSocial(`saveSocialPreferences`, {
-        ...preferences,
-        organizationId: organizationId,
-        viewAsPlayerId: viewAsPlayerId
-      }).then(() => {
-        setNotice(`Sharing settings saved.`);
-        onSave(preferences);
-      }).catch(e => setNotice(e.message)).finally(() => setBusy(false));
+        shareWorkouts: preferences.shareWorkouts,
+        videos: preferences.videos,
+        audience: preferences.audience,
+        automatic: preferences.automatic,
+        expectedSharing: context.preferences,
+        expectedSharingRevision: context.sharingRevision,
+        expectedUid: context.uid,
+        sharingDisclosureVersion: 1,
+        organizationId
+      }).then(result => {
+        if (auth.currentUser?.uid !== context.uid) return;
+        if (typeof result?.sharingRevision !== 'string' || !result.sharingRevision) {
+          setNotice('Could not confirm your sharing settings. Reload to check them.');
+          return;
+        }
+        setNotice('Sharing settings saved.');
+        onSave(preferences, result.sharingRevision);
+      }).catch(error => setNotice(error.code === 'functions/aborted'
+        ? 'Your sharing settings changed elsewhere. Reload this page to review them before saving.'
+        : error.message)).finally(() => setBusy(false));
     }}>
-      <fieldset disabled={busy || !!viewAsPlayerId}>
+      {withdrawalOnly && <p>Community access is paused. You can still turn off workout or video sharing here.</p>}
+      <fieldset disabled={busy || preview || !!viewAsPlayerId}>
+        <label className="social-check">
+          <input type="checkbox" disabled={withdrawalOnly && !context.preferences.shareWorkouts} checked={preferences.shareWorkouts} onChange={e => {
+            const enabled = e.target.checked;
+            setPreferences({ ...preferences, shareWorkouts: enabled, videos: enabled && preferences.videos });
+          }} />
+          Share my workouts and drill results in Community
+        </label>
+        <p>This includes past and future completed workouts and measured sessions, with drill names, results and rep counts. Organization + friends includes players, coaches and staff in your organization and accepted connections, including those in other organizations.</p>
         <label>
-          {`Default audience`}
-          <select value={preferences.audience} onChange={e => setPreferences({
-            ...preferences,
-            audience: e.target.value
-          })}>
-            {Object.entries(audienceLabels).map(([e, t]) => <option value={e} key={e}>
-              {t}
-            </option>)}
+          Audience
+          <select disabled={withdrawalOnly} value={preferences.audience} onChange={e => setPreferences({ ...preferences, audience: e.target.value })}>
+            {Object.entries(audienceLabels).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
           </select>
         </label>
-        <label className={`social-check`}>
-          <input type={`checkbox`} checked={preferences.automatic} onChange={e => setPreferences({
-            ...preferences,
-            automatic: e.target.checked
-          })} />
-          {`Automatically share recorded sessions and finished workouts`}
+        <label className="social-check">
+          <input type="checkbox" disabled={withdrawalOnly} checked={preferences.automatic} onChange={e => setPreferences({ ...preferences, automatic: e.target.checked })} />
+          Automatically include eligible activity in my feed audience
         </label>
-        <label className={`social-check`}>
-          <input type={`checkbox`} checked={preferences.videos} onChange={e => setPreferences({
-            ...preferences,
-            videos: e.target.checked
-          })} />
-          {`Include saved rep videos`}
+        <p>When automatic sharing is off, use Activity options to share individual workouts after allowing workout sharing. For outdoor activities, your iPhone sharing choice also applies.</p>
+        <label className="social-check">
+          <input type="checkbox" disabled={!preferences.shareWorkouts || (withdrawalOnly && !context.preferences.videos)} checked={preferences.shareWorkouts && preferences.videos} onChange={e => setPreferences({ ...preferences, videos: e.target.checked })} />
+          Share saved rep videos with the same audience
         </label>
-        <p>
-          {`Turning off sharing stops new video links immediately. A link already issued can remain playable for up to five minutes.`}
-        </p>
-        <button className={`social-primary`} disabled={busy || !!viewAsPlayerId}>
-          {`Save preferences`}
-        </button>
+        <p>To share a recording, open its Activity options and select Submit video for review. A PoseTek moderator can watch the recording you submit. Your audience can watch only the version the moderator approves. If you replace it, submit the new recording for review.</p>
+        <p>You can withdraw either choice here. Once saved, turning off workout sharing hides those activities from other feed viewers. Turning off video sharing stops new playback links for other viewers. A link already issued can play for up to five minutes.</p>
+        <button className="social-primary" disabled={withdrawalOnly &&
+          preferences.shareWorkouts === context.preferences.shareWorkouts && preferences.videos === context.preferences.videos}>Save preferences</button>
       </fieldset>
-    </form> : <p>
-      {`Activity sharing preferences belong to athlete accounts.`}
-    </p>}
+    </form>}
     {notice && <p role={`status`}>
       {notice}
     </p>}
@@ -1223,45 +1277,77 @@ const moderationOutcomes = {
 function Moderation({ organizationId }) {
   const viewAsPlayerId = new URLSearchParams(useLocation().search).get("viewAsPlayerId") || undefined;
   const [reports, setReports] = React.useState([]);
-  const [resolved, setResolved] = React.useState(false);
+  const [queue, setQueue] = React.useState("open");
   const [cursor, setCursor] = React.useState(null);
   const [error, setError] = React.useState("");
   const [loaded, setLoaded] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [media, setMedia] = React.useState(null);
+  const [watchedToken, setWatchedToken] = React.useState(null);
+  const videoRef = React.useRef(null);
   const request = React.useRef(0);
+  const videoQueue = queue === "videos";
 
   const loadReports = React.useCallback(async (after) => {
     const generation = ++request.current;
     try {
       const page = await callSocial("moderateSocialActivity", {
-        organizationId, viewAsPlayerId, resolved, ...(after && { cursor: after }),
+        organizationId, viewAsPlayerId, ...(videoQueue ? { action: "listVideoReviews" } : { resolved: queue === "resolved" }),
+        ...(after && { cursor: after }),
       });
       if (generation !== request.current) return;
-      setReports(previous => after ? mergeActivities(previous, page.reports || []) : (page.reports || []));
+      const rows = videoQueue ? page.reviews : page.reports;
+      if (!Array.isArray(rows)) throw new Error("This moderation queue is unavailable. Refresh to try again.");
+      setReports(previous => after ? mergeActivities(previous, rows) : rows);
       setCursor(page.cursor || null);
       setLoaded(true);
     } catch (error) {
       if (generation === request.current) throw error;
     }
-  }, [organizationId, viewAsPlayerId, resolved]);
+  }, [organizationId, viewAsPlayerId, queue, videoQueue]);
 
   React.useEffect(() => {
     loadReports().catch(error => setError(error.message));
     return () => { request.current += 1; };
   }, [loadReports]);
 
+  React.useEffect(() => {
+    const video = videoRef.current;
+    if (!media || !video) return;
+    video.src = media.url;
+    const clear = () => setMedia(current => current === media ? null : current);
+    const onVisibility = () => { if (document.hidden || Date.now() >= media.expiresAt) clear(); };
+    const timer = window.setTimeout(clear, Math.min(5 * 60 * 1000, Math.max(0, media.expiresAt - Date.now())));
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+    };
+  }, [media]);
+
   async function act(report, action) {
+    if (busy || viewAsPlayerId) return;
+    const token = media?.id === report.id && media.expiresAt > Date.now() && media.reviewToken;
+    const decision = action === "approveVideo" || action === "rejectVideo";
+    if (decision && (!token || (action === "approveVideo" && watchedToken !== token))) return;
+    const generation = request.current;
     setBusy(true);
     setError("");
     setMedia(null);
+    setWatchedToken(null);
     try {
       const result = await callSocial("moderateSocialActivity", {
-        reportId: report.id, action, organizationId, viewAsPlayerId,
+        ...(videoQueue ? { reviewId: report.id } : { reportId: report.id }), action, organizationId, viewAsPlayerId,
+        ...(decision && { reviewToken: token }),
       });
-      if (action === "media") {
-        if (!result.url) throw new Error("This video is no longer available.");
-        setMedia({ id: report.id, url: result.url });
+      if (generation !== request.current) return;
+      if (action === "media" || action === "previewVideo") {
+        if (!result.url || !Number.isFinite(result.expiresAt) || result.expiresAt <= Date.now()) throw new Error("This video is no longer available.");
+        if (videoQueue && !result.reviewToken) throw new Error("This preview cannot be used to approve a video.");
+        if (!document.hidden) setMedia({ id: report.id, url: result.url, expiresAt: result.expiresAt, reviewToken: result.reviewToken });
       } else {
         if (result.ok !== true) throw new Error("The server did not confirm this moderation action.");
         await loadReports();
@@ -1276,14 +1362,34 @@ function Moderation({ organizationId }) {
   return <section>
     <h1>Social reports</h1>
     <label>Show reports{" "}
-      <select value={resolved ? "resolved" : "open"} disabled={busy}
-        onChange={event => { setResolved(event.target.value === "resolved"); setLoaded(false); setReports([]); setCursor(null); setMedia(null); setError(""); }}>
+      <select value={queue} disabled={busy}
+        onChange={event => { setQueue(event.target.value); setLoaded(false); setReports([]); setCursor(null); setMedia(null); setWatchedToken(null); setError(""); }}>
         <option value="open">Open</option><option value="resolved">Resolved</option>
+        <option value="videos">Videos awaiting review</option>
       </select>
     </label>
+    <button type="button" disabled={busy} onClick={async () => {
+      setBusy(true); setError(""); setMedia(null); setWatchedToken(null);
+      try { await loadReports(); } catch (error) { setError(error.message); } finally { setBusy(false); }
+    }}>Refresh queue</button>
+    {queue === "open" && <p>Address threats of serious harm immediately. Check every page for open reports and the support mailbox for concerns sent to the <Link to="/support">published support address</Link>.</p>}
+    {videoQueue && <p>Watch each submitted recording before deciding. Decline footage with harassment, threats, sexual content, graphic violence or a privacy violation.</p>}
     {error && <p role="alert">{error}</p>}
     {reports.map(report => {
       const reviewerDisabled = busy || !!viewAsPlayerId;
+      if (videoQueue) return <article className="social-card" key={report.id}>
+        <h2>{report.title}</h2>
+        <p>{report.author}</p>
+        {report.createdAt > 0 && <p>Submitted <time dateTime={new Date(report.createdAt).toISOString()}>{formatDate(report.createdAt)}</time></p>}
+        <button type="button" disabled={reviewerDisabled} onClick={() => act(report, "previewVideo")}>Preview submitted video</button>
+        {media?.id === report.id && <>
+          <video ref={videoRef} controls playsInline preload="none" onEnded={() => setWatchedToken(media.reviewToken)}
+            onError={() => { setWatchedToken(null); setError("Playback failed. Open a fresh preview or decline this recording."); }} />
+          <button type="button" disabled={reviewerDisabled || watchedToken !== media.reviewToken}
+            onClick={() => act(report, "approveVideo")}>Approve video for sharing</button>
+          <button type="button" disabled={reviewerDisabled} onClick={() => act(report, "rejectVideo")}>Decline video</button>
+        </>}
+      </article>;
       return <article className="social-card" key={report.id}>
         <h2>{report.commentId ? "Reported comment" : "Reported activity"}</h2>
         {report.evidence && <>
@@ -1291,11 +1397,13 @@ function Moderation({ organizationId }) {
           {report.evidence.text && <p>{report.evidence.text}</p>}
         </>}
         <p>{report.reason}</p>
+        {report.createdAt > 0 && <p>Received <time dateTime={new Date(report.createdAt).toISOString()}>{formatDate(report.createdAt)}</time></p>}
+        {!report.resolved && <p>{openReportAge(report.createdAt)}</p>}
         {report.details && <p>{report.details}</p>}
         {report.resolved && <p>{moderationOutcomes[report.resolution] || "Report resolved"}</p>}
         {report.evidence?.hasVideo && <button type="button" disabled={reviewerDisabled}
           onClick={() => act(report, "media")}>Watch reported video</button>}
-        {media?.id === report.id && <video controls src={media.url} />}
+        {media?.id === report.id && <video ref={videoRef} controls preload="none" />}
         {!report.resolved && <>
           <button type="button" disabled={reviewerDisabled}
             onClick={() => act(report, report.commentId ? "removeComment" : "hide")}>
@@ -1314,12 +1422,12 @@ function Moderation({ organizationId }) {
           onClick={() => act(report, "resume")}>Resume Social access</button>}
       </article>;
     })}
-    {!loaded && !error && <p role="status">Loading reports…</p>}
-    {loaded && !reports.length && <p>{resolved ? "No resolved reports." : "No open reports."}</p>}
+    {!loaded && !error && <p role="status">Loading queue…</p>}
+    {loaded && !reports.length && <p>{videoQueue ? "No videos awaiting review on this page." : queue === "resolved" ? "No resolved reports." : "No open reports."}</p>}
     {cursor && <button type="button" disabled={busy} onClick={async () => {
       setBusy(true);
       try { await loadReports(cursor); } catch (error) { setError(error.message); } finally { setBusy(false); }
-    }}>Load more reports</button>}
+    }}>{videoQueue ? "Load more submissions" : "Load more reports"}</button>}
   </section>;
 }
 function AdminDirectory({ organizationId, selectedPlayer, onSwitch }) {
@@ -1392,4 +1500,4 @@ function AdminDirectory({ organizationId, selectedPlayer, onSwitch }) {
     </p>}
   </section>;
 }
-export { ActivityCard, FeedPage as default };
+export { ActivityCard, SharingSettings, FeedPage as default };

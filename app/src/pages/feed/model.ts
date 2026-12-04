@@ -22,3 +22,12 @@ export function formatDate(timestamp: number): string {
     month: "short", day: "numeric", hour: "numeric", minute: "2-digit",
   }).format(timestamp);
 }
+
+export function openReportAge(createdAt: number, now = Date.now()): string {
+  if (!Number.isFinite(createdAt) || createdAt <= 0) return "Receipt time unavailable";
+  const hours = Math.floor(Math.max(0, now - createdAt) / 3_600_000);
+  if (hours === 0) return "Received less than an hour ago";
+  if (hours < 24) return `Open for ${hours} ${hours === 1 ? "hour" : "hours"}`;
+  const days = Math.floor(hours / 24);
+  return `Open for ${days} ${days === 1 ? "day" : "days"}${hours >= 72 ? " · 3-day response due" : ""}`;
+}

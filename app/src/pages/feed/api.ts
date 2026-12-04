@@ -16,7 +16,8 @@ const mutationNames = new Set<SocialCallableName>([
 export function createSocialApi(transport: SocialTransport): SocialApi {
   return async <Name extends SocialCallableName>(name: Name, data: SocialRequests[Name]) => {
     const viewer = data as { viewAsPlayerId?: string; id?: string; action?: string };
-    const mutation = mutationNames.has(name) || (name === "moderateSocialActivity" && (!!viewer.id || !!viewer.action));
+    const mutation = mutationNames.has(name) || (name === "getSocialMedia" && viewer.action === "submitForReview") ||
+      (name === "moderateSocialActivity" && (!!viewer.id || !!viewer.action));
     // Defense in depth for new consumers. The recovered backend also enforces
     // this rule; removing disabled buttons can never authorize an admin preview write.
     if (viewer.viewAsPlayerId && mutation) throw new Error("Athlete previews are read-only.");
