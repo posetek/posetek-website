@@ -185,6 +185,9 @@ describe("getSafeReturnToUrl", () => {
     expect(getSafeReturnToUrl(url("/admin/feedback"), BASE, ORIGIN)).toBe(`${ORIGIN}/admin/feedback`);
     expect(getSafeReturnToUrl(url("https://evil.example/feedback?source=results"), BASE, ORIGIN)).toBeNull();
   });
+  it("keeps the staff schedule request destination after sign-in", () => {
+    expect(getSafeReturnToUrl(url("/admin/schedule-requests"), BASE, ORIGIN)).toBe(ORIGIN + "/admin/schedule-requests");
+  });
   it("returns null when there is no returnTo param", () => {
     expect(getSafeReturnToUrl("", BASE, ORIGIN)).toBeNull();
     expect(getSafeReturnToUrl("?foo=bar", BASE, ORIGIN)).toBeNull();
