@@ -3,8 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { clubCall } from "../../lib/organization-data";
 import { getAdminLeaderPreviewAccess, getOrganizationLeaderAccess } from "../../lib/organization-leader-access";
 import { checkReport, getLeaderReport, getRecoveryPlayers, reportDates, reportWeek, validReportDates } from "./leaderReport";
-import type { CoachOutreach, LeaderQuery, LeaderReport, Metrics, TeamMetrics } from "./leaderReport";
-import { CoachActivity, CoachRanking, TeamActivity } from "./LeaderActivity";
+import type { CoachOutreach, LeaderQuery, LeaderReport, Metrics, TeamMetrics, TeamPlayerRow } from "./leaderReport";
+import { CoachActivity, CoachRanking, TeamActivity, TeamPlayers } from "./LeaderActivity";
 
 const { invoke, callable } = vi.hoisted(() => {
   const invoke = vi.fn();
@@ -20,6 +20,10 @@ const coach: CoachOutreach = { coachUid: "coach-a", coachName: "Coach A", teamId
   sentPlayers: 9, deliveredPlayers: 7, unavailablePlayers: 3, lastSentAtMs: Date.parse("2026-11-30T00:15:00Z"), coverage: "complete" };
 const report: LeaderReport = { ...query, organizationName: "Club A", teams: [{ id: "team-a", name: "Team A" }],
   totals, teamRows: [{ ...totals, teamName: "Team A", teamId: "team-a" }], coachActivity: { outreach: [coach], ranking: [] } };
+const athlete: TeamPlayerRow = { teamId: "team-a", displayName: "Alex Green",
+  signIn: { status: "recorded", lastSignInAtMillis: Date.parse("2026-12-03T00:30:00Z") },
+  activeMinutes: 12.5, lastActiveDate: "2026-11-26", workoutsStarted: 3, workoutsCompleted: 2 };
+
 beforeEach(() => vi.clearAllMocks());
 
 describe("organization leader report contract", () => {
@@ -70,6 +74,15 @@ describe("organization leader report contract", () => {
     expect(() => checkReport({ ...scoped, teamRows: [{ ...report.teamRows[0], teamId: null }] }, scoped)).toThrow();
     expect(() => checkReport({ ...scoped, coachActivity: { ...report.coachActivity, outreach: [{ ...coach, teamId: "other" }] } }, scoped)).toThrow();
   });
+  it("only accepts complete named rosters within the requested team and permits older aggregate reports", () => {
+    const scopedQuery = { ...query, teamId: "team-a" };
+    const scoped = { ...report, teamId: "team-a", totals: { ...totals, roster: 1 } };
+    expect(checkReport(scoped, scopedQuery)).toBe(scoped);
+    expect(checkReport({ ...scoped, playerRows: [athlete] }, scopedQuery).playerRows).toEqual([athlete]);
+    expect(() => checkReport({ ...report, playerRows: [athlete] }, query)).toThrow();
+    expect(() => checkReport({ ...scoped, playerRows: [{ ...athlete, teamId: "other" }] }, scopedQuery)).toThrow();
+    expect(() => checkReport({ ...scoped, playerRows: [] }, scopedQuery)).toThrow();
+  });
   it("requires confirmation of the requested club and explicit preview role", async () => {
     const preview = { role: "admin-preview", organizationId: "club-a", organizationName: "Club A" };
     mockedCall.mockResolvedValueOnce(preview);
@@ -95,6 +108,31 @@ describe("organization leader report contract", () => {
 });
 
 describe("organization leader evidence", () => {
+  it("presents account sign-in separately from period activity and preserves duplicate names", () => {
+    const players: TeamPlayerRow[] = [athlete,
+      { ...athlete, displayName: "Same Name", activeMinutes: null, lastActiveDate: null,
+        signIn: { status: "unknown", lastSignInAtMillis: null }, workoutsCompleted: null, workoutsStarted: null },
+      { ...athlete, displayName: "Same Name", activeMinutes: 0, lastActiveDate: null,
+        signIn: { status: "none", lastSignInAtMillis: null } },
+      { ...athlete, displayName: "", activeMinutes: 0.01, signIn: { status: "unlinked", lastSignInAtMillis: null } }];
+    const html = renderToStaticMarkup(<TeamPlayers report={{...report, teamId: "team-a", playerRows: players, totals: { ...totals, roster: 4 }}}/>);
+    expect(html).toContain("Player activity for Team A");
+    expect(html).toMatch(/<time dateTime="2026-12-03T00:30:00.000Z">Dec 2, 2026, 4:30 PM/);
+    expect(html).toContain("12.5 min"); expect(html).toContain("2 completed"); expect(html).toContain("3 started");
+    expect(html).toContain('dateTime="2026-11-26">Nov 26, 2026</time>');
+    expect(html).toContain("Unnamed player"); expect(html).toContain("&lt;0.1 min");
+    expect(html).toContain("No linked account"); expect(html).toContain("No recorded sign-in");
+    expect(html.match(/scope="row">Same Name/g)).toHaveLength(2);
+    expect(html).toContain(">0 min</strong>");
+    expect(html.indexOf(">0 min</strong>")).toBeLessThan(html.indexOf("Tracking unavailable"));
+    expect(html).toContain("Completions unavailable"); expect(html).toContain("Starts unavailable");
+  });
+  it("keeps legacy, empty and organization-wide roster states distinct", () => {
+    const scoped = { ...report, teamId: "team-a" };
+    expect(renderToStaticMarkup(<TeamPlayers report={scoped}/>)).toContain("Player activity is unavailable");
+    expect(renderToStaticMarkup(<TeamPlayers report={{ ...scoped, playerRows: [], totals: { ...totals, roster: 0 } }}/>)).toContain("No players on this team");
+    expect(renderToStaticMarkup(<TeamPlayers report={{ ...report, playerRows: [athlete] }}/>)).toBe("");
+  });
   it("puts distinct sent players against the roster and separates confirmed deliveries and unavailable players", () => {
     const html = renderToStaticMarkup(<CoachActivity dates={query} rows={[coach]}/>);
     expect(html).toContain("9 of 12");

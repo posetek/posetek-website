@@ -1,8 +1,8 @@
 import type { ReactNode, Ref } from "react";
 import "./leader-team-participation.css";
 import { dateInZone } from "../insights/lib/expandedQuery";
-import { availableMetrics, formatDay, LEADER_TIMEZONE } from "./leaderReport";
-import type { CoachOutreach, CoachTime, Dates, Metrics, TeamMetrics } from "./leaderReport";
+import { availableMetrics, formatDay, LEADER_TIMEZONE, realDay } from "./leaderReport";
+import type { CoachOutreach, CoachTime, Dates, LeaderReport, Metrics, TeamMetrics, TeamPlayerRow } from "./leaderReport";
 
 const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
 const timestamp = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: LEADER_TIMEZONE });
@@ -113,6 +113,50 @@ export function TeamActivity({ rows, clubTotals, onTeam }: { rows: TeamMetrics[]
       <p>Teams are sorted by engagement. Returning players were active on at least two days in the period.</p>
       {table}
     </details> : rows.length > 0 && table}
+  </section>;
+}
+
+function AccountSignIn({ signIn, asOf }: { signIn: TeamPlayerRow["signIn"]; asOf?: number }) {
+  if (signIn?.status === "unlinked") return <>No linked account</>;
+  if (signIn?.status === "none") return <>No recorded sign-in</>;
+  const time = signIn?.lastSignInAtMillis;
+  if (signIn?.status !== "recorded" || !known(time) || time === 0 || (asOf !== undefined && time > asOf)) return <>Unavailable</>;
+  const date = new Date(time);
+  return Number.isFinite(date.valueOf())
+    ? <time dateTime={date.toISOString()}>{timestamp.format(date)}</time>
+    : <>Unavailable</>;
+}
+
+export function TeamPlayers({ report, headingRef }: { report: LeaderReport; headingRef?: Ref<HTMLHeadingElement> }) {
+  if (!report.teamId) return null;
+  const team = report.teams.find(item => item.id === report.teamId);
+  if (!team) return null;
+  const players = report.playerRows?.slice().sort((a, b) => (b.activeMinutes ?? -1) - (a.activeMinutes ?? -1)
+    || a.displayName.localeCompare(b.displayName, "en", { sensitivity: "base" }));
+
+  return <section className="leader-panel leader-team-players" aria-labelledby="leader-players-heading">
+    <h2 ref={headingRef} id="leader-players-heading" tabIndex={-1}>Team players</h2>
+    <p><strong>{team.name}</strong> · {report.totals.roster} rostered {report.totals.roster === 1 ? "player" : "players"}</p>
+    {!players ? <p role="status">Player activity is unavailable for this report.</p>
+      : !players.length ? <p>No players on this team’s reporting roster.</p> : <>
+        <p>Active time and workouts cover the selected period. Profile activity can include a linked guardian’s use.
+          Latest account sign-in shows the last recorded login across all dates, in Pacific time.</p>
+        <table className="leader-table"><caption className="leader-sr">Player activity for {team.name}</caption>
+          <thead><tr><th scope="col">Player</th><th scope="col">Latest account sign-in</th>
+            <th scope="col">Active time</th><th scope="col">Workouts</th></tr></thead>
+          <tbody>{players.map((row, index) => <tr key={index}>
+            <th scope="row">{row.displayName.trim() || "Unnamed player"}</th>
+            <td data-label="Latest account sign-in"><AccountSignIn signIn={row.signIn} asOf={report.asOfMillis}/></td>
+            <td data-label="Active time"><strong>{known(row.activeMinutes)
+              ? row.activeMinutes > 0 && row.activeMinutes < 0.1 ? "<0.1 min" : minutes(row.activeMinutes)
+              : "Tracking unavailable"}</strong>
+              {row.lastActiveDate && realDay(row.lastActiveDate) && row.lastActiveDate >= report.startDate && row.lastActiveDate <= report.endDate &&
+                <small>Last active <time dateTime={row.lastActiveDate}>{formatDay(row.lastActiveDate)}</time></small>}</td>
+            <td data-label="Workouts"><strong>{known(row.workoutsCompleted) ? count(row.workoutsCompleted) + " completed" : "Completions unavailable"}</strong>
+              <small>{known(row.workoutsStarted) ? count(row.workoutsStarted) + " started" : "Starts unavailable"}</small></td>
+          </tr>)}</tbody>
+        </table>
+      </>}
   </section>;
 }
 
