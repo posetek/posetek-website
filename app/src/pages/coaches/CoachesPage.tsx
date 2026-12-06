@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
 import { MotionConfig } from "motion/react";
 import { ShowcaseGallery, ShowcasePair, ShowcaseChapter } from "../home/ShowcaseGallery";
-import { ScrambleText } from "../home/MarketingEffects";
 import { useThemeColor } from "../../lib/use-theme-color";
 import { useBodyBackground } from "../../lib/use-body-background";
-import { MarketingJourney, MarketingCursor, RevealFrame } from "../home/MarketingJourney";
+import { MarketingJourney, MarketingCursor } from "../home/MarketingJourney";
 import { MarketingFooter } from "../home/MarketingFooter";
 import { openDemoFromLink, TEAM_ENQUIRY_HREF } from "../home/marketing-links";
 import { injectClarity } from "../home/clarity";
@@ -21,6 +20,9 @@ import "./coaches.scss";
 import "../home/revamp.scss";
 import "../home/marketing-composition.scss";
 import "../home/marketing-demo-cards.scss";
+import "../../styles/track-notes.css";
+import "../../../fieldkit/assets/track-notes-fonts.css";
+import "./coach-track-notes.scss";
 
 const teamEnquiryHref = TEAM_ENQUIRY_HREF;
 export function CoachArrow({ down = false }: { down?: boolean }) {
@@ -31,6 +33,7 @@ function TeamReportPreview() {
   return <figure className="coach-hero-workspace">
     <img className="coach-field-image" src={recordedDribble} width="900" height="450" fetchPriority="high"
       alt="Three frames from PoseTek’s recorded dribble test. Outbound 2.91 seconds, turn 2.12 seconds, return 2.45 seconds." />
+    <div className="coach-phase-rule" aria-hidden="true"><i/><i/><i/></div>
     <figcaption className="coach-field-caption">
       <div className="coach-field-result">
         <span className="coach-field-value">7.48<small> s</small></span>
@@ -42,8 +45,9 @@ function TeamReportPreview() {
 }
 
 export default function CoachesPage() {
-  useThemeColor("#f1f1f3");
-  useBodyBackground("#f1f1f3");
+  useThemeColor("#ffffff");
+  useBodyBackground("#ffffff");
+  const [openingComplete, setOpeningComplete] = useState(false);
   const [teamId, setTeamId] = useState(sampleTeams[0].id);
   const [playerId, setPlayerId] = useState(() => getTeamCheckIn(sampleTeams[0]).id);
   // A visitor can follow the report link while the server-rendered page is still loading.
@@ -62,35 +66,38 @@ export default function CoachesPage() {
     injectClarity();
     const root = document.documentElement, previous = root.style.scrollBehavior;
     const media = matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => { root.style.scrollBehavior = media.matches ? "auto" : "smooth"; };
+    const update = () => {
+      root.style.scrollBehavior = media.matches ? "auto" : "smooth";
+      if (media.matches) setOpeningComplete(true);
+    };
     update(); media.addEventListener("change", update);
     const hash = window.location.hash.slice(1);
     if (hash && hash !== "club") document.getElementById(hash)?.scrollIntoView();
     return () => { root.style.scrollBehavior = previous; media.removeEventListener("change", update); };
   }, []);
-  return <MotionConfig reducedMotion="user"><div className="pt-home pt-coaches pt-revamp">
+  return <MotionConfig reducedMotion="user"><div className="pt-home pt-coaches pt-revamp track-notes coach-notes">
     <a className="skip-link" href="#main-content">Skip to content</a>
     <main id="main-content">
       <section className="coach-hero shell" id="top" aria-labelledby="coach-hero-title">
         <div className="coach-hero-copy">
           <div className="hero-title-block">
-            <p className="eyebrow hero-enter"><span className="status-dot"/>For coaches and club leaders</p>
-            <h1 id="coach-hero-title" className="editorial-title"><span><span>Team testing</span></span>{" "}<span><span>for the next</span></span>{" "}<span><span>practice.</span></span></h1>
+            <p className="coach-kicker"><span className="coach-opening-rule" aria-hidden="true"
+              data-settled={openingComplete || undefined} onAnimationEnd={() => setOpeningComplete(true)}/>For coaches and club leaders</p>
+            <h1 id="coach-hero-title" className="editorial-title">Team testing for the next practice.</h1>
           </div>
           <div className="hero-summary">
-            <p className="coach-hero-description hero-enter">Six on-field tests show where your squad stands. Use your coach report to choose a drill for each player and follow their work between testing days.</p>
-            <a className="hero-explore hero-enter" href={teamEnquiryHref}>
-              <span className="hero-explore-label"><ScrambleText>Plan a team testing day</ScrambleText><span className="hero-explore-track" aria-hidden="true"/></span>
-              <span className="hero-explore-orbit"><CoachArrow/></span>
+            <p className="coach-hero-description">Six on-field tests show where your squad stands. Use your coach report to choose a drill for each player and follow their work between testing days.</p>
+            <a className="coach-inquiry" href={teamEnquiryHref}>
+              <span>Plan a team testing day</span><CoachArrow/>
             </a>
           </div>
         </div>
-        <RevealFrame className="coach-hero-frame">
+        <div className="coach-hero-frame" data-reveal-state="visible">
           <a className="marketing-visual-link" href="#club" data-preview-link="" data-cursor="Open team report" aria-label="Explore the sample team report"
             onClick={event => openDemoFromLink(event, () => setReportRequest(previous => previous + 1))}>
             <TeamReportPreview />
           </a>
-        </RevealFrame>
+        </div>
       </section>
       <MarketingJourney audience="coaches" />
       <ShowcaseGallery>

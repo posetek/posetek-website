@@ -1,0 +1,18 @@
+/* Apply to a component or a containing element. Custom properties cross shadow roots. */
+.pt-theme {
+  --pt-ink: #041610;
+  --pt-surface: #082417;
+  --pt-raised: #103A29;
+  --pt-line: #688572;
+  --pt-text: #F8FAFC;
+  --pt-muted: #AEC2B5;
+  --pt-accent: #7CFF18;
+  --pt-focus: #7CFF18;
+  --pt-measure: #20C8DC;
+  --pt-danger: #FFAC9F;
+  --pt-font: Manrope, system-ui, sans-serif;
+  --pt-motion-short: 160ms;
+  --pt-control-height: 44px;
+  --pt-control-radius: .55rem;
+  color-scheme: dark;
+}

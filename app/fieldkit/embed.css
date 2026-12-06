@@ -1,0 +1,45 @@
+/* Each comparison frame shows one complete study from its own board. */
+.board-embed :is(
+  .skip, .site-header, .hero, #library, #foundations, #usage, .board-head,
+  .ref-shelf, .board-note, .study:not([data-compare-study]),
+  .studio-header, .studio-intro, .studio-heading, .studio-footer,
+  .studio-study:not([data-compare-study])
+),
+.board-embed body > footer,
+.board-embed article[data-compare-study][hidden] {
+  display: none !important;
+}
+
+.board-embed .shell,
+.board-embed .studio-page,
+.board-embed #studies,
+.board-embed #motion {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.board-embed .study-grid,
+.board-embed .studio-grid {
+  display: block;
+  margin: 0;
+  padding: 0;
+}
+
+.board-embed article[data-compare-study] { height: auto; min-width: 0; }
+.board-embed .featured > header { min-height: 0; }
+
+.board-embed .study { border: 0; border-radius: 0; }
+.board-embed .pt-theme { background: #0a2117; }
+.board-embed .studio-study { padding: 1rem clamp(.85rem, 3vw, 1.3rem) .2rem; border: 0; }
+.board-embed .studio-study .score-sheet { display: grid; align-content: center; }
+.board-embed .featured .study-preview,
+.board-embed .studio-study :is(.score-sheet, .trace-sheet) { min-height: 12rem; }
+
+/* The comparison shell supplies navigation while each full board scrolls independently. */
+.board-full :is(.skip, .site-header, .hero, .studio-header, .studio-intro, .studio-footer),
+.board-full body > footer { display: none; }
+.board-full #motion, .board-full #studies { margin-top: 0; padding-top: 1rem; }
