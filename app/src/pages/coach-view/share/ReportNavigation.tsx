@@ -13,16 +13,14 @@ export type ReportSection = keyof typeof sections;
 export type ReportNavigation = {
   reportRef?: RefObject<HTMLElement | null>;
   section: ReportSection | null;
-  firstInput: boolean;
   open: (section: ReportSection) => void;
   close: () => void;
 };
 
-export function useReportNavigation(hasInput: boolean): ReportNavigation {
+export function useReportNavigation(): ReportNavigation {
   const reportRef = useRef<HTMLElement>(null);
   const returnToCard = useRef<ReportSection | null>(null);
-  const [section, setSection] = useState<ReportSection | null>(hasInput ? "input" : "results");
-  const [firstInput, setFirstInput] = useState(hasInput);
+  const [section, setSection] = useState<ReportSection | null>("results");
   useLayoutEffect(() => {
     if (section !== null || !returnToCard.current) return;
     reportRef.current?.querySelector<HTMLElement>(`#cr-card-${returnToCard.current}`)?.focus({ preventScroll: true });
@@ -33,22 +31,15 @@ export function useReportNavigation(hasInput: boolean): ReportNavigation {
   }
   function open(next: ReportSection) {
     if (next === section) return;
-    afterExit(() => {
-      setFirstInput(false);
-      setSection(next);
-    });
+    afterExit(() => setSection(next));
   }
   function close() {
-    if (section === "input" && firstInput) {
-      open("results");
-      return;
-    }
     afterExit(() => {
       returnToCard.current = section;
       setSection(null);
     });
   }
-  return { section, firstInput, open, close, reportRef };
+  return { section, open, close, reportRef };
 }
 
 export function SectionCards({ open, canAddNotes, tested, players, only, messagingEnabled = true }: {
