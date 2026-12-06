@@ -24,7 +24,6 @@ interface CoachInputProps {
   loadError?: string;
   loading?: boolean;
   authenticated?: boolean;
-  firstInput?: boolean;
 }
 
 const suggestedLetters = ["A", "B"] as const;
@@ -61,7 +60,7 @@ function FocusChoice({ option, letter, selected, busy, choose }: {
 }
 
 export function CoachInput({
-  teamName, teams, teamIndex = 0, teamStatus, teamIdentity, onSelectTeam, players, notes, saveNote, onClose, loadError, loading, authenticated, firstInput = true,
+  teamName, teams, teamIndex = 0, teamStatus, teamIdentity, onSelectTeam, players, notes, saveNote, onClose, loadError, loading, authenticated,
 }: CoachInputProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -77,7 +76,7 @@ export function CoachInput({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [saveError, setSaveError] = useState("");
-  const [pendingExit, setPendingExit] = useState<"results" | "roster" | null>(null);
+  const [pendingExit, setPendingExit] = useState<"report" | "roster" | null>(null);
   // Team tabs are available from the roster. Discard any team-local editor state
   // on an external navigation as well, before it could label a different player.
   const [editorTeam, setEditorTeam] = useState(teamIdentity ?? teamIndex);
@@ -157,13 +156,13 @@ export function CoachInput({
     });
   }
 
-  function leave(destination: "results" | "roster") {
+  function leave(destination: "report" | "roster") {
     setPendingExit(null);
-    if (destination === "results") onClose();
+    if (destination === "report") onClose();
     else returnToRoster();
   }
 
-  function requestExit(destination: "results" | "roster") {
+  function requestExit(destination: "report" | "roster") {
     if (saving.current) return;
     if (dirty && (saved || detail.trim())) setPendingExit(destination);
     else leave(destination);
@@ -202,13 +201,13 @@ export function CoachInput({
   }
 
   return <dialog className="coach-input" ref={dialog} aria-labelledby="coach-input-title"
-    onCancel={event => { event.preventDefault(); if (pendingExit) resumeDraft(); else requestExit("results"); }}>
+    onCancel={event => { event.preventDefault(); if (pendingExit) resumeDraft(); else requestExit("report"); }}>
     <header className="coach-input__header">
       {coachDemo && <p className="coach-input__sample">Coach demo · Sample data</p>}
       <h2 id="coach-input-title" ref={heading} tabIndex={-1} aria-describedby={player === null ? activeTeamTab : undefined}><CoachOpeningRule />Coaches Input</h2>
       {coachDemo && <p className="coach-input__local-note">Notes stay in this browser.</p>}
       {!pendingExit && <button className="coach-input__close" aria-label="Close Coaches Input" type="button"
-        onClick={() => requestExit("results")} disabled={busy}>
+        onClick={() => requestExit("report")} disabled={busy}>
         Close
       </button>}
     </header>
@@ -247,8 +246,8 @@ export function CoachInput({
               <p>{note.detail}</p>
             </li>)}</ul>
           </details>}
-          <button className="coach-input__secondary coach-input__exit" type="button" onClick={() => requestExit("results")}>
-            {!firstInput && <ReportChevron direction="back"/>}{firstInput ? "View team results" : "Back to report"}{firstInput && <ReportChevron/>}
+          <button className="coach-input__secondary coach-input__exit" type="button" onClick={() => requestExit("report")}>
+            <ReportChevron direction="back"/>Back to report
           </button>
         </> : <form id="coach-input-form" onSubmit={submit}>
           <div className="coach-input__selected">

@@ -260,7 +260,6 @@ function TeamPage({
                   notes={indexNotes(result.notes, result.report.athletes)}
                   saveNote={saveNote}
                   onClose={navigation.close}
-                  firstInput={navigation.firstInput}
                 />
               )}
               followUpPlayerIds={result.report.athletes.map(a => a.id)}
@@ -297,7 +296,7 @@ function AssignedTeams({
   teamId: string;
   choose: (team: TeamChoice) => void;
 }) {
-  const navigation = useReportNavigation(true);
+  const navigation = useReportNavigation();
   const [choices, setChoices] = useState<TeamChoice[]>();
   const [complete, setComplete] = useState(false);
   const [error, setError] = useState(false);

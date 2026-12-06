@@ -33,7 +33,7 @@ const teams: SharedTeam[] = [
 ];
 
 const navigation = (section: ReportSection | null): ReportNavigation => ({
-  section, firstInput: false, open: () => {}, close: () => {}, reportRef: { current: null },
+  section, open: () => {}, close: () => {}, reportRef: { current: null },
 });
 function render(active = 0, section: ReportSection | null = "results") {
   return renderToStaticMarkup(<TeamResults teams={teams} active={active} navigation={navigation(section)}
