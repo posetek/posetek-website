@@ -21,8 +21,8 @@ import { registerReaderFonts } from "./readerFonts";
 
 type NotesClient = Awaited<ReturnType<typeof createCoachNotes>>;
 
-function TeamInput({ team, teamIndex, teams, onSelectTeam, client, onClose, firstInput }: {
-  team: SharedTeam; teamIndex: number; teams: string[]; onSelectTeam: (index: number) => void; client: NotesClient; onClose: () => void; firstInput: boolean;
+function TeamInput({ team, teamIndex, teams, onSelectTeam, client, onClose }: {
+  team: SharedTeam; teamIndex: number; teams: string[]; onSelectTeam: (index: number) => void; client: NotesClient; onClose: () => void;
 }) {
   const [notes, setNotes] = useState<CoachNote[]>([]);
   const [loading, setLoading] = useState(true);
@@ -59,13 +59,13 @@ function TeamInput({ team, teamIndex, teams, onSelectTeam, client, onClose, firs
     pending.current = null;
   }
   return <CoachInput teamName={rosterName(team)} teams={teams} teamIndex={teamIndex} onSelectTeam={onSelectTeam} players={team.athletes}
-    notes={notes} loading={loading} loadError={loadError} saveNote={saveNote} onClose={onClose} firstInput={firstInput}/>;
+    notes={notes} loading={loading} loadError={loadError} saveNote={saveNote} onClose={onClose}/>;
 }
 
 function TeamView({ teams, record, client, resultsLayout, staffTeamIndex, staffBridge }: { staffTeamIndex: number; staffBridge?: StaffBridge; teams: SharedTeam[]; resultsLayout: boolean; client: NotesClient | null; record: Awaited<ReturnType<typeof createUsage>> }) {
   const [active, setActive] = useState(0);
   const staffHandsetRoster = active === staffTeamIndex;
-  const navigation = useReportNavigation(Boolean(client));
+  const navigation = useReportNavigation();
   function selectTeam(i: number) {
     if (i !== active) record("team", i);
     setActive(i);
@@ -94,7 +94,7 @@ function TeamView({ teams, record, client, resultsLayout, staffTeamIndex, staffB
         ? <ScheduleChangeRequest key={active}/>
         : <p className="cr-schedule-notice">To request a change, open Schedule in your signed-in coach report.</p>}</>}
       renderInput={client ? () => <TeamInput team={teams[active]} teamIndex={active} teams={teams.map(rosterName)}
-        onSelectTeam={selectTeam} client={client} onClose={navigation.close} firstInput={navigation.firstInput}/> : undefined}/>
+        onSelectTeam={selectTeam} client={client} onClose={navigation.close}/> : undefined}/>
   </div>;
 }
 

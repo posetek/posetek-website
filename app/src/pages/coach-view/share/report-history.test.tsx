@@ -43,7 +43,7 @@ describe("approved report history", () => {
     expect(assessmentTeam(team).athletes[0].report?.metrics).toEqual([prior, makeup]);
   });
   it("shows a latest-results selector, the source of a score and the actual assessment for rankings", () => {
-    const html = renderToStaticMarkup(<TeamResults teams={[team]} active={0} navigation={{ section: "results", firstInput: false, open: () => {}, close: () => {} }} onSelectTeam={() => {}} record={() => {}}/>);
+    const html = renderToStaticMarkup(<TeamResults teams={[team]} active={0} navigation={{ section: "results", open: () => {}, close: () => {} }} onSelectTeam={() => {}} record={() => {}}/>);
     for (const label of ["Results from", "Latest score per test", "Winter assessment", "Testing date · Jan 7", "Player Stats", "Jan 6–7, 2025"]) expect(html).toContain(label);
   });
   it("uses the organization's complete axis with explicit gaps, sizes and a separate speed measure", () => {
