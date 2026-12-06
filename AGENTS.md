@@ -25,6 +25,10 @@ outside the approved change. The latest production receipt below identifies the 
 also use the current published deploy to carry forward the app and sign-in
 entry. Keep `[skip netlify]` on every source and receipt merge.
 
+## Coach results and staff SMS policies — December 6, 2026
+
+Production `6b15c5ba5d2e135d7a4f9c1f` serves the signed-in Team Results opening and the two public staff SMS pilot policies. The protected baseline contains 3,110 files and 37 recovery mappings. [Production receipt](docs/releases/receipts/COACH_RESULTS_AND_STAFF_SMS_POLICIES_PRODUCTION.json)
+
 ## Coach schedule requests and texting availability — December 3, 2026
 
 Production `6b120c9ad3a27e27546c5bc1` serves team-scoped schedule requests, the staff review queue and disabled family texting controls. The protected baseline contains 3,102 files and 37 recovery mappings. [Production receipt](docs/releases/receipts/COACH_SCHEDULE_REQUESTS_AND_TEXTING_STATUS_PRODUCTION.json)

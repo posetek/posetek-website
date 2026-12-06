@@ -1,12 +1,12 @@
 {
-  "deploymentId": "6b120c9ad3a27e27546c5bc1",
+  "deploymentId": "6b15c5ba5d2e135d7a4f9c1f",
   "sourceCommit": null,
-  "url": "https://6b120c9ad3a27e27546c5bc1--posetek.netlify.app",
+  "url": "https://6b15c5ba5d2e135d7a4f9c1f--posetek.netlify.app",
   "applicationPath": "/application.html",
   "platformConfig": {
     "path": "/netlify.toml",
-    "sha": "696de7c78bf08055ee4eeba3acd0da89a24f9cab",
-    "size": 7210,
+    "sha": "4bcca06bfbccc5916777df2a1e25d23987f73cc3",
+    "size": 7576,
     "note": "Protected Netlify CLI-generated metadata. Effective redirects and headers must be verified before release; this is not a served application asset."
   },
   "files": [
@@ -1611,6 +1611,11 @@
       "size": 15835
     },
     {
+      "path": "/_astro/applicationroot.b72ba7386a67.js",
+      "sha": "6d754b585e3b9fb6f027b848bf56860df7eec3fc",
+      "size": 12186
+    },
+    {
       "path": "/_astro/applicationroot.bcyee7pc.js",
       "sha": "a9bc126c91c3f9c84977ea8ee2a0b36499f84b3a",
       "size": 12178
@@ -1669,6 +1674,11 @@
       "path": "/_astro/applicationroot.bxcmqvil.js",
       "sha": "0e49361f2849264179f7d4959d56cf56357dd1c9",
       "size": 18133
+    },
+    {
+      "path": "/_astro/applicationroot.bzrra2p9.js",
+      "sha": "38a57e571d1b4ce7dd0c4a655db5591eaf05a69e",
+      "size": 12178
     },
     {
       "path": "/_astro/applicationroot.c0jj8cac.js",
@@ -2444,6 +2454,11 @@
       "path": "/_astro/coachaccountreport.cmujztnq.js",
       "sha": "01087f42095e2400f560a5fadb21f79cfb998d17",
       "size": 90784
+    },
+    {
+      "path": "/_astro/coachaccountreport.fa3es2l-.js",
+      "sha": "4456c7ab64793a428f9da09d702287d1f2f61a4a",
+      "size": 93537
     },
     {
       "path": "/_astro/coachdemo.cejxsn-e.js",
@@ -6766,6 +6781,11 @@
       "size": 34825
     },
     {
+      "path": "/_astro/privacypage.cbexbj6e.js",
+      "sha": "3e49c71d6d7368798198d7fab345724411c14d94",
+      "size": 40070
+    },
+    {
       "path": "/_astro/privacypage.cqt3ikyt.js",
       "sha": "0bdc683d2c0fe1a79e12d2bcdebf0dd4d3cc5263",
       "size": 23442
@@ -7676,6 +7696,11 @@
       "size": 10814
     },
     {
+      "path": "/_astro/supportpage.4tmaveoh.js",
+      "sha": "2e7c926940b3ad5e551e886f27f185e5e2453616",
+      "size": 10814
+    },
+    {
       "path": "/_astro/supportpage.94alxnsi.js",
       "sha": "56107072cf145b7a5e63ed758963c5d504710deb",
       "size": 13704
@@ -7694,6 +7719,11 @@
       "path": "/_astro/supportpage.b6k7mhbh.js",
       "sha": "7d9b348ca1a006b5724f645c371732d76e6e4015",
       "size": 10814
+    },
+    {
+      "path": "/_astro/supportpage.b72ba7386a67.js",
+      "sha": "09f49d44fc4326820e0b143e11c1efb8ef4bdab9",
+      "size": 10818
     },
     {
       "path": "/_astro/supportpage.b7ctidw-.js",
@@ -8867,8 +8897,8 @@
     },
     {
       "path": "/application.html",
-      "sha": "f1e986e6f1d46c14f17cdcd410e8dc65182f6b2b",
-      "size": 16311
+      "sha": "1ef336af8e96edd782df453c87bc4e6f6aa1b176",
+      "size": 16315
     },
     {
       "path": "/assets/accesslinkcard-bwk4cx6k.css",
@@ -15513,6 +15543,16 @@
       "sha": "3f7b1e148ab04468f6e03dc1124e05bd51c0da81",
       "size": 198628,
       "localPath": "legacy/sprintPage.html"
+    },
+    {
+      "path": "/staff-sms-privacy.html",
+      "sha": "7882c072af0e06a0e433b390a594a15a1cae8bdf",
+      "size": 2363
+    },
+    {
+      "path": "/staff-sms-terms.html",
+      "sha": "7e3a83a10d4979d94d4c71d656a7bd7296b42a86",
+      "size": 2843
     },
     {
       "path": "/staticjumppage 2.html",
