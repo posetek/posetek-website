@@ -2,7 +2,9 @@
 
 Signed-in coaches can ask PoseTek staff to review a schedule change. Staff can open Schedule requests in Admin and mark a request handled after reviewing it. Team texting displays a coming-soon notice on coach reports. [Release receipt](docs/releases/receipts/COACH_SCHEDULE_REQUESTS_AND_TEXTING_STATUS_PRODUCTION.json)
 
-## Coach report opening behavior — source change, December 6, 2026
+## Coach report opening and staff SMS policies — December 6, 2026
+
+The signed-in report opens Team Results first in production. The [staff SMS terms](https://posetek.net/staff-sms-terms) and [staff SMS privacy policy](https://posetek.net/staff-sms-privacy) are public. [Production receipt](docs/releases/receipts/COACH_RESULTS_AND_STAFF_SMS_POLICIES_PRODUCTION.json)
 
 After a team report loads, Team Results opens first. Closing it returns focus to the Team Results card on the report home. Coaches Input opens from its own card. The signed-in and standalone readers share this navigation.
 

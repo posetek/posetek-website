@@ -1,0 +1,112 @@
+{
+  "scope": "Open Team Results first for signed-in coaches and publish the two staff SMS pilot policy documents.",
+  "sources": [
+    {
+      "pr": "https://github.com/posetek/posetek-website/pull/209",
+      "head": "931794210a52c7ad041c949dca1a87f4ee8a8183",
+      "merge": "be5c96e425738a55b2d1c8f0ca0cd3c2f124fdd6",
+      "ci": "https://github.com/posetek/posetek-website/actions/runs/47695379629"
+    },
+    {
+      "pr": "https://github.com/posetek/posetek-website/pull/210",
+      "head": "f73b7f62f93e94ee78747e7b645887d1376f16d0",
+      "merge": "fd3e29161b866d89db20e26b5ebcce03a3af4165",
+      "ci": "https://github.com/posetek/posetek-website/actions/runs/47696672458"
+    }
+  ],
+  "runtime": {
+    "previous": "ca42345c3d004b8ee8b8dad7ca750aaf78352a0c",
+    "head": "779d2b756c863803f9683176027e807e2f70ffe6",
+    "branch": "runtime/coach-results-policies-20261206",
+    "predecessorPrivacyAsset": "PrivacyPage.CBExbj6E.js",
+    "coachAsset": "CoachAccountReport.fA3es2l-.js"
+  },
+  "deployment": {
+    "previous": "6b13b699c4d6a3a244ffcbd0",
+    "draft": "6b15c5139d1a17fb8a1f404a",
+    "id": "6b15c5ba5d2e135d7a4f9c1f",
+    "publishedAt": "2026-12-06T20:29:48.030Z"
+  },
+  "artifacts": {
+    "providerRecords": 3113,
+    "previousProviderRecords": 3108,
+    "retainedByteForByte": 3106,
+    "changed": [
+      "/application.html",
+      "/netlify.toml"
+    ],
+    "added": [
+      "/_astro/ApplicationRoot.b72ba7386a67.js",
+      "/_astro/CoachAccountReport.fA3es2l-.js",
+      "/_astro/SupportPage.b72ba7386a67.js",
+      "/staff-sms-privacy.html",
+      "/staff-sms-terms.html"
+    ],
+    "applicationSha256": "4647646be955c92bf2a598c8029ebb6d5506d5c8ca46fa6a2f252e7d84f4e289",
+    "inventorySha256": "1b1f34a598261bd4757ff0f183f1a80cfeb9903d719748dc59e1f93891f64315",
+    "platformConfigSha1": "4bcca06bfbccc5916777df2a1e25d23987f73cc3",
+    "protectedFiles": 3110,
+    "localRecoveryMappings": 37
+  },
+  "verification": {
+    "mainCI": "https://github.com/posetek/posetek-website/actions/runs/47697373059",
+    "productionBrowsers": [
+      "chromium",
+      "webkit"
+    ],
+    "productionRoutes": [
+      "/admin/schedule-requests",
+      "/coach-report",
+      "/kickai.html",
+      "/join",
+      "/organization",
+      "/insights",
+      "/coach-join",
+      "/signin",
+      "/application.html",
+      "/coaches/",
+      "/",
+      "/feedback",
+      "/report/"
+    ],
+    "policyRoutes": [
+      {
+        "path": "/staff-sms-terms",
+        "status": 200,
+        "finalURL": "https://posetek.net/staff-sms-terms",
+        "sha256": "d479a9aed2869332826a7523d02e2a060475df94bdad444db18dfe3f56e41bfc"
+      },
+      {
+        "path": "/staff-sms-terms/",
+        "status": 200,
+        "finalURL": "https://posetek.net/staff-sms-terms",
+        "sha256": "d479a9aed2869332826a7523d02e2a060475df94bdad444db18dfe3f56e41bfc"
+      },
+      {
+        "path": "/staff-sms-terms.html",
+        "status": 200,
+        "finalURL": "https://posetek.net/staff-sms-terms.html",
+        "sha256": "d479a9aed2869332826a7523d02e2a060475df94bdad444db18dfe3f56e41bfc"
+      },
+      {
+        "path": "/staff-sms-privacy",
+        "status": 200,
+        "finalURL": "https://posetek.net/staff-sms-privacy",
+        "sha256": "d9029341c27c557b78267264d505145a126ee7086a10b0cb6306b68ceb5206bd"
+      },
+      {
+        "path": "/staff-sms-privacy/",
+        "status": 200,
+        "finalURL": "https://posetek.net/staff-sms-privacy",
+        "sha256": "d9029341c27c557b78267264d505145a126ee7086a10b0cb6306b68ceb5206bd"
+      },
+      {
+        "path": "/staff-sms-privacy.html",
+        "status": 200,
+        "finalURL": "https://posetek.net/staff-sms-privacy.html",
+        "sha256": "d9029341c27c557b78267264d505145a126ee7086a10b0cb6306b68ceb5206bd"
+      }
+    ],
+    "additionalChecks": "Mobile WebKit and desktop Chromium followed the two policy links, confirmed the previous live general privacy disclosure and loaded the new coach module on the signed-out report route. Ten routes retained their response policies. The signed-in opening flow was tested with synthetic records in source CI."
+  }
+}
