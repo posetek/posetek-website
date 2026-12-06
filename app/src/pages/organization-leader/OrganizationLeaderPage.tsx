@@ -4,6 +4,8 @@ import { auth } from "../../lib/firebase";
 import { adminDirectoryPath } from "../admin/lib/adminNavigation";
 import Icon from "../admin/views/AdminWorkspaceIcon";
 import { dateInZone } from "../insights/lib/expandedQuery";
+import LeaderScheduleBoard from "./LeaderScheduleBoard";
+import { getLeaderSchedule } from "./leaderSchedule";
 import LeaderReportFilters, { type Selection } from "./LeaderReportFilters";
 import LeaderCharts, { type ChartView } from "./LeaderCharts";
 import { CoachActivity, CoachRanking, HeadlineMetrics, TeamActivity, TeamPlayers } from "./LeaderActivity";
@@ -18,20 +20,21 @@ import "./organization-leader.scss";
 type LeaderProps = { uid: string; organizationId: string; organizationName: string; adminPreview?: boolean };
 const sections = [
   { id: "overview", label: "Overview", icon: "space_dashboard" },
+  { id: "schedule", label: "Schedule", icon: "calendar_month" },
   { id: "coaches", label: "Coach activity", icon: "chat_bubble_outline" },
   { id: "recovery", label: "Player sign-in help", icon: "key" }
 ] as const;
 type Section = typeof sections[number]["id"];
 type ReadState<T> = { key: string; data?: T; error?: string };
 // The key also guards the first render after changing scope, before effect cleanup.
-function useLeaderRead<T>(uid: string, key: string, load: () => Promise<T>, onResult?: (data: T | null) => void) {
+function useLeaderRead<T>(uid: string, key: string, load: () => Promise<T>, onResult?: (data: T | null) => void, enabled = true) {
   const [result, setResult] = useState<ReadState<T> | null>(null);
   const [attempt, setAttempt] = useState(0);
   const currentKey = JSON.stringify([uid, key, attempt]);
   useEffect(() => {
     let active = true;
     function current() { return active && auth.currentUser?.uid === uid; }
-    if (current()) void load().then(data => {
+    if (enabled && current()) void load().then(data => {
       if (current()) { setResult({ key: currentKey, data }); onResult?.(data); }
     }).catch((error: unknown) => {
       const code = error && typeof error === "object" && "code" in error ? String(error.code) : "";
@@ -41,7 +44,7 @@ function useLeaderRead<T>(uid: string, key: string, load: () => Promise<T>, onRe
       if (current()) { setResult({ key: currentKey, error: message }); if (denied) onResult?.(null); }
     });
     return () => { active = false; };
-  }, [uid, currentKey, load, onResult]);
+  }, [uid, currentKey, load, onResult, enabled]);
   const current = result?.key === currentKey && auth.currentUser?.uid === uid ? result : null;
   return { data: current?.data, error: current?.error, retry: () => setAttempt(value => value + 1) };
 }
@@ -78,7 +81,13 @@ function LeaderWorkspace(props: LeaderProps) {
     return getLeaderReport({ organizationId, teamId, ...period }, adminPreview);
   }, [organizationId, teamId, selection, adminPreview]);
   const keepTeamOptions = useCallback((data: LeaderReport | null) => setKnownTeams(data?.teams ?? []), []);
-  const report = useLeaderRead(uid, JSON.stringify([organizationId, teamId, selection]), load, keepTeamOptions);
+  const report = useLeaderRead(uid, JSON.stringify([organizationId, teamId, selection]), load, keepTeamOptions, view !== "schedule");
+  const loadWeek = useCallback(async (weekStart: string, selectedTeam: string | null) => {
+    if (auth.currentUser?.uid !== uid) throw new Error("Schedule access expired");
+    const data = await getLeaderSchedule({ organizationId, teamId: selectedTeam, weekStart }, adminPreview);
+    if (auth.currentUser?.uid !== uid) throw new Error("Schedule access expired");
+    return data;
+  }, [uid, organizationId, adminPreview]);
   useEffect(() => { heading.current?.focus({ preventScroll: true }); }, [view]);
   useEffect(() => {
     const opened = teamOpenedFromList.current;
@@ -109,7 +118,8 @@ function LeaderWorkspace(props: LeaderProps) {
       <main id="leader-main" tabIndex={-1}>
         <h1 ref={heading} tabIndex={-1}>{title}</h1>
         {signOutError && <p role="alert">Sign-out could not be completed. Please try again.</p>}
-        {view === "recovery" && !adminPreview ? <LeaderRecovery {...props}/> : <>
+        {view === "schedule" ? <LeaderScheduleBoard organizationId={organizationId} teamId={teamId} onTeam={setTeamId} teams={knownTeams} today={today} loadWeek={loadWeek}/>
+          : view === "recovery" && !adminPreview ? <LeaderRecovery {...props}/> : <>
           <LeaderReportFilters refresh={report.retry} loading={!report.data && !report.error} teams={report.data?.teams ?? knownTeams} teamId={teamId} onTeam={value => { teamOpenedFromList.current = null; setTeamId(value); }} selection={selection} onSelect={setSelection} report={report.data} today={today}/>
           {!report.data ? <LoadStatus error={report.error} retry={report.retry} loading="Loading organization report…"/> : <LeaderReportSections key={view}>
             {view === "overview" && <><HeadlineMetrics totals={report.data.totals} sheetRef={metricSheet}/>
