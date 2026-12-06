@@ -5,7 +5,7 @@ import { resolve, dirname, relative, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { mergeAstroAssets } from "./astro-assets.mjs";
+import { mergeAstroAssets, mergeStaticFiles, STAFF_SMS_DOCUMENTS } from "./astro-assets.mjs";
 import { mergeWebsiteIcons } from "./website-icons.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -119,6 +119,7 @@ await mkdir(join(output, "coaches"), { recursive: true });
 await writeFile(join(output, "coaches/index.html"), coachesHtml);
 await mergeAstroAssets(join(root, "app/astro-dist"), output, manifest.files);
 await mergeWebsiteIcons(join(root, "app/astro-dist"), output, manifest.files);
+await mergeStaticFiles(join(root, "app/astro-dist"), output, manifest.files, STAFF_SMS_DOCUMENTS, "Staff SMS policy");
 if (!preserveApplicationEntry) await cp(join(root, "deployment/home-navigation.js"), join(output, "marketing/home-navigation.js"));
 
 for (const file of manifest.files) {

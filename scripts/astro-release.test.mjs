@@ -4,7 +4,7 @@ import { mkdtemp, mkdir, writeFile, readFile, readdir, rm, symlink } from "node:
 import { tmpdir } from "node:os";
 import { join, dirname, resolve, basename } from "node:path";
 import { composeAstroRelease, parseAstroReleaseArgs } from "./build-astro-release.mjs";
-import { sha1, mergeAstroAssets } from "./astro-assets.mjs";
+import { sha1, mergeAstroAssets, STAFF_SMS_DOCUMENTS } from "./astro-assets.mjs";
 
 async function fixture(run) {
   const root = await mkdtemp(join(tmpdir(), "posetek-astro-release-"));
@@ -21,6 +21,11 @@ async function fixture(run) {
   for (const [path, marker] of [["index.html", "<!-- posetek-marketing-entry -->"], ["coaches/index.html", "<!-- posetek-coaches-entry -->"], ["application.html", "<!-- posetek-astro-application-entry -->"]]) await put("app/astro-dist/" + path, page(marker));
   await put("app/astro-dist/feedback.html", page("<!-- posetek-feedback-entry -->").replace('<script src="/marketing/home-navigation.js"></script>', ''));
   await put("app/astro-dist/coach-join.html", page("<!-- posetek-coach-enrollment-entry -->").replace('<script src="/marketing/home-navigation.js"></script>', ''));
+  for (const path of STAFF_SMS_DOCUMENTS) {
+    const document = "Staff SMS page " + path;
+    await put("app/astro-dist" + path, document);
+    await put("production-dist" + path, document);
+  }
   await put("app/astro-dist/_astro/new.87654321.js", "new Astro chunk");
   try { await run({ root, put, files, baseline }); }
   finally {

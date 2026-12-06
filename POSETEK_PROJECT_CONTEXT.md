@@ -86,6 +86,10 @@ example draft requires exact artifact review and hosted acceptance before the us
 
 # PoseTek website project context
 
+## Staff SMS pilot policies — December 6, 2026 source candidate
+
+The public routes `/staff-sms-terms` and `/staff-sms-privacy` render the previously approved [staff pilot terms and SMS privacy wording](https://github.com/posetek/posetek-website/blob/f3648d6e3b4538aac026521f1604a28192d75928/docs/staff-sms/program.md) as standalone HTML. Both cover the single-reminder adult staff pilot. Verify both routes on the published site after the scoped website release and before using them in a carrier filing.
+
 ## App Store privacy policy — local candidate, November 19, 2026
 
 Item 2 updates AI provider/purpose descriptions and Support, distinguishes
