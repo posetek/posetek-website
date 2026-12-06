@@ -1,7 +1,7 @@
 import { auth, db } from "../../lib/firebase";
 import { clubCall } from "../../lib/organization-data";
 
-export type TeamChoice = { id: string; name: string; organizationId: string; club: string };
+export type TeamChoice = { id: string; name: string; organizationId: string; club: string; liveFollowUp?: true };
 export const teamKey = (team: TeamChoice) => team.organizationId + "/" + team.id;
 
 export function selectedReportTeam(choices: TeamChoice[], organizationId: string, teamId: string, complete = true) {

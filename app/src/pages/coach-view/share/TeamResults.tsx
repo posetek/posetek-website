@@ -151,10 +151,10 @@ function RosterResults({ team, index, children, onOpen, onMessage, staffHandsetR
   </section>;
 }
 
-export function TeamResults({ teams, active, onSelectTeam, teamChoices, teamIdentity, record, navigation, renderInput, renderSchedule, renderFollowUpReminder, followUpPlayerIds, staffHandsetRoster = false, staffBridge, messagingEnabled = true, legacyResults = false }: {
+export function TeamResults({ teams, active, onSelectTeam, teamChoices, teamIdentity, record, navigation, renderInput, renderSchedule, liveFollowUp, renderFollowUpReminder, followUpPlayerIds, staffHandsetRoster = false, staffBridge, messagingEnabled = true, legacyResults = false }: {
   teams: SharedTeam[]; active: number; onSelectTeam: (team: number) => void; teamChoices?: TeamChoices; teamIdentity?: string; record: RecordAction;
   navigation: ReportNavigation; renderInput?: () => ReactNode; renderSchedule?: () => ReactNode;
-  followUpPlayerIds?: readonly string[];
+  liveFollowUp?: ReactNode; followUpPlayerIds?: readonly string[];
   renderFollowUpReminder?: (index: number, audience: FollowUpAudience) => ReactNode;
   messagingEnabled?: boolean; staffHandsetRoster?: boolean; staffBridge?: StaffBridge; legacyResults?: boolean;
 }) {
@@ -222,10 +222,10 @@ export function TeamResults({ teams, active, onSelectTeam, teamChoices, teamIden
               </div>}
               <TeamAnalysis team={standings} mode={mode} onModeChange={setMode}/>
             </RosterResults>)}
-        {navigation.section === "activity" && (staffHandsetRoster && messagingEnabled
+        {navigation.section === "activity" && (liveFollowUp ?? (staffHandsetRoster && messagingEnabled
           ? <StaffFollowUp key={team.team} {...followUp} bridge={staffBridge}/>
           : <CompactFollowUp key={team.team} {...followUp} showCompletions messagingEnabled={messagingEnabled}
-              renderConversation={() => <ReportConversation/>} renderComposer={audience => renderFollowUpReminder?.(active, audience)}/>)}
+              renderConversation={() => <ReportConversation/>} renderComposer={audience => renderFollowUpReminder?.(active, audience)}/>))}
         </Fragment>
       </ReportDialog>
     )}

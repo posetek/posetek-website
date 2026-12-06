@@ -7,9 +7,10 @@ import { CoachInput } from "./share/CoachInput";
 import { TeamResults } from "./share/TeamResults";
 import { ReportDialog, SectionCards, useReportNavigation, type ReportNavigation } from "./share/ReportNavigation";
 import { sameNoteContent, type CoachNote, type CoachNoteDraft } from "./share/coachNotes";
-import type { SharedTeam } from "./share/reportData";
 import { selectedReportTeam, teamKey, watchReportTeams, type TeamChoice } from "./coachReportTeams";
 import { CoachScheduleLive } from "./CoachScheduleLive";
+import { CoachFollowUpLive } from "./CoachFollowUpLive";
+import type { AccountTeam } from "./coachFollowUpData";
 import "../../styles/pose-portal.css";
 import "../insights/insights.scss";
 import "./coach-view.scss";
@@ -23,9 +24,6 @@ import { CoachOpening, CoachOpeningRule } from "./CoachOpening";
 const trackCoachTime = import.meta.env.VITE_COACH_REPORT_ACTIVITY === "1";
 
 type SavedNote = Omit<CoachNote, "player"> & { playerId: string };
-type AccountTeam = Omit<SharedTeam, "athletes"> & {
-  athletes: (SharedTeam["athletes"][number] & { id: string })[];
-};
 type ReportResponse = { report: AccountTeam; notes: SavedNote[]; hasApprovedSnapshot: boolean };
 
 function indexNotes(notes: SavedNote[], roster: { id: string }[]): CoachNote[] {
@@ -247,6 +245,8 @@ function TeamPage({
               record={() => {}}
               navigation={navigation}
               renderSchedule={schedule}
+              liveFollowUp={scope.liveFollowUp === true ? <CoachFollowUpLive uid={uid} organizationId={organizationId}
+                teamId={teamId} team={result.report} onDenied={deny}/> : undefined}
               renderInput={() => (
                 <CoachInput
                   authenticated
