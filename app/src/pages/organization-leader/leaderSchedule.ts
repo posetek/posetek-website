@@ -6,7 +6,7 @@ type ScheduleStatus = "available" | "notSet" | "partial";
 export type LeaderScheduleEvent = {
   date: string | null;
   kind: "practice" | "game" | "thirdDay" | "programTraining";
-  source: "dated" | "recurring" | "reviewedPlan" | "assigned";
+  source: "dated" | "recurring" | "reviewedPlan" | "assigned" | "programPlan";
   label?: string | null;
   field?: string | null;
   fieldSource?: "reviewedPlan";
@@ -22,7 +22,7 @@ export type LeaderScheduleTeam = {
   name: string;
   coaches: string[];
   calendarStatus: ScheduleStatus;
-  trainingStatus: ScheduleStatus;
+  trainingStatus: ScheduleStatus | "planned";
   practiceNotes?: string[];
   events: LeaderScheduleEvent[];
 };
@@ -50,7 +50,8 @@ function validEvent(event: LeaderScheduleEvent, first: string, last: string) {
   if (!event) return false;
   const training = event.kind === "thirdDay" || event.kind === "programTraining";
   const calendar = event.kind === "practice" || event.kind === "game";
-  const sourceMatches = training ? event.source === "assigned" : calendar && ["dated", "recurring", "reviewedPlan"].includes(event.source);
+  const planned = event.source === "programPlan" && event.kind === "thirdDay" && event.date !== null && event.playerCount === null;
+  const sourceMatches = training ? event.source === "assigned" || planned : calendar && ["dated", "recurring", "reviewedPlan"].includes(event.source);
   return sourceMatches
     && (event.date === null ? training : typeof event.date === "string" && realDay(event.date) && event.date >= first && event.date <= last)
     && typeof event.timezone === "string" && event.timezone.length > 0 && isClock(event.startTime) && isClock(event.endTime)
@@ -70,7 +71,7 @@ export function checkLeaderSchedule(data: LeaderSchedule, scope: Scope) {
     if (!team || typeof team.id !== "string" || !team.id || ids.has(team.id) || (scope.teamId !== null && team.id !== scope.teamId)
       || typeof team.name !== "string" || !team.name || !Array.isArray(team.coaches) || !team.coaches.every(name => typeof name === "string")
       || (team.practiceNotes !== undefined && (!Array.isArray(team.practiceNotes) || !team.practiceNotes.every(note => typeof note === "string")))
-      || !isStatus(team.calendarStatus) || !isStatus(team.trainingStatus)
+      || !isStatus(team.calendarStatus) || (!isStatus(team.trainingStatus) && team.trainingStatus !== "planned")
       || !Array.isArray(team.events) || !team.events.every(event => validEvent(event, scope.weekStart, last))) {
       throw new Error("Schedule data unavailable");
     }

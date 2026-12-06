@@ -14,7 +14,7 @@ const kinds = { practice: "Practice", game: "Game", thirdDay: "Third-day trainin
 const eventKinds = Object.keys(kinds) as (keyof typeof kinds)[];
 const legendLabels = { practice: ["practice", "practices"], game: ["game", "games"], thirdDay: ["third-day session", "third-day sessions"],
   programTraining: ["program session", "program sessions"] } as const;
-const statusLabel = { available: "Available", notSet: "Not set", partial: "Partially available" } as const;
+const statusLabel = { available: "Available", notSet: "Not set", partial: "Partially available", planned: "Planned · delivery unconfirmed" } as const;
 const zoneLabel = (zone: string) => zone.includes("/") ? zone.split("/").at(-1)!.replaceAll("_", " ") + " time" : zone;
 function clock(value: string) {
   const [h, m] = value.split(":");
@@ -26,13 +26,19 @@ function coachLine(team: LeaderScheduleTeam) {
   return team.coaches.filter(name => !label.includes(name.toLocaleLowerCase("en-US"))).join(" · ");
 }
 
+function eventLabel(event: LeaderScheduleEvent) {
+  if (event.source === "programPlan") return "Planned third-day training";
+  if (event.kind === "programTraining" && event.trainingType === "homework") return "Program homework";
+  return kinds[event.kind];
+}
+
 type Entry = { event: LeaderScheduleEvent; team: LeaderScheduleTeam };
 function DayAgenda({ title, entries, mixedZones }: { title: string; entries: Entry[]; mixedZones: boolean }) {
   return <section className="leader-schedule-day"><h3>{title}</h3>
     <ul>{entries.map(({ event, team }, index) => <li key={index} data-kind={event.kind}>
       <div className="leader-schedule-event">
         <div className="leader-schedule-event-labels">
-          <span className="leader-schedule-kind">{event.kind === "programTraining" && event.trainingType === "homework" ? "Program homework" : kinds[event.kind]}</span>
+          <span className="leader-schedule-kind">{eventLabel(event)}</span>
           {event.source === "reviewedPlan" && <span className="leader-schedule-estimate">Planning estimate</span>}
         </div>
         <strong>{team.name}</strong>
@@ -43,6 +49,7 @@ function DayAgenda({ title, entries, mixedZones }: { title: string; entries: Ent
       <div className="leader-schedule-time">
         {event.startTime && <strong>{clock(event.startTime)}{event.endTime && " – " + clock(event.endTime)}</strong>}
         {!event.startTime && (event.kind === "practice" || event.kind === "game") && <span>Time not set</span>}
+        {event.source === "programPlan" && <span>Player assignments unconfirmed</span>}
         {event.playerCount !== null && <span>{event.playerCount} {event.playerCount === 1 ? "player" : "players"} assigned</span>}
         {(event.field || event.shared) && <small>{event.field}{event.field && event.shared && " · "}{event.shared && "Shared field"}{event.field && event.fieldSource === "reviewedPlan" && event.source !== "reviewedPlan" && " · From practice plan"}</small>}
         {mixedZones && <small>{zoneLabel(event.timezone)}</small>}
@@ -56,12 +63,14 @@ export function ScheduleWeek({ schedule, today }: { schedule: LeaderSchedule; to
   const days = weekdays.map((weekday, index) => ({ weekday, date: shiftDate(schedule.weekStart, index) }));
   const byDate = new Map<string | null, Entry[]>();
   const zones = new Set<string>();
+  let plannedThirdDays = 0;
   const counts = { practice: 0, game: 0, thirdDay: 0, programTraining: 0 };
   for (const team of schedule.teams) for (const event of team.events) {
     const entries = byDate.get(event.date);
     if (entries) entries.push({ event, team }); else byDate.set(event.date, [{ event, team }]);
     zones.add(event.timezone);
     counts[event.kind]++;
+    if (event.source === "programPlan") plannedThirdDays++;
   }
   for (const entries of byDate.values()) entries.sort((a, b) => (a.event.startTime ?? "24:00").localeCompare(b.event.startTime ?? "24:00")
     || a.team.name.localeCompare(b.team.name) || a.event.kind.localeCompare(b.event.kind));
@@ -76,7 +85,7 @@ export function ScheduleWeek({ schedule, today }: { schedule: LeaderSchedule; to
     }
   }
   const thirdDayNotSet = schedule.teams.filter(team => team.trainingStatus === "notSet").length;
-  const incomplete = schedule.teams.filter(team => team.calendarStatus !== "available" || team.trainingStatus !== "available").length;
+  const incomplete = schedule.teams.filter(team => team.calendarStatus !== "available" || team.trainingStatus === "notSet" || team.trainingStatus === "partial").length;
 
   return <LeaderReportSections><section className="leader-panel leader-schedule-week" aria-label="Weekly schedule">
     <header className="leader-schedule-header">
@@ -85,7 +94,8 @@ export function ScheduleWeek({ schedule, today }: { schedule: LeaderSchedule; to
       </div>
       {byDate.size > 0 && <ul className="leader-schedule-legend" aria-label="Sessions in this week">
         {eventKinds.filter(kind => counts[kind] > 0).map(kind =>
-          <li key={kind} data-kind={kind}><strong>{counts[kind]}</strong> {legendLabels[kind][counts[kind] === 1 ? 0 : 1]}</li>)}
+          <li key={kind} data-kind={kind}><strong>{counts[kind]}</strong> {legendLabels[kind][counts[kind] === 1 ? 0 : 1]}
+            {kind === "thirdDay" && plannedThirdDays > 0 && <span>({plannedThirdDays} planned)</span>}</li>)}
       </ul>}
     </header>
     {thirdDayNotSet > 0 && <p className="leader-schedule-source-note">{thirdDayNotSet === schedule.teams.length

@@ -64,6 +64,25 @@ describe("organization leader schedule", () => {
     expect(html).toMatch(/data-kind="programTraining"><strong>1<\/strong> program session/);
   });
 
+  it("reports planned third days by team and date separately from confirmed player assignments", () => {
+    const planned: LeaderScheduleEvent = { ...thirdDay, source: "programPlan", playerCount: null };
+    const schedule: LeaderSchedule = { ...data, teams: [
+      { ...data.teams[0], events: [thirdDay] },
+      { ...data.teams[1], trainingStatus: "planned", events: [planned] },
+    ] };
+    expect(checkLeaderSchedule(schedule, scope)).toBe(schedule);
+    const html = render(schedule);
+    expect(html).toContain("2</strong> third-day sessions<span>(1 planned)</span>");
+    expect(html).toContain("Planned third-day training");
+    expect(html).toContain("Planned · delivery unconfirmed");
+    expect(html).toContain("Player assignments unconfirmed");
+    expect(html.match(/players assigned/g)).toHaveLength(1);
+    expect(html).not.toContain("0 players assigned");
+    for (const wrong of [{ ...planned, kind: "programTraining" }, { ...planned, date: null }, { ...planned, playerCount: 5 }]) {
+      expect(() => checkLeaderSchedule({ ...data, teams: [{ ...schedule.teams[1], events: [wrong as LeaderScheduleEvent] }] }, scope)).toThrow();
+    }
+  });
+
   it("folds a shared practice note’s long team list behind its count", () => {
     const teams = Array.from({length: 5}, (_, i) => ({...data.teams[0], id: String(i), name: "Team " + i, practiceNotes: i === 0 ? [] : ["Return in spring."]}));
     expect(render({...data, teams})).toContain('<details class="leader-schedule-note-teams"><summary>4 teams</summary>');
