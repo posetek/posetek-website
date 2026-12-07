@@ -1,7 +1,7 @@
 {
-  "deploymentId": "6b1600bb836de17e7738fb51",
+  "deploymentId": "6b160d3857f3251696dd7009",
   "sourceCommit": null,
-  "url": "https://6b1600bb836de17e7738fb51--posetek.netlify.app",
+  "url": "https://6b160d3857f3251696dd7009--posetek.netlify.app",
   "applicationPath": "/application.html",
   "platformConfig": {
     "path": "/netlify.toml",
@@ -1679,6 +1679,11 @@
       "path": "/_astro/applicationroot.68608785559a.js",
       "sha": "6ab99d6b7fb9fd97c660868b7f4cb985ed08ed90",
       "size": 12186
+    },
+    {
+      "path": "/_astro/applicationroot.75397d14bd8d.js",
+      "sha": "e3927e4ab283f82f660d44e8eb0c24e42831ebb1",
+      "size": 13626
     },
     {
       "path": "/_astro/applicationroot.b_haeure.js",
@@ -6041,6 +6046,16 @@
       "size": 4517
     },
     {
+      "path": "/_astro/organizationleaderentry.cmtyfbvo.js",
+      "sha": "f83bbb2995d8f7adf6417ed15590938e8a720283",
+      "size": 63331
+    },
+    {
+      "path": "/_astro/organizationleaderentry.dmltk2fz.css",
+      "sha": "ff93e2b938cab0d217ac0b0c857b63e16a76ee58",
+      "size": 34324
+    },
+    {
       "path": "/_astro/organizationleaderentry.iae-kovh.css",
       "sha": "a24e3fb0a5f53a6e73e46f08842d61fe94e19766",
       "size": 32752
@@ -8101,6 +8116,11 @@
       "size": 10818
     },
     {
+      "path": "/_astro/supportpage.75397d14bd8d.js",
+      "sha": "1943d06b838b50632663728f4671454c2202fc75",
+      "size": 10818
+    },
+    {
       "path": "/_astro/supportpage.94alxnsi.js",
       "sha": "56107072cf145b7a5e63ed758963c5d504710deb",
       "size": 13704
@@ -9357,7 +9377,7 @@
     },
     {
       "path": "/application.html",
-      "sha": "654f774ee6254e84c341f54f3198f396ac03ae34",
+      "sha": "aff57634bba5a6de496e4b5e85c37967980ec8ee",
       "size": 16603
     },
     {
