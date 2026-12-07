@@ -25,6 +25,10 @@ outside the approved change. The latest production receipt below identifies the 
 also use the current published deploy to carry forward the app and sign-in
 entry. Keep `[skip netlify]` on every source and receipt merge.
 
+## PoseTek Admin Track Notes — December 7, 2026
+
+Production `6b174258ea45bded5a6f8a25` serves the green-and-white Track Notes design on the deployed Admin tools and the administrator’s Club overview. The protected inventory contains 3,230 application files and 37 local recovery mappings. [Production receipt](docs/releases/receipts/ADMIN_TRACK_NOTES_PRODUCTION.json)
+
 ## Organization leader active players — December 6, 2026
 
 Production `6b160d3857f3251696dd7009` serves the expandable Active players list and readable report tabs at `/organization/leader`. The list follows the selected team and reporting period. The protected inventory contains 3,206 application files and 37 local recovery mappings. [Production receipt](docs/releases/receipts/ORGANIZATION_LEADER_ACTIVE_PLAYERS_PRODUCTION.json)
