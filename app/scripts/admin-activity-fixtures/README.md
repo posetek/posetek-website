@@ -24,7 +24,9 @@ On macOS, WebKit's default Tab policy skips native buttons and links; the driver
 uses real Option+Tab input for that engine's page traversal. Dialog trap checks
 still use Tab/Shift-Tab, and all selection/activation uses arrow/Enter/Escape keys.
 Native Division selection uses the select's keyboard type-ahead (`b` for Boys).
-An unfiltered run has 42 cases across the two engines; use a fresh evidence
+The data-ink cases exercise the report’s measured zeros, live reduced-motion
+preference and one-shot behavior across tab changes. An unfiltered run has
+46 cases across the two engines. Use a fresh evidence
 directory for each run, and keep focused correction receipts distinct from the
 earlier failed attempts.
 

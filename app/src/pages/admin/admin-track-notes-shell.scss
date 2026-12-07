@@ -1,0 +1,191 @@
+// The Admin route opts into this shell; the shared Insights and D1 wrappers do not.
+.pt-admin.admin-workspace.admin-track-notes {
+  --surface-0: var(--tn-paper);
+  --surface-1: var(--tn-paper);
+  --surface-2: var(--tn-tint);
+  --surface-border: var(--tn-rule);
+  --text-primary: var(--tn-ink);
+  --text-muted: var(--tn-muted);
+  --accent: var(--tn-green);
+  --bg: var(--surface-0);
+  --bg2: var(--surface-2);
+  --card: var(--surface-1);
+  --card2: var(--surface-2);
+  --accent-soft: var(--tn-tint);
+  --status-good: var(--tn-green);
+  --status-neutral: var(--tn-muted);
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --admin-field-radius: var(--radius-sm);
+  --admin-card-radius: var(--radius-md);
+  --radius: var(--admin-card-radius);
+  --card-radius: var(--admin-card-radius);
+  --row-radius: var(--radius-sm);
+  --small-radius: var(--radius-sm);
+  --workspace-forest: var(--tn-forest);
+  --rail-text: #ecf5ee;
+  --rail-muted: #b8cec0;
+  --rail-rule: #365747;
+  --workspace-rail-width: 248px;
+  background: var(--tn-paper);
+  color: var(--tn-ink);
+  font-family: var(--tn-font);
+
+  &::before { content: none; }
+  .admin-workspace__toolbar {
+    color: var(--rail-text);
+    background: var(--tn-forest);
+    border-bottom: 1px solid var(--rail-rule);
+    gap: clamp(14px, 2vw, 32px);
+  }
+  .admin-workspace__brand {
+    color: white;
+    background: var(--tn-forest);
+    border-inline-end: 1px solid var(--rail-rule);
+  }
+  .admin-workspace__wordmark { font: 800 21px/1 var(--tn-font); letter-spacing: -.055em; }
+  .admin-workspace__edition { color: var(--rail-muted); font: 650 11px/1.45 var(--tn-font); }
+  .admin-workspace__context { gap: 9px; color: var(--rail-muted); font: 600 12px/1.35 var(--tn-font); }
+  .admin-workspace__context strong { color: white; font: 700 clamp(15px,1.2vw,20px)/1.2 var(--tn-display); letter-spacing: -.025em; }
+  .admin-workspace__context .admin-workspace__icon { color: var(--rail-muted); }
+  .admin-workspace__search {
+    background: var(--tn-paper);
+    color: var(--tn-muted);
+    border: 1px solid var(--tn-rule);
+    border-radius: 3px;
+  }
+  .admin-workspace__search:focus-within { box-shadow: 0 0 0 2px var(--tn-lime); border-color: var(--tn-forest); }
+  .admin-workspace__search input { color: var(--tn-ink); font-family: var(--tn-font); }
+  .admin-workspace__search input::placeholder { color: var(--tn-muted); }
+  .admin-workspace__search kbd { border-color: var(--tn-rule); border-radius: 2px; color: var(--tn-muted); background: var(--tn-tint); }
+  .admin-workspace__account { color: var(--rail-text); }
+  .admin-workspace__account summary { border-radius: 3px; }
+  .admin-workspace__avatar { background: var(--tn-tint); border-color: var(--tn-rule); color: var(--tn-ink); font-family: var(--tn-display); }
+  .admin-workspace__search-panel, .admin-workspace__account-panel {
+    border: 1px solid var(--tn-rule-strong);
+    border-top: 3px solid var(--tn-green);
+    border-radius: 2px;
+    background: var(--tn-paper);
+    color: var(--tn-ink);
+    box-shadow: 0 8px 20px rgb(8 36 23 / 12%);
+  }
+  .admin-workspace__search-panel > p, .admin-workspace__account-label {
+    color: var(--tn-green);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+  }
+  .admin-workspace__search-panel > p, .admin-workspace__account-panel button { border-color: var(--tn-rule); }
+  .admin-workspace__search-panel strong { font-size: 14px; }
+  .admin-workspace__search-panel small { font-size: 12px; color: var(--tn-muted); }
+  .admin-workspace__search-panel a, .admin-workspace__account-panel > strong, .admin-workspace__account-panel :is(a, button) { color: var(--tn-ink); }
+  .admin-workspace__search-panel li, .admin-workspace__account-panel :is(a, button) { border-radius: 2px; }
+  .admin-workspace__search-panel li[aria-selected="true"], .admin-workspace__account-panel :is(a, button):hover {
+    background: var(--tn-tint);
+    box-shadow: inset 3px 0 var(--tn-green);
+  }
+  .admin-workspace__account-panel > strong { padding-inline: 0; }
+  .admin-workspace__account-panel :is(a, button):focus-visible { outline: 2px solid var(--tn-green); outline-offset: -2px; }
+
+  .admin-workspace__rail {
+    color: var(--rail-text);
+    border-inline-end: 1px solid var(--rail-rule);
+    background: var(--tn-forest);
+    padding-inline: 14px;
+  }
+  .admin-workspace__nav-group + .admin-workspace__nav-group { margin-top: 12px; border-top: 1px solid var(--rail-rule); padding-top: 12px; }
+  .admin-workspace__nav-group h2 {
+    margin: 0 10px 5px;
+    font: 800 11px/1.5 var(--tn-font);
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--rail-muted);
+  }
+  .admin-workspace__rail .admin-section-link {
+    min-height: 44px;
+    border-radius: 2px;
+    padding-inline: 11px;
+    gap: 10px;
+    color: var(--rail-text);
+    font: 600 14px/1.35 var(--tn-font);
+  }
+  .admin-section-link .admin-workspace__icon { color: var(--rail-muted); }
+  .admin-workspace__rail .admin-section-link:hover { background: var(--tn-ink); }
+  .admin-workspace__rail .admin-section-link.active {
+    font-weight: 800;
+    background: var(--tn-tint);
+    color: var(--tn-forest);
+    box-shadow: inset 3px 0 var(--tn-lime);
+  }
+  .admin-section-link.active .admin-workspace__icon { color: var(--tn-green); }
+  .admin-workspace__rail .admin-workspace__review-count {
+    background: var(--tn-lime);
+    color: var(--tn-forest);
+    min-width: 24px;
+    border-radius: 2px;
+    font: 800 12px/20px var(--tn-font);
+  }
+  .admin-workspace__rail-intro { border-bottom-color: var(--rail-rule); }
+  .admin-workspace__rail-intro strong { font: 700 22px/1.22 var(--tn-display); letter-spacing: -.045em; color: white; }
+  .admin-workspace__backdrop { background: rgb(8 36 23 / 55%); }
+  .admin-workspace__toolbar :focus-visible, .admin-workspace__rail :focus-visible {
+    outline: 2px solid var(--tn-lime);
+    outline-offset: -3px;
+  }
+  .admin-workspace__rail .admin-section-link.active:focus-visible { outline-color: var(--tn-green); }
+  .admin-workspace__search input:focus-visible { outline: none; }
+  .admin-workspace__skip { color: var(--tn-forest); background: var(--tn-lime); border-radius: 2px; }
+
+  .admin-arrival-rule {
+    position: fixed;
+    top: calc(var(--workspace-toolbar-height) - 3px);
+    left: 24px;
+    z-index: 71;
+    width: clamp(56px, 6vw, 92px);
+    height: 3px;
+    background: var(--tn-lime);
+    transform-origin: left;
+    pointer-events: none;
+  }
+  .admin-workspace__content { background: var(--tn-paper); }
+  &.admin-ready .admin-workspace__content { padding-block-start: clamp(22px, 2.4vw, 40px); }
+  .admin-breadcrumbs { margin-bottom: 20px; }
+  .admin-breadcrumbs ol { color: var(--tn-muted); font: 600 12px/1.5 var(--tn-font); }
+  .admin-breadcrumbs li + li::before { color: var(--tn-rule-strong); }
+  .admin-breadcrumbs a { color: var(--tn-green); }
+  .admin-breadcrumbs [aria-current="page"] { color: var(--tn-ink); font-weight: 800; }
+  .admin-breadcrumbs a:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 3px; }
+
+  @media (max-width: 1050px) {
+    .admin-workspace__toolbar { gap: 12px; }
+    .admin-workspace__brand { background: transparent; border: 0; }
+    .admin-workspace__edition { color: var(--rail-muted); }
+    .admin-workspace__menu, .admin-workspace__drawer-close { color: var(--rail-text); border-radius: 2px; }
+    .admin-workspace__menu:hover, .admin-workspace__drawer-close:hover { background: var(--tn-ink); }
+    .admin-arrival-rule { left: 16px; }
+  }
+  @media (max-width: 650px) {
+    .admin-workspace__toolbar { gap: 8px; }
+    .admin-workspace__wordmark { font-size: 17px; }
+    .admin-workspace__edition { font-size: 10px; }
+    .admin-workspace__search { padding-inline: 7px; }
+    .admin-arrival-rule { width: 40px; left: 10px; }
+    .admin-breadcrumbs { margin-bottom: 16px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .admin-arrival-rule[data-admin-arrival="opening"] { animation: admin-track-notes-arrival 620ms cubic-bezier(.18,.74,.28,1) both; }
+    .admin-section-link, .admin-workspace__account-panel :is(a, button) { transition: background-color 130ms ease, color 130ms ease; }
+  }
+  @media (forced-colors: active) {
+    .admin-workspace__rail .admin-section-link.active { outline: 1px solid SelectedItem; outline-offset: -1px; }
+    .admin-workspace__search:focus-within { outline: 2px solid Highlight; }
+    .admin-arrival-rule { background: CanvasText; }
+  }
+}
+
+@keyframes admin-track-notes-arrival {
+  from { transform: scaleX(.08); }
+  to { transform: scaleX(1); }
+}

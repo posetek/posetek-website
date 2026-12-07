@@ -22,6 +22,7 @@ import "../../styles/admin-theme.scss";
 import "./admin-dashboard.scss";
 import AdminWorkspace from "./views/AdminWorkspace";
 import "./admin-lightning-surfaces.scss";
+import "./admin-track-notes-styles";
 import AdminBreadcrumbs, { isPlayerDetailRoute } from "./views/AdminBreadcrumbs";
 
 const DrillLibrary = lazy(() => import("./views/DrillLibrary"));
@@ -172,7 +173,7 @@ function AdminConsole({ session, preview = false }: { session: AdminSession; pre
   }
 
   return (
-    <AdminWorkspace ready={session.kind === "ready"} preview={preview} uid={uid}
+    <AdminWorkspace trackNotes ready={session.kind === "ready"} preview={preview} uid={uid}
       email={session.kind === "ready" ? session.identity.email : undefined} onSignOut={() => void signOut()}>
       {session.kind === "ready" && !isPlayerDetailRoute(location.pathname) && <AdminBreadcrumbs />}{body}
     </AdminWorkspace>
