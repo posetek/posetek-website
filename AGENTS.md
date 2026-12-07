@@ -25,6 +25,10 @@ outside the approved change. The latest production receipt below identifies the 
 also use the current published deploy to carry forward the app and sign-in
 entry. Keep `[skip netlify]` on every source and receipt merge.
 
+## Organization leader active players — December 6, 2026
+
+Production `6b160d3857f3251696dd7009` serves the expandable Active players list and readable report tabs at `/organization/leader`. The list follows the selected team and reporting period. The protected inventory contains 3,206 application files and 37 local recovery mappings. [Production receipt](docs/releases/receipts/ORGANIZATION_LEADER_ACTIVE_PLAYERS_PRODUCTION.json)
+
 ## Organization leader dashboard — December 6, 2026
 
 Production `6b1600bb836de17e7738fb51` serves organization leader sign-in, read-only Admin preview, and weekly schedules. The protected baseline contains 3,202 application files and 37 local recovery mappings. [Production receipt](docs/releases/receipts/ORGANIZATION_LEADER_DASHBOARD_PRODUCTION.json)
