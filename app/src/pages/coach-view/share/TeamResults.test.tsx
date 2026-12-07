@@ -45,6 +45,16 @@ function textContent(html: string) {
 }
 
 describe("coach team results", () => {
+  it("mounts the supplied live follow-up only inside Athlete Follow Up", () => {
+    for (const section of [null, "results", "activity"] as const) {
+      const html = renderToStaticMarkup(<TeamResults teams={teams} active={0} onSelectTeam={() => {}}
+        navigation={navigation(section)} record={() => {}} liveFollowUp={<p>Current activity</p>}/>);
+      expect(html.includes("Current activity")).toBe(section === "activity");
+      expect(html).not.toContain('class="cr-team-activity"');
+    }
+    expect(render(0, "activity")).toContain('class="cr-team-activity"');
+  });
+
   it("offers four section choices on the home screen and mounts no report detail until opened", () => {
     const html = render(0, null);
     expect([...html.matchAll(/aria-haspopup="dialog" aria-label="([^"]+)"/g)].map(match => match[1])).toEqual(
