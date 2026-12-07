@@ -2,6 +2,10 @@
 
 Signed-in coaches can ask PoseTek staff to review a schedule change. Staff can open Schedule requests in Admin and mark a request handled after reviewing it. Team texting displays a coming-soon notice on coach reports. [Release receipt](docs/releases/receipts/COACH_SCHEDULE_REQUESTS_AND_TEXTING_STATUS_PRODUCTION.json)
 
+## Signed-in coach follow-up — December 6, 2026
+
+[Production receipt](docs/releases/receipts/COACH_LIVE_FOLLOW_UP_PRODUCTION.json) for deployment `6b15fd381da87a58a68b2864`. Athlete Follow Up reads current sign-in, completion and timer evidence for the coach’s authorized roster. The signed-in page checks every minute while open. Testing and offline reports retain their publication snapshots.
+
 ## Coach report opening and staff SMS policies — December 6, 2026
 
 The signed-in report opens Team Results first in production. The [staff SMS terms](https://posetek.net/staff-sms-terms) and [staff SMS privacy policy](https://posetek.net/staff-sms-privacy) are public. [Production receipt](docs/releases/receipts/COACH_RESULTS_AND_STAFF_SMS_POLICIES_PRODUCTION.json)
