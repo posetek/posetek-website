@@ -8,6 +8,7 @@ import { shiftDate } from "../insights/lib/expandedQuery";
 import "../insights/insights.scss";
 import { LEADER_TIMEZONE } from "./leaderReport";
 import LeaderTeamComparison from "./LeaderTeamComparison";
+import LeaderActivePlayers from "./LeaderActivePlayers";
 import type { LeaderDay, LeaderReport } from "./leaderReport";
 
 const tabs = [["players", "Players"], ["usage", "Time usage"], ["workouts", "Workouts"]] as const;
@@ -36,7 +37,7 @@ const outcomeLabels = { completed: "Completed as logged", endedEarly: WORKOUT_LA
 
 function Players({ report, days }: { report: LeaderReport; days: LeaderDay[] | null }) {
   const statuses = statusSlices(report.breakdowns?.usage?.statuses, engagementLabels);
-  return <><div className="insights-grid">
+  return <div className="insights-grid">
     {statuses ? <BreakdownChart title="Player engagement" slices={statuses}
       note="Each rostered player appears once. Returning players were active on at least two Pacific dates. No active use requires tracking coverage."/>
       : <ChartMessage title="Player engagement">The engagement breakdown is unavailable for this report.</ChartMessage>}
@@ -44,7 +45,7 @@ function Players({ report, days }: { report: LeaderReport; days: LeaderDay[] | n
       series={[{ label: "Active players", values: days.map(day => day.activePlayers) }, { label: "Players with tracking", values: days.map(day => day.collectedPlayers) }]}
       note="Each bar counts distinct player profiles on that Pacific date. The period total counts each profile once."/>
       : report.period !== "allTime" && <ChartMessage title="Player activity by day">Daily player counts are unavailable for this report.</ChartMessage>}
-  </div><p className="insights-note">Usage follows the player profile and includes activity by a linked guardian using that profile.</p></>;
+  </div>;
 }
 
 function Usage({ report, days }: { report: LeaderReport; days: LeaderDay[] | null }) {
@@ -111,6 +112,7 @@ function LeaderChartPanel({ report, view, days }: { report: LeaderReport; view: 
     <LeaderTeamComparison report={report} view={view}/>
   </>;
   return <>
+    {view === "players" && <LeaderActivePlayers report={report}/>}
     {report.totals.usageComplete === false
       ? <ChartMessage title="Usage reporting unavailable">Player usage records could not be read for this selection.</ChartMessage>
       : view === "players" ? <Players report={report} days={days}/> : <Usage report={report} days={days}/>}

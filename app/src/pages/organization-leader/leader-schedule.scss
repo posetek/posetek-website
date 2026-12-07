@@ -52,6 +52,7 @@
   .leader-schedule-strip button[aria-pressed="true"] { background: var(--tn-forest); color: var(--tn-paper); box-shadow: inset 0 -3px var(--tn-lime); }
   .leader-schedule-strip button[aria-pressed="true"] .leader-schedule-dots i { border-color: var(--tn-paper); }
   .leader-schedule-strip button:focus-visible { outline-offset: -3px; }
+  .leader-schedule-strip button[aria-pressed="true"]:focus-visible { outline-color: var(--tn-lime); }
   .leader-schedule-dots { display: inline-flex; gap: .23rem; height: .5rem; align-items: center; }
   .leader-schedule-dots i { width: .4rem; height: .4rem; }
   .leader-schedule-dots i[data-kind="game"] { width: .32rem; height: .32rem; }
