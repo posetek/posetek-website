@@ -25,6 +25,10 @@ outside the approved change. The latest production receipt below identifies the 
 also use the current published deploy to carry forward the app and sign-in
 entry. Keep `[skip netlify]` on every source and receipt merge.
 
+## Signed-in coach follow-up — December 6, 2026
+
+[Production receipt](docs/releases/receipts/COACH_LIVE_FOLLOW_UP_PRODUCTION.json) for deployment `6b15fd381da87a58a68b2864`. Athlete Follow Up reads current sign-in, completion and timer evidence for the coach’s authorized roster. The signed-in page checks every minute while open. Testing and offline reports retain their publication snapshots.
+
 ## Coach results and staff SMS policies — December 6, 2026
 
 Production `6b15c5ba5d2e135d7a4f9c1f` serves the signed-in Team Results opening and the two public staff SMS pilot policies. The protected baseline contains 3,110 files and 37 recovery mappings. [Production receipt](docs/releases/receipts/COACH_RESULTS_AND_STAFF_SMS_POLICIES_PRODUCTION.json)
