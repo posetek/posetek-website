@@ -25,6 +25,10 @@ outside the approved change. The latest production receipt below identifies the 
 also use the current published deploy to carry forward the app and sign-in
 entry. Keep `[skip netlify]` on every source and receipt merge.
 
+## Organization leader dashboard — December 6, 2026
+
+Production `6b1600bb836de17e7738fb51` serves organization leader sign-in, read-only Admin preview, and weekly schedules. The protected baseline contains 3,202 application files and 37 local recovery mappings. [Production receipt](docs/releases/receipts/ORGANIZATION_LEADER_DASHBOARD_PRODUCTION.json)
+
 ## Signed-in coach follow-up — December 6, 2026
 
 [Production receipt](docs/releases/receipts/COACH_LIVE_FOLLOW_UP_PRODUCTION.json) for deployment `6b15fd381da87a58a68b2864`. Athlete Follow Up reads current sign-in, completion and timer evidence for the coach’s authorized roster. The signed-in page checks every minute while open. Testing and offline reports retain their publication snapshots.

@@ -2,6 +2,10 @@
 
 Signed-in coaches can ask PoseTek staff to review a schedule change. Staff can open Schedule requests in Admin and mark a request handled after reviewing it. Team texting displays a coming-soon notice on coach reports. [Release receipt](docs/releases/receipts/COACH_SCHEDULE_REQUESTS_AND_TEXTING_STATUS_PRODUCTION.json)
 
+## Organization leader dashboard — December 6, 2026
+
+Organization leaders sign in at `/organization/leader` to view their organization. The Schedule tab retains the team and selected day while browsing weeks. PoseTek Admin provides a read-only organization preview. New-owner email invitations are pending mail setup and qualification. [Production receipt](docs/releases/receipts/ORGANIZATION_LEADER_DASHBOARD_PRODUCTION.json)
+
 ## Signed-in coach follow-up — December 6, 2026
 
 [Production receipt](docs/releases/receipts/COACH_LIVE_FOLLOW_UP_PRODUCTION.json) for deployment `6b15fd381da87a58a68b2864`. Athlete Follow Up reads current sign-in, completion and timer evidence for the coach’s authorized roster. The signed-in page checks every minute while open. Testing and offline reports retain their publication snapshots.
