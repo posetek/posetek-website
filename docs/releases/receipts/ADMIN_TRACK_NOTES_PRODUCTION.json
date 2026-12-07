@@ -1,0 +1,249 @@
+{
+  "scope": "Green-and-white Track Notes presentation for deployed PoseTek Admin tools and the administrator’s Club overview, including responsive report tables, diagnostic charts and reduced-motion support.",
+  "source": {
+    "website": "https://github.com/posetek/posetek-website/pull/217",
+    "websiteMerge": "0c40277af5f228e1717d614f217f8d8bfbf7bfe3",
+    "reviewedHead": "a82e96817a41c14d48e5dfb0b27520fab843153d",
+    "base": "88777a3acc33208077982f585a1b1b23a2c13c2f"
+  },
+  "runtime": {
+    "previous": "a23f96e6946d76bd5bdcc7e419570ae54e78a56c",
+    "branch": "runtime/admin-track-notes-20261207",
+    "head": "4f15f92487357a05df4b72948b5b4bb4b8ee15a2",
+    "productPaths": 14,
+    "translation": "The serving AdminWorkspace retains its existing header. The runtime carries forward the deployed route set and reporting definitions."
+  },
+  "deployment": {
+    "previous": "6b160d3857f3251696dd7009",
+    "draft": "6b17416c209a7bd9917a0ca5",
+    "id": "6b174258ea45bded5a6f8a25",
+    "publishedAt": "2026-12-07T23:33:45.235Z"
+  },
+  "artifacts": {
+    "providerRecords": 3233,
+    "protectedApplicationFiles": 3230,
+    "localRecoveryMappings": 37,
+    "preservedProviderRecords": 3208,
+    "removed": 0,
+    "changed": [
+      "/application.html"
+    ],
+    "added": [
+      "/_astro/admin-track-notes-styles.Cl6gQQeK.js",
+      "/_astro/admin-track-notes-styles.DeeE2VlX.css",
+      "/_astro/AdminPage.GmQArgde.js",
+      "/_astro/AdminRecentWorkouts.CVGzVITA.js",
+      "/_astro/AdminWorkspaceIcon.Dmhfz2SG.js",
+      "/_astro/ApplicationRoot.adb7449c70f0.js",
+      "/_astro/BreakdownChart.CC-exFwh.js",
+      "/_astro/CoachAccountReport.2jzt4tiC.js",
+      "/_astro/CoachDetail.huAzv79v.js",
+      "/_astro/DrillForm.jqCOxvcC.js",
+      "/_astro/ExpandedReport.ByjY-CzV.js",
+      "/_astro/InsightsPage.ChfRdWuW.js",
+      "/_astro/LeaderInvitationPage.C6-GfAgm.js",
+      "/_astro/leaderMotion.DhNc8mE1.js",
+      "/_astro/leaderMotion.Wxj92Fx2.css",
+      "/_astro/MonitorAccounts.BZN-BrlL.js",
+      "/_astro/organization-leader-entry.BbMJfK7c.css",
+      "/_astro/organization-leader-entry.c99oxQaQ.js",
+      "/_astro/OrganizationLeaderEntry.DeWuaQy1.js",
+      "/_astro/PlayerDetail.BNcOZhAF.js",
+      "/_astro/SupportPage.adb7449c70f0.js",
+      "/_astro/TeamSessionPerformance.BsM9Qw7V.js",
+      "/_astro/track-notes.CNQtzT2j.css",
+      "/_astro/WorkoutEditor.yJOP3F2s.js"
+    ],
+    "inventorySha256": "476f34a8f59b85b9b69fdd7832c9fb4c186fee8ec35de0c6672672402eeb6e28",
+    "applicationSha256": "7c5a01034a919d2c9620a2104a27c52b4afcb4f798a5d2446449eebd2db00a84",
+    "platformConfigSha1": "4bcca06bfbccc5916777df2a1e25d23987f73cc3",
+    "reachableDependencies": 187,
+    "adjacentAssetVerification": {
+      "coachModuleUnchangedAfterRemovingGeneratedReferenceHashesAndEmptyCssComments": true,
+      "priorLeaderEntryCssEqualsNewSharedTokensPlusEntryCss": true,
+      "renamedSharedMotionCssBytesIdentical": true,
+      "publishedPrivacyBytesIdentical": true
+    }
+  },
+  "verification": {
+    "browsers": [
+      "chromium",
+      "webkit"
+    ],
+    "routes": [
+      "/organization/leader",
+      "/organization/leader/invite",
+      "/organization/leader?view=schedule&week=2026-12-14",
+      "/admin",
+      "/admin/accounts",
+      "/admin/accounts?directoryPane=report",
+      "/admin/schedule-requests",
+      "/admin/device-performance?preview=1",
+      "/coach-report",
+      "/coach-report?orgId=synthetic-check",
+      "/kickai.html",
+      "/join",
+      "/organization",
+      "/insights",
+      "/insights?preview=1",
+      "/application.html",
+      "/coach-join",
+      "/signin",
+      "/coaches/",
+      "/coaches",
+      "/",
+      "/feedback",
+      "/report/",
+      "/staff-sms-privacy",
+      "/staff-sms-terms"
+    ],
+    "responsePoliciesCompared": [
+      "/",
+      "/admin/accounts",
+      "/admin/schedule-requests",
+      "/coach-join",
+      "/coach-report",
+      "/coaches/",
+      "/feedback",
+      "/join",
+      "/kickai.html",
+      "/organization/leader",
+      "/organization/leader/invite",
+      "/report/",
+      "/signin"
+    ],
+    "productionGuard": "3230 protected application files verified against the published deploy.",
+    "runtimeTests": {
+      "passing": 2763,
+      "preExistingFailures": [
+        "src/pages/admin/views/AdminReportingCards.test.tsx > participation and usage cards > keeps a part week honest when coverage is partial or a value is missing",
+        "src/pages/admin/views/AdminReportingCards.test.tsx > participation and usage cards > makes partial coverage visible and does not compare snapshots with incomplete coverage",
+        "src/pages/admin/views/AdminReportingCards.test.tsx > participation and usage cards > shows the whole previous week and no change arrow for a part week"
+      ],
+      "comparison": "The three named assertions match the previous serving runtime receipt."
+    },
+    "hostedGuestQualification": {
+      "draft": {
+        "guestBrowserScenarios": 30,
+        "hashedRoutes": 25,
+        "hashedAssets": 25,
+        "engineWidths": [
+          390,
+          1440
+        ]
+      },
+      "production": {
+        "guestBrowserScenarios": 30,
+        "hashedRoutes": 25,
+        "hashedAssets": 25,
+        "engineWidths": [
+          390,
+          1440
+        ]
+      }
+    },
+    "hostedScope": "Public pages and signed-out access gates on both hosted artifacts. Authenticated Admin interaction coverage came from local synthetic fixtures.",
+    "syntheticAdminRuntime": {
+      "source": "4f15f92487357a05df4b72948b5b4bb4b8ee15a2",
+      "cases": [
+        {
+          "browser": "chromium",
+          "viewportWidth": 1440,
+          "motion": "no-preference",
+          "screens": [
+            "landing",
+            "directory",
+            "admin-insights"
+          ]
+        },
+        {
+          "browser": "chromium",
+          "viewportWidth": 1440,
+          "motion": "reduce",
+          "screens": [
+            "landing",
+            "directory",
+            "admin-insights"
+          ]
+        },
+        {
+          "browser": "webkit",
+          "viewportWidth": 390,
+          "motion": "no-preference",
+          "screens": [
+            "landing",
+            "directory",
+            "admin-insights"
+          ]
+        },
+        {
+          "browser": "webkit",
+          "viewportWidth": 390,
+          "motion": "reduce",
+          "screens": [
+            "landing",
+            "directory",
+            "admin-insights"
+          ]
+        }
+      ],
+      "requestsForwarded": 0,
+      "hostedFilesMatched": {
+        "draft": 115,
+        "production": 115
+      },
+      "qualification": "The local immutable application ran with synthetic accounts and service responses. The same application, scripts, styles and font bytes were verified on both hosted artifacts."
+    },
+    "sourceChecksPassed": [
+      "policy",
+      "dependencies",
+      "unit",
+      "server",
+      "build",
+      "ci"
+    ],
+    "localSyntheticBrowserChecks": {
+      "source": "a82e96817a41c14d48e5dfb0b27520fab843153d",
+      "baselineAndCandidateCaptures": 128,
+      "adjacentRoleImagesMatched": 12,
+      "observedMotionAndGeometry": [
+        {
+          "viewport": 1440,
+          "motion": "no-preference",
+          "starts": 7,
+          "player_record": 1440,
+          "title_lines": 2
+        },
+        {
+          "viewport": 390,
+          "motion": "no-preference",
+          "starts": 7,
+          "player_record": 390,
+          "title_lines": 4
+        },
+        {
+          "viewport": 320,
+          "motion": "no-preference",
+          "starts": 7,
+          "player_record": 320,
+          "title_lines": 5
+        },
+        {
+          "viewport": 1440,
+          "motion": "reduce",
+          "starts": 0,
+          "player_record": 1440,
+          "title_lines": 2
+        },
+        {
+          "viewport": 390,
+          "motion": "reduce",
+          "starts": 0,
+          "player_record": 390,
+          "title_lines": 4
+        }
+      ]
+    }
+  },
+  "previousDeployId": "6b160d3857f3251696dd7009"
+}

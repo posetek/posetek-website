@@ -1,6 +1,6 @@
-## Admin Track Notes presentation — source candidate
+## PoseTek Admin Track Notes — December 7, 2026
 
-PoseTek Admin uses the green-and-white Track Notes board across its tools and the administrator’s Club overview. Manrope labels, Montagu Slab headings and ruled panels carry through to forms and report tables. Opening motion respects Reduce Motion. The interactive workspace fixture supplies synthetic data for local review. [Local preview instructions](app/scripts/admin-activity-fixtures/README.md)
+Production `6b174258ea45bded5a6f8a25` serves the green-and-white Track Notes design on the deployed Admin tools and the administrator’s Club overview. The protected inventory contains 3,230 application files and 37 local recovery mappings. [Production receipt](docs/releases/receipts/ADMIN_TRACK_NOTES_PRODUCTION.json) [Local preview instructions](app/scripts/admin-activity-fixtures/README.md)
 
 ## Coach schedule requests and texting availability
 
