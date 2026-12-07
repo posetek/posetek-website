@@ -91,12 +91,13 @@ function LeaderWorkspace(props: LeaderProps) {
   const playersHeading = useRef<HTMLHeadingElement>(null);
   const teamOpenedFromList = useRef<{ teamId: string; from: Element | null } | null>(null);
   const metricSheet = useLeaderMetricOpening();
+  const includeActivePlayers = view === "overview";
   const load = useCallback(() => {
     const period = selection.kind === "allTime" ? { period: "allTime" as const } : { startDate: selection.startDate, endDate: selection.endDate };
-    return getLeaderReport({ organizationId, teamId, ...period }, adminPreview);
-  }, [organizationId, teamId, selection, adminPreview]);
+    return getLeaderReport({ organizationId, teamId, ...period, ...(includeActivePlayers && { includeActivePlayers: true }) }, adminPreview);
+  }, [organizationId, teamId, selection, adminPreview, includeActivePlayers]);
   const keepTeamOptions = useCallback((data: LeaderReport | null) => setKnownTeams(data?.teams ?? []), []);
-  const report = useLeaderRead(uid, JSON.stringify([organizationId, teamId, selection]), load, keepTeamOptions, view !== "schedule");
+  const report = useLeaderRead(uid, JSON.stringify([organizationId, teamId, selection, includeActivePlayers]), load, keepTeamOptions, view === "overview" || view === "coaches");
   const loadWeek = useCallback(async (weekStart: string, selectedTeam: string | null) => {
     if (auth.currentUser?.uid !== uid) throw new Error("Schedule access expired");
     const data = await getLeaderSchedule({ organizationId, teamId: selectedTeam, weekStart }, adminPreview);

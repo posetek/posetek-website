@@ -9,7 +9,7 @@ export const LEADER_TIMEZONE = "America/Los_Angeles";
 export { realDay, reportWeek, type Dates } from "../../lib/organization-leader-dates";
 type LeaderScope = { organizationId: string; teamId: string | null };
 type ReportPeriod = (Dates & { period?: undefined }) | { period: "allTime" };
-export type LeaderQuery = LeaderScope & ReportPeriod;
+export type LeaderQuery = LeaderScope & ReportPeriod & { includeActivePlayers?: true };
 export type Team = { id: string; name: string };
 export type Metrics = {
   roster: number;
@@ -37,6 +37,9 @@ export function availableMetrics(row: Metrics) {
 }
 
 export type TeamMetrics = Metrics & { teamId: string | null; teamName: string };
+export type ActivePlayerRow = {
+  teamId: string | null; displayName: string; activeMinutes: number; lastActiveDate: string | null;
+};
 export type TeamPlayerRow = {
   teamId: string; displayName: string;
   signIn: { status: "recorded" | "none" | "unlinked" | "unknown"; lastSignInAtMillis: number | null };
@@ -82,6 +85,7 @@ export type LeaderReport = LeaderScope & Dates & {
   period?: "allTime";
   organizationName: string; teams: Team[]; totals: Metrics; teamRows: TeamMetrics[];
   playerRows?: TeamPlayerRow[];
+  activePlayerRows?: ActivePlayerRow[] | null;
   asOfMillis?: number; daily?: LeaderDay[]; breakdowns?: LeaderBreakdowns;
   coachActivity: { unavailable?: boolean; outreach: CoachOutreach[]; ranking: CoachTime[] };
 };
@@ -116,6 +120,17 @@ export function checkReport(report: LeaderReport, expected: LeaderQuery) {
     || report.playerRows.some(row => !row || row.teamId !== expected.teamId || typeof row.displayName !== "string"))) {
     throw new Error("Player roster scope unavailable");
   }
+  if (report.activePlayerRows != null) {
+    const teamIds = new Set(report.teams.map(team => team.id));
+    if (!expected.includeActivePlayers || !Array.isArray(report.activePlayerRows)
+      || report.activePlayerRows.length !== availableMetrics(report.totals).activePlayers
+      || report.activePlayerRows.some(row => !row || typeof row.displayName !== "string" || !row.displayName.trim()
+        || !Number.isFinite(row.activeMinutes) || row.activeMinutes <= 0
+        || (row.teamId !== null && !teamIds.has(row.teamId)) || (expected.teamId !== null && row.teamId !== expected.teamId)
+        || (row.lastActiveDate !== null && (!realDay(row.lastActiveDate) || row.lastActiveDate < report.startDate || row.lastActiveDate > report.endDate)))) {
+      throw new Error("Active player scope unavailable");
+    }
+  }
   if (expected.teamId && (!report.teams.some(team => team.id === expected.teamId)
     || report.teamRows.some(row => row.teamId !== expected.teamId)
     || report.coachActivity.outreach.some(row => row.teamId !== expected.teamId))) {
@@ -129,6 +144,7 @@ export async function getLeaderReport(query: LeaderQuery, adminPreview = false) 
   const period = query.period === "allTime" ? { period: "allTime" } : { startDate: query.startDate, endDate: query.endDate };
   const result = await cloud.httpsCallable("getOrganizationLeaderReport", { timeout: 540_000 })({
     organizationId, ...(teamId ? { teamId } : {}), ...period, ...(adminPreview ? { adminPreview: true } : {}),
+    ...(query.includeActivePlayers && { includeActivePlayers: true }),
   });
   return checkReport(result.data as LeaderReport, query);
 }

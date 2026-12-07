@@ -24,6 +24,29 @@ const report: LeaderReport = {
 const render = (view: ChartView, input = report) => renderToStaticMarkup(<LeaderCharts report={input} view={view} onView={() => {}}/>);
 
 describe("organization leader charts", () => {
+  it("puts the three most recently active profiles under Players and keeps the full list collapsed", () => {
+    const activePlayerRows = Array.from({ length: 31 }, (_, index) => ({
+      displayName: "Roster Player " + index, teamId: index === 30 ? null : "local-team",
+      activeMinutes: index / 10 + 0.01, lastActiveDate: index === 2 || index === 30 ? report.endDate : day.date,
+    }));
+    const input = { ...report, teamId: null, totals: { ...report.totals, roster: 31, activePlayers: 31, collectedPlayers: 31 }, activePlayerRows };
+    const html = render("players", input);
+    expect(html).toContain("Show all 31 active players");
+    expect(html).toContain('aria-expanded="false"');
+    expect(html.match(/<th scope="row">Roster Player (\d+)/g)).toEqual([30, 2, 29].map(i => '<th scope="row">Roster Player ' + i));
+    expect(html.indexOf("Roster Player 30")).toBeLessThan(html.indexOf("Player engagement"));
+    expect(html).toContain('data-label="Team">Unassigned');
+    for (const view of ["usage", "workouts"] as const) expect(render(view, input)).not.toContain("Roster Player");
+  });
+  it("shows small lists directly and distinguishes positive sub-minute activity, known zero and unavailable", () => {
+    const player = { displayName: "Sample player", teamId: report.teamId, activeMinutes: 0.01, lastActiveDate: null };
+    const html = render("players", { ...report, activePlayerRows: [player, player] });
+    expect(html.match(/<th scope="row">Sample player/g)).toHaveLength(2);
+    expect(html).toContain("&lt;0.1 min");
+    expect(html).not.toContain("Show all");
+    expect(render("players", { ...report, activePlayerRows: [] })).toContain("No players had measured activity");
+    for (const value of [null, undefined]) expect(render("players", { ...report, activePlayerRows: value })).toContain("Active player names are unavailable");
+  });
   it("uses Admin tabs and charts for period engagement and daily distinct players", () => {
     const html = render("players");
     expect(html).toContain('aria-label="Report charts"');

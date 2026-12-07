@@ -98,6 +98,36 @@ describe("organization leader report contract", () => {
     await expect(getLeaderReport(query, true)).resolves.toBe(report);
     expect(invoke).toHaveBeenCalledWith({ organizationId: "club-a", startDate: query.startDate, endDate: query.endDate, adminPreview: true });
   });
+  it("requests active profiles only on opt-in, with the same scope, dates and count as the report", async () => {
+    const active = { displayName: "Sample Player", teamId: "team-a", activeMinutes: 0.01, lastActiveDate: query.startDate };
+    const requested = { ...query, includeActivePlayers: true } as const;
+    const data = { ...report, totals: { ...totals, activePlayers: 2 }, activePlayerRows: [active, { ...active, teamId: null }] };
+    invoke.mockResolvedValue({ data });
+    await expect(getLeaderReport(requested)).resolves.toBe(data);
+    expect(invoke).toHaveBeenCalledWith({ organizationId: query.organizationId, startDate: query.startDate, endDate: query.endDate, includeActivePlayers: true });
+    expect(() => checkReport(data, query)).toThrow();
+    expect(() => checkReport(data, { ...requested, organizationId: "other" })).toThrow();
+    expect(() => checkReport({ ...data, activePlayerRows: [active] }, requested)).toThrow();
+    for (const invalid of [{ teamId: "other-team" }, { activeMinutes: 0 }, { activeMinutes: NaN }, { displayName: " " },
+      { lastActiveDate: "2026-11-24" }, { lastActiveDate: "2026-12-02" }, { lastActiveDate: "yesterday" }]) {
+      expect(() => checkReport({ ...data, activePlayerRows: [active, { ...active, ...invalid }] }, requested)).toThrow();
+    }
+    const team = { organizationId: query.organizationId, teamId: "team-a", period: "allTime", includeActivePlayers: true } as const;
+    const teamData = { ...data, teamId: team.teamId, period: team.period, activePlayerRows: [active, { ...active, lastActiveDate: null }] };
+    invoke.mockResolvedValueOnce({ data: teamData });
+    await expect(getLeaderReport(team, true)).resolves.toBe(teamData);
+    expect(invoke).toHaveBeenCalledWith({ ...team, adminPreview: true });
+    expect(() => checkReport({ ...teamData, activePlayerRows: data.activePlayerRows }, team)).toThrow();
+  });
+  it("distinguishes legacy, unmeasured and empty activity lists", () => {
+    const requested = { ...query, includeActivePlayers: true } as const;
+    expect(checkReport(report, requested)).toBe(report);
+    const missing = { ...report, totals: { ...totals, usageComplete: false, activePlayers: null }, activePlayerRows: null };
+    expect(checkReport(missing, requested)).toBe(missing);
+    expect(() => checkReport({ ...missing, activePlayerRows: [] }, requested)).toThrow();
+    const empty = { ...report, totals: { ...totals, activePlayers: 0 }, activePlayerRows: [] };
+    expect(checkReport(empty, requested)).toBe(empty);
+  });
   it("retrieves player choices separately, without using club administration data", async () => {
     mockedCall.mockResolvedValueOnce({ organizationId: "other", players: [] });
     await expect(getRecoveryPlayers("club-a")).rejects.toThrow();

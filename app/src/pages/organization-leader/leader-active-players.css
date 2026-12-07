@@ -1,0 +1,42 @@
+.pt-organization-leader .leader-active-players > header,
+.pt-organization-leader .leader-player-pages {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem 1rem;
+}
+
+.pt-organization-leader .leader-active-players > header {
+  justify-content: space-between;
+}
+
+.pt-organization-leader .leader-player-search {
+  display: grid;
+  gap: .3rem;
+  width: min(100%, 24rem);
+  margin-block: 1rem .4rem;
+  color: var(--tn-ink);
+  font-weight: 700;
+}
+
+.pt-organization-leader .leader-player-search input {
+  min-width: 0;
+  min-height: 44px;
+  padding: .5rem .75rem;
+  border: 1px solid var(--tn-rule-strong);
+  border-radius: 0;
+  color: var(--tn-ink);
+  background: var(--tn-paper);
+  font: inherit;
+  font-weight: 400;
+}
+
+.pt-organization-leader .leader-player-pages {
+  margin-top: .75rem;
+}
+
+.pt-organization-leader .leader-player-pages button:disabled {
+  border-color: var(--tn-rule);
+  color: var(--tn-muted);
+  cursor: default;
+}
