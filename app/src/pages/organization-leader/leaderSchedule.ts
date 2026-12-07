@@ -13,6 +13,7 @@ export type LeaderScheduleEvent = {
   fieldSource?: "reviewedPlan";
   shared?: boolean;
   trainingType?: "assigned" | "homework";
+  timing?: "windowOpen";
   timezone: string;
   startTime: string | null;
   endTime: string | null;
@@ -45,6 +46,7 @@ function validEvent(event: LeaderScheduleEvent, first: string, last: string) {
   const planned = event.source === "programPlan" && event.kind === "thirdDay" && event.date !== null && event.playerCount === null;
   const sourceMatches = training ? event.source === "assigned" || planned : calendar && ["dated", "recurring", "reviewedPlan"].includes(event.source);
   return sourceMatches
+    && (event.timing === undefined || event.timing === "windowOpen" && training && event.source === "assigned" && event.date !== null)
     && (event.date === null ? training : typeof event.date === "string" && realDay(event.date) && event.date >= first && event.date <= last)
     && typeof event.timezone === "string" && event.timezone.length > 0 && isClock(event.startTime) && isClock(event.endTime)
     && (event.playerCount === null || Number.isSafeInteger(event.playerCount) && event.playerCount >= 0)

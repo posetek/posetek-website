@@ -49,6 +49,7 @@ function DayAgenda({ title, entries, mixedZones }: { title: string; entries: Ent
       <div className="leader-schedule-time">
         {event.startTime && <strong>{clock(event.startTime)}{event.endTime && " – " + clock(event.endTime)}</strong>}
         {!event.startTime && (event.kind === "practice" || event.kind === "game") && <span>Time not set</span>}
+        {event.timing === "windowOpen" && <span>Window opens · flexible this week</span>}
         {event.source === "programPlan" && <span>Player assignments unconfirmed</span>}
         {event.playerCount !== null && <span>{event.playerCount} {event.playerCount === 1 ? "player" : "players"} assigned</span>}
         {(event.field || event.shared) && <small>{event.field}{event.field && event.shared && " · "}{event.shared && "Shared field"}{event.field && event.fieldSource === "reviewedPlan" && event.source !== "reviewedPlan" && " · From practice plan"}</small>}

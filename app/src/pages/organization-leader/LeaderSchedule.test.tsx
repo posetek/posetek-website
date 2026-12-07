@@ -94,6 +94,21 @@ describe("organization leader schedule", () => {
     }
   });
 
+  it("labels flexible window openings separately from fixed assignments on the same date", () => {
+    const window: LeaderScheduleEvent = { ...thirdDay, timing: "windowOpen", playerCount: 2 };
+    const schedule = { ...data, teams: [{ ...data.teams[0], events: [thirdDay, window] }, data.teams[1]] };
+    expect(checkLeaderSchedule(schedule, scope)).toBe(schedule);
+    const html = render(schedule);
+    expect(html).toContain("Sunday, Jan 3, 2 sessions");
+    expect(html).toContain("2</strong> third-day sessions");
+    expect(html.match(/Window opens · flexible this week/g)).toHaveLength(1);
+    expect(html).toMatch(/Window opens · flexible this week<\/span><span>2 players assigned/);
+    expect(html).toMatch(/Any day this week.*Program homework/);
+    for (const wrong of [{ ...window, date: null }, { ...window, source: "programPlan", playerCount: null }, { ...practice, timing: "windowOpen" }]) {
+      expect(() => checkLeaderSchedule({ ...data, teams: [{ ...data.teams[0], events: [wrong as LeaderScheduleEvent] }] }, scope)).toThrow();
+    }
+  });
+
   it("folds a shared practice note’s long team list behind its count", () => {
     const teams = Array.from({length: 5}, (_, i) => ({...data.teams[0], id: String(i), name: "Team " + i, practiceNotes: i === 0 ? [] : ["Return in spring."]}));
     expect(render({...data, teams})).toContain('<details class="leader-schedule-note-teams"><summary>4 teams</summary>');
