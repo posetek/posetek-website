@@ -1,3 +1,4 @@
+import type { Plugin } from "chart.js";
 import { createContext, useContext } from "react";
 import { CHART_AXIS, CHART_THEME } from "./chartTheme";
 
@@ -23,7 +24,7 @@ export const lightChartAppearance = {
   lineColor: (color: string) => lightLines[color] ?? color,
 };
 
-export const ChartAppearance = createContext<typeof lightChartAppearance | typeof dark>(dark);
+export const ChartAppearance = createContext<(typeof lightChartAppearance | typeof dark) & { plugins?: Plugin[] }>(dark);
 
 export function useChartSurface() {
   return useContext(ChartAppearance);

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { auth } from "../../lib/firebase";
 import { getAdminLeaderPreviewAccess, getOrganizationLeaderAccess, type AdminLeaderPreviewAccess, type LeaderAccess } from "../../lib/organization-leader-access";
 import { adminLeaderDashboardPath } from "../../lib/organization-leader-path";
@@ -12,6 +12,7 @@ import "./organization-leader-entry.scss";
 type Session = { uid: string; access: LeaderAccess | AdminLeaderPreviewAccess } | { error: true };
 
 export default function OrganizationLeaderEntry({ adminOrganizationId }: { adminOrganizationId?: string }) {
+  const location = useLocation();
   const [switching, setSwitching] = useState(false);
   const [switchError, setSwitchError] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
@@ -106,7 +107,7 @@ export default function OrganizationLeaderEntry({ adminOrganizationId }: { admin
       {checking ? <p role="status">Checking your organization access…</p>
         : !session ? (adminOrganizationId !== undefined
           ? <><p>Sign in with your PoseTek administrator account to preview this dashboard.</p>
-            <Link className="leader-help" to={`/signin?returnTo=${encodeURIComponent(adminLeaderDashboardPath(adminOrganizationId))}`}>Sign in to PoseTek Admin</Link></>
+            <Link className="leader-help" to={`/signin?returnTo=${encodeURIComponent(adminLeaderDashboardPath(adminOrganizationId, location.search))}`}>Sign in to PoseTek Admin</Link></>
           : <LeaderSignIn />)
         : <>
           {"error" in session

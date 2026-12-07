@@ -1,6 +1,8 @@
 import type { ComponentProps, ReactNode } from "react";
 import { ActivityChart, BreakdownChart, sliceColor } from "../insights/BreakdownChart";
 import { ChartAppearance } from "../insights/chartAppearance";
+import { LeaderReportSections } from "./LeaderSectionMotion";
+import { leaderChartEntry } from "./leaderChartEntry";
 import { CHART_AXIS, CHART_THEME } from "../insights/chartTheme";
 
 // Canvas paints need concrete colors. Keep the shared statuses recognizable on white
@@ -21,10 +23,11 @@ const appearance = {
   legend: "#103a29",
   barBorder: { borderWidth: 1, borderColor: "#476255" },
   lineColor: ink,
+  plugins: [leaderChartEntry],
 };
 
 export function LeaderChartSurface({ children }: { children: ReactNode }) {
-  return <ChartAppearance.Provider value={appearance}>{children}</ChartAppearance.Provider>;
+  return <ChartAppearance.Provider value={appearance}><LeaderReportSections charts>{children}</LeaderReportSections></ChartAppearance.Provider>;
 }
 
 export function LeaderBreakdownChart({ slices, ...props }: ComponentProps<typeof BreakdownChart>) {

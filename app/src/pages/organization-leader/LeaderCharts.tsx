@@ -6,7 +6,8 @@ import { dailyUsageCategories, USAGE_CATEGORIES } from "../insights/lib/dailyUsa
 import { platformSlices, shortDate, USAGE_LABELS, weeklySeries, WORKOUT_LABELS, workoutTypeLabel } from "../insights/lib/expanded";
 import { shiftDate } from "../insights/lib/expandedQuery";
 import "../insights/insights.scss";
-import { availableMetrics, LEADER_TIMEZONE } from "./leaderReport";
+import { LEADER_TIMEZONE } from "./leaderReport";
+import LeaderTeamComparison from "./LeaderTeamComparison";
 import type { LeaderDay, LeaderReport } from "./leaderReport";
 
 const tabs = [["players", "Players"], ["usage", "Time usage"], ["workouts", "Workouts"]] as const;
@@ -102,37 +103,18 @@ function Workouts({ report, days }: { report: LeaderReport; days: LeaderDay[] | 
   </>;
 }
 
-function TeamComparison({ report, view }: { report: LeaderReport; view: "players" | "workouts" }) {
-  if (report.teamId !== null) return null;
-  const teams = report.teamRows.filter(row => row.teamId !== null)
-    .sort((a, b) => a.teamName.localeCompare(b.teamName, "en") || a.teamId!.localeCompare(b.teamId!));
-  if (teams.length < 2) return null;
-  const shown = teams.slice(0, 8);
-  const rows = shown.map(availableMetrics);
-  const players = view === "players";
-  return <>
-    <ActivityChart title={players ? "Player activity by team" : "Workout activity by team"} rowLabel="Team" missingLabel="Unavailable" labels={shown.map(row => row.teamName)}
-      unit={players ? "players" : "logs"}
-      series={players ? [{ label: "Active players", values: rows.map(row => row.activePlayers) }, { label: "Rostered players", values: rows.map(row => row.roster) }]
-        : [{ label: "Started", values: rows.map(row => row.workoutsStarted) }, { label: "Completed as logged", values: rows.map(row => row.workoutsCompleted) }]}
-      note={players ? "Active players are distinct rostered profiles with measured use during this period. The team table includes tracking coverage."
-        : "Starts and completions are counted independently for each team during the selected period."}/>
-    {shown.length < teams.length && <p className="insights-note">Showing the first {shown.length} of {teams.length} teams alphabetically. The team table includes every team.</p>}
-  </>;
-}
-
 function LeaderChartPanel({ report, view, days }: { report: LeaderReport; view: ChartView; days: LeaderDay[] | null }) {
   if (view === "workouts") return <>
     {report.totals.workoutsComplete === false
       ? <ChartMessage title="Workout reporting unavailable">Workout records could not be read for this selection.</ChartMessage>
       : <Workouts report={report} days={days}/>}
-    <TeamComparison report={report} view={view}/>
+    <LeaderTeamComparison report={report} view={view}/>
   </>;
   return <>
     {report.totals.usageComplete === false
       ? <ChartMessage title="Usage reporting unavailable">Player usage records could not be read for this selection.</ChartMessage>
       : view === "players" ? <Players report={report} days={days}/> : <Usage report={report} days={days}/>}
-    {view === "players" && <TeamComparison report={report} view={view}/>}
+    {view === "players" && <LeaderTeamComparison report={report} view={view}/>}
   </>;
 }
 

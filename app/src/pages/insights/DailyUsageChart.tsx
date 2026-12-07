@@ -18,7 +18,7 @@ export default function DailyUsageChart({ days, period, history, selectedPeriodO
   const [mode, setMode] = useState<DailyUsageMode>("categories");
   const id = useId(), canvas = useRef<HTMLCanvasElement>(null);
   const window = useMemo(() => dailyUsageWindow(days, period, selectedPeriodOnly ? "period" : range, history), [days, period, range, history, selectedPeriodOnly]);
-  const { axis, lineColor } = useChartSurface();
+  const { axis, lineColor, plugins } = useChartSurface();
   const categoryMode = mode === "categories";
   const hasData = categoryMode ? window.categoryDays > 0 : window.measuredDays > 0;
   const format = (value: number | null) => value === null ? "Not collected" : value.toLocaleString(undefined, { maximumFractionDigits: 1 });
@@ -28,7 +28,7 @@ export default function DailyUsageChart({ days, period, history, selectedPeriodO
       ? USAGE_CATEGORIES.map(category => ({ label: category.label, data: window.rows.map(row => row.categories?.[category.key] ?? null), borderColor: lineColor(category.color), backgroundColor: lineColor(category.color) }))
       : [{ label: "Total estimated active use", data: window.rows.map(row => row.total), borderColor: lineColor(CHART_THEME.accent), backgroundColor: lineColor(CHART_THEME.accent) }];
     const chart = new Chart(canvas.current, {
-      type: "line",
+      type: "line", plugins,
       data: {
         labels: window.rows.map(row => shortDate(row.date)),
         datasets: datasets.map(dataset => ({
@@ -47,7 +47,7 @@ export default function DailyUsageChart({ days, period, history, selectedPeriodO
       },
     });
     return () => chart.destroy();
-  }, [window, categoryMode, hasData, axis, lineColor]);
+  }, [window, categoryMode, hasData, axis, lineColor, plugins]);
   return <section className="insights-card daily-usage" aria-labelledby={id}>
     <div className="insights-section-title"><div><h2 id={id}>Estimated active use by day</h2><p className="daily-usage-period">{shortDate(window.startDate)}–{shortDate(window.endDate)} · {period.timeZone}</p></div>
       <div className="daily-usage-controls">

@@ -1,3 +1,4 @@
+import { realDay, type Dates } from "../../lib/organization-leader-dates";
 import { cloud } from "../../lib/firebase";
 import { clubCall } from "../../lib/organization-data";
 import { dateInZone, shiftDate } from "../insights/lib/expandedQuery";
@@ -5,7 +6,7 @@ import { dateInZone, shiftDate } from "../insights/lib/expandedQuery";
 const dayFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 export const formatDay = (day: string) => dayFormat.format(new Date(day + "T12:00:00Z"));
 export const LEADER_TIMEZONE = "America/Los_Angeles";
-export type Dates = { startDate: string; endDate: string };
+export { realDay, reportWeek, type Dates } from "../../lib/organization-leader-dates";
 type LeaderScope = { organizationId: string; teamId: string | null };
 type ReportPeriod = (Dates & { period?: undefined }) | { period: "allTime" };
 export type LeaderQuery = LeaderScope & ReportPeriod;
@@ -36,6 +37,12 @@ export function availableMetrics(row: Metrics) {
 }
 
 export type TeamMetrics = Metrics & { teamId: string | null; teamName: string };
+export type TeamPlayerRow = {
+  teamId: string; displayName: string;
+  signIn: { status: "recorded" | "none" | "unlinked" | "unknown"; lastSignInAtMillis: number | null };
+  activeMinutes: number | null; lastActiveDate: string | null;
+  workoutsStarted: number | null; workoutsCompleted: number | null;
+};
 type Coverage = {
   coverage: "complete" | "partial" | "unavailable";
   coverageRanges?: Dates[];
@@ -74,6 +81,7 @@ export type LeaderBreakdowns = {
 export type LeaderReport = LeaderScope & Dates & {
   period?: "allTime";
   organizationName: string; teams: Team[]; totals: Metrics; teamRows: TeamMetrics[];
+  playerRows?: TeamPlayerRow[];
   asOfMillis?: number; daily?: LeaderDay[]; breakdowns?: LeaderBreakdowns;
   coachActivity: { unavailable?: boolean; outreach: CoachOutreach[]; ranking: CoachTime[] };
 };
@@ -86,19 +94,6 @@ export function reportDates(days: number, today = dateInZone(new Date(), LEADER_
 export function validReportDates(dates: Dates, today: string) {
   return realDay(dates.startDate) && realDay(dates.endDate) && dates.startDate <= dates.endDate && dates.endDate <= today
     && (dates.startDate >= shiftDate(today, -364) || dates.startDate >= shiftDate(dates.endDate, -6));
-}
-
-function realDay(day: string) {
-  const stamp = Date.parse(day + "T12:00:00Z");
-  return /^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(stamp) && new Date(stamp).toISOString().slice(0, 10) === day;
-}
-
-// Calculate from Pacific calendar labels in UTC so a DST transition never shifts the week.
-export function reportWeek(day: string, today: string, offset = 0): Dates {
-  const daysSinceMonday = (new Date(day + "T12:00:00Z").getUTCDay() + 6) % 7;
-  const startDate = shiftDate(day, 7 * offset - daysSinceMonday);
-  const sunday = shiftDate(startDate, 6);
-  return { startDate, endDate: sunday < today ? sunday : today };
 }
 
 // Reject a stale, incomplete or incorrectly scoped response before a row reaches the page.
@@ -115,6 +110,11 @@ export function checkReport(report: LeaderReport, expected: LeaderQuery) {
     }
   } else if (report.startDate !== expected.startDate || report.endDate !== expected.endDate) {
     throw new Error("Report dates unavailable");
+  }
+  if (report.playerRows !== undefined && (!expected.teamId || !Array.isArray(report.playerRows)
+    || report.playerRows.length !== report.totals.roster
+    || report.playerRows.some(row => !row || row.teamId !== expected.teamId || typeof row.displayName !== "string"))) {
+    throw new Error("Player roster scope unavailable");
   }
   if (expected.teamId && (!report.teams.some(team => team.id === expected.teamId)
     || report.teamRows.some(row => row.teamId !== expected.teamId)
