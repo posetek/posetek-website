@@ -180,6 +180,10 @@
     :is(.admin-card, .personalized-card, .admin-dialog) { padding: 16px; }
     .admin-access-list-heading { flex-wrap: wrap; }
     .admin-record-header .admin-heading-actions { grid-column: 1 / -1; }
+    .admin-player-panel .drill-dashboard .dashboard-grid {
+      // Let the results chart resize below the canvas's intrinsic width.
+      grid-template-columns: minmax(0, 1fr);
+    }
     .admin-directory :is(.directory-tabs, .directory-workspace-tabs) {
       display: flex;
       flex-wrap: nowrap;
