@@ -1,3 +1,4 @@
+import { realDay, type Dates } from "../../lib/organization-leader-dates";
 import { cloud } from "../../lib/firebase";
 import { clubCall } from "../../lib/organization-data";
 import { dateInZone, shiftDate } from "../insights/lib/expandedQuery";
@@ -5,7 +6,7 @@ import { dateInZone, shiftDate } from "../insights/lib/expandedQuery";
 const dayFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 export const formatDay = (day: string) => dayFormat.format(new Date(day + "T12:00:00Z"));
 export const LEADER_TIMEZONE = "America/Los_Angeles";
-export type Dates = { startDate: string; endDate: string };
+export { realDay, reportWeek, type Dates } from "../../lib/organization-leader-dates";
 type LeaderScope = { organizationId: string; teamId: string | null };
 type ReportPeriod = (Dates & { period?: undefined }) | { period: "allTime" };
 export type LeaderQuery = LeaderScope & ReportPeriod;
@@ -93,19 +94,6 @@ export function reportDates(days: number, today = dateInZone(new Date(), LEADER_
 export function validReportDates(dates: Dates, today: string) {
   return realDay(dates.startDate) && realDay(dates.endDate) && dates.startDate <= dates.endDate && dates.endDate <= today
     && (dates.startDate >= shiftDate(today, -364) || dates.startDate >= shiftDate(dates.endDate, -6));
-}
-
-export function realDay(day: string) {
-  const stamp = Date.parse(day + "T12:00:00Z");
-  return /^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(stamp) && new Date(stamp).toISOString().slice(0, 10) === day;
-}
-
-// Calculate from Pacific calendar labels in UTC so a DST transition never shifts the week.
-export function reportWeek(day: string, today: string, offset = 0): Dates {
-  const daysSinceMonday = (new Date(day + "T12:00:00Z").getUTCDay() + 6) % 7;
-  const startDate = shiftDate(day, 7 * offset - daysSinceMonday);
-  const sunday = shiftDate(startDate, 6);
-  return { startDate, endDate: sunday < today ? sunday : today };
 }
 
 // Reject a stale, incomplete or incorrectly scoped response before a row reaches the page.

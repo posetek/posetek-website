@@ -1,6 +1,7 @@
 import { cloud } from "../../lib/firebase";
 import { shiftDate } from "../insights/lib/expandedQuery";
-import { realDay, reportWeek } from "./leaderReport";
+import { realDay, scheduleMonday } from "../../lib/organization-leader-dates";
+export { firstScheduleDay, lastScheduleDay, scheduleMonday } from "../../lib/organization-leader-dates";
 
 type ScheduleStatus = "available" | "notSet" | "partial";
 export type LeaderScheduleEvent = {
@@ -32,15 +33,6 @@ export type LeaderSchedule = {
   weekStart: string;
   teams: LeaderScheduleTeam[];
 };
-
-// Complete Monday–Sunday weeks supported by the callable's four-digit ISO calendar.
-export const firstScheduleDay = "0001-01-01";
-export const lastScheduleDay = "9999-12-26";
-
-export function scheduleMonday(day: string) {
-  if (!realDay(day) || day < firstScheduleDay || day > lastScheduleDay) return null;
-  return reportWeek(day, day).startDate;
-}
 
 type Scope = Pick<LeaderSchedule, "organizationId" | "teamId" | "weekStart">;
 const isStatus = (value: unknown) => value === "available" || value === "notSet" || value === "partial";

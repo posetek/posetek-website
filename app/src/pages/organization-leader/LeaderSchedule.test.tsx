@@ -19,7 +19,7 @@ const data: LeaderSchedule = { ...scope, teams: [
   { id: "b", name: "Academy White", coaches: [], calendarStatus: "partial", trainingStatus: "notSet",
     practiceNotes: ["Fields subject to review."], events: [{ ...thirdDay, date: null, kind: "programTraining", trainingType: "homework" }] },
 ] };
-const render = (schedule = data) => renderToStaticMarkup(<ScheduleWeek schedule={schedule} today={monday}/>);
+const render = (schedule = data) => renderToStaticMarkup(<ScheduleWeek schedule={schedule} today={monday} day={null} onDayChange={() => {}}/>);
 
 describe("organization leader schedule", () => {
   it("jumps from any season date to Monday and keeps both ends of each ISO week representable", () => {
@@ -51,6 +51,17 @@ describe("organization leader schedule", () => {
     expect(callable).toHaveBeenLastCalledWith({ organizationId: "club-a", weekStart: monday });
     await getLeaderSchedule({ ...scope, teamId: "a" }, true);
     expect(callable).toHaveBeenLastCalledWith({ organizationId: "club-a", weekStart: monday, teamId: "a", adminPreview: true });
+  });
+
+  it("focuses the same weekday of each week across a year boundary, including empty days", () => {
+    const renderDay = (schedule: LeaderSchedule) => renderToStaticMarkup(<ScheduleWeek schedule={schedule} today={monday} day="tue" onDayChange={() => {}}/>);
+    const first = renderDay(data);
+    expect(first).toContain("Tuesday, Dec 29");
+    expect(first).toMatch(/aria-pressed="true" aria-label="Tuesday, Dec 29/);
+    expect(first).not.toContain("<h3>Monday, Dec 28</h3>");
+    const next = renderDay({ ...data, weekStart: "2027-01-04", teams: [] });
+    expect(next).toMatch(/aria-pressed="true" aria-label="Tuesday, Jan 5/);
+    expect(next).toContain("No published sessions for this day.");
   });
 
   it("renders dates, coaches, projected practices, fields, local times and assignment coverage", () => {

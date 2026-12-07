@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AccountRecoveryWorkspace from "../../components/AccountRecoveryWorkspace";
 import { auth } from "../../lib/firebase";
 import { adminDirectoryPath } from "../admin/lib/adminNavigation";
 import Icon from "../admin/views/AdminWorkspaceIcon";
 import { dateInZone } from "../insights/lib/expandedQuery";
+import { useLeaderNavigation } from "./useLeaderNavigation";
 import LeaderScheduleBoard from "./LeaderScheduleBoard";
 import { getLeaderSchedule } from "./leaderSchedule";
 import LeaderReportFilters, { type Selection } from "./LeaderReportFilters";
@@ -24,7 +25,6 @@ const sections = [
   { id: "coaches", label: "Coach activity", icon: "chat_bubble_outline" },
   { id: "recovery", label: "Player sign-in help", icon: "key" }
 ] as const;
-type Section = typeof sections[number]["id"];
 type ReadState<T> = { key: string; data?: T; error?: string };
 // The key also guards the first render after changing scope, before effect cleanup.
 function useLeaderRead<T>(uid: string, key: string, load: () => Promise<T>, onResult?: (data: T | null) => void, enabled = true) {
@@ -65,11 +65,26 @@ function LeaderRecovery({ uid, organizationId, organizationName }: LeaderProps) 
 
 function LeaderWorkspace(props: LeaderProps) {
   const { uid, organizationId, organizationName, adminPreview = false } = props;
-  const [view, setView] = useState<Section>("overview");
   const [chartView, setChartView] = useState<ChartView>("players");
-  const [teamId, setTeamId] = useState<string | null>(null);
   const today = dateInZone(new Date(), LEADER_TIMEZONE);
-  const [selection, setSelection] = useState<Selection>(() => ({ kind: "range", ...reportDates(7, today) }));
+  const { navigation, updateNavigation, reportPreset, updateReportPreset } = useLeaderNavigation(today, adminPreview);
+  const { view, teamId, weekStart, day } = navigation;
+  const [customSelection, setCustomSelection] = useState<Selection | null>(null);
+  const selection = useMemo<Selection>(() => {
+    if (reportPreset === "all") return { kind: "allTime" };
+    if (!reportPreset && customSelection) return customSelection;
+    return { kind: "range", ...reportDates(7, today) };
+  }, [reportPreset, customSelection, today]);
+
+  function setSelection(next: Selection) {
+    const lastSeven = next.kind === "range" && next.endDate === today && next.startDate === reportDates(7, today).startDate;
+    if (next.kind === "allTime") updateReportPreset("all");
+    else if (lastSeven) updateReportPreset("last7");
+    else {
+      setCustomSelection(next);
+      updateReportPreset(null);
+    }
+  }
   const [knownTeams, setKnownTeams] = useState<Team[]>([]);
   const [signOutError, setSignOutError] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -98,8 +113,7 @@ function LeaderWorkspace(props: LeaderProps) {
   const title = view === "overview" ? "Organization overview" : sections.find(item => item.id === view)!.label;
   function selectTeam(value: string) {
     teamOpenedFromList.current = { teamId: value, from: document.activeElement };
-    setTeamId(value);
-    setView("overview");
+    updateNavigation({ teamId: value, view: "overview" });
   }
   return <div className="pt-organization-leader track-notes" data-clarity-mask="true">
     <a className="leader-skip" href="#leader-main">Skip to dashboard</a>
@@ -108,7 +122,7 @@ function LeaderWorkspace(props: LeaderProps) {
       <nav aria-label="Organization leader navigation">{sections.filter(section => !adminPreview || section.id !== "recovery").map(section => <button type="button" key={section.id}
         aria-current={view === section.id ? "page" : undefined} onClick={() => {
           if (section.id === "overview" && view !== "overview") setChartView("players");
-          setView(section.id);
+          updateNavigation({ view: section.id });
         }}><Icon name={section.icon}/>{section.label}</button>)}</nav>
     </aside>
     <div className="leader-body">
@@ -118,9 +132,11 @@ function LeaderWorkspace(props: LeaderProps) {
       <main id="leader-main" tabIndex={-1}>
         <h1 ref={heading} tabIndex={-1}>{title}</h1>
         {signOutError && <p role="alert">Sign-out could not be completed. Please try again.</p>}
-        {view === "schedule" ? <LeaderScheduleBoard organizationId={organizationId} teamId={teamId} onTeam={setTeamId} teams={knownTeams} today={today} loadWeek={loadWeek}/>
+        {view === "schedule" ? <LeaderScheduleBoard organizationId={organizationId} teamId={teamId} onTeam={id => updateNavigation({ teamId: id })}
+          weekStart={weekStart} onWeekChange={week => updateNavigation({ weekStart: week })} day={day} onDayChange={value => updateNavigation({ day: value })}
+          teams={knownTeams} today={today} loadWeek={loadWeek}/>
           : view === "recovery" && !adminPreview ? <LeaderRecovery {...props}/> : <>
-          <LeaderReportFilters refresh={report.retry} loading={!report.data && !report.error} teams={report.data?.teams ?? knownTeams} teamId={teamId} onTeam={value => { teamOpenedFromList.current = null; setTeamId(value); }} selection={selection} onSelect={setSelection} report={report.data} today={today}/>
+          <LeaderReportFilters refresh={report.retry} loading={!report.data && !report.error} teams={report.data?.teams ?? knownTeams} teamId={teamId} onTeam={value => { teamOpenedFromList.current = null; updateNavigation({ teamId: value }); }} selection={selection} onSelect={setSelection} report={report.data} today={today}/>
           {!report.data ? <LoadStatus error={report.error} retry={report.retry} loading="Loading organization report…"/> : <LeaderReportSections key={view}>
             {view === "overview" && <><HeadlineMetrics totals={report.data.totals} sheetRef={metricSheet}/>
               <LeaderCharts report={report.data} view={chartView} onView={setChartView} onOpenWeek={() => setSelection({kind: "week", ...reportWeek(today, today)})}/></>}

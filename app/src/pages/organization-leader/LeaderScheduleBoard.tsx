@@ -1,4 +1,5 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { scheduleDays, type LeaderScheduleDay } from "../../lib/organization-leader-path";
 import Icon from "../admin/views/AdminWorkspaceIcon";
 import { shiftDate } from "../insights/lib/expandedQuery";
 import { LeaderReportSections } from "./LeaderSectionMotion";
@@ -9,7 +10,6 @@ import "./leader-schedule.scss";
 const dateOf = (date: string) => new Date(date + "T12:00:00Z");
 const rangeFormat = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
 const dayFormat = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", weekday: "long" });
-const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const kinds = { practice: "Practice", game: "Game", thirdDay: "Third-day training", programTraining: "Program training" } as const;
 const eventKinds = Object.keys(kinds) as (keyof typeof kinds)[];
 const legendLabels = { practice: ["practice", "practices"], game: ["game", "games"], thirdDay: ["third-day session", "third-day sessions"],
@@ -57,10 +57,14 @@ function DayAgenda({ title, entries, mixedZones }: { title: string; entries: Ent
     </li>)}</ul></section>;
 }
 
-export function ScheduleWeek({ schedule, today }: { schedule: LeaderSchedule; today: string }) {
-  const [dayFilter, setDayFilter] = useState<string | null>(null);
+type DaySelection = { day: LeaderScheduleDay | null; onDayChange(day: LeaderScheduleDay | null): void };
+
+export function ScheduleWeek({ schedule, today, day: dayFilter, onDayChange }: {
+  schedule: LeaderSchedule;
+  today: string;
+} & DaySelection) {
   const id = useId();
-  const days = weekdays.map((weekday, index) => ({ weekday, date: shiftDate(schedule.weekStart, index) }));
+  const days = scheduleDays.map((weekday, index) => ({ weekday, date: shiftDate(schedule.weekStart, index) }));
   const byDate = new Map<string | null, Entry[]>();
   const zones = new Set<string>();
   let plannedThirdDays = 0;
@@ -74,7 +78,7 @@ export function ScheduleWeek({ schedule, today }: { schedule: LeaderSchedule; to
   }
   for (const entries of byDate.values()) entries.sort((a, b) => (a.event.startTime ?? "24:00").localeCompare(b.event.startTime ?? "24:00")
     || a.team.name.localeCompare(b.team.name) || a.event.kind.localeCompare(b.event.kind));
-  const activeDays = days.filter(day => (!dayFilter || dayFilter === day.date) && byDate.has(day.date));
+  const activeDays = days.filter(day => (!dayFilter || dayFilter === day.weekday) && byDate.has(day.date));
   const flexible = byDate.get(null) ?? [];
   const notes = new Map<string, string[]>();
   const teamsWithNotes = schedule.teams.filter(team => team.practiceNotes?.length).length;
@@ -112,9 +116,9 @@ export function ScheduleWeek({ schedule, today }: { schedule: LeaderSchedule; to
       {days.map(({ date, weekday }) => {
         const entries = byDate.get(date) ?? [];
         const label = (date === today ? "Today, " : "") + dayFormat.format(dateOf(date)) + ", " + entries.length + (entries.length === 1 ? " session" : " sessions");
-        return <button key={date} type="button" aria-controls={id} aria-current={date === today ? "date" : undefined} aria-pressed={dayFilter === date} aria-label={label}
-          onClick={() => setDayFilter(current => current === date ? null : date)}>
-          <span>{weekday}</span><strong>{Number(date.slice(-2))}</strong>
+        return <button key={date} type="button" aria-controls={id} aria-current={date === today ? "date" : undefined} aria-pressed={dayFilter === weekday} aria-label={label}
+          onClick={() => onDayChange(dayFilter === weekday ? null : weekday)}>
+          <span>{weekday[0].toUpperCase() + weekday.slice(1)}</span><strong>{Number(date.slice(-2))}</strong>
           <span className="leader-schedule-dots" aria-hidden="true">
             {eventKinds.filter(kind => entries.some(entry => entry.event.kind === kind))
               .map(kind => <i key={kind} data-kind={kind}/>)}
@@ -123,7 +127,7 @@ export function ScheduleWeek({ schedule, today }: { schedule: LeaderSchedule; to
       })}
     </div>
     <div className="leader-schedule-agenda" id={id}>
-      {dayFilter && <button type="button" className="leader-team-link" onClick={() => setDayFilter(null)}>Show full week</button>}
+      {dayFilter && <button type="button" className="leader-team-link" onClick={() => onDayChange(null)}>Show full week</button>}
       {activeDays.map(day => <DayAgenda key={day.date} title={dayFormat.format(dateOf(day.date))}
         entries={byDate.get(day.date)!} mixedZones={zones.size > 1}/>)}
       {!activeDays.length && (dayFilter || !flexible.length) && <p className="leader-schedule-empty" role="status">{dayFilter
@@ -143,7 +147,9 @@ export function ScheduleWeek({ schedule, today }: { schedule: LeaderSchedule; to
   </LeaderReportSections>;
 }
 
-type BoardProps = {
+type BoardProps = DaySelection & {
+  weekStart: string;
+  onWeekChange(week: string): void;
   organizationId: string;
   teamId: string | null;
   teams: Team[];
@@ -153,16 +159,15 @@ type BoardProps = {
 };
 type WeekRead = { key: string; data?: LeaderSchedule; error?: string };
 
-export default function LeaderScheduleBoard({ organizationId, teamId, teams, onTeam, today, loadWeek }: BoardProps) {
+export default function LeaderScheduleBoard({ organizationId, teamId, teams, onTeam, today, loadWeek, weekStart, onWeekChange, day, onDayChange }: BoardProps) {
   const currentWeek = scheduleMonday(today)!;
-  const [chosenWeek, setChosenWeek] = useState<string | null>(null);
-  const weekStart = chosenWeek ?? currentWeek;
-  const [jumpDate, setJumpDate] = useState<string | null>(null);
+  const jumpInput = useRef<HTMLInputElement>(null);
   const previousWeek = scheduleMonday(shiftDate(weekStart, -7));
   const nextWeek = scheduleMonday(shiftDate(weekStart, 7));
   function browse(week: string | null) {
-    setChosenWeek(week);
-    setJumpDate(null);
+    if (!week) return;
+    if (jumpInput.current) jumpInput.current.value = week;
+    onWeekChange(week);
   }
   const [attempt, setAttempt] = useState(0);
   const [read, setRead] = useState<WeekRead | null>(null);
@@ -196,20 +201,20 @@ export default function LeaderScheduleBoard({ organizationId, teamId, teams, onT
       </select></label>
       <form className="leader-week-jump" onSubmit={event => {
         event.preventDefault();
-        const day = scheduleMonday(jumpDate ?? weekStart);
+        const day = scheduleMonday(jumpInput.current?.value ?? "");
         if (day) browse(day);
       }}>
         <label>Jump to week<input type="date" min={firstScheduleDay} max={lastScheduleDay} required
-          value={jumpDate ?? weekStart} onChange={event => setJumpDate(event.target.value)}/></label>
+          ref={jumpInput} key={weekStart} defaultValue={weekStart}/></label>
         <button type="submit" className="leader-button" aria-label="Go to week">Go</button>
       </form>
       <div role="group" aria-label="Browse schedule weeks" className="leader-week-controls">
         <button type="button" className="leader-button" disabled={!previousWeek} onClick={() => browse(previousWeek)} aria-label="Previous week"><Icon name="arrow_back"/>Previous week</button>
-        <button type="button" className="leader-button" disabled={weekStart === currentWeek} onClick={() => browse(null)}>This week</button>
+        <button type="button" className="leader-button" disabled={weekStart === currentWeek} onClick={() => browse(currentWeek)}>This week</button>
         <button type="button" className="leader-button" disabled={!nextWeek} onClick={() => browse(nextWeek)} aria-label="Next week">Next week<Icon name="arrow_forward"/></button>
       </div>
     </section>
-    {result?.data ? <ScheduleWeek key={key} schedule={result.data} today={today}/>
+    {result?.data ? <ScheduleWeek key={key} schedule={result.data} today={today} day={day} onDayChange={onDayChange}/>
       : result?.error ? <div className="leader-panel leader-status" role="alert">{result.error}
         <button className="leader-button" type="button" onClick={() => setAttempt(value => value + 1)}>Try again</button></div>
         : <p role="status" className="leader-panel">Loading the weekly schedule…</p>}
