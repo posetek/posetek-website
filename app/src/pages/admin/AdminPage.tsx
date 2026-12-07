@@ -125,7 +125,7 @@ function AdminConsole({ session, preview = false }: { session: AdminSession; pre
           <Route path="drills/:drillId" element={<DrillDetail />} />
           <Route path="drills/:drillId/edit" element={<DrillForm mode="edit" />} />
           <Route path="organizations" element={<Navigate to={legacyOrganizationsPath(location.search)} replace />} />
-          <Route path="accounts" element={<MonitorAccounts />} />
+          <Route path="accounts" element={<MonitorAccounts preview={preview} />} />
           <Route path="access" element={<AccountAccess preview={preview} />} />
           <Route path="accounts/coach/:coachId" element={<CoachDetail />} />
           <Route path="accounts/player/:playerId" element={<PlayerDetail preview={preview} />} />

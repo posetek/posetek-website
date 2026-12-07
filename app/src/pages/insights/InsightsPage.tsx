@@ -9,6 +9,7 @@ import { loadAuthorizedReport } from "./lib/loadReport";
 import ExpandedReport from "./ExpandedReport";
 import OrganizationHeader from "../organization/OrganizationHeader";
 import AdminInsightsLayout, { AdminReportHeading } from "./AdminInsightsLayout";
+import CoachPageActivity from "../../lib/coach-page-activity/CoachPageActivity";
 import CoachRoster from "./CoachRoster";
 import CoachOverviewSnapshot from "./CoachOverviewSnapshot";
 import PlayerFilters from "./PlayerFilters";
@@ -296,6 +297,9 @@ export function InsightsWorkspace({ uid, embedded = false }: { uid: string; embe
       guard.cancel(); setResponse(null); setContext(null); setScope(null);
       void auth.signOut().catch(() => setError("Sign out failed. Try again."));
     }} /> : <header className="portal-header"><Link className="portal-brand" to={coach ? `/insights?${expandedQuery(request, { view: "overview" })}` : back}><span className="portal-brand-mark">P</span>POSETEK</Link>{!coach && role && <Link className="quiet-button" to={back}>Organization</Link>}<button className="quiet-button" onClick={() => { guard.cancel(); setResponse(null); setContext(null); setScope(null); void auth.signOut().catch(() => setError("Sign out failed. Try again.")); }}>Sign out</button></header>}
-    <main className="insights-shell">{content}</main>
+    <main className="insights-shell">{content}
+      {coach && report?.scope.access === "coach" && (report.scope.kind === "team" || report.scope.kind === "organization") &&
+        <CoachPageActivity uid={uid} organizationId={report.scope.organizationId} teamId={report.scope.kind === "team" ? report.scope.teamId : null} />}
+    </main>
   </div>;
 }

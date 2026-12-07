@@ -33,7 +33,7 @@ describe("recovery authority and server evidence", () => {
     for (const changed of [{ uid: null }, { uid: "other-manager" }, { organizationId: "other-club" }, { playerId: "two" }, { revision: 2 }]) expect(recoverySelectionIsCurrent(expected, { ...expected, ...changed })).toBe(false);
   });
   it("only presents recovery tools for managers and PoseTek admins", () => {
-    expect(canManagePlayerRecovery("manager")).toBe(true); expect(canManagePlayerRecovery("admin")).toBe(true);
+    expect(canManagePlayerRecovery("leader")).toBe(true); expect(canManagePlayerRecovery("manager")).toBe(true); expect(canManagePlayerRecovery("admin")).toBe(true);
     for (const role of ["player", "coach", "independent", "none", undefined]) expect(canManagePlayerRecovery(role)).toBe(false);
   });
   it("distinguishes creating, sharing, updating the password and confirming sign-in", () => {

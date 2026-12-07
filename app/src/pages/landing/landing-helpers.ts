@@ -180,6 +180,7 @@ const RETURN_TO_ALLOWED_PATHS = new Set([
   "/drills/dribbling",
   "/join",
   "/organization",
+  "/organization/leader",
   "/coach-report",
   "/programs",
   "/insights",
