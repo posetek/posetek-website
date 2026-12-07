@@ -15,6 +15,18 @@ const render = (metrics?: AdminReportingMetrics) => renderToStaticMarkup(<AdminR
 const card = (html: string, title: string) => html.split(`<dt>${title}</dt>`)[1].split('</div>')[0];
 
 describe('participation and usage cards', () => {
+  it('gives measured zero a checkpoint and leaves missing values unmarked', () => {
+    const metrics = fixture();
+    metrics.cards.testedPlayers = value(0, 0);
+    metrics.cards.iosDownloads = value(30, 12, 'unavailable');
+    metrics.cards.weeklyUsers = value(null, 6);
+    const html = render(metrics);
+    expect(html.match(/data-measured="true"/g)).toHaveLength(4);
+    expect(html.match(/data-measured="false"/g)).toHaveLength(2);
+    expect(card(html, 'Players tested')).toContain('is-neutral">0');
+    expect(card(html, 'iOS downloads')).toContain('is-neutral">—');
+    expect(render().match(/data-measured="true"/g)).toBeNull();
+  });
   it('shows six cohort metrics with matching-weekday comparisons from an earlier reporting service', () => {
     const html = render(fixture());
     expect(html.match(/<dt>/g)).toHaveLength(6);

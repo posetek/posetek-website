@@ -1,3 +1,7 @@
+## Admin Track Notes presentation — source candidate
+
+PoseTek Admin uses the green-and-white Track Notes board across its tools and the administrator’s Club overview. Manrope labels, Montagu Slab headings and ruled panels carry through to forms and report tables. Opening motion respects Reduce Motion. The interactive workspace fixture supplies synthetic data for local review. [Local preview instructions](app/scripts/admin-activity-fixtures/README.md)
+
 ## Coach schedule requests and texting availability
 
 Signed-in coaches can ask PoseTek staff to review a schedule change. Staff can open Schedule requests in Admin and mark a request handled after reviewing it. Team texting displays a coming-soon notice on coach reports. [Release receipt](docs/releases/receipts/COACH_SCHEDULE_REQUESTS_AND_TEXTING_STATUS_PRODUCTION.json)
