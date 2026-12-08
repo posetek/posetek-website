@@ -9,6 +9,7 @@ import { accepted, allStatsReps, normalizeRep } from '../lib/metrics';
 import type { PortalContext } from '../views/shared';
 import CoachChat from './CoachChat';
 import { usePersonalWorkouts } from './use-personal-workouts';
+import { coalescedRepRefresh } from './rep-refresh';
 import { useCoachConfig } from './gateway';
 import { personalDraftLink } from './personal-conversation';
 import { defaultDataset, intakeSnapshot, playerProfile } from './scoring';
@@ -39,6 +40,8 @@ export default function PlayerExperience({ ctx, initialReps }: { ctx: PortalCont
   const personal = usePersonalWorkouts(ctx.playerId!, preview, coachConfig);
   const [reps, setReps] = useState(initialReps), [athlete, setAthlete] = useState(ctx.athlete), [dataset, setDataset] = useState(defaultDataset);
   const [provisionalEstimates, setProvisionalEstimates] = useState(ctx.provisionalEstimates || []);
+  // A new rep arrived and its results are held back by the coalesced refresh (3–15 s).
+  const [resultsUpdating, setResultsUpdating] = useState(false);
   const [visited, setVisited] = useState(new Set<PlayerView>([route.view])), [request, setRequest] = useState<Row | null>(null), [refreshError, setRefreshError] = useState('');
   const [feedbackInvitation, setFeedbackInvitation] = useState(false), [accountSettings, setAccountSettings] = useState(false), [guided, setGuided] = useState(false);
   const [feedbackOwner] = useState(() => ({ uid: auth.currentUser?.uid, playerId: ctx.playerId }));
@@ -90,22 +93,24 @@ export default function PlayerExperience({ ctx, initialReps }: { ctx: PortalCont
     const player = db.collection('players').doc(ctx.playerId!);
     let alive = true, refreshVersion = 0;
     const stopPlayer = player.onSnapshot(d => { if (d.exists) setAthlete({ ...d.data(), id: d.id }); }, e => setRefreshError(e.message));
-    const stopReps = player.collection('reps').onSnapshot(() => {
+    const refresh = coalescedRepRefresh(() => {
       const version = ++refreshVersion;
       void cloud.httpsCallable('getAthleteEffectiveResults')({ playerId: ctx.playerId }).then(response => {
         if (!alive || version !== refreshVersion) return;
+        setResultsUpdating(false);
         const payload = response.data as Row;
         const rows = visibleAttempts((payload.reps || []).map(normalizeRep));
         setReps(old => Object.fromEntries(DRILLS.map(d => [d.key, d.key === 'freeRecord' ? old.freeRecord : rows.filter(r => accepted(r, d))])));
         setProvisionalEstimates(parseProvisionalEstimates(payload.provisionalEstimates));
         setRefreshError('');
-      }).catch(e => { if (alive && version === refreshVersion) { setProvisionalEstimates([]); setRefreshError(e.message); } });
-    }, e => setRefreshError(e.message));
+      }).catch(e => { if (alive && version === refreshVersion) { setResultsUpdating(false); setProvisionalEstimates([]); setRefreshError(e.message); } });
+    }, { onSchedule: () => { if (alive) setResultsUpdating(true); } });
+    const stopReps = player.collection('reps').onSnapshot(s => refresh.signal(s.metadata.fromCache), e => setRefreshError(e.message));
     const stopBenchmarks = db.collection('benchmarks').doc('d1').onSnapshot(d => {
       const value = d.data();
       if (value?.schemaVersion === 1 && value.tier === 'd1' && value.cells && Number.isInteger(value.generation)) setDataset(old => value.generation > old.generation ? value : old);
     }, () => { /* bundled generation remains valid offline */ });
-    return () => { alive = false; ++refreshVersion; stopPlayer(); stopReps(); stopBenchmarks(); };
+    return () => { alive = false; ++refreshVersion; refresh.stop(); setResultsUpdating(false); stopPlayer(); stopReps(); stopBenchmarks(); };
   }, [ctx.playerId, preview]);
   const all = useMemo(() => allStatsReps(reps), [reps]);
   const profile = useMemo(() => playerProfile(all, athlete, dataset), [all, athlete, dataset]);
@@ -138,9 +143,10 @@ export default function PlayerExperience({ ctx, initialReps }: { ctx: PortalCont
   const tab = (view: PlayerView): PlayerTabProps => ({ ctx: playerCtx, route, go, back, active: route.view === view && !accountSettings, preview, athlete, reps, personal, report });
   return <PlayerShell activeView={route.view} search={location.search} pathname={location.pathname} initials={playerInitials(athlete?.name)} onNavigate={view => { journey.tabs(); go(view as PlayerView); }} hideDock={guided && workoutsShown}
     onAccountSettings={() => setAccountSettings(true)} onPlayerAction={playerJourney.onClick} onReturnHome={() => go('home')}
-    onSignOut={preview ? undefined : () => { playerJourney.signOut(); void auth.signOut(); }}>
+    onSignOut={preview ? undefined : () => { playerJourney.signOut(); void auth.signOut().catch(() => { /* cancelled to keep unsaved changes */ }); }}>
       {preview && <p className="player-preview-note">Local preview · sample data · no account changes</p>}
       {refreshError && <p className="player-error" role="status">Could not refresh your latest results: {refreshError}</p>}
+      {resultsUpdating && !refreshError && <p className="player-updating" role="status" aria-live="polite">Updating your latest results…</p>}
       {visited.has('home') && <div hidden={route.view !== 'home'}><PlayerHome {...tab('home')} /></div>}
       {visited.has('coach') && <div hidden={route.view !== 'coach'}><PlayerHeader title="Coach" /><CoachChat playerId={ctx.playerId!} preview={preview} personalStore={personal} athlete={athlete} active={route.view === 'coach' && !accountSettings}
         technique={{ reps: all, onReplay: rep => go('workouts', { drill: 'shooting', session: rep.sessionFolder || `session${rep.sessionNumber}`, rep: rep.id }) }} onHandoff={r => { setRequest(r); if (r.conversationId) navigate({ pathname: location.pathname, search: personalDraftLink(location.search, r.conversationId) }); else go('workouts'); }} /></div>}

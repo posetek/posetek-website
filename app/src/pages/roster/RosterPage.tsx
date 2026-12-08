@@ -9,6 +9,7 @@ import type { ClubContext } from "../../lib/organization-data";
 import { readAccessibleLegacyRoster } from "../../lib/legacy-roster";
 import { selectedTeam } from "../../lib/organization";
 import firebase, { auth, cloud, db } from "../../lib/firebase";
+import { SignOutCancelledError } from "../../lib/firestore-browser-cache";
 import { findCoach as findCoachByUid } from "../../lib/identity";
 import { emptyStaffPlayerProfile, missingRequirement, staffPlayerProfileFields } from "../../lib/player-profile";
 import { StaffPlayerProfileFields } from "../../components/StaffPlayerProfileFields";
@@ -175,7 +176,12 @@ export default function RosterPage({ managementOnly = false, organizationId, tea
 
   async function handleSignOut() {
     signingOutRef.current = true;
-    await auth.signOut();
+    try { await auth.signOut(); }
+    catch (error) {
+      signingOutRef.current = false;
+      if (error instanceof SignOutCancelledError) return;
+      throw error;
+    }
     navigate("/signin"); // legacy: location.href = "kickai.html"
   }
 
