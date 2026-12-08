@@ -283,5 +283,10 @@ export function adminAccountResetPath(path: string): string {
   if (path.startsWith("/admin/device-performance")) return "/admin/device-performance";
   const key = adminToolKey(path);
   if (key === "directory") return "/admin/accounts";
-  return ["programs", "analysis", "ball-striking-sessions", "drills", "ai-incidents", "user-issues", "feedback", "schedule-requests", "access"].includes(key) ? `/admin/${key}` : "/admin/accounts";
+  return ["programs", "analysis", "ball-striking-sessions", "drills", "ai-incidents", "user-issues", "feedback", "inbox", "access"].includes(key) ? `/admin/${key}` : "/admin/accounts";
+}
+
+/** The former Schedule requests address opens the Inbox, keeping the sample preview. */
+export function inboxRedirectPath(search: string): string {
+  return new URLSearchParams(search).get("preview") === "1" ? "/admin/inbox?preview=1" : "/admin/inbox";
 }
