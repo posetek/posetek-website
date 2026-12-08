@@ -5,7 +5,8 @@ import { adminDirectoryPath } from "../admin/lib/adminNavigation";
 import Icon from "../admin/views/AdminWorkspaceIcon";
 import { dateInZone } from "../insights/lib/expandedQuery";
 import { useLeaderNavigation } from "./useLeaderNavigation";
-import LeaderScheduleBoard from "./LeaderScheduleBoard";
+import LeaderTeamCalendar from "./LeaderTeamCalendar";
+import LeaderChangeRequest from "./LeaderChangeRequest";
 import { getLeaderSchedule } from "./leaderSchedule";
 import LeaderReportFilters, { type Selection } from "./LeaderReportFilters";
 import LeaderCharts, { type ChartView } from "./LeaderCharts";
@@ -68,7 +69,7 @@ function LeaderWorkspace(props: LeaderProps) {
   const [chartView, setChartView] = useState<ChartView>("players");
   const today = dateInZone(new Date(), LEADER_TIMEZONE);
   const { navigation, updateNavigation, reportPreset, updateReportPreset } = useLeaderNavigation(today, adminPreview);
-  const { view, teamId, weekStart, day } = navigation;
+  const { view, teamId, weekStart } = navigation;
   const [customSelection, setCustomSelection] = useState<Selection | null>(null);
   const selection = useMemo<Selection>(() => {
     if (reportPreset === "all") return { kind: "allTime" };
@@ -133,9 +134,10 @@ function LeaderWorkspace(props: LeaderProps) {
       <main id="leader-main" tabIndex={-1}>
         <h1 ref={heading} tabIndex={-1}>{title}</h1>
         {signOutError && <p role="alert">Sign-out could not be completed. Please try again.</p>}
-        {view === "schedule" ? <LeaderScheduleBoard organizationId={organizationId} teamId={teamId} onTeam={id => updateNavigation({ teamId: id })}
-          weekStart={weekStart} onWeekChange={week => updateNavigation({ weekStart: week })} day={day} onDayChange={value => updateNavigation({ day: value })}
-          teams={knownTeams} today={today} loadWeek={loadWeek}/>
+        {view === "schedule" ? <LeaderTeamCalendar organizationId={organizationId} teamId={teamId}
+          onTeam={(id, replace) => updateNavigation({ teamId: id }, { replace })}
+          weekStart={weekStart} onWeekChange={week => updateNavigation({ weekStart: week })} teams={knownTeams} today={today} loadWeek={loadWeek}
+          renderHeader={shown => <LeaderChangeRequest uid={uid} organizationId={organizationId} teamId={shown} adminPreview={adminPreview}/>}/>
           : view === "recovery" && !adminPreview ? <LeaderRecovery {...props}/> : <>
           <LeaderReportFilters refresh={report.retry} loading={!report.data && !report.error} teams={report.data?.teams ?? knownTeams} teamId={teamId} onTeam={value => { teamOpenedFromList.current = null; updateNavigation({ teamId: value }); }} selection={selection} onSelect={setSelection} report={report.data} today={today}/>
           {!report.data ? <LoadStatus error={report.error} retry={report.retry} loading="Loading organization report…"/> : <LeaderReportSections key={view}>

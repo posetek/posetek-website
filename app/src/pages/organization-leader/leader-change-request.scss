@@ -1,0 +1,18 @@
+// One quiet strip above the calendar toolbar. The form itself is the shared
+// request form (coach-view/share/schedule-change-request.css).
+.pt-organization-leader .leader-panel.leader-change-request {
+  margin: 0 0 16px;
+  padding: 12px 16px 14px;
+  font-size: 15px;
+
+  .cr-request-bar { max-width: none; }
+  .cr-request-bar > label { font-size: 15px; }
+  .cr-request-bar textarea { font-weight: 500; }
+  .cr-request-bar textarea::placeholder { color: var(--tn-muted); opacity: 1; }
+  .cr-request-bar > [role="alert"] { font-size: 14px; }
+  .cr-request-note { font-size: 13px; }
+
+  @media (max-width: 660px) {
+    padding: 12px 14px;
+  }
+}

@@ -42,8 +42,8 @@ describe("account entry destinations", () => {
   it("restores a selected dashboard preview after administrator sign-in", () => {
     const preview = "/organization/leader?organizationId=club-a";
     expect(route("admin", preview + "&irrelevant=x")).toBe(origin + preview);
-    const schedule = "&view=schedule&teamId=green&week=2026-12-14&day=wed";
-    expect(route("admin", preview + schedule + "&irrelevant=x")).toBe(origin + preview + schedule);
+    const schedule = "&view=schedule&teamId=green&week=2026-12-14";
+    expect(route("admin", preview + schedule + "&day=wed&irrelevant=x")).toBe(origin + preview + schedule);
     for (const role of ["leader", "manager", "coach", "player", "pending", "independent"] as const) {
       expect(route(role, preview)).toBe(route(role));
     }

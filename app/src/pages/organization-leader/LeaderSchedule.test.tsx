@@ -1,7 +1,5 @@
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { ScheduleWeek } from "./LeaderScheduleBoard";
-import { checkLeaderSchedule, getLeaderSchedule, scheduleMonday, type LeaderSchedule, type LeaderScheduleEvent } from "./leaderSchedule";
+import { checkLeaderSchedule, getLeaderSchedule, scheduleMonday, type LeaderSchedule, type LeaderScheduleEvent, type LeaderWorkout } from "./leaderSchedule";
 
 const callable = vi.hoisted(() => vi.fn(async (_scope: unknown) => ({ data: null })));
 vi.mock("../../lib/firebase", () => ({ cloud: { httpsCallable: () => callable } }));
@@ -19,7 +17,9 @@ const data: LeaderSchedule = { ...scope, teams: [
   { id: "b", name: "Academy White", coaches: [], calendarStatus: "partial", trainingStatus: "notSet",
     practiceNotes: ["Fields subject to review."], events: [{ ...thirdDay, date: null, kind: "programTraining", trainingType: "homework" }] },
 ] };
-const render = (schedule = data) => renderToStaticMarkup(<ScheduleWeek schedule={schedule} today={monday} day={null} onDayChange={() => {}}/>);
+const withEvents = (...events: LeaderScheduleEvent[]): LeaderSchedule => ({ ...data, teams: [{ ...data.teams[0], events }] });
+const workout: LeaderWorkout = { title: "Third day · Ball work, speed & jumps", minutes: 25, intent: "Quick feet before speed.", playerCount: 9,
+  blocks: [{ name: "Toe taps", sets: 3, reps: 30, repUnit: "seconds", perSide: false }, { name: "Single-leg hops", sets: 3, reps: 6, repUnit: "reps", perSide: true }] };
 
 describe("organization leader schedule", () => {
   it("jumps from any season date to Monday and keeps both ends of each ISO week representable", () => {
@@ -40,9 +40,10 @@ describe("organization leader schedule", () => {
     expect(() => checkLeaderSchedule(data, { ...scope, weekStart: "2027-01-04" })).toThrow();
     expect(() => checkLeaderSchedule({ ...data, teamId: "b" }, { ...scope, teamId: "b" })).toThrow();
     expect(() => checkLeaderSchedule({ ...data, teamId: "b", teams: [] }, { ...scope, teamId: "b" })).toThrow();
+    expect(() => checkLeaderSchedule({ ...data, teamId: "a", teams: [data.teams[1]] }, { ...scope, teamId: "a" })).toThrow();
     for (const event of [{ ...practice, date: "2027-01-04" }, { ...practice, date: null }, { ...thirdDay, source: "dated" },
       { ...practice, startTime: "26:00" }, { ...thirdDay, playerCount: -1 }]) {
-      expect(() => checkLeaderSchedule({ ...data, teams: [{ ...data.teams[0], events: [event as LeaderScheduleEvent] }] }, scope)).toThrow();
+      expect(() => checkLeaderSchedule(withEvents(event as LeaderScheduleEvent), scope)).toThrow();
     }
   });
 
@@ -53,71 +54,78 @@ describe("organization leader schedule", () => {
     expect(callable).toHaveBeenLastCalledWith({ organizationId: "club-a", weekStart: monday, teamId: "a", adminPreview: true });
   });
 
-  it("focuses the same weekday of each week across a year boundary, including empty days", () => {
-    const renderDay = (schedule: LeaderSchedule) => renderToStaticMarkup(<ScheduleWeek schedule={schedule} today={monday} day="tue" onDayChange={() => {}}/>);
-    const first = renderDay(data);
-    expect(first).toContain("Tuesday, Dec 29");
-    expect(first).toMatch(/aria-pressed="true" aria-label="Tuesday, Dec 29/);
-    expect(first).not.toContain("<h3>Monday, Dec 28</h3>");
-    const next = renderDay({ ...data, weekStart: "2027-01-04", teams: [] });
-    expect(next).toMatch(/aria-pressed="true" aria-label="Tuesday, Jan 5/);
-    expect(next).toContain("No published sessions for this day.");
-  });
-
-  it("renders dates, coaches, projected practices, fields, local times and assignment coverage", () => {
-    const html = render();
-    for (const label of ["Weekly schedule", "Coach A", "Planning estimate", "Time not set", "Field 4", "From practice plan", "Shared field", "6:00 PM – 7:30 PM",
-      "Los Angeles time", "New York time", "9 players assigned", "Today, Monday, Dec 28", "Sunday, Jan 3",
-      "Any day this week", "Program homework", "Third-day training", "Third-day training has not been designated for 1 team",
-      "Schedule sources by team", "Coach assignment unavailable", "Partially available"]) expect(html).toContain(label);
-    expect(html.match(/Fields subject to review\./g)).toHaveLength(1);
-    expect(html).toMatch(/data-kind="thirdDay"><strong>1<\/strong> third-day session/);
-    expect(html).toMatch(/data-kind="programTraining"><strong>1<\/strong> program session/);
-  });
-
-  it("reports planned third days by team and date separately from confirmed player assignments", () => {
+  it("accepts planned third days by date without player counts and rejects any other planned shape", () => {
     const planned: LeaderScheduleEvent = { ...thirdDay, source: "programPlan", playerCount: null };
-    const schedule: LeaderSchedule = { ...data, teams: [
-      { ...data.teams[0], events: [thirdDay] },
-      { ...data.teams[1], trainingStatus: "planned", events: [planned] },
-    ] };
+    const schedule: LeaderSchedule = { ...data, teams: [{ ...data.teams[0], events: [thirdDay] }, { ...data.teams[1], trainingStatus: "planned", events: [planned] }] };
     expect(checkLeaderSchedule(schedule, scope)).toBe(schedule);
-    const html = render(schedule);
-    expect(html).toContain("2</strong> third-day sessions<span>(1 planned)</span>");
-    expect(html).toContain("Planned third-day training");
-    expect(html).toContain("Planned · delivery unconfirmed");
-    expect(html).toContain("Player assignments unconfirmed");
-    expect(html.match(/players assigned/g)).toHaveLength(1);
-    expect(html).not.toContain("0 players assigned");
     for (const wrong of [{ ...planned, kind: "programTraining" }, { ...planned, date: null }, { ...planned, playerCount: 5 }]) {
-      expect(() => checkLeaderSchedule({ ...data, teams: [{ ...schedule.teams[1], events: [wrong as LeaderScheduleEvent] }] }, scope)).toThrow();
+      expect(() => checkLeaderSchedule(withEvents(wrong as LeaderScheduleEvent), scope)).toThrow();
     }
   });
 
-  it("labels flexible window openings separately from fixed assignments on the same date", () => {
+  it("accepts a flexible window only on a dated, delivered PoseTek session", () => {
     const window: LeaderScheduleEvent = { ...thirdDay, timing: "windowOpen", playerCount: 2 };
-    const schedule = { ...data, teams: [{ ...data.teams[0], events: [thirdDay, window] }, data.teams[1]] };
-    expect(checkLeaderSchedule(schedule, scope)).toBe(schedule);
-    const html = render(schedule);
-    expect(html).toContain("Sunday, Jan 3, 2 sessions");
-    expect(html).toContain("2</strong> third-day sessions");
-    expect(html.match(/Window opens · flexible this week/g)).toHaveLength(1);
-    expect(html).toMatch(/Window opens · flexible this week<\/span><span>2 players assigned/);
-    expect(html).toMatch(/Any day this week.*Program homework/);
+    expect(checkLeaderSchedule(withEvents(thirdDay, window), scope).teams[0].events).toHaveLength(2);
     for (const wrong of [{ ...window, date: null }, { ...window, source: "programPlan", playerCount: null }, { ...practice, timing: "windowOpen" }]) {
-      expect(() => checkLeaderSchedule({ ...data, teams: [{ ...data.teams[0], events: [wrong as LeaderScheduleEvent] }] }, scope)).toThrow();
+      expect(() => checkLeaderSchedule(withEvents(wrong as LeaderScheduleEvent), scope)).toThrow();
     }
   });
 
-  it("folds a shared practice note’s long team list behind its count", () => {
-    const teams = Array.from({length: 5}, (_, i) => ({...data.teams[0], id: String(i), name: "Team " + i, practiceNotes: i === 0 ? [] : ["Return in spring."]}));
-    expect(render({...data, teams})).toContain('<details class="leader-schedule-note-teams"><summary>4 teams</summary>');
+  it("accepts the optional workouts on PoseTek sessions, and schedules from before they existed", () => {
+    const planned: LeaderScheduleEvent = { ...thirdDay, source: "programPlan", playerCount: null,
+      workouts: [{ ...workout, playerCount: null, intent: null, minutes: null, blocks: [] }] };
+    const individual: LeaderScheduleEvent = { ...thirdDay, workouts: [workout, { ...workout, title: "Recovery · quads and ankles", playerCount: 2, intent: "" },
+      ...Array.from({ length: 6 }, (_, index) => ({ ...workout, title: "Build " + index, playerCount: 1 }))] };
+    const homework: LeaderScheduleEvent = { ...thirdDay, date: null, kind: "programTraining", trainingType: "homework",
+      workouts: [{ ...workout, blocks: Array.from({ length: 40 }, (_, index) => ({ name: "Block " + index, sets: null, reps: 480, repUnit: null, perSide: false })) }] };
+    const schedule = withEvents(practice, thirdDay, planned, individual, homework);
+    expect(checkLeaderSchedule(schedule, scope)).toBe(schedule);
   });
 
-  it("retains a team on hold, with its practice note and missing third-day status", () => {
-    const html = render({ ...data, teams: [{ ...data.teams[1], practiceNotes: ["Club winter break through January 11."], events: [] }] });
-    for (const label of ["Club winter break through January 11.", "No published sessions for this week.", "Academy White",
-      "Third-day training has not been designated for this team", "Not set"]) expect(html).toContain(label);
-    expect(html).not.toContain("0 players assigned");
+  it("keeps every session when one session's workouts are malformed, without those workouts", () => {
+    const block = workout.blocks[0];
+    const wrongWorkouts: unknown[] = [
+      [], Array.from({ length: 9 }, () => workout), "Ball work", [null], null,
+      [{ ...workout, title: "" }], [{ ...workout, title: "x".repeat(151) }], [{ ...workout, title: 3 }],
+      [{ ...workout, minutes: 0 }], [{ ...workout, minutes: 2.5 }], [{ ...workout, minutes: "25" }],
+      [{ ...workout, intent: "x".repeat(401) }], [{ ...workout, intent: undefined }],
+      [{ ...workout, playerCount: -1 }], [{ ...workout, playerCount: 1.5 }],
+      [{ ...workout, blocks: undefined }], [{ ...workout, blocks: Array.from({ length: 41 }, () => block) }],
+      [{ ...workout, blocks: [{ ...block, name: "" }] }], [{ ...workout, blocks: [{ ...block, name: "x".repeat(151) }] }],
+      [{ ...workout, blocks: [{ ...block, sets: -1 }] }], [{ ...workout, blocks: [{ ...block, reps: "10" }] }],
+      [{ ...workout, blocks: [{ ...block, repUnit: 4 }] }], [{ ...workout, blocks: [{ ...block, perSide: "yes" }] }],
+    ];
+    const good: LeaderScheduleEvent = { ...thirdDay, date: "2026-12-30", workouts: [workout] };
+    for (const workouts of wrongWorkouts) {
+      const sent: LeaderSchedule = { ...data, teams: [{ ...data.teams[0], events: [practice, { ...thirdDay, workouts } as LeaderScheduleEvent, good] }, data.teams[1]] };
+      const checked = checkLeaderSchedule(sent, scope);
+      const events = checked.teams[0].events;
+      expect(events).toEqual([practice, thirdDay, good]);
+      expect(events[1]).not.toHaveProperty("workouts");
+      expect(events[0]).toBe(practice);
+      expect(events[2]).toBe(good);
+      expect(checked.teams[1]).toBe(data.teams[1]);
+      expect(sent.teams[0].events[1]).toHaveProperty("workouts");
+    }
+    // Planned sessions name no players, and team calendar entries never carry a workout.
+    const planned: LeaderScheduleEvent = { ...thirdDay, source: "programPlan", playerCount: null };
+    const game: LeaderScheduleEvent = { ...practice, kind: "game" };
+    const cases: [LeaderScheduleEvent, LeaderScheduleEvent][] = [[{ ...planned, workouts: [workout] }, planned],
+      [{ ...practice, workouts: [workout] }, practice], [{ ...game, workouts: [workout] }, game]];
+    for (const [event, kept] of cases) expect(checkLeaderSchedule(withEvents(event), scope).teams[0].events).toEqual([kept]);
+  });
+
+  it("stays strict about everything else in a session that also has malformed workouts", () => {
+    for (const event of [{ ...thirdDay, source: "dated" }, { ...thirdDay, playerCount: -1 }, { ...thirdDay, date: "2027-01-04" }]) {
+      expect(() => checkLeaderSchedule(withEvents({ ...event, workouts: "Ball work" } as unknown as LeaderScheduleEvent), scope)).toThrow();
+    }
+  });
+
+  it("accepts one content-free entry for individual or edited workouts, after the shared ones or alone", () => {
+    const individual: LeaderWorkout = { title: "Individual session", minutes: 12, intent: null, playerCount: 3, blocks: [] };
+    const schedule = withEvents({ ...thirdDay, playerCount: 12, workouts: [workout, individual] },
+      { ...thirdDay, date: "2026-12-30", playerCount: 3, workouts: [individual] },
+      { ...thirdDay, date: "2026-12-31", kind: "programTraining", playerCount: 2, workouts: [{ ...individual, minutes: null, playerCount: 2 }] });
+    expect(checkLeaderSchedule(schedule, scope)).toBe(schedule);
   });
 });

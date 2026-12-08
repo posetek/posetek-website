@@ -16,17 +16,17 @@ export function useLeaderNavigation(today: string, adminPreview = false) {
     }
   }, [canonical, location, navigate, navigation.view]);
 
-  function updateNavigation(patch: Partial<LeaderNavigation>) {
+  function updateNavigation(patch: Partial<LeaderNavigation>, { replace = false } = {}) {
     const returning = navigation.view !== "schedule" && patch.view === "schedule";
     const saved = location.state?.leaderSchedule;
     const restored = returning && typeof saved === "string" ? readLeaderNavigation(saved, today, adminPreview) : navigation;
-    const next = { ...navigation, weekStart: restored.weekStart, day: restored.day, ...patch };
+    const next = { ...navigation, weekStart: restored.weekStart, ...patch };
     const search = leaderNavigationSearch(location.search, next);
     if (search === location.search) return;
     const state = navigation.view === "schedule" && next.view !== "schedule"
       ? { ...location.state, leaderSchedule: leaderNavigationSearch("", navigation) }
       : location.state;
-    void navigate({ pathname: location.pathname, search, hash: location.hash }, { state, preventScrollReset: true });
+    void navigate({ pathname: location.pathname, search, hash: location.hash }, { replace, state, preventScrollReset: true });
   }
   function updateReportPreset(preset: "all" | "last7" | null) {
     const params = new URLSearchParams(location.search);
