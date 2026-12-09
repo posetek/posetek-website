@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { LEADER_SECTIONS } from "../pages/organization-leader/leaderSections";
 import { adminLeaderDashboardPath, ORGANIZATION_LEADER_PATH, readAdminLeaderOrganization, readLeaderNavigation, leaderNavigationSearch, readLeaderReportPreset } from "./organization-leader-path";
 
 describe("organization leader links", () => {
@@ -50,7 +51,20 @@ describe("schedule navigation", () => {
       "?view=schedule&week=2027-01-01&week=2027-01-02&day=tue&day=wed&teamId=a&teamId=b"]) {
       expect(readLeaderNavigation(query, today)).toEqual({ view: "schedule", weekStart: "2026-12-14", teamId: null });
     }
-    expect(readLeaderNavigation("?view=recovery", today, true).view).toBe("overview");
+    expect(readLeaderNavigation("?view=recovery", today, true).view).toBe("schedule");
+  });
+
+  it("opens on this week's calendar when the address names no tab, with Overview as the named second tab", () => {
+    expect(LEADER_SECTIONS.map(section => section.id)).toEqual(["schedule", "overview", "coaches", "recovery"]);
+    for (const query of ["", "?organizationId=club-a", "?view=", "?view=unknown", "?view=overview&view=coaches"]) {
+      expect(readLeaderNavigation(query, today), query).toEqual({ view: LEADER_SECTIONS[0].id, weekStart: "2026-12-14", teamId: null });
+    }
+    const landing = "?organizationId=club-a";
+    expect(leaderNavigationSearch(landing, readLeaderNavigation(landing, today))).toBe("?organizationId=club-a&view=schedule&week=2026-12-14");
+    const overview = readLeaderNavigation("?view=overview&teamId=U13-a&week=2026-12-14", today);
+    expect(overview.view).toBe("overview");
+    expect(leaderNavigationSearch("?view=schedule&week=2026-12-14&teamId=U13-a", overview)).toBe("?view=overview&teamId=U13-a");
+    expect(readLeaderNavigation(leaderNavigationSearch("", overview), today).view).toBe("overview");
   });
 
   it("honors only unambiguous report presets carried through schedule navigation", () => {
@@ -65,5 +79,8 @@ describe("schedule navigation", () => {
     const path = adminLeaderDashboardPath("club-a", source + "&irrelevant=x");
     expect(path).toBe("/organization/leader?organizationId=club-a&period=all&view=schedule&teamId=U13-a&week=2026-12-14");
     expect(adminLeaderDashboardPath("club-a", "?view=recovery")).toBe("/organization/leader?organizationId=club-a");
+    expect(adminLeaderDashboardPath("club-a")).toBe("/organization/leader?organizationId=club-a");
+    expect(adminLeaderDashboardPath("club-a", "?teamId=U13-a&period=last7")).toBe("/organization/leader?organizationId=club-a&period=last7&teamId=U13-a");
+    expect(adminLeaderDashboardPath("club-a", "?view=overview&teamId=U13-a")).toBe("/organization/leader?organizationId=club-a&view=overview&teamId=U13-a");
   });
 });
