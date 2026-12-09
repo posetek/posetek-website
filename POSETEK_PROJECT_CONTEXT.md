@@ -1,10 +1,16 @@
+## Team calendar, change requests and Admin Inbox — December 8, 2026
+
+Production `6b18bff42a5954857726f9c2` serves both parts. Organization leaders land on a calendar for one team at a time: a month on wide screens and a week on phones, with team training and PoseTek sessions in different colours and each session opening its workouts. A box above the calendar sends PoseTek a note asking for a schedule change. Overview is the second tab.
+
+PoseTek Admin has an Inbox in place of Schedule requests. It lists coach schedule requests and leader notes together. Staff claim a request, release it or mark it complete, and the Inbox tab shows how many arrived since they last looked. That marker is kept per browser. Leaders receive workout content only for shared, unedited team builds; an individual or athlete-edited workout appears as “Individual session” with no content. [Production receipt](docs/releases/receipts/TEAM_CALENDAR_AND_INBOX_PRODUCTION.json)
+
 ## PoseTek Admin Track Notes — December 7, 2026
 
 Production `6b174258ea45bded5a6f8a25` serves the green-and-white Track Notes design on the deployed Admin tools and the administrator’s Club overview. The protected inventory contains 3,230 application files and 37 local recovery mappings. [Production receipt](docs/releases/receipts/ADMIN_TRACK_NOTES_PRODUCTION.json) [Local preview instructions](app/scripts/admin-activity-fixtures/README.md)
 
 ## Coach schedule requests and texting availability
 
-Signed-in coaches can ask PoseTek staff to review a schedule change. Staff can open Schedule requests in Admin and mark a request handled after reviewing it. Team texting displays a coming-soon notice on coach reports. [Release receipt](docs/releases/receipts/COACH_SCHEDULE_REQUESTS_AND_TEXTING_STATUS_PRODUCTION.json)
+Signed-in coaches can ask PoseTek staff to review a schedule change. Staff review these requests in the Admin Inbox, which replaced Schedule requests on December 8. Team texting displays a coming-soon notice on coach reports. [Release receipt](docs/releases/receipts/COACH_SCHEDULE_REQUESTS_AND_TEXTING_STATUS_PRODUCTION.json)
 
 ## Organization leader active players — December 6, 2026
 
@@ -12,7 +18,7 @@ Production `6b160d3857f3251696dd7009` serves the expandable Active players list 
 
 ## Organization leader dashboard — December 6, 2026
 
-Organization leaders sign in at `/organization/leader` to view their organization. The Schedule tab retains the team and selected day while browsing weeks. PoseTek Admin provides a read-only organization preview. New-owner email invitations are pending mail setup and qualification. [Production receipt](docs/releases/receipts/ORGANIZATION_LEADER_DASHBOARD_PRODUCTION.json)
+Organization leaders sign in at `/organization/leader` to view their organization. The Schedule tab became the per-team calendar and the landing tab on December 8. PoseTek Admin provides a read-only organization preview. New-owner email invitations are pending mail setup and qualification. [Production receipt](docs/releases/receipts/ORGANIZATION_LEADER_DASHBOARD_PRODUCTION.json)
 
 ## Signed-in coach follow-up — December 6, 2026
 
