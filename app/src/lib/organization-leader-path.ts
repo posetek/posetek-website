@@ -2,12 +2,10 @@ import { dateInZone } from "../pages/insights/lib/expandedQuery";
 import { scheduleMonday } from "./organization-leader-dates";
 
 export const ORGANIZATION_LEADER_PATH = "/organization/leader";
-export const scheduleDays = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
-export type LeaderScheduleDay = typeof scheduleDays[number];
 export type LeaderNavigation = {
   view: "overview" | "schedule" | "coaches" | "recovery";
+  /** Monday of the schedule week; the calendar shows the month of that week's Thursday. */
   weekStart: string;
-  day: LeaderScheduleDay | null;
   teamId: string | null;
 };
 
@@ -29,11 +27,10 @@ export function readLeaderNavigation(search: string, today: string, adminPreview
   const params = new URLSearchParams(search);
   const tab = single(params, "view");
   const view = tab === "schedule" || tab === "coaches" || (tab === "recovery" && !adminPreview) ? tab : "overview";
-  const day = single(params, "day");
+  // Earlier links may carry a weekday (`day`); it is ignored and dropped when the link is repaired.
   return {
     view,
     weekStart: scheduleMonday(single(params, "week") ?? "") ?? scheduleMonday(today)!,
-    day: scheduleDays.find(value => value === day) ?? null,
     teamId: scopeId(single(params, "teamId")),
   };
 }
@@ -46,8 +43,7 @@ export function leaderNavigationSearch(search: string, next: LeaderNavigation): 
   else params.delete("teamId");
   if (next.view === "schedule") params.set("week", next.weekStart);
   else params.delete("week");
-  if (next.view === "schedule" && next.day) params.set("day", next.day);
-  else params.delete("day");
+  params.delete("day");
   return params.size ? "?" + params.toString() : "";
 }
 

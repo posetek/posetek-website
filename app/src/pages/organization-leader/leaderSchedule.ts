@@ -4,6 +4,21 @@ import { realDay, scheduleMonday } from "../../lib/organization-leader-dates";
 export { firstScheduleDay, lastScheduleDay, scheduleMonday } from "../../lib/organization-leader-dates";
 
 type ScheduleStatus = "available" | "notSet" | "partial";
+export type LeaderWorkoutBlock = {
+  name: string;
+  sets: number | null;
+  reps: number | null;
+  repUnit: string | null;
+  perSide: boolean;
+};
+/** One distinct workout held by players on this session (C1); most players first. */
+export type LeaderWorkout = {
+  title: string;
+  minutes: number | null;
+  intent: string | null;
+  playerCount: number | null;
+  blocks: LeaderWorkoutBlock[];
+};
 export type LeaderScheduleEvent = {
   date: string | null;
   kind: "practice" | "game" | "thirdDay" | "programTraining";
@@ -18,6 +33,7 @@ export type LeaderScheduleEvent = {
   startTime: string | null;
   endTime: string | null;
   playerCount: number | null;
+  workouts?: LeaderWorkout[];
 };
 export type LeaderScheduleTeam = {
   id: string;
@@ -38,6 +54,24 @@ export type LeaderSchedule = {
 type Scope = Pick<LeaderSchedule, "organizationId" | "teamId" | "weekStart">;
 const isStatus = (value: unknown) => value === "available" || value === "notSet" || value === "partial";
 const isClock = (value: unknown) => value === null || typeof value === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
+const isText = (value: unknown, max: number, min = 1) => typeof value === "string" && value.length >= min && value.length <= max;
+const isAmount = (value: unknown) => value === null || typeof value === "number" && Number.isFinite(value) && value >= 0;
+const isCount = (value: unknown) => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+
+function validBlock(block: LeaderWorkoutBlock) {
+  return !!block && typeof block === "object" && isText(block.name, 150) && isAmount(block.sets) && isAmount(block.reps)
+    && (block.repUnit === null || typeof block.repUnit === "string") && typeof block.perSide === "boolean";
+}
+
+// Contract C1: 1..8 distinct workouts; planned sessions have no player counts.
+function validWorkouts(workouts: unknown, planned: boolean) {
+  return Array.isArray(workouts) && workouts.length >= 1 && workouts.length <= 8
+    && workouts.every((workout: LeaderWorkout) => !!workout && typeof workout === "object" && isText(workout.title, 150)
+      && (workout.minutes === null || isCount(workout.minutes) && workout.minutes > 0)
+      && (workout.intent === null || isText(workout.intent, 400, 0))
+      && (workout.playerCount === null || !planned && isCount(workout.playerCount))
+      && Array.isArray(workout.blocks) && workout.blocks.length <= 40 && workout.blocks.every(validBlock));
+}
 
 function validEvent(event: LeaderScheduleEvent, first: string, last: string) {
   if (!event) return false;
@@ -52,6 +86,17 @@ function validEvent(event: LeaderScheduleEvent, first: string, last: string) {
     && (event.playerCount === null || Number.isSafeInteger(event.playerCount) && event.playerCount >= 0)
     && (event.field == null || typeof event.field === "string") && (event.label == null || typeof event.label === "string")
     && (event.shared === undefined || typeof event.shared === "boolean");
+}
+
+// `workouts` is optional: a session whose workouts cannot be read is kept without them.
+function readableWorkouts(event: LeaderScheduleEvent) {
+  const training = event.kind === "thirdDay" || event.kind === "programTraining";
+  return event.workouts === undefined || training && validWorkouts(event.workouts, event.source === "programPlan");
+}
+function withoutWorkouts(event: LeaderScheduleEvent) {
+  const kept = { ...event };
+  delete kept.workouts;
+  return kept;
 }
 
 export function checkLeaderSchedule(data: LeaderSchedule, scope: Scope) {
@@ -72,7 +117,9 @@ export function checkLeaderSchedule(data: LeaderSchedule, scope: Scope) {
     ids.add(team.id);
   }
   if (scope.teamId !== null && !ids.has(scope.teamId)) throw new Error("Team schedule unavailable");
-  return data;
+  const teams = data.teams.map(team => team.events.every(readableWorkouts) ? team
+    : { ...team, events: team.events.map(event => readableWorkouts(event) ? event : withoutWorkouts(event)) });
+  return teams.every((team, index) => team === data.teams[index]) ? data : { ...data, teams };
 }
 
 export async function getLeaderSchedule(scope: Scope, adminPreview: boolean) {

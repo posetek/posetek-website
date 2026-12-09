@@ -124,7 +124,7 @@
   .leader-charts .daily-usage-segment button { min-height: 44px; }
   .leader-charts .daily-usage-segment button[aria-pressed="true"] { background: var(--forest); color: var(--tn-paper); }
   @media (forced-colors: active) {
-    :is(nav, .leader-chart-tabs, .daily-usage-segment, .leader-schedule-strip) button:is([aria-current="page"], [aria-selected="true"], [aria-pressed="true"]) { text-decoration: underline; }
+    :is(nav, .leader-chart-tabs, .daily-usage-segment) button:is([aria-current="page"], [aria-selected="true"], [aria-pressed="true"]) { text-decoration: underline; }
   }
   [role="alert"] { border-left: 3px solid #973627; padding-left: 12px; color: #7b2f24; }
   .leader-sr { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
