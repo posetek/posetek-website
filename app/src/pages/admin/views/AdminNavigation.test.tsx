@@ -4,12 +4,16 @@ import { MemoryRouter } from "react-router-dom";
 import { compile } from "sass";
 import { fileURLToPath } from "node:url";
 import AdminHeader from "./AdminHeader";
+import { adminWorkspaceContext, findAdminTools } from "../lib/adminWorkspace";
 
 describe("admin navigation", () => {
   it("combines the directory while retaining Device performance, User issues and the account menu", () => {
     const html = renderToStaticMarkup(<MemoryRouter><AdminHeader ready email="admin@example.test" onSignOut={() => {}} /></MemoryRouter>);
-    for (const path of ["accounts", "programs", "analysis", "drills", "ai-incidents", "device-performance", "user-issues", "feedback", "schedule-requests"]) expect(html).toContain(`href="/admin/${path}"`);
+    for (const path of ["accounts", "programs", "analysis", "drills", "ai-incidents", "device-performance", "user-issues", "feedback", "inbox"]) expect(html).toContain(`href="/admin/${path}"`);
     expect(html).not.toContain('href="/admin"');
+    expect(html).not.toContain("schedule-requests");
+    expect(html).not.toContain("Schedule requests");
+    expect(html).toMatch(/href="\/admin\/inbox"[^>]*><svg[^]*?<\/svg><span>Inbox<\/span><\/a>/);
     expect((html.match(/class="admin-section-link/g) ?? []).length).toBe(12);
     expect(html).toContain("People &amp; organizations");
     expect(html).toContain("Device performance");
@@ -25,6 +29,22 @@ describe("admin navigation", () => {
     expect(html).toContain("Review tools");
     expect(html).toContain("System &amp; support");
     expect(html).toContain(">Overview<");
+  });
+
+  it("shows the open Inbox count beside Inbox only when something is open", () => {
+    const render = (counts: Partial<Record<string, number>>) => renderToStaticMarkup(<MemoryRouter><AdminHeader ready counts={counts} onSignOut={() => {}} /></MemoryRouter>);
+    const inbox = render({ "/admin/inbox": 3 });
+    expect(inbox).toMatch(/href="\/admin\/inbox"[^>]*><svg[^]*?<\/svg><span>Inbox<\/span><span class="admin-workspace__review-count" aria-label="3 open requests" title="Open requests">3<\/span><\/a>/);
+    expect(render({ "/admin/inbox": 1 })).toContain('aria-label="1 open request"');
+    for (const counts of [{ "/admin/inbox": 0 }, {}]) expect(render(counts)).not.toContain("admin-workspace__review-count");
+    expect(render({ "/admin/inbox": 2, "/admin/accounts": 4 }).match(/admin-workspace__review-count/g)).toHaveLength(1);
+  });
+
+  it("finds the Inbox by what staff call it", () => {
+    for (const query of ["inbox", "director", "coach requests", "schedule changes", "support"]) {
+      expect(findAdminTools(query).map(tool => tool.path), query).toContain("/admin/inbox");
+    }
+    expect(adminWorkspaceContext("/admin/inbox")).toEqual({ title: "Inbox", section: "Review tools", icon: "inbox" });
   });
 
   it("marks Device performance active on its fleet and device routes", () => {

@@ -6,8 +6,19 @@ import { ADMIN_WORKSPACE_GROUPS, adminWorkspaceContext, findAdminTools } from ".
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), summary, [tabindex="0"]';
 
-export default function AdminHeader({ ready, email, uid = "", preview = false, onSignOut }: {
-  ready: boolean; email?: string; uid?: string; preview?: boolean; onSignOut: () => void;
+/** Navigation count badges, keyed by tool path. */
+const COUNT_BADGES: Record<string, { label(count: number): string; title: string }> = {
+  "/admin/inbox": { label: count => `${count} open ${count === 1 ? "request" : "requests"}`, title: "Open requests" },
+};
+
+function CountBadge({ path, count }: { path: string; count?: number }) {
+  const badge = COUNT_BADGES[path];
+  if (!badge || count === undefined || count <= 0) return null;
+  return <span className="admin-workspace__review-count" aria-label={badge.label(count)} title={badge.title}>{count}</span>;
+}
+
+export default function AdminHeader({ ready, email, uid = "", preview = false, counts = {}, onSignOut }: {
+  ready: boolean; email?: string; uid?: string; preview?: boolean; counts?: Partial<Record<string, number>>; onSignOut: () => void;
 }) {
   const location = useLocation(), toolPath = useAdminToolLinks(uid);
   const route = location.pathname + location.search;
@@ -112,6 +123,7 @@ export default function AdminHeader({ ready, email, uid = "", preview = false, o
               {group.tools.map(tool => (
                 <NavLink key={tool.path} to={toolPath(tool.path)} onClick={() => dismiss(false)} className={({ isActive }) => `admin-section-link${isActive ? " active" : ""}`}>
                   <Icon name={tool.icon} /><span>{tool.label}</span>
+                  <CountBadge path={tool.path} count={counts[tool.path]} />
                 </NavLink>
               ))}
             </section>

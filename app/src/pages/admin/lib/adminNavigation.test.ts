@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adminAccountResetPath, adminDirectoryPath, adminPlayerPath, adminPlayerReturn, adminPlannerPath, adminPlayerLinkFromReport, adminToolKey, adminToolPath, legacyOrganizationsPath, legacyAdminWorkspacePath, parseAdminDirectoryState, supportsAdminScope, validatedAdminReturn, workspaceReportSearch, workspaceReportRequest, withWorkspaceReport, directoryLevelOf, selectDirectoryScope } from "./adminNavigation";
+import { inboxRedirectPath, adminAccountResetPath,adminDirectoryPath, adminPlayerPath, adminPlayerReturn, adminPlannerPath, adminPlayerLinkFromReport, adminToolKey, adminToolPath, legacyOrganizationsPath, legacyAdminWorkspacePath, parseAdminDirectoryState, supportsAdminScope, validatedAdminReturn, workspaceReportSearch, workspaceReportRequest, withWorkspaceReport, directoryLevelOf, selectDirectoryScope } from "./adminNavigation";
 import { accountDestination } from "../../landing/account-entry";
 import { directoryWorkspacePaneOf } from "./adminNavigation";
 
@@ -128,6 +128,15 @@ describe("tool-specific queries", () => {
     expect(adminAccountResetPath("/admin/accounts/player/ana/results/sprint")).toBe("/admin/accounts");
     expect(adminAccountResetPath("/admin/device-performance/team-sessions/private-event")).toBe("/admin/device-performance");
     expect(adminAccountResetPath("/admin/programs")).toBe("/admin/programs");
+    expect(adminAccountResetPath("/admin/inbox")).toBe("/admin/inbox");
+  });
+  it("opens the Inbox from the former Schedule requests address, keeping only the sample preview", () => {
+    expect(adminToolKey("/admin/inbox")).toBe("inbox");
+    expect(inboxRedirectPath("")).toBe("/admin/inbox");
+    expect(inboxRedirectPath("?preview=1")).toBe("/admin/inbox?preview=1");
+    expect(inboxRedirectPath("?orgId=club&preview=1")).toBe("/admin/inbox?preview=1");
+    expect(inboxRedirectPath("?preview=0")).toBe("/admin/inbox");
+    expect(adminToolPath("/admin/inbox", "/admin/accounts", "?orgId=club&teamId=team&preview=1")).toBe("/admin/inbox?preview=1");
   });
 });
 

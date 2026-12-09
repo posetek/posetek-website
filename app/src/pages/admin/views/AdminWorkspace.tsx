@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { LightChartSurface } from "../../insights/ChartSurface";
 import AdminHeader from "./AdminHeader";
+import InboxSession from "./InboxSession";
 import "../admin-workspace.scss";
 
 // A compatibility redirect opens the same tool as its canonical pathname.
@@ -9,6 +10,7 @@ const arrivalDestinations: Record<string, string> = {
   "/admin": "/admin/accounts",
   "/admin/organizations": "/admin/accounts",
   "/admin/programs/personalized": "/admin/programs",
+  "/admin/schedule-requests": "/admin/inbox",
 };
 
 function AdminArrivalRule() {
@@ -32,10 +34,13 @@ export default function AdminWorkspace({ ready, uid = "", email, preview = false
   const path = useLocation().pathname.replace(/\/$/, "");
   return <div className={`pt-pose portal-body pt-admin pt-admin--lightning admin-workspace${ready ? " admin-ready" : ""}${insights ? " pt-insights" : ""}${trackNotes ? " admin-track-notes track-notes" : ""}`}>
     {trackNotes && path !== "/admin/feeds" && <AdminArrivalRule key={arrivalDestinations[path] ?? path} />}
-    <a className="admin-workspace__skip" href="#admin-main">Skip to workspace</a>
-    <AdminHeader key={uid} ready={ready} uid={uid} email={email} preview={preview} onSignOut={onSignOut} />
-    <main id="admin-main" tabIndex={-1} className={`admin-workspace__content ${insights ? "insights-shell" : "admin-shell"}`}>
-      {trackNotes ? <LightChartSurface>{children}</LightChartSurface> : children}
-    </main>
+    <InboxSession key={uid} enabled={ready && !preview}>{open => <>
+      <a className="admin-workspace__skip" href="#admin-main">Skip to workspace</a>
+      <AdminHeader key={uid} ready={ready} uid={uid} email={email} preview={preview} onSignOut={onSignOut}
+        counts={{ "/admin/inbox": open }} />
+      <main id="admin-main" tabIndex={-1} className={`admin-workspace__content ${insights ? "insights-shell" : "admin-shell"}`}>
+        {trackNotes ? <LightChartSurface>{children}</LightChartSurface> : children}
+      </main>
+    </>}</InboxSession>
   </div>;
 }
