@@ -17,15 +17,11 @@ import "../../styles/track-notes.css";
 import "../../../fieldkit/assets/track-notes-fonts.css";
 import useLeaderMetricOpening from "./useLeaderMetricOpening";
 import { LeaderReportSections } from "./LeaderSectionMotion";
+import { LEADER_SECTIONS } from "./leaderSections";
 import "./organization-leader.scss";
 
 type LeaderProps = { uid: string; organizationId: string; organizationName: string; adminPreview?: boolean };
-const sections = [
-  { id: "overview", label: "Overview", icon: "space_dashboard" },
-  { id: "schedule", label: "Schedule", icon: "calendar_month" },
-  { id: "coaches", label: "Coach activity", icon: "chat_bubble_outline" },
-  { id: "recovery", label: "Player sign-in help", icon: "key" }
-] as const;
+const sections = LEADER_SECTIONS;
 type ReadState<T> = { key: string; data?: T; error?: string };
 // The key also guards the first render after changing scope, before effect cleanup.
 function useLeaderRead<T>(uid: string, key: string, load: () => Promise<T>, onResult?: (data: T | null) => void, enabled = true) {
