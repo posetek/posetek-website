@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { auth } from "../../../lib/firebase";
 import AdminTabs from "./AdminTabs";
-import { INBOX_ACTIONS, INBOX_CHANGED_EVENT, applyInboxItem, listInbox } from "../lib/inbox";
+import { INBOX_ACTIONS, INBOX_ARRIVED_EVENT, INBOX_CHANGED_EVENT, applyInboxItem, inboxSeenAt, listInbox, markInboxSeen } from "../lib/inbox";
 import type { InboxAction, InboxItem, InboxList, InboxLists, InboxView } from "../lib/inbox";
 import { PREVIEW_STAFF_NAME, previewAction, previewInbox } from "../lib/inboxPreview";
 import "./inbox.css";
@@ -12,8 +12,8 @@ function Time({ value }: { value: number }) {
   return <time dateTime={new Date(value).toISOString()}>{when.format(value)}</time>;
 }
 
-export function InboxCard({ item, me, busy, onAction }: {
-  item: InboxItem; me: string; busy: boolean; onAction(action: InboxAction): void;
+export function InboxCard({ item, me, busy, fresh = false, onAction }: {
+  item: InboxItem; me: string; busy: boolean; fresh?: boolean; onAction(action: InboxAction): void;
 }) {
   const mine = item.claimedBy?.uid === me;
   const button = (action: InboxAction, label: string, className: string) =>
@@ -21,6 +21,7 @@ export function InboxCard({ item, me, busy, onAction }: {
   return <li className="inbox-item" data-state={item.state}>
     <p className="inbox-item-where">
       <span className="inbox-tag" data-source={item.source}>{item.source === "coach" ? "Coach" : "Director"}</span>
+      {fresh && <span className="inbox-new">New</span>}
       <span>{item.teamName ? `${item.organizationName} · ${item.teamName}` : item.organizationName}</span>
     </p>
     <p className="inbox-item-body">{item.body}</p>
@@ -37,14 +38,14 @@ export function InboxCard({ item, me, busy, onAction }: {
   </li>;
 }
 
-export function InboxPanel({ view, list, me, busy = "", onAction = () => {} }: {
-  view: InboxView; list?: InboxList; me: string; busy?: string; onAction?(item: InboxItem, action: InboxAction): void;
+export function InboxPanel({ view, list, me, busy = "", seenBefore = Infinity, onAction = () => {} }: {
+  view: InboxView; list?: InboxList; me: string; busy?: string; seenBefore?: number; onAction?(item: InboxItem, action: InboxAction): void;
 }) {
   if (!list) return <p role="status">Loading…</p>;
   if (!list.items.length) return <p className="inbox-empty">{view === "open" ? "Nothing open." : "Nothing done yet."}</p>;
   return <>
     <ul className="inbox-list" data-clarity-mask="true">
-      {list.items.map(item => <InboxCard key={item.id} item={item} me={me} busy={busy === item.id} onAction={action => onAction(item, action)}/>)}
+      {list.items.map(item => <InboxCard key={item.id} item={item} me={me} busy={busy === item.id} fresh={view === "open" && item.createdAt > seenBefore} onAction={action => onAction(item, action)}/>)}
     </ul>
     {view === "open" && list.truncated && <p className="inbox-note">Showing the newest 200.</p>}
   </>;
@@ -56,6 +57,8 @@ export default function Inbox({ preview = false, uid = "" }: { preview?: boolean
   const [loadError, setLoadError] = useState("");
   const [actionError, setActionError] = useState("");
   const [busy, setBusy] = useState("");
+  // What this staff member had already seen when the page opened; newer requests are tagged "New".
+  const [seenBefore] = useState(() => preview ? Infinity : inboxSeenAt(uid));
   const generation = useRef(0);
   const shown = useRef(view);
   useEffect(() => { shown.current = view; }, [view]);
@@ -82,8 +85,19 @@ export default function Inbox({ preview = false, uid = "" }: { preview?: boolean
     const tick = () => { if (document.visibilityState === "visible") void refresh(); };
     const timer = window.setInterval(tick, 60_000);
     document.addEventListener("visibilitychange", tick);
-    return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", tick); };
+    window.addEventListener(INBOX_ARRIVED_EVENT, tick);
+    return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", tick); window.removeEventListener(INBOX_ARRIVED_EVENT, tick); };
   }, [preview, refresh]);
+
+  // The open list on screen counts as seen, which clears the "new" count in the navigation and the tab title.
+  const openItems = lists.open?.items;
+  useEffect(() => {
+    if (preview || view !== "open" || !openItems) return;
+    const mark = () => { if (document.visibilityState === "visible") markInboxSeen(uid, openItems); };
+    mark();
+    document.addEventListener("visibilitychange", mark);
+    return () => document.removeEventListener("visibilitychange", mark);
+  }, [preview, view, openItems, uid]);
 
   async function act(item: InboxItem, action: InboxAction) {
     if (busy) return;
@@ -116,7 +130,7 @@ export default function Inbox({ preview = false, uid = "" }: { preview?: boolean
       tabs={[["open", <>Open{count !== undefined && <>{" "}<span className="inbox-count">{count}</span></>}</>], ["done", "Done"]]}/>
     <div role="tabpanel" id={`inbox-panel-${view}`} aria-labelledby={`inbox-tab-${view}`} className="inbox-panel">
       {error && <p role="alert" className="inbox-error">{error}</p>}
-      {!(loadError && !lists[view]) && <InboxPanel view={view} list={lists[view]} me={uid} busy={busy} onAction={(item, action) => void act(item, action)}/>}
+      {!(loadError && !lists[view]) && <InboxPanel view={view} list={lists[view]} me={uid} busy={busy} seenBefore={seenBefore} onAction={(item, action) => void act(item, action)}/>}
     </div>
   </section>;
 }

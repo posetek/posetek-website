@@ -38,6 +38,10 @@ describe("admin navigation", () => {
     expect(render({ "/admin/inbox": 1 })).toContain('aria-label="1 open request"');
     for (const counts of [{ "/admin/inbox": 0 }, {}]) expect(render(counts)).not.toContain("admin-workspace__review-count");
     expect(render({ "/admin/inbox": 2, "/admin/accounts": 4 }).match(/admin-workspace__review-count/g)).toHaveLength(1);
+    const withNew = renderToStaticMarkup(<MemoryRouter><AdminHeader ready counts={{ "/admin/inbox": 5 }} fresh={{ "/admin/inbox": 2, "/admin/accounts": 3 }} onSignOut={() => {}} /></MemoryRouter>);
+    expect(withNew).toContain('<span>Inbox</span><span class="admin-workspace__review-count" data-new="true" aria-label="2 new requests" title="New requests">2 new</span></a>');
+    expect(withNew.match(/admin-workspace__review-count/g)).toHaveLength(1);
+    expect(renderToStaticMarkup(<MemoryRouter><AdminHeader ready counts={{ "/admin/inbox": 5 }} fresh={{ "/admin/inbox": 1 }} onSignOut={() => {}} /></MemoryRouter>)).toContain('aria-label="1 new request"');
   });
 
   it("finds the Inbox by what staff call it", () => {

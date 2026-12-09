@@ -32,6 +32,10 @@
   display: inline-block; padding: 2px 7px; font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; line-height: 1.4;
   color: var(--tn-green, #14643e); background: var(--tn-tint, #f1f7f2); border: 1px solid var(--tn-rule, #d0dbd4);
 }
+.inbox-new {
+  display: inline-block; padding: 2px 7px; font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; line-height: 1.4;
+  color: var(--tn-forest, #082417); background: var(--tn-lime, #7cff18); border: 1px solid var(--tn-lime, #7cff18);
+}
 .inbox-tag[data-source="director"] { color: var(--tn-paper, #fff); background: var(--tn-forest, #082417); border-color: var(--tn-forest, #082417); }
 .inbox-item-body { white-space: pre-wrap; line-height: 1.5; color: var(--tn-ink, inherit); font-weight: 500; }
 .inbox-item-meta { color: var(--tn-muted, #476255); font-size: .875rem; }
