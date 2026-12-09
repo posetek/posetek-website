@@ -23,10 +23,11 @@ export function readAdminLeaderOrganization(search: string): string | null {
   return scopeId(single(new URLSearchParams(search), "organizationId"));
 }
 
+/** The dashboard opens on the calendar: an address that names no tab, or one this visitor cannot open, shows the schedule. */
 export function readLeaderNavigation(search: string, today: string, adminPreview = false): LeaderNavigation {
   const params = new URLSearchParams(search);
   const tab = single(params, "view");
-  const view = tab === "schedule" || tab === "coaches" || (tab === "recovery" && !adminPreview) ? tab : "overview";
+  const view = tab === "overview" || tab === "coaches" || (tab === "recovery" && !adminPreview) ? tab : "schedule";
   // Earlier links may carry a weekday (`day`); it is ignored and dropped when the link is repaired.
   return {
     view,
@@ -37,8 +38,7 @@ export function readLeaderNavigation(search: string, today: string, adminPreview
 
 export function leaderNavigationSearch(search: string, next: LeaderNavigation): string {
   const params = new URLSearchParams(search);
-  if (next.view === "overview") params.delete("view");
-  else params.set("view", next.view);
+  params.set("view", next.view);
   if (next.teamId) params.set("teamId", next.teamId);
   else params.delete("teamId");
   if (next.view === "schedule") params.set("week", next.weekStart);
@@ -57,5 +57,10 @@ export function adminLeaderDashboardPath(organizationId: string, search = ""): s
   const period = readLeaderReportPreset(search);
   if (period) query.set("period", period);
   const state = readLeaderNavigation(search, dateInZone(new Date(), "America/Los_Angeles"), true);
+  // An address that does not ask for the schedule by name stays short; the dashboard then opens on the calendar and writes this week itself.
+  if (state.view === "schedule" && single(new URLSearchParams(search), "view") !== "schedule") {
+    if (state.teamId) query.set("teamId", state.teamId);
+    return ORGANIZATION_LEADER_PATH + "?" + query.toString();
+  }
   return ORGANIZATION_LEADER_PATH + leaderNavigationSearch(query.toString(), state);
 }
