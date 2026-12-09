@@ -24,6 +24,17 @@ const panel = (view: "open" | "done", items: InboxItem[], truncated = false) =>
 const buttons = (html: string) => [...html.matchAll(/<button[^>]*>([^<]*)<\/button>/g)].map(match => match[1]);
 
 describe("Inbox list", () => {
+  it("tags only the open requests that arrived after the newest one already seen", () => {
+    const tagged = (html: string) => (html.match(/<span class="inbox-new">New<\/span>/g) ?? []).length;
+    const open = (seenBefore?: number) => renderToStaticMarkup(<InboxPanel view="open" me="me" list={{ items: [director, coach], truncated: false }} seenBefore={seenBefore}/>);
+    expect(tagged(open(at))).toBe(1);
+    expect(open(at)).toContain('data-source="director">Director</span><span class="inbox-new">New</span>');
+    expect(tagged(open(0))).toBe(2);
+    expect(tagged(open(at + 10))).toBe(0);
+    expect(tagged(open())).toBe(0);
+    expect(tagged(renderToStaticMarkup(<InboxPanel view="done" me="me" list={{ items: [done], truncated: false }} seenBefore={0}/>))).toBe(0);
+  });
+
   it("shows coach and director requests as the same card in one list", () => {
     const html = panel("open", [director, coach]);
     expect(html).toContain('<p class="inbox-item-where"><span class="inbox-tag" data-source="director">Director</span><span>Sample Club</span></p>');

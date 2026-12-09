@@ -1,8 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { call, callable } = vi.hoisted(() => ({ call: vi.fn(), callable: vi.fn() }));
 vi.mock("../../../lib/firebase", () => ({ cloud: { httpsCallable: callable } }));
-import { claimInboxItem, completeInboxItem, inboxRetryDelay, isInboxItem, listInbox, releaseInboxItem } from "./inbox";
+import { INBOX_SEEN_EVENT, claimInboxItem, completeInboxItem, inboxRetryDelay, inboxSeenAt, inboxTitle, isInboxItem, listInbox, markInboxSeen, newInboxCount, releaseInboxItem } from "./inbox";
 
 const at = 1800000000000;
 const coachOpen = {
@@ -112,5 +112,50 @@ describe("navigation count retries", () => {
   it("waits longer after each failed read, up to fifteen minutes", () => {
     expect([1, 2, 3, 4, 5, 50].map(inboxRetryDelay)).toEqual([120_000, 240_000, 480_000, 900_000, 900_000, 900_000]);
     expect(inboxRetryDelay(0)).toBe(120_000);
+  });
+});
+
+describe("new requests", () => {
+  const stored = new Map<string, string>();
+  const dispatchEvent = vi.fn();
+  beforeEach(() => {
+    stored.clear(); dispatchEvent.mockClear();
+    vi.stubGlobal("window", { dispatchEvent, localStorage: { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => { stored.set(key, value); } } });
+  });
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it("counts open requests newer than the newest one already seen", () => {
+    const items = [{ createdAt: at + 30 }, { createdAt: at + 20 }, { createdAt: at + 10 }];
+    expect(newInboxCount(items, 0)).toBe(3);
+    expect(newInboxCount(items, at + 10)).toBe(2);
+    expect(newInboxCount(items, at + 30)).toBe(0);
+    expect(newInboxCount([], at)).toBe(0);
+  });
+
+  it("remembers what one staff member has seen, per account, and says so once", () => {
+    expect(inboxSeenAt("staff-a")).toBe(0);
+    markInboxSeen("staff-a", [{ createdAt: at + 20 }, { createdAt: at + 5 }]);
+    expect(inboxSeenAt("staff-a")).toBe(at + 20);
+    expect(inboxSeenAt("staff-b")).toBe(0);
+    expect(dispatchEvent).toHaveBeenCalledTimes(1);
+    expect(dispatchEvent.mock.calls[0][0].type).toBe(INBOX_SEEN_EVENT);
+    markInboxSeen("staff-a", [{ createdAt: at + 10 }]);
+    markInboxSeen("staff-a", []);
+    expect(inboxSeenAt("staff-a")).toBe(at + 20);
+    expect(dispatchEvent).toHaveBeenCalledTimes(1);
+  });
+
+  it("still works for this page when the browser refuses storage", () => {
+    vi.stubGlobal("window", { dispatchEvent, localStorage: { getItem() { throw new Error("blocked"); }, setItem() { throw new Error("blocked"); } } });
+    expect(inboxSeenAt("staff-c")).toBe(0);
+    markInboxSeen("staff-c", [{ createdAt: at + 7 }]);
+    expect(inboxSeenAt("staff-c")).toBe(at + 7);
+  });
+
+  it("puts the new count in front of the tab title and takes it off again", () => {
+    expect(inboxTitle("PoseTek", 2)).toBe("(2) PoseTek");
+    expect(inboxTitle("(2) PoseTek", 5)).toBe("(5) PoseTek");
+    expect(inboxTitle("(5) Admin overview | PoseTek", 0)).toBe("Admin overview | PoseTek");
+    expect(inboxTitle("PoseTek (beta)", 0)).toBe("PoseTek (beta)");
   });
 });

@@ -25,6 +25,39 @@ export type InboxAction = "claim" | "release" | "complete";
 /** Fired after each Inbox action so the navigation count refreshes at once. */
 export const INBOX_CHANGED_EVENT = "admin-inbox-changed";
 
+/** Fired when the navigation's read finds a request newer than its last read, so an open Inbox page loads it at once. */
+export const INBOX_ARRIVED_EVENT = "admin-inbox-arrived";
+/** Fired when this browser has shown the open list, so the "new" count clears at once. */
+export const INBOX_SEEN_EVENT = "admin-inbox-seen";
+
+// "New" is per staff member and per browser: requests that arrived after the
+// newest one this person has already been shown here.
+const seenKey = (uid: string) => `posetek.admin.inbox.seen.${uid}`;
+const seenHere = new Map<string, number>();
+
+/** When the newest request already shown to this staff member arrived (epoch ms; 0 when none). */
+export function inboxSeenAt(uid: string): number {
+  let stored = 0;
+  try { stored = Number(window.localStorage.getItem(seenKey(uid))); } catch { /* no storage: this page's memory still counts */ }
+  return Math.max(seenHere.get(uid) ?? 0, Number.isSafeInteger(stored) && stored > 0 ? stored : 0);
+}
+
+/** Remembers the open requests now on screen as seen. */
+export function markInboxSeen(uid: string, items: readonly Pick<InboxItem, "createdAt">[]) {
+  const before = inboxSeenAt(uid);
+  const newest = Math.max(before, ...items.map(item => item.createdAt));
+  if (newest === before) return;
+  seenHere.set(uid, newest);
+  try { window.localStorage.setItem(seenKey(uid), String(newest)); } catch { /* kept in memory for this page */ }
+  window.dispatchEvent(new Event(INBOX_SEEN_EVENT));
+}
+
+/** Open requests that arrived after the newest one already seen. */
+export const newInboxCount = (items: readonly Pick<InboxItem, "createdAt">[], seenAt: number) => items.filter(item => item.createdAt > seenAt).length;
+
+/** The browser tab title with the new count in front, as in "(2) PoseTek". */
+export const inboxTitle = (title: string, fresh: number) => (fresh > 0 ? `(${fresh}) ` : "") + title.replace(/^\(\d+\) /, "");
+
 /** How long the navigation count waits after consecutive failed reads: 2, 4, 8, then 15 minutes. */
 export const inboxRetryDelay = (failures: number) => Math.min(60_000 * 2 ** Math.max(1, failures), 15 * 60_000);
 
