@@ -34,6 +34,8 @@ export type LeaderScheduleEvent = {
   endTime: string | null;
   playerCount: number | null;
   workouts?: LeaderWorkout[];
+  /** Not sent by the server: `calendarWeek` copies the team's `rosterCount` onto delivered PoseTek sessions. */
+  rosterCount?: number;
 };
 export type LeaderScheduleTeam = {
   id: string;
@@ -42,6 +44,8 @@ export type LeaderScheduleTeam = {
   calendarStatus: ScheduleStatus;
   trainingStatus: ScheduleStatus | "planned";
   practiceNotes?: string[];
+  /** One-team reads of every planned session: the team's players, for "4 of 15 players". Optional. */
+  rosterCount?: number;
   events: LeaderScheduleEvent[];
 };
 export type LeaderSchedule = {
@@ -77,7 +81,8 @@ function validEvent(event: LeaderScheduleEvent, first: string, last: string) {
   if (!event) return false;
   const training = event.kind === "thirdDay" || event.kind === "programTraining";
   const calendar = event.kind === "practice" || event.kind === "game";
-  const planned = event.source === "programPlan" && event.kind === "thirdDay" && event.date !== null && event.playerCount === null;
+  // Every planned session of a saved program, third day or not, until a player holds it.
+  const planned = event.source === "programPlan" && training && event.date !== null && event.playerCount === null;
   const sourceMatches = training ? event.source === "assigned" || planned : calendar && ["dated", "recurring", "reviewedPlan"].includes(event.source);
   return sourceMatches
     && (event.timing === undefined || event.timing === "windowOpen" && training && event.source === "assigned" && event.date !== null)
@@ -117,14 +122,22 @@ export function checkLeaderSchedule(data: LeaderSchedule, scope: Scope) {
     ids.add(team.id);
   }
   if (scope.teamId !== null && !ids.has(scope.teamId)) throw new Error("Team schedule unavailable");
-  const teams = data.teams.map(team => team.events.every(readableWorkouts) ? team
-    : { ...team, events: team.events.map(event => readableWorkouts(event) ? event : withoutWorkouts(event)) });
+  // The optional team size never fails a schedule; an unreadable one is dropped like unreadable workouts.
+  const teams = data.teams.map(team => {
+    const sized = team.rosterCount === undefined || isCount(team.rosterCount);
+    if (sized && team.events.every(readableWorkouts)) return team;
+    const kept = { ...team, events: team.events.map(event => readableWorkouts(event) ? event : withoutWorkouts(event)) };
+    if (!sized) delete kept.rosterCount;
+    return kept;
+  });
   return teams.every((team, index) => team === data.teams[index]) ? data : { ...data, teams };
 }
 
 export async function getLeaderSchedule(scope: Scope, adminPreview: boolean) {
+  // `plannedSessions: "all"` asks for every session of a saved program (planned or delivered) and the
+  // team's size; a server without it ignores the field and answers in the earlier shape, which this reader accepts.
   const result = await cloud.httpsCallable("getOrganizationLeaderSchedule", { timeout: 540_000 })({
-    organizationId: scope.organizationId, weekStart: scope.weekStart,
+    organizationId: scope.organizationId, weekStart: scope.weekStart, plannedSessions: "all",
     ...(scope.teamId ? { teamId: scope.teamId } : {}), ...(adminPreview ? { adminPreview: true } : {}),
   });
   return result.data as LeaderSchedule;

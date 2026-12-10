@@ -1,7 +1,7 @@
 import { Fragment, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { scheduleMonday } from "../../lib/organization-leader-dates";
 import {
-  categoryOf, chipWords, doseText, isPlanned, kindLabel, longDay, monthOfWeek, monthTitle, plural,
+  categoryOf, chipWords, doseText, isPlanned, kindLabel, longDay, monthOfWeek, monthTitle, playerShare, plural,
   sessionDate, sessionMeta, sessionName, sessionTitle, shortMonth, stepPeriod, timeRange, weekTitle,
   type CalendarDay, type CalendarLayout, type CalendarWeek,
 } from "./leaderCalendarModel";
@@ -111,7 +111,7 @@ export function SessionDetails({ event, week, titleId }: { event: LeaderSchedule
       <div><dt>Date</dt><dd>{sessionDate(event, week.weekStart)}</dd></div>
       {(time || team) && <div><dt>Time</dt><dd>{time ?? "Not set"}</dd></div>}
       {field && <div><dt>Field</dt><dd>{field}</dd></div>}
-      {event.playerCount !== null && <div><dt>Players</dt><dd>{event.playerCount} assigned</dd></div>}
+      {event.playerCount !== null && <div><dt>Players</dt><dd>{playerShare(event)} assigned</dd></div>}
     </dl>
     {isPlanned(event) && <p className="leader-calendar-note">Planned. Not sent to players yet.</p>}
     {event.source === "reviewedPlan" && <p className="leader-calendar-note">From the club practice plan.</p>}
