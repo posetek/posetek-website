@@ -1,9 +1,9 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { clubCall } from "../../lib/organization-data";
-import { acceptLeaderInvitation, inspectLeaderInvitation, sendLeaderInvitation, type LeaderInvitation } from "../../lib/organization-leader-invitations";
+import { acceptLeaderInvitation, authenticateLeaderSignup, inspectLeaderInvitation, sendLeaderInvitation, type LeaderInvitation } from "../../lib/organization-leader-invitations";
 import { auth } from "../../lib/firebase";
-import { authenticateLeaderSignup, LeaderPasswordForm } from "./LeaderInvitationPage";
+import { LeaderPasswordForm } from "./LeaderInvitationPage";
 
 vi.mock("../../lib/organization-data", () => ({ clubCall: vi.fn() }));
 vi.mock("../../lib/firebase", () => ({ auth: { createUserWithEmailAndPassword: vi.fn(), signInWithEmailAndPassword: vi.fn() } }));

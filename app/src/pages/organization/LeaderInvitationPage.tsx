@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import type firebase from "firebase/compat/app";
 import { auth } from "../../lib/firebase";
 import { captureLeaderInvitation, forgetLeaderInvitation, initialLeaderInvitation } from "../../lib/leader-invitation-link";
-import { acceptLeaderInvitation, inspectLeaderInvitation, leaderInvitationReason, verifiedLeaderSignIn, type LeaderInvitation } from "../../lib/organization-leader-invitations";
+import { acceptLeaderInvitation, authenticateLeaderSignup, inspectLeaderInvitation, leaderInvitationReason, verifiedLeaderSignIn, type LeaderInvitation } from "../../lib/organization-leader-invitations";
 import { ORGANIZATION_LEADER_PATH } from "../../lib/organization-leader-path";
 import { accountError, authErrorCode } from "../landing/account-entry";
 import LeaderOpeningRule from "../organization-leader/LeaderOpeningRule";
@@ -39,19 +39,6 @@ export function LeaderPasswordForm({ invitation, email, onEmailChange, create, b
       <button type="submit" disabled={busy}>{busy ? "Opening dashboard…" : create ? "Set password and sign in" : "Sign in and open dashboard"}</button>
     </form>
   </>;
-}
-
-// Check a proposed address for existing invitations before creating its password account.
-export async function authenticateLeaderSignup(token: string, invitation: LeaderInvitation,
-  signup: { email: string; password: string; create: boolean }, review?: (fresh: LeaderInvitation) => boolean) {
-  if (review) {
-    const checkAlternate = invitation.allowEmailChoice && signup.create && signup.email !== invitation.email.toLowerCase();
-    const fresh = await inspectLeaderInvitation(token, checkAlternate ? signup.email : undefined);
-    if (!review(fresh)) return null;
-  }
-  return signup.create
-    ? auth.createUserWithEmailAndPassword(signup.email, signup.password)
-    : auth.signInWithEmailAndPassword(signup.email, signup.password);
 }
 
 function Invitation({ token }: { token: string }) {

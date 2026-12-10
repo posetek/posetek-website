@@ -1,3 +1,4 @@
+import { auth } from "./firebase";
 import { clubCall } from "./organization-data";
 
 export type LeaderInvitation = {
@@ -50,6 +51,19 @@ export async function inspectLeaderInvitation(token: string, signupEmail?: strin
     throw new Error("Invitation could not be verified.");
   }
   return value;
+}
+
+// Check a proposed address for existing invitations before creating its password account.
+export async function authenticateLeaderSignup(token: string, invitation: LeaderInvitation,
+  signup: { email: string; password: string; create: boolean }, review?: (fresh: LeaderInvitation) => boolean) {
+  if (review) {
+    const checkAlternate = invitation.allowEmailChoice && signup.create && signup.email !== invitation.email.toLowerCase();
+    const fresh = await inspectLeaderInvitation(token, checkAlternate ? signup.email : undefined);
+    if (!review(fresh)) return null;
+  }
+  return signup.create
+    ? auth.createUserWithEmailAndPassword(signup.email, signup.password)
+    : auth.signInWithEmailAndPassword(signup.email, signup.password);
 }
 
 type VerificationUser = {

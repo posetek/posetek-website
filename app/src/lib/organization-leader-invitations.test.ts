@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { clubCall } from "./organization-data";
 import { createLeaderInvitationLink, inspectLeaderInvitation, verifiedLeaderSignIn } from "./organization-leader-invitations";
 
+vi.mock("./firebase", () => ({ auth: {} }));
 vi.mock("./organization-data", () => ({ clubCall: vi.fn() }));
 const token = "a".repeat(128);
 const url = "https://posetek.net/organization/leader/invite#invite=" + token;
