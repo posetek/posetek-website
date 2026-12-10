@@ -1,7 +1,7 @@
 {
-  "deploymentId": "6b1b0e096c8ba74fbf9346d9",
+  "deploymentId": "6b1b27557f4f5cebf8d623a0",
   "sourceCommit": null,
-  "url": "https://6b1b0e096c8ba74fbf9346d9--posetek.netlify.app",
+  "url": "https://6b1b27557f4f5cebf8d623a0--posetek.netlify.app",
   "applicationPath": "/application.html",
   "platformConfig": {
     "path": "/netlify.toml",
@@ -601,6 +601,11 @@
       "size": 6496
     },
     {
+      "path": "/_astro/admin-directory-lightning.danrlx4n.js",
+      "sha": "9c64471e09814806ccb10aedd9f9daeb1816a8cb",
+      "size": 15348
+    },
+    {
       "path": "/_astro/admin-directory-lightning.dmpnfgqc.js",
       "sha": "85863ed3d8a0bbbd783cc86145924a4c6f51e2a5",
       "size": 16337
@@ -1041,6 +1046,11 @@
       "size": 18855
     },
     {
+      "path": "/_astro/adminpage.c7g7fdir.js",
+      "sha": "f25f3dc4918492e9e37196523c4f03952adade2c",
+      "size": 15633
+    },
+    {
       "path": "/_astro/adminpage.c7jfv4n2.js",
       "sha": "0a9a7835d8f56d56773d5e38c7f9c51ad24e896f",
       "size": 15374
@@ -1209,6 +1219,11 @@
       "path": "/_astro/adminrecentworkouts.89gfrppn.js",
       "sha": "cec6e0562187bb3c5b1d5beae92a353307fe6511",
       "size": 1033
+    },
+    {
+      "path": "/_astro/adminrecentworkouts.a_6x45l8.js",
+      "sha": "63408a6b9403ddebd10a284c55ad13114ee644ce",
+      "size": 1176
     },
     {
       "path": "/_astro/adminrecentworkouts.bab1zevt.js",
@@ -1879,6 +1894,11 @@
       "path": "/_astro/applicationroot.blu55lez.js",
       "sha": "30c22eabac68e788038ecd32de4f99fba85342d3",
       "size": 17439
+    },
+    {
+      "path": "/_astro/applicationroot.bnhnouep.js",
+      "sha": "1a24194ac33dabbc765bde4b582549b4b2a7e732",
+      "size": 13842
     },
     {
       "path": "/_astro/applicationroot.bnxv7uss.js",
@@ -2751,6 +2771,11 @@
       "size": 93726
     },
     {
+      "path": "/_astro/coachaccountreport.b70vq9sh.js",
+      "sha": "5232cd49c4c0fd4cf9120bbec9c8a17b1e44f847",
+      "size": 102755
+    },
+    {
       "path": "/_astro/coachaccountreport.b8ditivd.css",
       "sha": "7c0768ecee146b907547a2ac7b6961eb5af38a7c",
       "size": 79446
@@ -2779,6 +2804,11 @@
       "path": "/_astro/coachaccountreport.cmujztnq.js",
       "sha": "01087f42095e2400f560a5fadb21f79cfb998d17",
       "size": 90784
+    },
+    {
+      "path": "/_astro/coachaccountreport.cpe58bck.css",
+      "sha": "525bfd2b6efc793f6bbc91a4773fedf93fa34fdc",
+      "size": 80905
     },
     {
       "path": "/_astro/coachaccountreport.dyd6ca4f.js",
@@ -2934,6 +2964,11 @@
       "path": "/_astro/coachdetail.chancz4s.js",
       "sha": "9b3e9726c9479cc30cac5c0292e57720983ea146",
       "size": 4726
+    },
+    {
+      "path": "/_astro/coachdetail.ciwo88uk.js",
+      "sha": "47741c4f226ce27a52e2b7fce1344e08efa1e9ba",
+      "size": 4732
     },
     {
       "path": "/_astro/coachdetail.cjr37e4z.js",
@@ -5856,6 +5891,11 @@
       "size": 50877
     },
     {
+      "path": "/_astro/monitoraccounts.dbzylvbw.js",
+      "sha": "8850ca20f6061d2f9de13a4bceb446f319870423",
+      "size": 167005
+    },
+    {
       "path": "/_astro/monitoraccounts.dhrcrcvn.js",
       "sha": "bb5f79df0a1f516aae320875b74e283ccd7c130c",
       "size": 115989
@@ -7054,6 +7094,11 @@
       "path": "/_astro/playerdetail.b9qt66gk.js",
       "sha": "7a2572e11cb255fd9d8edd141139b72721dc7c80",
       "size": 46528
+    },
+    {
+      "path": "/_astro/playerdetail.bczkwuql.js",
+      "sha": "19f5b616f084101b54b84b37c1b258dc6bc3933d",
+      "size": 39465
     },
     {
       "path": "/_astro/playerdetail.bfviulrv.js",
@@ -8941,6 +8986,11 @@
       "size": 13704
     },
     {
+      "path": "/_astro/supportpage.lna8cdhq.js",
+      "sha": "4e7bda9282ad6fb4059a292d0e7cdf09f694c243",
+      "size": 10814
+    },
+    {
       "path": "/_astro/supportpage.mlsbjsb4.js",
       "sha": "bb742139f9a458d2c19099b76950c846ba81b958",
       "size": 13704
@@ -9972,7 +10022,7 @@
     },
     {
       "path": "/application.html",
-      "sha": "8f1b67440052299a52542de377c8bf90e41f7528",
+      "sha": "43ed7c4db90cca083b46f587076aedb93863a411",
       "size": 16721
     },
     {

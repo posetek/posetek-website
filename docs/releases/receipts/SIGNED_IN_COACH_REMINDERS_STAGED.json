@@ -1,0 +1,202 @@
+{
+  "scope": "Signed-in Vacaville coaches can compose individual and team reminders from Athlete Follow Up. Preview and submission require server readiness. Family SMS and the dispatcher remain off. The share reader, staff test, consent controls and calendar remain unchanged.",
+  "source": {
+    "pullRequest": "https://github.com/posetek/posetek-website/pull/230",
+    "head": "01bccbaf03b2ea0e11e3037b9c88869e5ef4c7f0",
+    "merge": "11fc59db045a2dbe911708f1cc8c4e23d30b8f60"
+  },
+  "runtime": {
+    "previous": "894388f8041150048352beff501401a95e9c7709",
+    "branch": "runtime/coach-drafts-20261210",
+    "composerFlag": "PUBLIC_COACH_FAMILY_TEXTING=enabled",
+    "upstreamComposer": "https://github.com/posetek/posetek-website/pull/200",
+    "head": "0f5eab93e215c9469c238fc9c0cbf4305f1353de",
+    "sourcePaths": [
+      "app/src/pages/coach-reminders/reminders.css",
+      "app/src/pages/coach-reminders/reminders.ts",
+      "app/src/pages/coach-view/CoachAccountReport.tsx",
+      "app/src/pages/coach-view/CoachFollowUpLive.tsx",
+      "app/src/pages/coach-view/CoachParentReminders.test.tsx",
+      "app/src/pages/coach-view/CoachParentReminders.tsx",
+      "app/src/pages/coach-view/reminderChecks.test.ts",
+      "app/src/pages/coach-view/reminderChecks.ts",
+      "app/src/pages/coach-view/share/FollowUpComposer.tsx",
+      "app/src/pages/coach-view/share/TeamResults.tsx"
+    ]
+  },
+  "deployment": {
+    "previous": "6b1b0e096c8ba74fbf9346d9",
+    "draft": "6b1b25c96c2499b61e0b0f79",
+    "id": "6b1b27557f4f5cebf8d623a0",
+    "publishedAt": "2026-12-10T22:27:34.909Z",
+    "method": "File-digest draft verified before publishing the same artifact over the current provider inventory."
+  },
+  "artifacts": {
+    "providerRecords": 3338,
+    "priorProviderRecords": 3328,
+    "changed": [
+      "/application.html"
+    ],
+    "added": [
+      "/_astro/admin-directory-lightning.danrlx4n.js",
+      "/_astro/adminpage.c7g7fdir.js",
+      "/_astro/adminrecentworkouts.a_6x45l8.js",
+      "/_astro/applicationroot.bnhnouep.js",
+      "/_astro/coachaccountreport.b70vq9sh.js",
+      "/_astro/coachaccountreport.cpe58bck.css",
+      "/_astro/coachdetail.ciwo88uk.js",
+      "/_astro/monitoraccounts.dbzylvbw.js",
+      "/_astro/playerdetail.bczkwuql.js",
+      "/_astro/supportpage.lna8cdhq.js"
+    ],
+    "removed": 0,
+    "protectedApplicationFiles": 3335,
+    "localRecoveryMappings": 37,
+    "inventorySha256": "c2028676de39ffffe3f4c2d6129dd4a3f50d0c6efde123e0762fb4f76b05b9eb",
+    "previousInventorySha256": "355dc3e43331046cac7714456ebcceb323c1e65681f3cf97b088098f4ebebfe6",
+    "applicationSha256": "aac4ad7c013e65df6a1cec08611d7b04b06930de367add30deac37956f05aec4",
+    "applicationRoot": "/_astro/ApplicationRoot.BNhnoUeP.js",
+    "platformConfigSha1": "4bcca06bfbccc5916777df2a1e25d23987f73cc3"
+  },
+  "verification": {
+    "runtimeUnit": {
+      "passed": 165,
+      "files": 13,
+      "typecheckAndAstroBuild": "passed"
+    },
+    "baselineReproduction": {
+      "productionId": "6b1b0e096c8ba74fbf9346d9",
+      "allLocalFilesHashVerified": 3328,
+      "importedPredecessorFiles": 0,
+      "activeRebuiltAssetsMatched": 186,
+      "preservedPredecessorStylesAndLicenses": [
+        "HomePage.ZVZ5isRi.css",
+        "MANROPE-OFL.d6a309fcfb96.txt",
+        "MONTAGU-SLAB-OFL.9214cd788ebf.txt"
+      ],
+      "oldRoot": "ApplicationRoot.CUf_xWXg.js"
+    },
+    "draft": {
+      "id": "6b1b25c96c2499b61e0b0f79",
+      "verifiedUtc": "2026-12-10T22:21:09.608343+00:00",
+      "inventorySha256": "c2028676de39ffffe3f4c2d6129dd4a3f50d0c6efde123e0762fb4f76b05b9eb",
+      "routeAndHeaderCount": 19,
+      "servedByteChecks": 11,
+      "applicationSha256": "aac4ad7c013e65df6a1cec08611d7b04b06930de367add30deac37956f05aec4",
+      "providerRecords": 3338,
+      "publishedAt": null
+    },
+    "production": {
+      "id": "6b1b27557f4f5cebf8d623a0",
+      "verifiedUtc": "2026-12-10T22:27:42.497772+00:00",
+      "inventorySha256": "c2028676de39ffffe3f4c2d6129dd4a3f50d0c6efde123e0762fb4f76b05b9eb",
+      "routeAndHeaderCount": 19,
+      "servedByteChecks": 11,
+      "applicationSha256": "aac4ad7c013e65df6a1cec08611d7b04b06930de367add30deac37956f05aec4",
+      "providerRecords": 3338,
+      "publishedAt": "2026-12-10T22:27:34.909Z"
+    },
+    "draftBrowser": [
+      {
+        "browser": "chromium",
+        "log": [
+          "Paused and unavailable states disable action and preserve edits.",
+          "Simulated activation checked exact preview, exclusions, unconfirmed response and idempotent queued retry.",
+          "Player-scoped history and error copy, snapshot roster, live roster, non-Vacaville hold, no staff path."
+        ],
+        "verifiedAssets": 79,
+        "services": "Synthetic authorization and data. Network restricted to static GET/HEAD requests on the tested origin.",
+        "reads": 34
+      },
+      {
+        "browser": "webkit",
+        "log": [
+          "Paused and unavailable states disable action and preserve edits.",
+          "Simulated activation checked exact preview, exclusions, unconfirmed response and idempotent queued retry.",
+          "Player-scoped history and error copy, snapshot roster, live roster, non-Vacaville hold, no staff path."
+        ],
+        "verifiedAssets": 79,
+        "services": "Synthetic authorization and data. Network restricted to static GET/HEAD requests on the tested origin.",
+        "reads": 34
+      }
+    ],
+    "productionBrowser": [
+      {
+        "browser": "chromium",
+        "log": [
+          "Paused and unavailable states disable action and preserve edits.",
+          "Simulated activation checked exact preview, exclusions, unconfirmed response and idempotent queued retry.",
+          "Player-scoped history and error copy, snapshot roster, live roster, non-Vacaville hold, no staff path."
+        ],
+        "verifiedAssets": 79,
+        "services": "Synthetic authorization and data. Network restricted to static GET/HEAD requests on the tested origin.",
+        "reads": 34
+      },
+      {
+        "browser": "webkit",
+        "log": [
+          "Paused and unavailable states disable action and preserve edits.",
+          "Simulated activation checked exact preview, exclusions, unconfirmed response and idempotent queued retry.",
+          "Player-scoped history and error copy, snapshot roster, live roster, non-Vacaville hold, no staff path."
+        ],
+        "verifiedAssets": 79,
+        "services": "Synthetic authorization and data. Network restricted to static GET/HEAD requests on the tested origin.",
+        "reads": 34
+      }
+    ],
+    "dashboardParity": [
+      {
+        "browser": "chromium",
+        "log": [
+          {
+            "mode": "leader",
+            "width": 1440,
+            "passed": true
+          },
+          {
+            "mode": "admin",
+            "width": 1440,
+            "passed": true
+          }
+        ],
+        "verifiedAssets": 112,
+        "services": "Synthetic authorization and data. Network restricted to static GET/HEAD requests on the tested origin.",
+        "reads": 15
+      },
+      {
+        "browser": "webkit",
+        "log": [
+          {
+            "mode": "leader",
+            "width": 390,
+            "passed": true
+          },
+          {
+            "mode": "admin",
+            "width": 390,
+            "passed": true
+          }
+        ],
+        "verifiedAssets": 112,
+        "services": "Synthetic authorization and data. Network restricted to static GET/HEAD requests on the tested origin.",
+        "reads": 15
+      }
+    ],
+    "backend": {
+      "live": true,
+      "sendingEnabled": false,
+      "workerEnabled": false,
+      "senderCredentialsBound": false,
+      "verifiedAt": 1796941186.8541088,
+      "functionCount": 10,
+      "evidence": "All ten endpoint versions match the verified dormant release. No COACH_FAMILY environment variables, no sender secret bindings and no dispatchCoachReminders worker. The live branch of readiness requires COACH_FAMILY_SMS_LIVE=1."
+    },
+    "browserChecks": "Chromium desktop and WebKit phone used hosted assets with synthetic authorization and mocked services. Both checked disabled and unavailable sending, a personalized draft, edits, simulated eligibility and queue receipts, and access scope. No real messages or parent contact mutations were made.",
+    "preservationGuard": "The guarded marketing build verified all 3,335 protected application files. Every prior path, all 37 local recovery mappings and the Netlify configuration were preserved.",
+    "localReadinessRefresh": "With a simulated clock, a foregrounded draft reflected readiness after 63 seconds in Chromium and WebKit. The edited message was preserved. No preview or submission occurred without a user action.",
+    "sourceTests": {
+      "passed": 138,
+      "typecheckAndBuild": "passed"
+    }
+  }
+}
