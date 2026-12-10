@@ -42,6 +42,15 @@ describe("privately shared organization leader links", () => {
     await expect(inspectLeaderInvitation(token)).rejects.toThrow();
   });
 
+  it("enables email choice only on an explicit new-account handoff", async () => {
+    const info = { email, organizationId: "club-a", organizationName: "Club A", mode: "create", expiresAtMillis, allowEmailChoice: true };
+    vi.mocked(clubCall).mockResolvedValueOnce(info);
+    await expect(inspectLeaderInvitation(token)).resolves.toEqual(info);
+    for (const invalid of [{ allowEmailChoice: "true" }, { mode: "existing" }, { requiresVerifiedEmail: true }]) {
+      vi.mocked(clubCall).mockResolvedValueOnce({ ...info, ...invalid });
+      await expect(inspectLeaderInvitation(token)).rejects.toThrow();
+    }
+  });
   const claims = { email, email_verified: true, auth_time: Math.floor(Date.now() / 1000) };
   const user = (emailVerified: boolean, values = claims) => ({
     email, emailVerified, reload: vi.fn(async () => {}),

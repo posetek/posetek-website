@@ -6,6 +6,7 @@ export type LeaderInvitation = {
   organizationName: string;
   mode: "create" | "existing";
   requiresVerifiedEmail?: boolean;
+  allowEmailChoice?: boolean;
   expiresAtMillis: number;
 };
 
@@ -43,6 +44,8 @@ export async function inspectLeaderInvitation(token: string): Promise<LeaderInvi
   if (!value || typeof value.email !== "string" || !value.email.trim() || typeof value.organizationName !== "string"
     || !value.organizationName.trim() || !/^[A-Za-z0-9_-]{1,128}$/.test(value.organizationId ?? "")
     || (value.requiresVerifiedEmail !== undefined && typeof value.requiresVerifiedEmail !== "boolean")
+    || (value.allowEmailChoice !== undefined && typeof value.allowEmailChoice !== "boolean")
+    || (value.allowEmailChoice && (value.mode !== "create" || value.requiresVerifiedEmail))
     || !["create", "existing"].includes(value.mode) || !Number.isFinite(value.expiresAtMillis)) {
     throw new Error("Invitation could not be verified.");
   }
@@ -66,7 +69,7 @@ export async function verifiedLeaderSignIn(user: VerificationUser, invitedEmail:
   return "verified";
 }
 
-export async function acceptLeaderInvitation(token: string, organizationId: string) {
-  const value = await clubCall<{ organizationId: string }>("acceptOrganizationLeaderInvitation", { token });
+export async function acceptLeaderInvitation(token: string, organizationId: string, signupEmail?: string) {
+  const value = await clubCall<{ organizationId: string }>("acceptOrganizationLeaderInvitation", { token, ...(signupEmail && { signupEmail }) });
   if (value?.organizationId !== organizationId) throw new Error("Organization could not be verified.");
 }
