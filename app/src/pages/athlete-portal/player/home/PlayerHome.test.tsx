@@ -26,6 +26,7 @@ describe('Home (AthleteWorkspaceHome)', () => {
     for (const text of ['Your week', 'Last 7 days', '3 recorded sessions', 'Previous week: 2 recorded.']) expect(html).toContain(text);
     expect(html.indexOf('Your week')).toBeLessThan(html.indexOf('Organization activity'));
     expect(html).toContain('<h2>Organization activity</h2><p>Summit Demo FC</p>');
+    expect(html).toContain('href="/feed?preview=1&amp;panel=settings"');
     for (const title of ['Shooting session', 'Build strength. Move faster.', 'Morning run']) expect(html).toContain(title);
     expect(html).toContain('104 benchmark rating');
     expect(html).toContain('You’re all caught up. Time to put in the work.');
@@ -42,6 +43,7 @@ describe('Home (AthleteWorkspaceHome)', () => {
   it('lists recent workouts when organization activity is off', () => {
     const html = render('&homePreview=feed-off');
     expect(html).toContain('Organization activity is turned off.');
+    expect(html).not.toContain('Community sharing settings');
     expect(html).toContain('<h3 class="home-recap-subtitle">Recent workouts</h3>');
     expect(html).toContain('Sprint · Jump');
     expect(html).not.toContain('Summit Demo FC');

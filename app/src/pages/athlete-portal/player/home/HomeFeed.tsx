@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { callSocial } from '../../../feed/api';
-import { formatDate, initials, mergeActivities } from '../../../feed/model';
+import { commentCountText, formatDate, initials, mergeActivities } from '../../../feed/model';
 import type { SocialComment, TimeCursor } from '../../../feed/contracts';
 import {
   BENCHMARK_REFERENCE, COPY, EMPTY_MESSAGE, audienceLabel, barFractions, benchmarkRating, chartLabel, displayMetrics,
@@ -197,7 +197,9 @@ function ActivityCard({ activity, busy, error, notice, preview, onKudos, onComme
       <button type="button" disabled={busy} aria-pressed={activity.liked} aria-label={`Kudos, ${activity.kudos}`} onClick={onKudos}>
         <Icon name="thumb_up" filled={activity.liked} />{activity.kudos}
       </button>
-      <button type="button" aria-label={`Comments, ${activity.comments}`} onClick={onComment}><Icon name="chat_bubble" />{activity.comments}</button>
+      <button type="button" aria-label={activity.commentsCountCapped && !activity.comments ? 'Comments' : `Comments, ${commentCountText(activity.comments, activity.commentsCountCapped)}`} onClick={onComment}>
+        <Icon name="chat_bubble" />{commentCountText(activity.comments, activity.commentsCountCapped)}
+      </button>
     </div>
     {error && <p className="home-card-error" role="alert">{error}</p>}
   </article>;

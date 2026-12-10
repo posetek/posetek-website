@@ -8,6 +8,7 @@ export type ConnectionAction = "request" | "accept" | "remove" | "block" | "unbl
 export type ConnectionRelationship = "none" | "sent" | "received" | "accepted" | "blocked";
 
 export interface SocialPreferences {
+  shareWorkouts: boolean;
   audience: SocialAudience;
   automatic: boolean;
   videos: boolean;
@@ -32,6 +33,7 @@ export interface SocialContext {
   admin: boolean;
   enabled: boolean;
   preferences: SocialPreferences;
+  sharingRevision: string | null;
   adminViewer?: boolean;
   previewPlayerId?: string | null;
 }
@@ -54,12 +56,15 @@ export interface SocialActivity {
   drill: string | null;
   repCount: number;
   canViewVideo: boolean;
+  canSubmitVideoForReview?: boolean;
   mine: boolean;
   audience: SocialAudience;
+  outdoorAudience?: SocialAudience;
   hidden: boolean;
   kudos: number;
   liked: boolean;
   comments: number;
+  commentsCountCapped?: boolean;
 }
 
 export interface TimeCursor { time: number; id: string }
@@ -86,6 +91,11 @@ export interface SocialReport {
   reason: string;
   createdAt: number;
   resolved: boolean;
+  commentId?: string | null;
+  targetUid?: string | null;
+  details?: string;
+  evidence?: { title: string; author: string; text: string | null; hasVideo: boolean };
+  resolution?: "hide" | "dismiss" | "removeComment" | "restore" | "suspend" | "resume";
 }
 export interface SocialAdminDirectory {
   organizations: { id: string; name: string }[];
@@ -101,16 +111,30 @@ export interface SocialRequests {
   getSocialActivity: ActivityRequest;
   getSocialComments: ActivityRequest & { cursor?: TimeCursor | null };
   getSocialPeople: SocialViewer & { cursor?: string | null; playerId?: string };
-  getSocialMedia: ActivityRequest & { repId?: string };
+  getSocialMedia: ActivityRequest & { repId?: string } & (
+    { action?: never } | { action: "submitForReview"; expectedUid: string }
+  );
   getSocialAdminDirectory: { organizationId?: string };
   setSocialKudos: ActivityRequest & { liked: boolean };
   saveSocialComment: ActivityRequest & { commentId: string } &
     ({ text: string; remove?: false } | { remove: true });
-  setSocialVisibility: ActivityRequest & { audience: SocialAudience; hidden: boolean };
+  setSocialVisibility: ActivityRequest & { sharingDisclosureVersion?: 1; expectedSharingRevision?: string | null } & ({ audience: SocialAudience; hidden?: boolean } | { hidden: boolean; audience?: SocialAudience });
   socialConnection: SocialViewer & { playerId: string; action: ConnectionAction };
-  saveSocialPreferences: SocialViewer & SocialPreferences;
-  reportSocialActivity: ActivityRequest & { reason: string };
-  moderateSocialActivity: SocialViewer & ({ id?: never; hidden?: never } | { id: string; hidden: boolean });
+  saveSocialPreferences: SocialViewer & SocialPreferences & {
+    sharingDisclosureVersion: 1;
+    expectedUid: string;
+    expectedSharing: SocialPreferences;
+    expectedSharingRevision: string | null;
+  };
+  reportSocialActivity: ActivityRequest & { reason: string; commentId?: string; details?: string; submissionId?: string };
+  moderateSocialActivity: SocialViewer & (
+    { action?: never; resolved?: boolean; cursor?: string } |
+    { id: string; hidden: boolean } |
+    { reportId: string; action: "hide" | "removeComment" | "dismiss" | "restore" | "suspend" | "resume" | "media" } |
+    { action: "listVideoReviews"; cursor?: string } |
+    { action: "previewVideo"; reviewId: string } |
+    { action: "approveVideo" | "rejectVideo"; reviewId: string; reviewToken: string }
+  );
 }
 
 export interface SocialResponses {
@@ -119,15 +143,18 @@ export interface SocialResponses {
   getSocialActivity: SocialActivity;
   getSocialComments: { items: SocialComment[]; cursor: TimeCursor | null };
   getSocialPeople: { people: SocialPerson[]; cursor: string | null };
-  getSocialMedia: { url: string | null; expiresAt: number | null };
+  getSocialMedia: { url: string | null; expiresAt: number | null; status?: never } |
+    { status: "pending" | "approved" | "rejected"; url?: never; expiresAt?: never };
   getSocialAdminDirectory: SocialAdminDirectory;
   setSocialKudos: MutationResult;
   saveSocialComment: MutationResult;
   setSocialVisibility: MutationResult;
   socialConnection: MutationResult;
-  saveSocialPreferences: MutationResult;
+  saveSocialPreferences: MutationResult & { sharingRevision: string };
   reportSocialActivity: MutationResult;
-  moderateSocialActivity: { reports: SocialReport[]; ok?: never } | { reports?: never; ok: true };
+  moderateSocialActivity: { reports: SocialReport[]; cursor?: string | null; ok?: never } |
+    { reports?: never; ok: true } | { url: string | null; expiresAt: number | null; reviewToken?: string } |
+    { reviews: { id: string; title: string; author: string; createdAt: number }[]; cursor?: string | null };
 }
 
 export type SocialCallableName = keyof SocialRequests;

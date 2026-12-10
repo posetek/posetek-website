@@ -10,6 +10,7 @@ export const MINIMUM_IOS_VERSION = "16.2";
 
 export type SupportQuestionId =
   | "requirements"
+  | "outdoor-sharing"
   | "create-account"
   | "forgot-password"
   | "camera"
@@ -22,6 +23,7 @@ export type SupportQuestionId =
 
 export const SUPPORT_QUESTIONS: ReadonlyArray<{ id: SupportQuestionId; question: string }> = [
   { id: "requirements", question: "What do I need to use PoseTek?" },
+  { id: "outdoor-sharing", question: "How do I share workouts, rep videos or outdoor activities, or make them private?" },
   { id: "create-account", question: "How do I create an account or join my team?" },
   { id: "forgot-password", question: "I forgot my password" },
   { id: "camera", question: "The camera won't open or record" },
