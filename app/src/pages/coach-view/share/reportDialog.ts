@@ -38,7 +38,8 @@ export function openReportDialog(dialog: HTMLDialogElement) {
     }
   }
   function onKey(event: KeyboardEvent) {
-    if (event.defaultPrevented) return;
+    // A nested calendar details dialog owns its own Escape and Tab handling.
+    if (event.defaultPrevented || (event.target instanceof Element && event.target.closest("dialog") !== dialog)) return;
     if (event.key === "Escape") {
       event.preventDefault();
       dialog.dispatchEvent(new Event("cancel", { cancelable: true }));

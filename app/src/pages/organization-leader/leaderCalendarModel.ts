@@ -169,7 +169,7 @@ export function orderSessions(events: readonly LeaderScheduleEvent[]) {
     || sessionTitle(a).localeCompare(sessionTitle(b)));
 }
 
-export function calendarWeek(weekStart: string, team: LeaderScheduleTeam | null | undefined): CalendarWeek {
+export function calendarWeek(weekStart: string, team: Pick<LeaderScheduleTeam, "events" | "practiceNotes" | "calendarStatus"> | null | undefined): CalendarWeek {
   const events = team?.events ?? [];
   return {
     weekStart,

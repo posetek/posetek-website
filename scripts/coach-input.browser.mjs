@@ -56,7 +56,7 @@ for (const [engine, width] of [[chromium, 1320], [webkit, 320]]) {
     }
   });
 
-  test(`Schedule starts with the selected team's week in ${engine.name()}`, async t => {
+  test(`Schedule uses the selected team's month or phone week in ${engine.name()}`, async t => {
     const page = await demoPage(t, engine, width, "reduce");
     await page.goto(url);
     await page.getByRole("dialog", { name: "Team Results" }).press("Escape");
@@ -65,22 +65,43 @@ for (const [engine, width] of [[chromium, 1320], [webkit, 320]]) {
     const dialog = page.getByRole("dialog", { name: "Schedule" });
     const selector = dialog.getByRole("combobox", { name: "Player" });
     assert.equal(await selector.inputValue(), "");
-    const varsity = dialog.locator("details").filter({ has: page.getByText("First touch on the turn", { exact: true }) });
-    assert.match(await varsity.locator("summary").innerText(), /1 of 12 done.*1 unconfirmed/);
-    await varsity.locator("summary").press("Enter");
+    const mobile = width <= 720;
+    const view = dialog.locator(mobile ? ".leader-calendar-week" : ".leader-calendar-grid");
+    assert.equal(await view.count(), 1);
+    assert.equal(await dialog.getByRole("combobox", { name: "Team", exact: true }).count(), 0);
+    const previous = dialog.getByRole("button", { name: mobile ? "Previous week" : "Previous month" });
+    if (mobile) {
+      await previous.click();
+      assert(await previous.isDisabled());
+      await dialog.getByRole("button", { name: "Report", exact: true }).click();
+    } else {
+      assert(await previous.isDisabled());
+      assert(await dialog.getByRole("button", { name: "Next month" }).isDisabled());
+    }
+    const chip = view.getByRole("button", { name: /First touch on the turn.*April 15/ });
+    await chip.press("Enter");
+    const varsity = page.getByRole("dialog", { name: "First touch on the turn", exact: true });
+    assert.match(await varsity.locator(".cr-schedule-assignment h3").innerText(), /1 of 12 done.*1 unconfirmed/);
     for (const [name, state] of [["Player 01", "Due"], ["Player 03", "Done"], ["Player 05", "Completion unconfirmed"]]) {
       const row = varsity.getByRole("listitem").filter({ has: page.getByText(name, { exact: true }) });
       assert((await row.innerText()).includes(state));
     }
+    await varsity.press("Escape");
+    await varsity.waitFor({ state: "hidden" });
+    assert(await chip.evaluate(element => document.activeElement === element));
     await selector.selectOption({ label: "Player 01" });
-    assert.equal(await dialog.locator(".cr-schedule-assignment").count(), 0);
+    await chip.click();
+    assert.equal(await varsity.locator(".cr-schedule-work").count(), 1);
+    await varsity.getByRole("button", { name: "Close", exact: true }).click();
     await dialog.getByRole("tab", { name: "JV", exact: true }).click();
     assert.equal(await selector.inputValue(), "");
     assert.equal(await dialog.getByText("First touch on the turn").count(), 0);
-    const junior = dialog.locator("details").filter({ has: page.getByText("Receiving with the back foot", { exact: true }) });
-    assert.match(await junior.locator("summary").innerText(), /1 of 9 done.*1 unconfirmed/);
-    await junior.locator("summary").press("Enter");
+    await view.getByRole("button", { name: /Receiving with the back foot.*April 15/ }).press("Enter");
+    const junior = page.getByRole("dialog", { name: "Receiving with the back foot", exact: true });
+    assert.match(await junior.locator(".cr-schedule-assignment h3").innerText(), /1 of 9 done.*1 unconfirmed/);
     await junior.getByText("Player 25", { exact: true }).waitFor({ state: "visible" });
+    await junior.press("Escape");
+    await junior.waitFor({ state: "hidden" });
     await dialog.press("Escape");
     assert(await card.evaluate(element => document.activeElement === element));
   });
