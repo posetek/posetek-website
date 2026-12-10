@@ -1,3 +1,7 @@
+## Organization leader coach page time — December 9, 2026
+
+Production `6b19f17f470e0514b6483a10` shows Coach page time under Coach activity for both club and team views. The protected inventory contains 3,283 application files and 37 local recovery mappings. [Production receipt](docs/releases/receipts/LEADER_COACH_TIME_PRODUCTION.json)
+
 ## Team calendar, change requests and Admin Inbox — December 8, 2026
 
 Production `6b18bff42a5954857726f9c2` serves both parts. Organization leaders land on a calendar for one team at a time: a month on wide screens and a week on phones, with team training and PoseTek sessions in different colours and each session opening its workouts. A box above the calendar sends PoseTek a note asking for a schedule change. Overview is the second tab.

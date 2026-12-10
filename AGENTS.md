@@ -25,6 +25,10 @@ outside the approved change. The latest production receipt below identifies the 
 also use the current published deploy to carry forward the app and sign-in
 entry. Keep `[skip netlify]` on every source and receipt merge.
 
+## Organization leader coach page time — December 9, 2026
+
+Production `6b19f17f470e0514b6483a10` shows Coach page time under Coach activity for both club and team views. The protected inventory contains 3,283 application files and 37 local recovery mappings. [Production receipt](docs/releases/receipts/LEADER_COACH_TIME_PRODUCTION.json)
+
 ## Team calendar, change requests and Admin Inbox — December 8, 2026
 
 Production `6b18bff42a5954857726f9c2` serves the per-team calendar and change-request box at `/organization/leader`, which opens on Schedule with Overview second, and the Admin Inbox at `/admin/inbox`, which replaces Schedule requests. The backend packages `coach-schedule-requests` and `organization-leader` were released first. The protected inventory contains 3,280 application files and 37 local recovery mappings. [Production receipt](docs/releases/receipts/TEAM_CALENDAR_AND_INBOX_PRODUCTION.json)
