@@ -1,5 +1,6 @@
-import type { ReactNode, Ref } from "react";
+import { useId, useState, type ReactNode, type Ref } from "react";
 import "./leader-team-participation.css";
+import type { WeeklyOutreach } from "./weeklyReminderReport";
 import { dateInZone } from "../insights/lib/expandedQuery";
 import { availableMetrics, formatDay, LEADER_TIMEZONE, realDay } from "./leaderReport";
 import type { CoachOutreach, CoachTime, Dates, LeaderReport, Metrics, TeamMetrics, TeamPlayerRow } from "./leaderReport";
@@ -186,34 +187,69 @@ function measuredCount(value: number | null, coverage: CoachOutreach["coverage"]
   return (coverage === "complete" ? "" : "At least ") + number.format(value);
 }
 
-export function CoachActivity({ rows, dates, unavailable }: { rows: CoachOutreach[]; dates: Dates; unavailable?: boolean }) {
-  return <section className="leader-panel" aria-labelledby="leader-outreach-heading">
-    <h2 id="leader-outreach-heading">Coach outreach</h2>
-    <p>Each player counts once per coach and team. Last sent shows when PoseTek started sending a reminder the provider later confirmed was sent.</p>
-    {unavailable ? <p role="status">Coach outreach is unavailable for this selection.</p> : !rows.length ? <p>No coach assignments reported for this selection.</p> : <table className="leader-table">
-      <caption className="leader-sr">Coach outreach by team</caption>
-      <thead><tr><th>Coach and team</th><th>Players sent a reminder</th><th>Unavailable for messaging</th><th>Last sent (Pacific)</th></tr></thead>
-      <tbody>{rows.map(row => {
-        const sent = measuredCount(row.sentPlayers, row.coverage), delivered = measuredCount(row.deliveredPlayers, row.coverage);
-        const latest = known(row.lastSentAtMs) && row.lastSentAtMs > 0 ? new Date(row.lastSentAtMs) : null;
-        const lastDay = latest && Number.isFinite(latest.valueOf()) ? dateInZone(latest, LEADER_TIMEZONE) : "";
-        const lastKnown = latest && lastDay && lastDay <= dates.endDate;
-        return <tr key={row.coachUid + "/" + row.teamId}>
-          <th scope="row">{row.coachName}<small>{row.teamName}</small>{row.assignmentRanges?.length || row.assignmentStartDate || row.assignmentEndDate
-            ? <ObservationPeriods label="Assignment observed" ranges={row.assignmentRanges} first={row.assignmentStartDate} last={row.assignmentEndDate}/>
-            : <small>Assignment dates unavailable</small>}</th>
-          <td data-label="Players sent a reminder"><strong>{sent === null ? "Unavailable" : sent + (known(row.rosterPlayers) ? " of " + number.format(row.rosterPlayers) : " · roster unknown")}</strong>
-            {delivered !== null ? <small>{delivered} confirmed delivered</small> : row.coverage !== "unavailable" && <small>Delivery confirmation unavailable</small>}
-            <TrackingCoverage row={row}/></td>
-          <td data-label="Unavailable for messaging">{known(row.unavailablePlayers) ? count(row.unavailablePlayers) : "Eligibility unknown"}
-            {known(row.eligibilityUnknownPlayers) && row.eligibilityUnknownPlayers > 0 && <small>{count(row.eligibilityUnknownPlayers)} with unknown eligibility</small>}</td>
-          <td data-label="Last sent (Pacific)">{lastKnown ? <time dateTime={latest.toISOString()}>{timestamp.format(latest)}</time>
-            : row.coverage === "complete" ? "No known send" : "Unknown"}
-            {lastKnown && lastDay < dates.startDate && <small>Before selected period</small>}</td>
-        </tr>;
-      })}</tbody>
-    </table>}
-  </section>;
+type OutreachProps = {
+  rows: WeeklyOutreach[]; dates: Dates; unavailable?: boolean;
+  history?: (row: WeeklyOutreach) => ReactNode;
+};
+
+function OutreachRow({ row, dates, history }: Pick<OutreachProps, "dates" | "history"> & { row: WeeklyOutreach }) {
+  const [expanded, setExpanded] = useState(false);
+  const historyId = useId();
+  const sent = measuredCount(row.sentPlayers, row.coverage), delivered = measuredCount(row.deliveredPlayers, row.coverage);
+  const latest = known(row.lastSentAtMs) && row.lastSentAtMs > 0 ? new Date(row.lastSentAtMs) : null;
+  const lastDay = latest && Number.isFinite(latest.valueOf()) ? dateInZone(latest, LEADER_TIMEZONE) : "";
+  const lastKnown = latest && lastDay && lastDay <= dates.endDate;
+  const status = row.coverage === "complete" ? row.weeklyStatus : "unknown";
+  const mark = { complete: "✓", partial: "◐", none: "×", empty: "–", unknown: "?" }[status];
+  return <>
+    <tr>
+      <th scope="row">{row.coachName}<small>{row.teamName}</small>
+        {history && <button type="button" aria-expanded={expanded} aria-controls={expanded ? historyId : undefined}
+          aria-label={(expanded ? "Hide messages" : "View messages") + " for " + row.coachName + " · " + row.teamName}
+          onClick={() => setExpanded(!expanded)}>{expanded ? "Hide messages" : "View messages"}</button>}
+      </th>
+      <td data-label="Roster coverage">
+        <strong className="reminder-coverage" data-status={status}><span aria-hidden="true">{mark}</span>
+          {status === "empty" ? "Empty roster" : status === "unknown" || sent === null ? "Coverage unknown"
+            : sent + " of " + count(row.rosterPlayers) + " rostered players contacted"}</strong>
+        {status === "unknown" && row.sentPlayers && sent !== null
+          ? <small>{sent}{known(row.rosterPlayers) ? " of " + count(row.rosterPlayers) : ""} observed in available records</small> : null}
+        {delivered !== null ? <small>{delivered} confirmed delivered</small> : row.coverage !== "unavailable" && <small>Delivery confirmation unavailable</small>}
+        <TrackingCoverage row={row}/>
+      </td>
+      <td data-label="Reminders"><strong>{measuredCount(row.reminderCount, row.coverage) ?? "Unknown"}</strong>
+        <small>Texts sent · {measuredCount(row.textsSent, row.coverage) ?? "Unknown"}</small>
+        <small>Texts delivered · {measuredCount(row.textsDelivered, row.coverage) ?? "Unknown"}</small>
+      </td>
+      <td data-label="Contact status">Missing contact · {count(row.missingContactPlayers)}
+        <small>Opted out · {count(row.optedOutPlayers)}</small>
+        {known(row.eligibilityUnknownPlayers) && row.eligibilityUnknownPlayers > 0 && <small>{count(row.eligibilityUnknownPlayers)} with unknown eligibility</small>}
+      </td>
+      <td data-label="Last sent (Pacific)">{lastKnown ? <time dateTime={latest.toISOString()}>{timestamp.format(latest)}</time>
+        : row.coverage === "complete" ? "No known send" : "Unknown"}
+        {lastKnown && lastDay < dates.startDate && <small>Before selected period</small>}
+      </td>
+    </tr>
+    {expanded && history && <tr className="reminder-history"><td colSpan={5} id={historyId}>{history(row)}</td></tr>}
+  </>;
+}
+
+export function CoachActivity({ rows, dates, unavailable, history }: OutreachProps) {
+  if (unavailable) return <p role="status">Coach outreach is unavailable for this selection.</p>;
+  if (!rows.length) return <p>No coach assignments reported for this selection.</p>;
+  return <>
+    <table aria-label="Coach outreach by team" className="reminder-table">
+      <thead><tr><th>Coach and team</th><th>Roster coverage</th><th>Reminders</th><th>Contact status</th><th>Last sent (Pacific)</th></tr></thead>
+      <tbody>{rows.map(row => <OutreachRow key={row.coachUid + "/" + row.teamId} dates={dates} row={row} history={history}/>)}</tbody>
+    </table>
+    <details className="reminder-method"><summary>How reminders are counted</summary>
+      <p>Each send action counts as one reminder. Texts are counted individually. Each player counts once toward coverage. The roster includes players without a contact and those who opted out.</p>
+      <p>Last sent shows when PoseTek started sending a reminder the provider later confirmed was sent. Confirmed delivery is counted separately.</p>
+      <ul>{rows.map(row => <li key={row.coachUid + "/" + row.teamId}>{row.coachName} · {row.teamName} · {row.assignmentRanges?.length || row.assignmentStartDate || row.assignmentEndDate
+        ? <ObservationPeriods label="Assignment observed" ranges={row.assignmentRanges} first={row.assignmentStartDate} last={row.assignmentEndDate}/>
+        : <small>Assignment dates unavailable</small>}</li>)}</ul>
+    </details>
+  </>;
 }
 
 export function CoachRanking({ rows, unavailable }: { rows: CoachTime[]; unavailable?: boolean }) {
