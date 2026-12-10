@@ -15,6 +15,7 @@ describe("reminders from Athlete Follow Up", () => {
   it("keeps team delivery history and recipient selection inside the team composer", () => {
     const html = renderToStaticMarkup(<CoachParentReminders organizationId={vacavilleId} teamId="test"
       athletes={players} audience="all"/>);
+    expect(html).toContain("Hey team, just sending out a reminder to do supplementary work");
     expect(html).toContain("Recipients · 2 of 2 players");
     expect(html).toContain("Recent team reminders and replies");
     expect(html.match(/type="checkbox" checked=""/g)).toHaveLength(3);
@@ -25,8 +26,19 @@ describe("reminders from Athlete Follow Up", () => {
     const html = renderToStaticMarkup(<CoachParentReminders organizationId={vacavilleId} teamId="test"
       athletes={players} audience={0}/>);
     expect(html).toContain("Preview recipients and text");
+    expect(html).not.toContain("supplementary work");
     expect(html).toContain("Messages linked to First player");
     expect(html).not.toMatch(/Recent team reminders and replies|Entire team|Second player/);
+  });
+
+  it("prefills Send to All from the verified coach even when sending is paused", () => {
+    const state = { kind: "ready", data: { coachFirstName: "Niall", sendingEnabled: false } };
+    mocks.load.mockReturnValueOnce({ state, refresh: vi.fn() });
+    const html = renderToStaticMarkup(<CoachParentReminders organizationId={vacavilleId} teamId="test"
+      athletes={players} audience="all"/>);
+    expect(html).toContain("Hey Coach Niall here, just sending out a reminder to do supplementary work");
+    expect(html).toContain("Family texting is paused");
+    expect(html).toMatch(/disabled="">Preview recipients and text/);
   });
 
   it("requires both history services to confirm the selected player", async () => {

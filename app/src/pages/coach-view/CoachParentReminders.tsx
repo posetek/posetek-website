@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { clubCall } from "../../lib/organization-data";
-import { followUpMembers, type FollowUpAudience } from "./share/FollowUpComposer";
+import { teamReminderDraft, followUpMembers, type FollowUpAudience } from "./share/FollowUpComposer";
 import { auth } from "../../lib/firebase";
 import { useAccountLoad } from "../admin/lib/useAccountLoad";
 import { dateLabel, usePrivateAction, vacavilleId } from "../coach-reminders/reminders";
@@ -15,7 +15,7 @@ export function CoachParentReminders(props: Props) {
 }
 function ParentReminders({ organizationId, teamId, athletes, audience }: Props) {
   const loadReadiness = useCallback(
-    () => clubCall<{sendingEnabled: boolean}>("getCoachReminderReadiness", { organizationId, teamId }),
+    () => clubCall<{sendingEnabled: boolean; coachFirstName?: string}>("getCoachReminderReadiness", { organizationId, teamId }),
     [organizationId, teamId],
   );
   const readiness = useAccountLoad(loadReadiness);
@@ -23,7 +23,9 @@ function ParentReminders({ organizationId, teamId, athletes, audience }: Props) 
   const teamMessage = audience === "all";
   const player = teamMessage ? undefined : athletes[audience];
   const [selected, setSelected] = useState<string[]>(() => followUpMembers(athletes, audience).map(a => a.id));
-  const [body, setBody] = useState("");
+  const [editedBody, setBody] = useState<string | null>(null);
+  const name = readiness.state.kind === "ready" ? readiness.state.data.coachFirstName : undefined;
+  const body = editedBody ?? (teamMessage ? teamReminderDraft(name) : "");
   const intent = useRef<{ signature: string; id: string } | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [notice, setNotice] = useState("");
@@ -169,7 +171,8 @@ function ParentReminders({ organizationId, teamId, athletes, audience }: Props) 
               {ready.excludedPlayers > 0 && (
                 <p>
                   {ready.excludedPlayers} {ready.excludedPlayers === 1 ? "player has" : "players have"} no
-                  eligible parent contact.
+                  eligible parent contact. {athletes.filter(a => ready.selected.includes(a.id) &&
+                    !ready.households.some(h => h.playerIds.includes(a.id))).map(a => a.name).join(", ")}
                 </p>
               )}
               <blockquote>{ready.message}</blockquote>

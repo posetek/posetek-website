@@ -210,12 +210,12 @@ function OutreachRow({ row, dates, history }: Pick<OutreachProps, "dates" | "his
       </th>
       <td data-label="Roster coverage">
         <strong className="reminder-coverage" data-status={status}><span aria-hidden="true">{mark}</span>
-          {status === "empty" ? "Empty roster" : status === "unknown" || sent === null ? "Coverage unknown"
+          {status === "empty" ? "No players" : status === "unknown" || sent === null ? "Tracking unavailable"
             : sent + " of " + count(row.rosterPlayers) + " rostered players contacted"}</strong>
         {status === "unknown" && row.sentPlayers && sent !== null
           ? <small>{sent}{known(row.rosterPlayers) ? " of " + count(row.rosterPlayers) : ""} observed in available records</small> : null}
         {delivered !== null ? <small>{delivered} confirmed delivered</small> : row.coverage !== "unavailable" && <small>Delivery confirmation unavailable</small>}
-        <TrackingCoverage row={row}/>
+        {row.coverage !== "unavailable" && <TrackingCoverage row={row}/>}
       </td>
       <td data-label="Reminders"><strong>{measuredCount(row.reminderCount, row.coverage) ?? "Unknown"}</strong>
         <small>Texts sent · {measuredCount(row.textsSent, row.coverage) ?? "Unknown"}</small>

@@ -76,10 +76,10 @@ describe("shared coach outreach", () => {
     expect(html({})).toContain('data-status="partial"');
     expect(html({ sentPlayers: 17, weeklyStatus: "complete" })).toContain('data-status="complete"');
     expect(html({ sentPlayers: 0, weeklyStatus: "none" })).toContain('data-status="none"');
-    expect(html({ sentPlayers: 0, rosterPlayers: 0, weeklyStatus: "empty" })).toContain("Empty roster");
+    expect(html({ sentPlayers: 0, rosterPlayers: 0, weeklyStatus: "empty" })).toContain("No players");
     expect(html({ coverage: "partial", sentPlayers: 17, weeklyStatus: "unknown" })).toContain('data-status="unknown"');
     expect(html({ coverage: "unavailable", sentPlayers: 0, weeklyStatus: "unknown" })).not.toContain("0 of 17");
     expect(html({ coverage: "complete", sentPlayers: 0, weeklyStatus: "unknown" })).not.toContain("0 of 17");
-    expect(html({ coverage: "complete", sentPlayers: 0, weeklyStatus: "unknown" })).toContain("Coverage unknown");
+    expect(html({ coverage: "complete", sentPlayers: 0, weeklyStatus: "unknown" })).toContain("Tracking unavailable");
   });
 });

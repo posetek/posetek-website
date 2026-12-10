@@ -250,7 +250,7 @@ function TeamPage({
               navigation={navigation}
               renderSchedule={schedule}
               liveFollowUp={scope.liveFollowUp === true ? <CoachFollowUpLive uid={uid} organizationId={organizationId}
-                teamId={teamId} team={result.report} onDenied={deny}/> : undefined}
+                teamId={teamId} team={result.report} onDenied={deny} messagingEnabled={familyRemindersAvailable}/> : undefined}
               renderInput={() => (
                 <CoachInput
                   authenticated
