@@ -25,6 +25,10 @@ outside the approved change. The latest production receipt below identifies the 
 also use the current published deploy to carry forward the app and sign-in
 entry. Keep `[skip netlify]` on every source and receipt merge.
 
+## Weekly coach reminders — December 10, 2026
+
+Production `6b1b0e096c8ba74fbf9346d9` adds weekly reminders under Admin Accounts and Coach activity in the organization leader dashboard. The report separates staff tests from family outreach. The coach page and SMS sending controls remain unchanged. The protected inventory contains 3,325 application files and 37 local recovery mappings. [Production receipt](docs/releases/receipts/WEEKLY_COACH_REMINDERS_PRODUCTION.json)
+
 ## Organization leader signup email choice — December 9, 2026
 
 Production `6b19fac35cbadff7ac64f747` allows a recipient to keep the prefilled email or choose a new dedicated email during an individually approved private signup. The chosen address is used for future sign-in to the assigned club. The protected inventory contains 3,301 application files and 37 local recovery mappings. [Production receipt](docs/releases/receipts/LEADER_SIGNUP_EMAIL_CHOICE_PRODUCTION.json)
