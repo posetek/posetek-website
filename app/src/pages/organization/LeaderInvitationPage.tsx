@@ -41,6 +41,19 @@ export function LeaderPasswordForm({ invitation, email, onEmailChange, create, b
   </>;
 }
 
+// Check a proposed address for existing invitations before creating its password account.
+export async function authenticateLeaderSignup(token: string, invitation: LeaderInvitation,
+  signup: { email: string; password: string; create: boolean }, review?: (fresh: LeaderInvitation) => boolean) {
+  if (review) {
+    const checkAlternate = invitation.allowEmailChoice && signup.create && signup.email !== invitation.email.toLowerCase();
+    const fresh = await inspectLeaderInvitation(token, checkAlternate ? signup.email : undefined);
+    if (!review(fresh)) return null;
+  }
+  return signup.create
+    ? auth.createUserWithEmailAndPassword(signup.email, signup.password)
+    : auth.signInWithEmailAndPassword(signup.email, signup.password);
+}
+
 function Invitation({ token }: { token: string }) {
   const navigate = useNavigate();
   const [attempt, setAttempt] = useState(0);
@@ -139,6 +152,19 @@ function Invitation({ token }: { token: string }) {
       else handleError(cause);
     } finally { submitting.current = false; if (mounted.current) setBusy(false); }
   }
+  function reviewInvitation(fresh: LeaderInvitation) {
+    if (!mounted.current || !invitation) return false;
+    if (fresh.email !== invitation.email || fresh.organizationId !== invitation.organizationId) {
+      setProblem("unavailable"); return false;
+    }
+    if (fresh.mode !== invitation.mode || !!fresh.requiresVerifiedEmail !== !!invitation.requiresVerifiedEmail
+      || !!fresh.allowEmailChoice !== !!invitation.allowEmailChoice) {
+      setInvitation(fresh);
+      setError("Your invitation changed. Review the sign-in email and try again.");
+      return false;
+    }
+    return true;
+  }
   async function accept(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!invitation || submitting.current) return;
@@ -152,21 +178,9 @@ function Invitation({ token }: { token: string }) {
     try {
       // Check the invitation again before creating an account. After an ambiguous
       // claim, replay the same claim so a lost success response can be recovered.
-      if (claimAttempted.current !== signupEmail) {
-        const fresh = await inspectLeaderInvitation(token);
-        if (!mounted.current) return;
-        if (fresh.email !== invitation.email || fresh.organizationId !== invitation.organizationId) { setProblem("unavailable"); return; }
-        if (fresh.mode !== invitation.mode || !!fresh.requiresVerifiedEmail !== !!invitation.requiresVerifiedEmail
-          || !!fresh.allowEmailChoice !== !!invitation.allowEmailChoice) {
-          setInvitation(fresh);
-          setError("Your invitation changed. Review the sign-in email and try again.");
-          return;
-        }
-      }
-      const credential = create
-        ? await auth.createUserWithEmailAndPassword(signupEmail, password)
-        : await auth.signInWithEmailAndPassword(signupEmail, password);
-      if (!mounted.current) return;
+      const review = !create && claimAttempted.current === signupEmail ? undefined : reviewInvitation;
+      const credential = await authenticateLeaderSignup(token, invitation, { email: signupEmail, password, create }, review);
+      if (!mounted.current || !credential) return;
       // If the claim is interrupted after creation, the existing password can
       // finish acceptance on the same UID without creating another account.
       if (create) setExistingEmail(signupEmail);

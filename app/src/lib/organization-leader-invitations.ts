@@ -39,8 +39,8 @@ export function leaderInvitationReason(cause: unknown) {
   return details && typeof details === "object" && "reason" in details ? details.reason : null;
 }
 
-export async function inspectLeaderInvitation(token: string): Promise<LeaderInvitation> {
-  const value = await clubCall<LeaderInvitation>("inspectOrganizationLeaderInvitation", { token });
+export async function inspectLeaderInvitation(token: string, signupEmail?: string): Promise<LeaderInvitation> {
+  const value = await clubCall<LeaderInvitation>("inspectOrganizationLeaderInvitation", { token, ...(signupEmail && { signupEmail }) });
   if (!value || typeof value.email !== "string" || !value.email.trim() || typeof value.organizationName !== "string"
     || !value.organizationName.trim() || !/^[A-Za-z0-9_-]{1,128}$/.test(value.organizationId ?? "")
     || (value.requiresVerifiedEmail !== undefined && typeof value.requiresVerifiedEmail !== "boolean")
