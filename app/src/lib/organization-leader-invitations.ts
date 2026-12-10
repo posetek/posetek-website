@@ -1,3 +1,4 @@
+import { auth } from "./firebase";
 import { clubCall } from "./organization-data";
 
 export type LeaderInvitation = {
@@ -6,6 +7,7 @@ export type LeaderInvitation = {
   organizationName: string;
   mode: "create" | "existing";
   requiresVerifiedEmail?: boolean;
+  allowEmailChoice?: boolean;
   expiresAtMillis: number;
 };
 
@@ -38,15 +40,30 @@ export function leaderInvitationReason(cause: unknown) {
   return details && typeof details === "object" && "reason" in details ? details.reason : null;
 }
 
-export async function inspectLeaderInvitation(token: string): Promise<LeaderInvitation> {
-  const value = await clubCall<LeaderInvitation>("inspectOrganizationLeaderInvitation", { token });
+export async function inspectLeaderInvitation(token: string, signupEmail?: string): Promise<LeaderInvitation> {
+  const value = await clubCall<LeaderInvitation>("inspectOrganizationLeaderInvitation", { token, ...(signupEmail && { signupEmail }) });
   if (!value || typeof value.email !== "string" || !value.email.trim() || typeof value.organizationName !== "string"
     || !value.organizationName.trim() || !/^[A-Za-z0-9_-]{1,128}$/.test(value.organizationId ?? "")
     || (value.requiresVerifiedEmail !== undefined && typeof value.requiresVerifiedEmail !== "boolean")
+    || (value.allowEmailChoice !== undefined && typeof value.allowEmailChoice !== "boolean")
+    || (value.allowEmailChoice && (value.mode !== "create" || value.requiresVerifiedEmail))
     || !["create", "existing"].includes(value.mode) || !Number.isFinite(value.expiresAtMillis)) {
     throw new Error("Invitation could not be verified.");
   }
   return value;
+}
+
+// Check a proposed address for existing invitations before creating its password account.
+export async function authenticateLeaderSignup(token: string, invitation: LeaderInvitation,
+  signup: { email: string; password: string; create: boolean }, review?: (fresh: LeaderInvitation) => boolean) {
+  if (review) {
+    const checkAlternate = invitation.allowEmailChoice && signup.create && signup.email !== invitation.email.toLowerCase();
+    const fresh = await inspectLeaderInvitation(token, checkAlternate ? signup.email : undefined);
+    if (!review(fresh)) return null;
+  }
+  return signup.create
+    ? auth.createUserWithEmailAndPassword(signup.email, signup.password)
+    : auth.signInWithEmailAndPassword(signup.email, signup.password);
 }
 
 type VerificationUser = {
@@ -66,7 +83,7 @@ export async function verifiedLeaderSignIn(user: VerificationUser, invitedEmail:
   return "verified";
 }
 
-export async function acceptLeaderInvitation(token: string, organizationId: string) {
-  const value = await clubCall<{ organizationId: string }>("acceptOrganizationLeaderInvitation", { token });
+export async function acceptLeaderInvitation(token: string, organizationId: string, signupEmail?: string) {
+  const value = await clubCall<{ organizationId: string }>("acceptOrganizationLeaderInvitation", { token, ...(signupEmail && { signupEmail }) });
   if (value?.organizationId !== organizationId) throw new Error("Organization could not be verified.");
 }
