@@ -1,5 +1,5 @@
 // Two colours everywhere: Team is solid green (games in forest), PoseTek is lime with forest ink.
-.pt-organization-leader .leader-calendar {
+:is(.pt-organization-leader, .cr-schedule) .leader-calendar {
   --cal-team: var(--tn-green);
   --cal-game: var(--tn-forest);
   --cal-posetek: var(--tn-lime);

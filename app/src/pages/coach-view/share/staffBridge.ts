@@ -6,6 +6,7 @@ export type ContactRow = {
   guardianContactStatus: "recorded" | "missing" | "verified" | "placeholder" | "conflict";
 };
 export type StaffState = {
+  coachFirstName?: string;
   mode: "rehearsal" | "live"; reminder: string; last4: string; companyNumber: string | null;
   deliveryStatus: "ready" | "sending" | "accepted" | "sent" | "delivered" | "failed" | "unknown";
   canSend: boolean; stopped: boolean;

@@ -118,7 +118,7 @@ export function StaffFollowUp({ team, bridge, ...props }: {
   playerIds?: readonly string[]; onMessageOpen: () => void;
 }) {
   const session = useStaffSession(bridge);
-  return <CompactFollowUp {...props} team={team} showCompletions staffPilot
+  return <CompactFollowUp {...props} team={team} showCompletions staffPilot coachFirstName={session.state?.coachFirstName}
     demoPreview={session.error ? undefined : latestStaffPreview(session.state)} renderConversation={player =>
       <StaffConversation athletes={team.athletes} player={player} session={session}/>}/>;
 }

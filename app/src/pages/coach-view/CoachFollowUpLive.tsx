@@ -3,11 +3,12 @@ import { auth } from "../../lib/firebase";
 import { useForegroundReport } from "../../lib/foreground-report";
 import { clubCall } from "../../lib/organization-data";
 import { useReadOnlyReport } from "../../lib/useReadOnlyReport";
+import { CoachParentReminders } from "./CoachParentReminders";
 import { CompactFollowUp } from "./share/CompactFollowUp";
 import { activityTeam, type AccountTeam, type TeamScope, type ActivityResponse } from "./coachFollowUpData";
 
-export function CoachFollowUpLive({ uid, organizationId, teamId, team, onDenied }: TeamScope & {
-  uid: string; team: AccountTeam; onDenied: () => void;
+export function CoachFollowUpLive({ uid, organizationId, teamId, team, onDenied, messagingEnabled = false }: TeamScope & {
+  uid: string; team: AccountTeam; messagingEnabled?: boolean; onDenied: () => void;
 }) {
   const [revision, setRevision] = useState(0);
   const refresh = () => setRevision(value => value + 1);
@@ -30,10 +31,15 @@ export function CoachFollowUpLive({ uid, organizationId, teamId, team, onDenied 
 
   if (!state.data) return <p role="status">{state.kind === "loading" ? "Checking player activity…" :
     <>Player activity is unavailable. <button className="cr-schedule-refresh" type="button" onClick={refresh}>Try again</button></>}</p>;
+  const { athletes } = state.data;
   return <>
     <p className="cr-asof" role="status">{state.stale
       ? "Couldn’t update activity. Showing the last successful check."
       : "Activity updates every minute while this tab is open."}</p>
-    <CompactFollowUp team={state.data} showCompletions messagingEnabled={false}/>
+    <CompactFollowUp team={state.data} showCompletions messagingEnabled={messagingEnabled}
+      playerIds={athletes.map(player => player.id)}
+      renderComposer={messagingEnabled ? audience => (
+        <CoachParentReminders organizationId={organizationId} teamId={teamId} athletes={athletes} audience={audience}/>
+      ) : undefined}/>
   </>;
 }

@@ -55,6 +55,25 @@ describe("signed-in schedule source", () => {
     expect(doc.mock.calls.flat()).toEqual(Array(4).fill("player-doc"));
   });
 
+  it("reads just the displayed program weeks, falling back on missing indexes without retrying denials", async () => {
+    const get = vi.fn().mockRejectedValueOnce({ code: "failed-precondition" })
+      .mockResolvedValueOnce({ docs: [{ id: "a", data: () => ({ title: "Week 1" }) }], size: 1 })
+      .mockResolvedValueOnce({ docs: [{ id: "b", data: () => ({ title: "Week 2" }) }], size: 1 })
+      .mockRejectedValueOnce({ code: "permission-denied" });
+    const query = { where: vi.fn().mockReturnThis(), limit: vi.fn().mockReturnThis(), get };
+    collection.mockReturnValue({ doc: () => ({ collection: () => query }) });
+    const weeks = ["2026-11-30", "2026-12-07"];
+    const work = await readPlayerWeek("player", "program", weeks, () => true);
+    expect(work.workouts.map(row => row.id)).toEqual(["a", "b"]);
+    expect(work.logs).toBeNull();
+    expect(query.where.mock.calls.filter(call => call[0] === "program.weekStart")).toEqual([
+      ["program.weekStart", "in", weeks], ["program.weekStart", "==", weeks[0]],
+      ["program.weekStart", "==", weeks[1]], ["program.weekStart", "in", weeks],
+    ]);
+    await expect(readPlayerWeek("player", "program", Array(7).fill(weeks[0]), () => true)).rejects.toThrow();
+    expect(get).toHaveBeenCalledTimes(4);
+  });
+
   it("reads one player's exact program week, paging deliveries, and distinguishes a refused receipt from an empty result", async () => {
     const playerCollection = vi.fn();
     const playerDoc = vi.fn(() => ({ collection: playerCollection }));
@@ -70,7 +89,7 @@ describe("signed-in schedule source", () => {
     expect(playerDoc).toHaveBeenCalledWith("player-doc");
     const predicates = [["planId", "==", "standalone"], ["program.programId", "==", "program"], ["program.weekStart", "==", "2026-11-30"]];
     expect(plans.where.mock.calls).toEqual(predicates);
-    expect(logs.where.mock.calls).toEqual([...predicates, ["source", "==", "adhoc"]]);
+    expect(logs.where.mock.calls).toEqual([...predicates.slice(0, 2), ["source", "==", "adhoc"], predicates[2]]);
     expect(plans.startAfter).toHaveBeenCalledWith(first[59]);
     expect(plans.get.mock.calls).toEqual([[{ source: "server" }], [{ source: "server" }]]);
     expect(work.workouts).toHaveLength(60);

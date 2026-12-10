@@ -3,7 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { clubCall } from "../../lib/organization-data";
 import { getAdminLeaderPreviewAccess, getOrganizationLeaderAccess } from "../../lib/organization-leader-access";
 import { checkReport, getLeaderReport, getRecoveryPlayers, reportDates, reportWeek, validReportDates } from "./leaderReport";
-import type { CoachOutreach, LeaderQuery, LeaderReport, Metrics, TeamMetrics, TeamPlayerRow } from "./leaderReport";
+import type { WeeklyOutreach } from "./weeklyReminderReport";
+import type { LeaderQuery, LeaderReport, Metrics, TeamMetrics, TeamPlayerRow } from "./leaderReport";
 import { CoachActivity, CoachRanking, TeamActivity, TeamPlayers } from "./LeaderActivity";
 
 const { invoke, callable } = vi.hoisted(() => {
@@ -16,7 +17,7 @@ const mockedCall = vi.mocked(clubCall);
 const query: LeaderQuery = { organizationId: "club-a", teamId: null, startDate: "2026-11-25", endDate: "2026-12-01" };
 const totals: Metrics = { roster: 12, activePlayers: 8, returningPlayers: 2, collectedPlayers: 10, activeMinutes: 87,
   workoutsStarted: 8, workoutsCompleted: 7, recordedMinutes: 87, estimatedMinutes: 13 };
-const coach: CoachOutreach = { coachUid: "coach-a", coachName: "Coach A", teamId: "team-a", teamName: "Team A", rosterPlayers: 12,
+const coach: WeeklyOutreach = { reminderCount: 2, textsSent: 10, textsDelivered: 8, weeklyStatus: "partial", missingContactPlayers: 2, optedOutPlayers: 1, coachUid: "coach-a", coachName: "Coach A", teamId: "team-a", teamName: "Team A", rosterPlayers: 12,
   sentPlayers: 9, deliveredPlayers: 7, unavailablePlayers: 3, lastSentAtMs: Date.parse("2026-11-30T00:15:00Z"), coverage: "complete" };
 const report: LeaderReport = { ...query, organizationName: "Club A", teams: [{ id: "team-a", name: "Team A" }],
   totals, teamRows: [{ ...totals, teamName: "Team A", teamId: "team-a" }], coachActivity: { outreach: [coach], ranking: [] } };
@@ -167,11 +168,17 @@ describe("organization leader evidence", () => {
     const html = renderToStaticMarkup(<CoachActivity dates={query} rows={[coach]}/>);
     expect(html).toContain("9 of 12");
     expect(html).toContain("7 confirmed delivered");
-    expect(html).toMatch(/data-label="Unavailable for messaging">3/);
+    expect(html).toContain("9 of 12 rostered players contacted");
+    expect(html).toContain('data-status="partial"');
+    expect(html).toContain('data-label="Reminders"><strong>2</strong>');
+    expect(html).toContain("Texts sent · 10");
+    expect(html).toContain("Texts delivered · 8");
+    expect(html).toContain("Missing contact · 2");
+    expect(html).toContain("Opted out · 1");
     expect(html).toContain("4:15 PM");
   });
   it("labels prior sends and preserves the difference between zero, partial and unavailable coverage", () => {
-    const html = (data: Partial<CoachOutreach>) => renderToStaticMarkup(<CoachActivity dates={query} rows={[{ ...coach, ...data }]}/>);
+    const html = (data: Partial<WeeklyOutreach>) => renderToStaticMarkup(<CoachActivity dates={query} rows={[{ ...coach, ...data }]}/>);
     expect(html({ sentPlayers: 0, deliveredPlayers: 0, lastSentAtMs: Date.parse("2026-11-18T00:00:00Z") })).toContain("Before selected period");
     expect(html({ sentPlayers: 0, deliveredPlayers: 0 })).toContain("0 of 12");
     expect(html({ sentPlayers: 0, deliveredPlayers: 0, coverage: "partial" })).not.toContain("0 of 12");
@@ -237,7 +244,7 @@ describe("organization leader evidence", () => {
   });
   it("keeps known unavailability and missing eligibility history visible on the same row", () => {
     const html = renderToStaticMarkup(<CoachActivity dates={query} rows={[{ ...coach, unavailablePlayers: 2, eligibilityUnknownPlayers: 1 }]}/>);
-    expect(html).toMatch(/data-label="Unavailable for messaging">2/);
+    expect(html).toContain("Missing contact · 2");
     expect(html).toContain("1 with unknown eligibility");
   });
   it("distinguishes unavailable sources from a genuine empty coach list and hides incomplete metrics", () => {

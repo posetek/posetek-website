@@ -9,12 +9,12 @@ import { adminWorkspaceContext, findAdminTools } from "../lib/adminWorkspace";
 describe("admin navigation", () => {
   it("combines the directory while retaining Device performance, User issues and the account menu", () => {
     const html = renderToStaticMarkup(<MemoryRouter><AdminHeader ready email="admin@example.test" onSignOut={() => {}} /></MemoryRouter>);
-    for (const path of ["accounts", "programs", "analysis", "ball-striking-sessions", "drills", "ai-incidents", "device-performance", "user-issues", "feedback", "inbox", "academy-referrals"]) expect(html).toContain(`href="/admin/${path}"`);
+    for (const path of ["accounts", "programs", "analysis", "ball-striking-sessions", "drills", "ai-incidents", "device-performance", "user-issues", "feedback", "inbox", "messaging", "academy-referrals"]) expect(html).toContain(`href="/admin/${path}"`);
     expect(html).not.toContain('href="/admin"');
     expect(html).not.toContain("schedule-requests");
     expect(html).not.toContain("Schedule requests");
     expect(html).toMatch(/href="\/admin\/inbox"[^>]*><svg[^]*?<\/svg><span>Inbox<\/span><\/a>/);
-    expect((html.match(/class="admin-section-link/g) ?? []).length).toBe(14);
+    expect((html.match(/class="admin-section-link/g) ?? []).length).toBe(15);
     expect(html).toContain("People &amp; organizations");
     expect(html).toContain("Device performance");
     expect(html.indexOf("AI incidents")).toBeLessThan(html.indexOf("Device performance"));

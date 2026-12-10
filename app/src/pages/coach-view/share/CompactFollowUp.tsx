@@ -36,9 +36,9 @@ function DemoReminder({ onBack, children }: { onBack: () => void; children: Reac
   </section>;
 }
 
-export function CompactFollowUp({ team, showCompletions = Boolean(team.assessments), staffPilot, renderComposer, playerIds,
+export function CompactFollowUp({ team, showCompletions = Boolean(team.assessments), staffPilot, coachFirstName, renderComposer, playerIds,
   initialSelection, renderConversation, demoPreview, onMessageOpen, messagingEnabled = true }: {
-  team: SharedTeam; showCompletions?: boolean; staffPilot?: boolean; initialSelection?: FollowUpSelection;
+  team: SharedTeam; showCompletions?: boolean; staffPilot?: boolean; coachFirstName?: string; initialSelection?: FollowUpSelection;
   renderComposer?: (audience: FollowUpAudience) => ReactNode;
   playerIds?: readonly string[]; renderConversation?: (player: number | null) => ReactNode;
   messagingEnabled?: boolean; onMessageOpen?: () => void; demoPreview?: string;
@@ -121,7 +121,7 @@ export function CompactFollowUp({ team, showCompletions = Boolean(team.assessmen
       <p role="status">The roster changed. Choose the recipients again.</p>
       <button type="button" ref={changedBack} className="cr-compose-back" onClick={back}><ReportChevron direction="back"/> Back to roster</button>
     </div> : audience === "demo" ? <DemoReminder onBack={back}>{renderConversation?.(null)}</DemoReminder>
-      : audience !== undefined && <FollowUpComposer key={audience} team={team} audience={audience} onBack={back} staffPilot={staffPilot}
+      : audience !== undefined && <FollowUpComposer key={audience} team={team} audience={audience} onBack={back} staffPilot={staffPilot} coachFirstName={coachFirstName}
           conversation={audience === "all" ? undefined : renderConversation?.(audience)} showConversation={draft?.conversation}>
       {renderComposer?.(audience)}
     </FollowUpComposer>}

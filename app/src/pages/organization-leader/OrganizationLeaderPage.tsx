@@ -10,7 +10,9 @@ import LeaderChangeRequest from "./LeaderChangeRequest";
 import { getLeaderSchedule } from "./leaderSchedule";
 import LeaderReportFilters, { type Selection } from "./LeaderReportFilters";
 import LeaderCharts, { type ChartView } from "./LeaderCharts";
-import { CoachActivity, CoachRanking, HeadlineMetrics, TeamActivity, TeamPlayers } from "./LeaderActivity";
+import WeeklyReminders from "./WeeklyReminders";
+import { useLeaderRead } from "./useLeaderRead";
+import { CoachRanking, HeadlineMetrics, TeamActivity, TeamPlayers } from "./LeaderActivity";
 import { getLeaderReport, getRecoveryPlayers, LEADER_TIMEZONE, reportDates, reportWeek } from "./leaderReport";
 import type { LeaderReport, Team } from "./leaderReport";
 import "../../styles/track-notes.css";
@@ -22,30 +24,6 @@ import "./organization-leader.scss";
 
 type LeaderProps = { uid: string; organizationId: string; organizationName: string; adminPreview?: boolean };
 const sections = LEADER_SECTIONS;
-type ReadState<T> = { key: string; data?: T; error?: string };
-// The key also guards the first render after changing scope, before effect cleanup.
-function useLeaderRead<T>(uid: string, key: string, load: () => Promise<T>, onResult?: (data: T | null) => void, enabled = true) {
-  const [result, setResult] = useState<ReadState<T> | null>(null);
-  const [attempt, setAttempt] = useState(0);
-  const currentKey = JSON.stringify([uid, key, attempt]);
-  useEffect(() => {
-    let active = true;
-    function current() { return active && auth.currentUser?.uid === uid; }
-    if (enabled && current()) void load().then(data => {
-      if (current()) { setResult({ key: currentKey, data }); onResult?.(data); }
-    }).catch((error: unknown) => {
-      const code = error && typeof error === "object" && "code" in error ? String(error.code) : "";
-      const denied = /permission-denied|unauthenticated/.test(code);
-      const message = denied ? "Access to this organization is unavailable."
-        : "The requested information is unavailable. Try again.";
-      if (current()) { setResult({ key: currentKey, error: message }); if (denied) onResult?.(null); }
-    });
-    return () => { active = false; };
-  }, [uid, currentKey, load, onResult, enabled]);
-  const current = result?.key === currentKey && auth.currentUser?.uid === uid ? result : null;
-  return { data: current?.data, error: current?.error, retry: () => setAttempt(value => value + 1) };
-}
-
 function LoadStatus({ error, retry, loading }: { error?: string; retry(): void; loading: string }) {
   return error
     ? <div className="leader-panel leader-status" role="alert"><p>{error}</p><button type="button" className="leader-button" onClick={retry}>Try again</button></div>
@@ -70,8 +48,9 @@ function LeaderWorkspace(props: LeaderProps) {
   const selection = useMemo<Selection>(() => {
     if (reportPreset === "all") return { kind: "allTime" };
     if (!reportPreset && customSelection) return customSelection;
+    if (view === "coaches" && !reportPreset) return { kind: "week", ...reportWeek(today, today) };
     return { kind: "range", ...reportDates(7, today) };
-  }, [reportPreset, customSelection, today]);
+  }, [view, reportPreset, customSelection, today]);
 
   function setSelection(next: Selection) {
     const lastSeven = next.kind === "range" && next.endDate === today && next.startDate === reportDates(7, today).startDate;
@@ -136,10 +115,11 @@ function LeaderWorkspace(props: LeaderProps) {
           renderHeader={shown => <LeaderChangeRequest uid={uid} organizationId={organizationId} teamId={shown} adminPreview={adminPreview}/>}/>
           : view === "recovery" && !adminPreview ? <LeaderRecovery {...props}/> : <>
           <LeaderReportFilters refresh={report.retry} loading={!report.data && !report.error} teams={report.data?.teams ?? knownTeams} teamId={teamId} onTeam={value => { teamOpenedFromList.current = null; updateNavigation({ teamId: value }); }} selection={selection} onSelect={setSelection} report={report.data} today={today}/>
+          {view === "coaches" && <WeeklyReminders uid={uid} organizationId={organizationId} teamId={teamId} adminPreview={adminPreview}
+            refreshKey={report.attempt} weekStart={reportWeek(selection.kind === "allTime" ? today : selection.endDate, today).startDate}/>}
           {!report.data ? <LoadStatus error={report.error} retry={report.retry} loading="Loading organization report…"/> : <LeaderReportSections key={view}>
             {view === "overview" && <><HeadlineMetrics totals={report.data.totals} sheetRef={metricSheet}/>
               <LeaderCharts report={report.data} view={chartView} onView={setChartView} onOpenWeek={() => setSelection({kind: "week", ...reportWeek(today, today)})}/></>}
-            <CoachActivity unavailable={report.data.coachActivity.unavailable} rows={report.data.coachActivity.outreach} dates={report.data}/>
             {view === "overview" && (teamId
               ? <TeamPlayers report={report.data} headingRef={playersHeading}/>
               : <TeamActivity rows={report.data.teamRows} clubTotals={report.data.totals} onTeam={selectTeam}/>)}

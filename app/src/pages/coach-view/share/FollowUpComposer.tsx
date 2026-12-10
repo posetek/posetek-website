@@ -2,6 +2,11 @@ import { ReportChevron } from "./ReportChevron";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { rosterName, type SharedTeam } from "./reportData";
 
+export function teamReminderDraft(firstName?: string) {
+  const greeting = firstName?.trim() ? `Hey Coach ${firstName.trim()} here` : "Hey team";
+  return greeting + ", just sending out a reminder to do supplementary work";
+}
+
 export type FollowUpAudience = number | "all";
 
 export function followUpMembers<T>(roster: readonly T[], audience: FollowUpAudience): readonly T[] {
@@ -14,12 +19,13 @@ type Props = {
   audience: FollowUpAudience;
   onBack: () => void;
   staffPilot?: boolean;
+  coachFirstName?: string;
   children?: ReactNode;
   conversation?: ReactNode;
   showConversation?: boolean;
 };
 
-export function FollowUpComposer({ team, audience, onBack, staffPilot, children, conversation, showConversation }: Props) {
+export function FollowUpComposer({ team, audience, onBack, staffPilot, coachFirstName, children, conversation, showConversation }: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
   const all = audience === "all";
   const selected = followUpMembers(team.athletes, audience);
@@ -35,12 +41,13 @@ export function FollowUpComposer({ team, audience, onBack, staffPilot, children,
     {conversation && <details className="cr-team-messages" open={showConversation || undefined}>
       <summary>Contact and conversation</summary>{conversation}
     </details>}
-    {children ?? <ReviewDraft staffPilot={staffPilot}/>}
+    {children ?? <ReviewDraft staffPilot={staffPilot} initialBody={all ? teamReminderDraft(coachFirstName) : ""}/>}
   </section>;
 }
 
-function ReviewDraft({ staffPilot }: { staffPilot?: boolean }) {
-  const [body, setBody] = useState("");
+function ReviewDraft({ staffPilot, initialBody }: { staffPilot?: boolean; initialBody: string }) {
+  const [edit, setBody] = useState<string | null>(null);
+  const body = edit ?? initialBody;
   const [reviewing, setReviewing] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const review = useRef<HTMLHeadingElement>(null);

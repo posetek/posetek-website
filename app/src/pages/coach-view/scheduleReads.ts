@@ -71,17 +71,35 @@ async function weekDocuments(query: firebase.firestore.Query, current: Current):
   return rows;
 }
 
-export async function readPlayerWeek(playerId: string, programId: string, weekStart: string, current: Current) {
+export async function readPlayerWeek(playerId: string, programId: string, weekStart: string | readonly string[], current: Current) {
   const player = db.collection("players").doc(playerId);
   // The planner caps carry windows at the end of the original program week.
-  // Equality predicates use Firestore's built-in indexes, including old deliveries.
-  const week = (path: "plannedWorkouts" | "workoutLogs") => player.collection(path)
-    .where("planId", "==", "standalone").where("program.programId", "==", programId)
-    .where("program.weekStart", "==", weekStart);
-  const workouts = await weekDocuments(week("plannedWorkouts"), current);
+  // A displayed month needs only 4–6 exact program weeks, never the full player history.
+  const weeks = typeof weekStart === "string" ? [weekStart] : weekStart;
+  if (!weeks.length || weeks.length > 6) throw unavailable();
+  async function read(path: "plannedWorkouts" | "workoutLogs") {
+    const base = player.collection(path).where("planId", "==", "standalone").where("program.programId", "==", programId);
+    const query = path === "workoutLogs" ? base.where("source", "==", "adhoc") : base;
+    if (weeks.length > 1) {
+      try {
+        return await weekDocuments(query.where("program.weekStart", "in", weeks), current);
+      } catch (error) {
+        // Older installations can lack a compound index for "in". Only then fall back
+        // to the original, indexed single-week queries, still under the roster batch limit.
+        if ((error as { code?: string }).code !== "failed-precondition") throw error;
+      }
+    }
+    const rows: ScheduleDoc[] = [];
+    for (const start of weeks) {
+      if (!current()) break;
+      rows.push(...await weekDocuments(query.where("program.weekStart", "==", start), current));
+    }
+    return rows;
+  }
+  const workouts = await read("plannedWorkouts");
   if (!current()) return { workouts, logs: [] };
   try {
-    const logs = await weekDocuments(week("workoutLogs").where("source", "==", "adhoc"), current);
+    const logs = await read("workoutLogs");
     return { workouts, logs };
   } catch {
     // The team's report grant can allow work while the receipt read is refused.
@@ -148,7 +166,7 @@ export async function readRosterProfiles(organizationId: string, teamId: string,
 }
 
 export async function readRosterWeek(
-  players: readonly RosterProfile[], weekStart: string, now: Date, current: Current,
+  players: readonly RosterProfile[], weekStart: string | readonly string[], now: Date, current: Current,
 ): Promise<RosterWeekRead[]> {
   return readInBatches(players, current, async (player): Promise<RosterWeekRead> => {
     if (player.kind === "unavailable") return player;
