@@ -143,7 +143,7 @@ function LeaderWorkspace(props: LeaderProps) {
             {view === "overview" && (teamId
               ? <TeamPlayers report={report.data} headingRef={playersHeading}/>
               : <TeamActivity rows={report.data.teamRows} clubTotals={report.data.totals} onTeam={selectTeam}/>)}
-            <CoachRanking unavailable={report.data.coachActivity.unavailable} rows={report.data.coachActivity.ranking}/>
+            {view === "coaches" && <CoachRanking unavailable={report.data.coachActivity.unavailable} rows={report.data.coachActivity.ranking}/>}
           </LeaderReportSections>}
         </>}
       </main>
