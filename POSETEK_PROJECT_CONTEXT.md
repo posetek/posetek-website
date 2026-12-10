@@ -1,3 +1,7 @@
+## Organization leader signup email choice — December 9, 2026
+
+Production `6b19fac35cbadff7ac64f747` allows a recipient to keep the prefilled email or choose a new dedicated email during an individually approved private signup. The chosen address is used for future sign-in to the assigned club. The protected inventory contains 3,301 application files and 37 local recovery mappings. [Production receipt](docs/releases/receipts/LEADER_SIGNUP_EMAIL_CHOICE_PRODUCTION.json)
+
 ## Private organization leader signup links — December 9, 2026
 
 Production `6b19f37bc75f30b6c4b8c3b0` lets PoseTek Admin create private signup links for an organization leader. Each shared link is bound to its invited email and requires verification before the leader can open the club. The protected inventory contains 3,292 application files and 37 local recovery mappings. [Production receipt](docs/releases/receipts/LEADER_PRIVATE_SIGNUP_LINK_PRODUCTION.json)
