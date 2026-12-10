@@ -41,6 +41,24 @@ describe("reminders from Athlete Follow Up", () => {
     expect(html).toMatch(/disabled="">Preview recipients and text/);
   });
 
+  it.each([
+    { kind: "error", message: "unavailable/internal" },
+    { kind: "ready", data: null },
+    { kind: "ready", data: { sendingEnabled: "true", coachFirstName: 4 } },
+  ])("keeps preview and submission off without verified readiness %#", state => {
+    mocks.load.mockReturnValueOnce({ state, refresh: vi.fn() });
+    const html = renderToStaticMarkup(<CoachParentReminders organizationId={vacavilleId} teamId="test"
+      athletes={players} audience="all"/>);
+    expect(html).toMatch(/disabled="">Preview recipients and text/);
+    expect(html).not.toMatch(/Send reminder|unavailable\/internal|Reminder queued/);
+  });
+
+  it("keeps the composer unavailable outside the approved club", () => {
+    expect(renderToStaticMarkup(<CoachParentReminders organizationId="other" teamId="test"
+      athletes={players} audience="all"/>)).toBe("");
+    expect(mocks.load).not.toHaveBeenCalled();
+  });
+
   it("requires both history services to confirm the selected player", async () => {
     renderToStaticMarkup(<CoachParentReminders organizationId={vacavilleId} teamId="test" athletes={players} audience={1}/>);
     const [loadHistory] = mocks.load.mock.lastCall!;
