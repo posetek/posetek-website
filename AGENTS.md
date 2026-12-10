@@ -25,6 +25,46 @@ outside the approved change. The latest production receipt below identifies the 
 also use the current published deploy to carry forward the app and sign-in
 entry. Keep `[skip netlify]` on every source and receipt merge.
 
+## Organization leader signup email choice — December 9, 2026
+
+Production `6b19fac35cbadff7ac64f747` allows a recipient to keep the prefilled email or choose a new dedicated email during an individually approved private signup. The chosen address is used for future sign-in to the assigned club. The protected inventory contains 3,301 application files and 37 local recovery mappings. [Production receipt](docs/releases/receipts/LEADER_SIGNUP_EMAIL_CHOICE_PRODUCTION.json)
+
+## Private organization leader signup links — December 9, 2026
+
+Production `6b19f37bc75f30b6c4b8c3b0` lets PoseTek Admin create private signup links for an organization leader. Each shared link is bound to its invited email and requires verification before the leader can open the club. The protected inventory contains 3,292 application files and 37 local recovery mappings. [Production receipt](docs/releases/receipts/LEADER_PRIVATE_SIGNUP_LINK_PRODUCTION.json)
+
+## Organization leader coach page time — December 9, 2026
+
+Production `6b19f17f470e0514b6483a10` shows Coach page time under Coach activity for both club and team views. The protected inventory contains 3,283 application files and 37 local recovery mappings. [Production receipt](docs/releases/receipts/LEADER_COACH_TIME_PRODUCTION.json)
+
+## Team calendar, change requests and Admin Inbox — December 8, 2026
+
+Production `6b18bff42a5954857726f9c2` serves the per-team calendar and change-request box at `/organization/leader`, which opens on Schedule with Overview second, and the Admin Inbox at `/admin/inbox`, which replaces Schedule requests. The backend packages `coach-schedule-requests` and `organization-leader` were released first. The protected inventory contains 3,280 application files and 37 local recovery mappings. [Production receipt](docs/releases/receipts/TEAM_CALENDAR_AND_INBOX_PRODUCTION.json)
+
+## PoseTek Admin Track Notes — December 7, 2026
+
+Production `6b174258ea45bded5a6f8a25` serves the green-and-white Track Notes design on the deployed Admin tools and the administrator’s Club overview. The protected inventory contains 3,230 application files and 37 local recovery mappings. [Production receipt](docs/releases/receipts/ADMIN_TRACK_NOTES_PRODUCTION.json)
+
+## Organization leader active players — December 6, 2026
+
+Production `6b160d3857f3251696dd7009` serves the expandable Active players list and readable report tabs at `/organization/leader`. The list follows the selected team and reporting period. The protected inventory contains 3,206 application files and 37 local recovery mappings. [Production receipt](docs/releases/receipts/ORGANIZATION_LEADER_ACTIVE_PLAYERS_PRODUCTION.json)
+
+## Organization leader dashboard — December 6, 2026
+
+Production `6b1600bb836de17e7738fb51` serves organization leader sign-in, read-only Admin preview, and weekly schedules. The protected baseline contains 3,202 application files and 37 local recovery mappings. [Production receipt](docs/releases/receipts/ORGANIZATION_LEADER_DASHBOARD_PRODUCTION.json)
+
+## Signed-in coach follow-up — December 6, 2026
+
+[Production receipt](docs/releases/receipts/COACH_LIVE_FOLLOW_UP_PRODUCTION.json) for deployment `6b15fd381da87a58a68b2864`. Athlete Follow Up reads current sign-in, completion and timer evidence for the coach’s authorized roster. The signed-in page checks every minute while open. Testing and offline reports retain their publication snapshots.
+
+## Coach results and staff SMS policies — December 6, 2026
+
+Production `6b15c5ba5d2e135d7a4f9c1f` serves the signed-in Team Results opening and the two public staff SMS pilot policies. The protected baseline contains 3,110 files and 37 recovery mappings. [Production receipt](docs/releases/receipts/COACH_RESULTS_AND_STAFF_SMS_POLICIES_PRODUCTION.json)
+
+## Coach schedule requests and texting availability — December 3, 2026
+
+Production `6b120c9ad3a27e27546c5bc1` serves team-scoped schedule requests, the staff review queue and disabled family texting controls. The protected baseline contains 3,102 files and 37 recovery mappings. [Production receipt](docs/releases/receipts/COACH_SCHEDULE_REQUESTS_AND_TEXTING_STATUS_PRODUCTION.json)
+
 ## Signed-in coach report — December 2, 2026
 
 Production `6b10d4ea75a045188a148c37` serves [the coach report](https://posetek.net/coach-report) on runtime `1f5ade8`. The protected baseline contains 3,070 files and 37 local recovery mappings. [Source PR #198](https://github.com/posetek/posetek-website/pull/198) · [Production receipt](docs/releases/receipts/SIGNED_IN_COACH_REPORT_PRODUCTION.json)

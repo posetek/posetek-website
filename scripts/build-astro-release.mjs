@@ -5,7 +5,7 @@ import { readFile, writeFile, readdir, mkdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { sha1, containedPath, assertPlainPath, mergeAstroAssets } from "./astro-assets.mjs";
+import { sha1, containedPath, assertPlainPath, mergeAstroAssets, STAFF_SMS_DOCUMENTS } from "./astro-assets.mjs";
 import { readAstroMarketingSnapshot } from "./astro-marketing-snapshot.mjs";
 import { ICON_ASSETS } from "./website-icons.mjs";
 
@@ -44,10 +44,10 @@ export async function composeAstroRelease(root, { marketingSnapshot, preserveIso
       if (path === "/_astro" && item.isDirectory()) continue;
       if (path === "/brand" && item.isDirectory()) { await inspect(join(directory, item.name), path); continue; }
       if (path === "/coaches" && item.isDirectory()) { await inspect(join(directory, item.name), path); continue; }
-      if (item.isFile() && ICON_ASSETS.includes(path)) {
+      if (item.isFile() && (ICON_ASSETS.includes(path) || STAFF_SMS_DOCUMENTS.includes(path))) {
         const expected = await readFile(containedPath(source, path));
         const actual = await readFile(containedPath(output, path));
-        if (sha1(expected) !== sha1(actual) || expected.length !== actual.length) throw Error("Website icon not verified: " + path);
+        if (sha1(expected) !== sha1(actual) || expected.length !== actual.length) throw Error("Public file not verified: " + path);
         continue;
       }
       if (!item.isFile() || !entries.has(path)) throw new Error("Unexpected Astro release output: " + path);

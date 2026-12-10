@@ -3,8 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { clubCall } from "../../lib/organization-data";
 import { getAdminLeaderPreviewAccess, getOrganizationLeaderAccess } from "../../lib/organization-leader-access";
 import { checkReport, getLeaderReport, getRecoveryPlayers, reportDates, reportWeek, validReportDates } from "./leaderReport";
-import type { CoachOutreach, LeaderQuery, LeaderReport, Metrics } from "./leaderReport";
-import { CoachActivity, CoachRanking, TeamActivity } from "./LeaderActivity";
+import type { CoachOutreach, LeaderQuery, LeaderReport, Metrics, TeamMetrics, TeamPlayerRow } from "./leaderReport";
+import { CoachActivity, CoachRanking, TeamActivity, TeamPlayers } from "./LeaderActivity";
 
 const { invoke, callable } = vi.hoisted(() => {
   const invoke = vi.fn();
@@ -20,6 +20,10 @@ const coach: CoachOutreach = { coachUid: "coach-a", coachName: "Coach A", teamId
   sentPlayers: 9, deliveredPlayers: 7, unavailablePlayers: 3, lastSentAtMs: Date.parse("2026-11-30T00:15:00Z"), coverage: "complete" };
 const report: LeaderReport = { ...query, organizationName: "Club A", teams: [{ id: "team-a", name: "Team A" }],
   totals, teamRows: [{ ...totals, teamName: "Team A", teamId: "team-a" }], coachActivity: { outreach: [coach], ranking: [] } };
+const athlete: TeamPlayerRow = { teamId: "team-a", displayName: "Alex Green",
+  signIn: { status: "recorded", lastSignInAtMillis: Date.parse("2026-12-03T00:30:00Z") },
+  activeMinutes: 12.5, lastActiveDate: "2026-11-26", workoutsStarted: 3, workoutsCompleted: 2 };
+
 beforeEach(() => vi.clearAllMocks());
 
 describe("organization leader report contract", () => {
@@ -70,6 +74,15 @@ describe("organization leader report contract", () => {
     expect(() => checkReport({ ...scoped, teamRows: [{ ...report.teamRows[0], teamId: null }] }, scoped)).toThrow();
     expect(() => checkReport({ ...scoped, coachActivity: { ...report.coachActivity, outreach: [{ ...coach, teamId: "other" }] } }, scoped)).toThrow();
   });
+  it("only accepts complete named rosters within the requested team and permits older aggregate reports", () => {
+    const scopedQuery = { ...query, teamId: "team-a" };
+    const scoped = { ...report, teamId: "team-a", totals: { ...totals, roster: 1 } };
+    expect(checkReport(scoped, scopedQuery)).toBe(scoped);
+    expect(checkReport({ ...scoped, playerRows: [athlete] }, scopedQuery).playerRows).toEqual([athlete]);
+    expect(() => checkReport({ ...report, playerRows: [athlete] }, query)).toThrow();
+    expect(() => checkReport({ ...scoped, playerRows: [{ ...athlete, teamId: "other" }] }, scopedQuery)).toThrow();
+    expect(() => checkReport({ ...scoped, playerRows: [] }, scopedQuery)).toThrow();
+  });
   it("requires confirmation of the requested club and explicit preview role", async () => {
     const preview = { role: "admin-preview", organizationId: "club-a", organizationName: "Club A" };
     mockedCall.mockResolvedValueOnce(preview);
@@ -85,6 +98,36 @@ describe("organization leader report contract", () => {
     await expect(getLeaderReport(query, true)).resolves.toBe(report);
     expect(invoke).toHaveBeenCalledWith({ organizationId: "club-a", startDate: query.startDate, endDate: query.endDate, adminPreview: true });
   });
+  it("requests active profiles only on opt-in, with the same scope, dates and count as the report", async () => {
+    const active = { displayName: "Sample Player", teamId: "team-a", activeMinutes: 0.01, lastActiveDate: query.startDate };
+    const requested = { ...query, includeActivePlayers: true } as const;
+    const data = { ...report, totals: { ...totals, activePlayers: 2 }, activePlayerRows: [active, { ...active, teamId: null }] };
+    invoke.mockResolvedValue({ data });
+    await expect(getLeaderReport(requested)).resolves.toBe(data);
+    expect(invoke).toHaveBeenCalledWith({ organizationId: query.organizationId, startDate: query.startDate, endDate: query.endDate, includeActivePlayers: true });
+    expect(() => checkReport(data, query)).toThrow();
+    expect(() => checkReport(data, { ...requested, organizationId: "other" })).toThrow();
+    expect(() => checkReport({ ...data, activePlayerRows: [active] }, requested)).toThrow();
+    for (const invalid of [{ teamId: "other-team" }, { activeMinutes: 0 }, { activeMinutes: NaN }, { displayName: " " },
+      { lastActiveDate: "2026-11-24" }, { lastActiveDate: "2026-12-02" }, { lastActiveDate: "yesterday" }]) {
+      expect(() => checkReport({ ...data, activePlayerRows: [active, { ...active, ...invalid }] }, requested)).toThrow();
+    }
+    const team = { organizationId: query.organizationId, teamId: "team-a", period: "allTime", includeActivePlayers: true } as const;
+    const teamData = { ...data, teamId: team.teamId, period: team.period, activePlayerRows: [active, { ...active, lastActiveDate: null }] };
+    invoke.mockResolvedValueOnce({ data: teamData });
+    await expect(getLeaderReport(team, true)).resolves.toBe(teamData);
+    expect(invoke).toHaveBeenCalledWith({ ...team, adminPreview: true });
+    expect(() => checkReport({ ...teamData, activePlayerRows: data.activePlayerRows }, team)).toThrow();
+  });
+  it("distinguishes legacy, unmeasured and empty activity lists", () => {
+    const requested = { ...query, includeActivePlayers: true } as const;
+    expect(checkReport(report, requested)).toBe(report);
+    const missing = { ...report, totals: { ...totals, usageComplete: false, activePlayers: null }, activePlayerRows: null };
+    expect(checkReport(missing, requested)).toBe(missing);
+    expect(() => checkReport({ ...missing, activePlayerRows: [] }, requested)).toThrow();
+    const empty = { ...report, totals: { ...totals, activePlayers: 0 }, activePlayerRows: [] };
+    expect(checkReport(empty, requested)).toBe(empty);
+  });
   it("retrieves player choices separately, without using club administration data", async () => {
     mockedCall.mockResolvedValueOnce({ organizationId: "other", players: [] });
     await expect(getRecoveryPlayers("club-a")).rejects.toThrow();
@@ -95,6 +138,31 @@ describe("organization leader report contract", () => {
 });
 
 describe("organization leader evidence", () => {
+  it("presents account sign-in separately from period activity and preserves duplicate names", () => {
+    const players: TeamPlayerRow[] = [athlete,
+      { ...athlete, displayName: "Same Name", activeMinutes: null, lastActiveDate: null,
+        signIn: { status: "unknown", lastSignInAtMillis: null }, workoutsCompleted: null, workoutsStarted: null },
+      { ...athlete, displayName: "Same Name", activeMinutes: 0, lastActiveDate: null,
+        signIn: { status: "none", lastSignInAtMillis: null } },
+      { ...athlete, displayName: "", activeMinutes: 0.01, signIn: { status: "unlinked", lastSignInAtMillis: null } }];
+    const html = renderToStaticMarkup(<TeamPlayers report={{...report, teamId: "team-a", playerRows: players, totals: { ...totals, roster: 4 }}}/>);
+    expect(html).toContain("Player activity for Team A");
+    expect(html).toMatch(/<time dateTime="2026-12-03T00:30:00.000Z">Dec 2, 2026, 4:30 PM/);
+    expect(html).toContain("12.5 min"); expect(html).toContain("2 completed"); expect(html).toContain("3 started");
+    expect(html).toContain('dateTime="2026-11-26">Nov 26, 2026</time>');
+    expect(html).toContain("Unnamed player"); expect(html).toContain("&lt;0.1 min");
+    expect(html).toContain("No linked account"); expect(html).toContain("No recorded sign-in");
+    expect(html.match(/scope="row">Same Name/g)).toHaveLength(2);
+    expect(html).toContain(">0 min</strong>");
+    expect(html.indexOf(">0 min</strong>")).toBeLessThan(html.indexOf("Tracking unavailable"));
+    expect(html).toContain("Completions unavailable"); expect(html).toContain("Starts unavailable");
+  });
+  it("keeps legacy, empty and organization-wide roster states distinct", () => {
+    const scoped = { ...report, teamId: "team-a" };
+    expect(renderToStaticMarkup(<TeamPlayers report={scoped}/>)).toContain("Player activity is unavailable");
+    expect(renderToStaticMarkup(<TeamPlayers report={{ ...scoped, playerRows: [], totals: { ...totals, roster: 0 } }}/>)).toContain("No players on this team");
+    expect(renderToStaticMarkup(<TeamPlayers report={{ ...report, playerRows: [athlete] }}/>)).toBe("");
+  });
   it("puts distinct sent players against the roster and separates confirmed deliveries and unavailable players", () => {
     const html = renderToStaticMarkup(<CoachActivity dates={query} rows={[coach]}/>);
     expect(html).toContain("9 of 12");
@@ -131,6 +199,41 @@ describe("organization leader evidence", () => {
     expect(html).toContain("Organization total"); expect(html).toContain("Unassigned players");
     const absent = renderToStaticMarkup(<TeamActivity rows={[{ ...report.teamRows[0], collectedPlayers: 0, activePlayers: 0 }]} onTeam={() => {}}/>);
     expect(absent).toMatch(/data-label="Player activity"><strong>Unavailable/);
+  });
+  it("leads with the supplied total and previews the highest and lowest measured roster shares", () => {
+    const teams = [
+      { teamId: "c", teamName: "C", roster: 3, activePlayers: 1 },
+      { teamId: "d", teamName: "D", roster: 9, activePlayers: 3 },
+      { teamId: "a", teamName: "A", roster: 1000, activePlayers: 331 },
+      { teamId: "b", teamName: "B", roster: 4, activePlayers: 0 },
+      { teamId: "e", teamName: "E", roster: 8, activePlayers: 0, collectedPlayers: 0 },
+      { teamId: "f", teamName: "F", roster: 0, activePlayers: 0, collectedPlayers: 0 },
+      { teamId: null, teamName: "Unassigned", roster: 2, activePlayers: 2 },
+    ].map(data => ({ ...totals, collectedPlayers: data.roster, ...data }));
+    const html = renderToStaticMarkup(<TeamActivity rows={teams} clubTotals={totals} onTeam={() => {}}/>);
+    const [preview, expanded] = html.split('<details class="leader-team-disclosure">');
+    expect(preview.indexOf("Organization total")).toBeLessThan(preview.indexOf("Highest engagement"));
+    expect(preview).toContain("8 of 12 (67%)");
+    expect(preview).toMatch(/Highest engagement.*2 teams tied.*?>C<.*1 of 3 \(33%\) active/);
+    expect(preview).toMatch(/Lowest engagement.*?>B<.*0 of 4 \(0%\) active/);
+    expect(preview).not.toContain("Unassigned players");
+    expect(expanded).toContain("<summary>All 6 teams</summary>");
+    expect([...expanded.matchAll(/class="leader-team-link">([A-F])</g)].map(match => match[1])).toEqual(["C", "D", "A", "B", "E", "F"]);
+    expect(expanded).toContain("Engagement unavailable");
+    expect(expanded).toContain("No rostered players");
+    expect(expanded).toContain("Unassigned players");
+  });
+  it("handles tied, unrankable and single-team reports without claiming misleading extremes", () => {
+    const selection = (rows: TeamMetrics[], clubTotals?: Metrics) => renderToStaticMarkup(<TeamActivity rows={rows} clubTotals={clubTotals} onTeam={() => {}}/>);
+    const team = report.teamRows[0];
+    const tied = selection([team, { ...team, teamId: "b", teamName: "B" }], totals);
+    expect(tied).toContain("Tied engagement");
+    expect(tied).not.toContain("Lowest engagement");
+    expect(selection([{ ...team, usageComplete: false }], totals)).toContain("Engagement rankings are unavailable");
+    const single = selection([team]);
+    expect(single).toContain(team.teamName);
+    expect(single).not.toContain("Organization total");
+    expect(single).not.toContain("<details");
   });
   it("keeps known unavailability and missing eligibility history visible on the same row", () => {
     const html = renderToStaticMarkup(<CoachActivity dates={query} rows={[{ ...coach, unavailablePlayers: 2, eligibilityUnknownPlayers: 1 }]}/>);

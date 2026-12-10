@@ -1,4 +1,5 @@
 @use "./leader-metric-opening";
+@use "./leader-report-motion";
 
 .pt-organization-leader {
   --forest: var(--tn-forest);
@@ -69,14 +70,16 @@
   .leader-metrics dt, .leader-metrics small { color: var(--muted); font-size: 13px; }
   .leader-metrics dd { margin: 6px 0 4px; font: 700 clamp(26px,2.8vw,40px)/1.13 var(--tn-display); color: var(--forest); letter-spacing: -.055em; }
   .leader-charts {
+    --surface-0: var(--tn-paper);
     --surface-1: var(--tn-paper);
     --surface-2: var(--tn-tint);
     --surface-border: var(--edge);
     --text-primary: var(--tn-forest);
-    --text-muted: var(--muted);
+    --text-muted: var(--tn-muted);
     --accent: var(--tn-green);
     --radius-md: 0;
     --radius-sm: 0;
+    color-scheme: light;
     min-width: 0;
     margin: 22px 0 18px;
     .insights-card h2 { font: 700 clamp(19px, 1.6vw, 24px)/1.18 var(--tn-display); letter-spacing: -.04em; }
@@ -90,8 +93,11 @@
     @media (max-width: 520px) { .insights-breakdown-body { grid-template-columns: 1fr; } }
   }
   .leader-chart-tabs { display: flex; border-bottom: 1px solid var(--edge); gap: 4px; }
-  .leader-chart-tabs button { flex: 1; min-height: 48px; padding: 8px; background: transparent; color: var(--muted); border: 0; border-bottom: 3px solid transparent; font: inherit; font-size: 14px; }
+  .leader-chart-tabs button { flex: 1; min-height: 48px; padding: 8px; background: var(--tn-paper); color: var(--tn-ink); border: 0; border-bottom: 3px solid transparent; font: inherit; font-size: 14px; }
+  .leader-chart-tabs button[aria-selected="false"]:hover { background: var(--tn-tint); }
   .leader-chart-tabs button[aria-selected="true"] { color: var(--tn-paper); border-bottom-color: var(--tn-lime); background: var(--forest); font-weight: 800; }
+  .leader-chart-tabs button:focus-visible { outline: 3px solid var(--tn-green); outline-offset: -4px; }
+  .leader-chart-tabs button[aria-selected="true"]:focus-visible { outline-color: var(--tn-lime); }
   .leader-table { margin-top: 14px; width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; font-variant-numeric: tabular-nums; }
   .leader-table th, .leader-table td { padding: 12px 10px; border-top: 1px solid var(--edge); vertical-align: middle; overflow-wrap: anywhere; }
   .leader-table thead th { background: var(--tn-tint); color: var(--muted); font-size: 12px; font-weight: 650; }
@@ -117,6 +123,9 @@
   .leader-charts .daily-usage-segment, .leader-charts .daily-usage-segment button { border-radius: 0; }
   .leader-charts .daily-usage-segment button { min-height: 44px; }
   .leader-charts .daily-usage-segment button[aria-pressed="true"] { background: var(--forest); color: var(--tn-paper); }
+  @media (forced-colors: active) {
+    :is(nav, .leader-chart-tabs, .daily-usage-segment) button:is([aria-current="page"], [aria-selected="true"], [aria-pressed="true"]) { text-decoration: underline; }
+  }
   [role="alert"] { border-left: 3px solid #973627; padding-left: 12px; color: #7b2f24; }
   .leader-sr { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
   @media (min-width: 1051px) {
@@ -142,7 +151,7 @@
     .leader-filters, .leader-panel, .account-recovery { padding: 14px; }
     .leader-refresh { margin-inline-start: auto; }
     .leader-filters label { flex: 1 1 125px; max-width: 100%; }
-    .leader-filters select { width: 100%; min-width: 0; text-overflow: ellipsis; }
+    .leader-filters select { width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     .leader-filters form { width: 100%; }
     .leader-filters :is(input, select), .account-recovery :is(select, textarea) { font-size: 16px; }
     .leader-dates { padding: 0; }

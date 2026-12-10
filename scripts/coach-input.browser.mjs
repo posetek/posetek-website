@@ -27,12 +27,17 @@ async function demoPage(t, engine, width, reducedMotion) {
   return page;
 }
 
+async function openCoachesInput(page) {
+  await page.getByRole("button", { name: "Close Team Results" }).click();
+  await page.getByRole("button", { name: "Coaches Input", exact: true }).click();
+}
+
 for (const [engine, width] of [[chromium, 1320], [webkit, 320]]) {
   test(`Switching a report team keeps the active dialog open in ${engine.name()}`, async t => {
     const page = await demoPage(t, engine, width, "no-preference");
     await page.goto(url);
-    for (const section of ["Coaches Input", "Team Results", "Schedule", "Athlete Follow Up"]) {
-      if (section === "Schedule" || section === "Athlete Follow Up")
+    for (const section of ["Team Results", "Coaches Input", "Schedule", "Athlete Follow Up"]) {
+      if (section !== "Team Results")
         await page.getByRole("button", { name: section, exact: true }).click();
       const dialog = page.getByRole("dialog", { name: section });
       await dialog.waitFor();
@@ -44,13 +49,16 @@ for (const [engine, width] of [[chromium, 1320], [webkit, 320]]) {
         assert.equal(await page.evaluate(() => document.activeElement?.textContent), name);
       }
       await dialog.press("Escape");
+      await dialog.waitFor({ state: "hidden" });
+      assert.equal(await page.getByRole("dialog").count(), 0);
+      const card = page.getByRole("button", { name: section, exact: true });
+      assert(await card.evaluate(element => document.activeElement === element));
     }
   });
 
   test(`Schedule starts with the selected team's week in ${engine.name()}`, async t => {
     const page = await demoPage(t, engine, width, "reduce");
     await page.goto(url);
-    await page.getByRole("dialog", { name: "Coaches Input" }).press("Escape");
     await page.getByRole("dialog", { name: "Team Results" }).press("Escape");
     const card = page.getByRole("button", { name: "Schedule", exact: true });
     await card.press("Enter");
@@ -92,6 +100,7 @@ for (const [engine, width] of [[chromium, 1320], [webkit, 320]]) {
     await page.goto(url);
     const dialog = page.getByRole("dialog", { name: "Coaches Input" });
     await page.waitForFunction(() => window.coachAnimationStarts.some(event => event.name === "tn-coach-develop"));
+    await openCoachesInput(page);
     const tabs = dialog.getByRole("tab");
     const otherTeam = await tabs.nth(1).innerText();
     await tabs.first().press("End");
@@ -101,13 +110,16 @@ for (const [engine, width] of [[chromium, 1320], [webkit, 320]]) {
     await page.waitForFunction(() => window.coachAnimationStarts.some(event =>
       event.name === "tn-coach-ink-press" && event.target === "coach-focus-A-letter"));
     const openings = await page.evaluate(() => window.coachAnimationStarts.filter(event => event.name === "tn-coach-develop"));
-    assert.deepEqual(openings.map(({ heading, pseudo }) => [heading, pseudo]), [["coach-input-title", "::after"]]);
+    assert.deepEqual(openings.map(({ heading, pseudo }) => [heading, pseudo]), [["cr-dialog-heading", "::after"]]);
   });
   test(`blank coaching notes and custom focus in ${engine.name()} at ${width}px`, async t => {
     const page = await demoPage(t, engine, width, "reduce");
     await page.goto(url);
     const dialog = page.getByRole("dialog", { name: "Coaches Input" });
     const player = dialog.getByRole("button", { name: /Player 01 .*input/i });
+    const openingRule = page.getByRole("dialog", { name: "Team Results" }).locator(".tn-coach-rule");
+    assert.equal(await openingRule.evaluate(rule => getComputedStyle(rule, "::after").animationName), "none");
+    await openCoachesInput(page);
     await player.waitFor();
     // Embedded type must load even when the browser blocks every asset request.
     const fonts = await page.evaluate(async () => {
@@ -118,7 +130,6 @@ for (const [engine, width] of [[chromium, 1320], [webkit, 320]]) {
       return faces.map(group => group.length > 0 && group.every(face => face.status === "loaded"));
     });
     assert.deepEqual(fonts, [true, true]);
-    assert.equal(await dialog.locator(".tn-coach-opening").evaluate(rule => getComputedStyle(rule, "::after").animationName), "none");
     await player.click();
     const choices = dialog.getByRole("group", { name: "Choose a training focus" });
     const [a, b, custom] = await choices.getByRole("button").all();
@@ -179,6 +190,7 @@ for (const [engine, width] of [[chromium, 1320], [webkit, 320]]) {
       await saveChanges.click();
       await savedPlayer.waitFor();
       await page.reload();
+      await openCoachesInput(page);
       await savedPlayer.click();
       assert.equal(await option.getAttribute("aria-pressed"), "true");
       assert.equal(await option.textContent(), title);
@@ -198,6 +210,7 @@ for (const [engine, width] of [[chromium, 1320], [webkit, 320]]) {
     await saveChanges.click();
     await savedPlayer.waitFor();
     await page.reload();
+    await openCoachesInput(page);
     await savedPlayer.click();
     assert.equal(await custom.getAttribute("aria-pressed"), "true");
     assert.equal(await categories.getByRole("button", { name: category, exact: true }).getAttribute("aria-pressed"), "true");

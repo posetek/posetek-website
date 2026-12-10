@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ScheduleChangeRequest } from "./share/ScheduleChangeRequest";
 import { clubCall } from "../../lib/organization-data";
 import { auth } from "../../lib/firebase";
 import { useReadOnlyReport } from "../../lib/useReadOnlyReport";
 import { ScheduleBrowser, ScheduleTeamWeek, ScheduleWeek } from "./share/CoachSchedule";
+import { ScheduleChangeRequest } from "./share/ScheduleChangeRequest";
 import { activeProgram, calendarEvents, playerSchedule, scheduleDate } from "./share/scheduleModel";
 import { hasUnlinkedReceipt, readRosterProfiles, readRosterWeek, teamCalendarReader, verifyScheduleGrant, type RosterWeekRead } from "./scheduleReads";
 

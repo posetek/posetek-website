@@ -52,6 +52,7 @@ export async function loadTeamReport(eventId:string|null,preview=false):Promise<
 export type Metric="duration"|"processing"|"wall"|"thermal"|"memory"|"frames"|"calls";
 export const METRICS:Record<Metric,{label:string;unit:string}>={duration:{label:"All timing",unit:"Seconds"},processing:{label:"Processing time",unit:"Seconds"},wall:{label:"Total run time",unit:"Seconds"},thermal:{label:"Heat",unit:"Thermal state at run end"},memory:{label:"Peak memory",unit:"MiB"},frames:{label:"Frame reads",unit:"Reads"},calls:{label:"Model calls",unit:"Calls"}};
 export const THERMAL=["nominal","fair","serious","critical"];
+export const STATION_COLORS = ["var(--station-one, #7eddaf)", "var(--station-two, #86b9f7)", "var(--station-three, #edbf78)"];
 export function metricValue(r:TeamRun,metric:Metric):number|null {
   if(metric==="thermal")return r.thermalEnd&&THERMAL.includes(r.thermalEnd)?THERMAL.indexOf(r.thermalEnd):null;
   const value=metric==="duration"?r.durationMs:metric==="processing"?r.processingMs:metric==="wall"?r.wallMs:metric==="memory"?r.sampledPeakBytes:metric==="frames"?r.framesDecoded:r.modelCalls;

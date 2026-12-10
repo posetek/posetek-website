@@ -24,6 +24,29 @@ const report: LeaderReport = {
 const render = (view: ChartView, input = report) => renderToStaticMarkup(<LeaderCharts report={input} view={view} onView={() => {}}/>);
 
 describe("organization leader charts", () => {
+  it("puts the three most recently active profiles under Players and keeps the full list collapsed", () => {
+    const activePlayerRows = Array.from({ length: 31 }, (_, index) => ({
+      displayName: "Roster Player " + index, teamId: index === 30 ? null : "local-team",
+      activeMinutes: index / 10 + 0.01, lastActiveDate: index === 2 || index === 30 ? report.endDate : day.date,
+    }));
+    const input = { ...report, teamId: null, totals: { ...report.totals, roster: 31, activePlayers: 31, collectedPlayers: 31 }, activePlayerRows };
+    const html = render("players", input);
+    expect(html).toContain("Show all 31 active players");
+    expect(html).toContain('aria-expanded="false"');
+    expect(html.match(/<th scope="row">Roster Player (\d+)/g)).toEqual([30, 2, 29].map(i => '<th scope="row">Roster Player ' + i));
+    expect(html.indexOf("Roster Player 30")).toBeLessThan(html.indexOf("Player engagement"));
+    expect(html).toContain('data-label="Team">Unassigned');
+    for (const view of ["usage", "workouts"] as const) expect(render(view, input)).not.toContain("Roster Player");
+  });
+  it("shows small lists directly and distinguishes positive sub-minute activity, known zero and unavailable", () => {
+    const player = { displayName: "Sample player", teamId: report.teamId, activeMinutes: 0.01, lastActiveDate: null };
+    const html = render("players", { ...report, activePlayerRows: [player, player] });
+    expect(html.match(/<th scope="row">Sample player/g)).toHaveLength(2);
+    expect(html).toContain("&lt;0.1 min");
+    expect(html).not.toContain("Show all");
+    expect(render("players", { ...report, activePlayerRows: [] })).toContain("No players had measured activity");
+    for (const value of [null, undefined]) expect(render("players", { ...report, activePlayerRows: value })).toContain("Active player names are unavailable");
+  });
   it("uses Admin tabs and charts for period engagement and daily distinct players", () => {
     const html = render("players");
     expect(html).toContain('aria-label="Report charts"');
@@ -88,20 +111,36 @@ describe("organization leader charts", () => {
     const days = [{ ...day, date: "2026-11-01", activeMinutes: null, activePlayers: null, collectedPlayers: 0, featureMinutes: null }, report.daily![1]];
     expect(render("players", { ...report, daily: days })).toContain('<th scope="row">Nov 1</th><td>Not collected</td><td>0</td>');
   });
-  it("compares teams only at organization scope and preserves independent team coverage", () => {
-    const teamRows = Array.from({ length: 9 }, (_, i) => ({ ...report.totals, teamId: String(i), teamName: "Team " + i,
-      usageComplete: i !== 5, workoutsComplete: i !== 7 }));
+  it("plots every team and unassigned players using measured counts, including activity beyond the first eight teams", () => {
+    const teamRows = Array.from({ length: 10 }, (_, index) => ({ ...report.totals, teamId: String(index), teamName: "Team " + index,
+      activePlayers: index === 8 ? 3 : 1, workoutsStarted: index === 8 ? 11 : 0, workoutsCompleted: index === 8 ? 4 : 0,
+      usageComplete: index !== 5, workoutsComplete: index !== 7 }));
     const organization = { ...report, teamId: null, teamRows: [...teamRows.reverse(), { ...report.totals, teamId: null, teamName: "Unassigned" }] };
     const players = render("players", organization), workouts = render("workouts", organization);
-    expect(players).toContain("Player activity by team");
-    expect(players).toContain("first 8 of 9 teams alphabetically");
-    expect(players).toContain('<th scope="row">Team 5</th><td>Unavailable</td><td>4</td>');
-    expect(players).not.toContain('<th scope="row">Team 8</th>');
-    expect(players).not.toContain('<th scope="row">Unassigned</th>');
-    expect(workouts).toContain("Workout activity by team");
+    for (const html of [players, workouts]) {
+      expect(html).toContain("10 teams + unassigned players");
+      for (const row of teamRows) expect(html).toContain('<th scope="row">' + row.teamName + '</th>');
+      expect(html).toContain('<th scope="row">Unassigned players</th>');
+      expect(html).toContain('role="region" aria-label="');
+    }
+    expect(players).toContain('<th scope="row">Team 5</th><td>Unavailable</td><td>4<span');
+    expect(players.indexOf('scope="row">Team 8')).toBeLessThan(players.indexOf('scope="row">Team 0'));
+    expect(workouts).toMatch(/scope="row">Team 8<\/th><td>11<span[^]*?width:100%[^]*?<\/td><td>4<span[^]*?width:36\.36/);
+    expect(workouts).toMatch(/scope="row">Team 0<\/th><td>0<span[^>]*><\/span><\/td><td>0<span/);
     expect(workouts).toContain('<th scope="row">Team 7</th><td>Unavailable</td><td>Unavailable</td>');
+    const workoutOrder = ["Team 8", "Unassigned players", "Team 0", "Team 9", "Team 7"];
+    const offsets = workoutOrder.map(label => workouts.indexOf('<th scope="row">' + label + '</th>'));
+    expect(offsets).toEqual([...offsets].sort((a, b) => a - b));
     expect(render("players", { ...organization, teamId: "5" })).not.toContain("Player activity by team");
-    expect(render("workouts", { ...organization, teamRows: organization.teamRows.slice(0, 1) })).not.toContain("Workout activity by team");
+    expect(render("workouts", { ...organization, teamRows: [] })).not.toContain("Workout activity by team");
+  });
+  it("shows completions for a single team in a period with no starts and handles incomplete legacy counts", () => {
+    const row = { ...report.totals, teamId: "only", teamName: "Only team", workoutsStarted: 0, workoutsCompleted: 2 };
+    const html = render("workouts", { ...report, teamId: null, teamRows: [row] });
+    expect(html).toContain("1 team");
+    expect(html).toMatch(/Only team<\/th><td>0<span[^>]*><\/span><\/td><td>2<span[^]*?width:100%/);
+    Reflect.deleteProperty(row, "workoutsStarted");
+    expect(render("workouts", { ...report, teamId: null, teamRows: [row] })).toContain('Only team</th><td>Unavailable</td><td>2<span');
   });
   it("distinguishes player status, event outcomes, unknown type and date-based starts/completions", () => {
     const html = render("workouts");

@@ -1,3 +1,47 @@
+## Organization leader signup email choice — December 9, 2026
+
+Production `6b19fac35cbadff7ac64f747` allows a recipient to keep the prefilled email or choose a new dedicated email during an individually approved private signup. The chosen address is used for future sign-in to the assigned club. The protected inventory contains 3,301 application files and 37 local recovery mappings. [Production receipt](docs/releases/receipts/LEADER_SIGNUP_EMAIL_CHOICE_PRODUCTION.json)
+
+## Private organization leader signup links — December 9, 2026
+
+Production `6b19f37bc75f30b6c4b8c3b0` lets PoseTek Admin create private signup links for an organization leader. Each shared link is bound to its invited email and requires verification before the leader can open the club. The protected inventory contains 3,292 application files and 37 local recovery mappings. [Production receipt](docs/releases/receipts/LEADER_PRIVATE_SIGNUP_LINK_PRODUCTION.json)
+
+## Organization leader coach page time — December 9, 2026
+
+Production `6b19f17f470e0514b6483a10` shows Coach page time under Coach activity for both club and team views. The protected inventory contains 3,283 application files and 37 local recovery mappings. [Production receipt](docs/releases/receipts/LEADER_COACH_TIME_PRODUCTION.json)
+
+## Team calendar, change requests and Admin Inbox — December 8, 2026
+
+Production `6b18bff42a5954857726f9c2` serves both parts. Organization leaders land on a calendar for one team at a time: a month on wide screens and a week on phones, with team training and PoseTek sessions in different colours and each session opening its workouts. A box above the calendar sends PoseTek a note asking for a schedule change. Overview is the second tab.
+
+PoseTek Admin has an Inbox in place of Schedule requests. It lists coach schedule requests and leader notes together. Staff claim a request, release it or mark it complete, and the Inbox tab shows how many arrived since they last looked. That marker is kept per browser. Leaders receive workout content only for shared, unedited team builds; an individual or athlete-edited workout appears as “Individual session” with no content. [Production receipt](docs/releases/receipts/TEAM_CALENDAR_AND_INBOX_PRODUCTION.json)
+
+## PoseTek Admin Track Notes — December 7, 2026
+
+Production `6b174258ea45bded5a6f8a25` serves the green-and-white Track Notes design on the deployed Admin tools and the administrator’s Club overview. The protected inventory contains 3,230 application files and 37 local recovery mappings. [Production receipt](docs/releases/receipts/ADMIN_TRACK_NOTES_PRODUCTION.json) [Local preview instructions](app/scripts/admin-activity-fixtures/README.md)
+
+## Coach schedule requests and texting availability
+
+Signed-in coaches can ask PoseTek staff to review a schedule change. Staff review these requests in the Admin Inbox, which replaced Schedule requests on December 8. Team texting displays a coming-soon notice on coach reports. [Release receipt](docs/releases/receipts/COACH_SCHEDULE_REQUESTS_AND_TEXTING_STATUS_PRODUCTION.json)
+
+## Organization leader active players — December 6, 2026
+
+Production `6b160d3857f3251696dd7009` serves the expandable Active players list and readable report tabs at `/organization/leader`. The list follows the selected team and reporting period. The protected inventory contains 3,206 application files and 37 local recovery mappings. [Production receipt](docs/releases/receipts/ORGANIZATION_LEADER_ACTIVE_PLAYERS_PRODUCTION.json)
+
+## Organization leader dashboard — December 6, 2026
+
+Organization leaders sign in at `/organization/leader` to view their organization. The Schedule tab became the per-team calendar and the landing tab on December 8. PoseTek Admin provides a read-only organization preview. New-owner email invitations are pending mail setup and qualification. [Production receipt](docs/releases/receipts/ORGANIZATION_LEADER_DASHBOARD_PRODUCTION.json)
+
+## Signed-in coach follow-up — December 6, 2026
+
+[Production receipt](docs/releases/receipts/COACH_LIVE_FOLLOW_UP_PRODUCTION.json) for deployment `6b15fd381da87a58a68b2864`. Athlete Follow Up reads current sign-in, completion and timer evidence for the coach’s authorized roster. The signed-in page checks every minute while open. Testing and offline reports retain their publication snapshots.
+
+## Coach report opening and staff SMS policies — December 6, 2026
+
+The signed-in report opens Team Results first in production. The [staff SMS terms](https://posetek.net/staff-sms-terms) and [staff SMS privacy policy](https://posetek.net/staff-sms-privacy) are public. [Production receipt](docs/releases/receipts/COACH_RESULTS_AND_STAFF_SMS_POLICIES_PRODUCTION.json)
+
+After a team report loads, Team Results opens first. Closing it returns focus to the Team Results card on the report home. Coaches Input opens from its own card. The signed-in and standalone readers share this navigation.
+
 ## Signed-in James Logan coach report — December 2, 2026
 
 The signed-in reader checks the coach’s current team grants before opening Schedule, Team Results, Coaches Input or Athlete Follow Up. The school rollout and its read-only metadata check are documented in [the coach schedule runbook](ops/club-organization/COACH_SCHEDULE_ROLLOUT.md). The named activation flow opens the verified school’s available team reports. The public synthetic demo has a separate release. [Website production receipt](docs/releases/receipts/SIGNED_IN_COACH_REPORT_PRODUCTION.json)
@@ -77,6 +121,10 @@ No source push, merge, production promotion, family send or native build is incl
 example draft requires exact artifact review and hosted acceptance before the user tests it.
 
 # PoseTek website project context
+
+## Staff SMS pilot policies — December 6, 2026 source candidate
+
+The public routes `/staff-sms-terms` and `/staff-sms-privacy` render the previously approved [staff pilot terms and SMS privacy wording](https://github.com/posetek/posetek-website/blob/f3648d6e3b4538aac026521f1604a28192d75928/docs/staff-sms/program.md) as standalone HTML. Both cover the single-reminder adult staff pilot. Verify both routes on the published site after the scoped website release and before using them in a carrier filing.
 
 ## App Store privacy policy — local candidate, November 19, 2026
 

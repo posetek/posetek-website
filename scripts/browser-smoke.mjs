@@ -26,8 +26,8 @@ after(async () => {
   if (server) await new Promise(resolve => server.close(resolve));
 });
 
-async function pageFor(t) {
-  const context = await browser.newContext({ serviceWorkers: 'block' });
+async function pageFor(t, options = {}) {
+  const context = await browser.newContext({ serviceWorkers: 'block', ...options });
   // The current application embeds production Firebase identifiers. Containment
   // precedes navigation: no non-local HTTP request reaches a server, including analytics.
   await context.route('**/*', route => {
@@ -94,4 +94,17 @@ test('privacy deep link survives a full reload', { timeout: 30_000 }, async t =>
   await page.reload();
   await page.getByRole('heading', { name: 'PoseTek Privacy Policy', exact: true }).waitFor();
   assert.equal(await page.title(), 'Privacy Policy | PoseTek');
+});
+
+test('staff SMS terms and privacy are readable without JavaScript or sign-in', async t => {
+  const page = await pageFor(t, { javaScriptEnabled: false });
+  const response = await page.goto(origin + '/staff-sms-terms/');
+  assert.equal(response.status(), 200);
+  await page.getByRole('heading', { level: 1, name: 'Program terms' }).waitFor();
+  await page.getByText('To stop or get help.', { exact: true }).waitFor();
+  await page.getByRole('link', { name: 'SMS privacy', exact: true }).click();
+  await page.getByRole('heading', { level: 1, name: 'SMS privacy' }).waitFor();
+  await page.getByText(/does not sell or share mobile information or SMS opt-in data/).waitFor();
+  await page.getByRole('link', { name: 'Program terms', exact: true }).click();
+  assert.equal(new URL(page.url()).pathname, '/staff-sms-terms');
 });

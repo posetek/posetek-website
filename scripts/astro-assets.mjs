@@ -57,3 +57,27 @@ export async function mergeAstroAssets(source, output, protectedFiles = []) {
   }
   return records.map(({ target, bytes, ...record }) => record);
 }
+
+export const STAFF_SMS_DOCUMENTS = ["/staff-sms-terms.html", "/staff-sms-privacy.html"];
+
+// Stable public paths may be added or preserved byte for byte by an ordinary release.
+export async function mergeStaticFiles(source, output, protectedFiles, paths, label) {
+  const pinned = new Map(protectedFiles.map(file => [file.path.toLowerCase(), file]));
+  const records = [];
+  for (const path of paths) {
+    const input = containedPath(source, path), target = containedPath(output, path);
+    await assertPlainPath(source, input); await assertPlainPath(output, target);
+    const bytes = await readFile(input), record = { path, sha: sha1(bytes), size: bytes.length };
+    const prior = pinned.get(path.toLowerCase());
+    if (prior && (prior.sha !== record.sha || prior.size !== record.size)) throw Error(label + " collision: " + path);
+    try {
+      const existing = await readFile(target);
+      if (sha1(existing) !== record.sha || existing.length !== record.size) throw Error(label + " output collision: " + path);
+    } catch (error) { if (error.code !== "ENOENT") throw error; }
+    records.push({ ...record, bytes, target });
+  }
+  for (const { bytes, target } of records) {
+    await mkdir(dirname(target), { recursive: true }); await writeFile(target, bytes);
+  }
+  return records.map(({ bytes, target, ...record }) => record);
+}

@@ -26,7 +26,7 @@ export function CoachOpening({ children }: { children: ReactNode }) {
   return <PlayOpening.Provider value={playOnce}>{children}</PlayOpening.Provider>;
 }
 
-// The first heading may belong to the team chooser, Coaches Input, or read-only results.
+// The first heading may belong to the team chooser or Team Results.
 // A new team can remount its dialog without starting the route's opening again.
 export function CoachOpeningRule() {
   const playOnce = useContext(PlayOpening);
