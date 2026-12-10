@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { readFileSync } from "node:fs";
-import FeedPage, { ActivityCard } from "./FeedPage";
+import FeedPage, { ActivityCard, SharingSettings } from "./FeedPage";
 import { createSocialApi } from "./api";
 import { socialCallableNames } from "./contracts";
 import type { SocialActivity, SocialRequests, SocialResponses, SocialCallableName } from "./contracts";
@@ -24,6 +24,9 @@ const activity: SocialActivity = {
   score: 108.3, partial: false, drill: "shooting", repCount: 2, canViewVideo: true,
   mine: true, audience: "team", hidden: false, kudos: 8, liked: false, comments: 3,
 };
+
+const unshared = { audience: "organization", automatic: true, videos: false, shareWorkouts: false } as const;
+const consentRequest = { sharingDisclosureVersion: 1, expectedUid: "user-1", expectedSharing: unshared, expectedSharingRevision: null } as const;
 
 function renderPage(path: string): string {
   return renderToStaticMarkup(<MemoryRouter initialEntries={[path]}><FeedPage /></MemoryRouter>);
@@ -111,6 +114,46 @@ describe("feed offline rendering", () => {
     expect(html).toContain("Watch saved rep");
     expect(html).toContain("Hide activity from others");
   });
+
+  it("presents separate workout and video choices before sharing any history", () => {
+    const html = renderPage("/feed?preview=1&panel=settings");
+    expect(html).toContain("past and future completed workouts");
+    expect(html).toContain("accepted connections, including those in other organizations");
+    expect(html).toMatch(/<input type="checkbox"\/>Share my workouts and drill results/);
+    expect(html).toMatch(/<input type="checkbox" disabled=""\/>Share saved rep videos/);
+  });
+
+  it("cannot save opt-in against a server that still returns legacy defaults", () => {
+    const html = renderToStaticMarkup(<MemoryRouter><SharingSettings organizationId="club-1" preview={false}
+      context={{ uid: "user-1", playerId: "player-1", preferences: { audience: "organization", automatic: true, videos: true } }}
+      onSave={() => {}} /></MemoryRouter>);
+    expect(html).toContain("sharing settings are unavailable");
+    expect(html).not.toContain("<form");
+  });
+
+  it("takes an owner to Sharing settings before they can publish an unshared workout", () => {
+    const html = renderToStaticMarkup(<MemoryRouter initialEntries={["/feed?organizationId=club-1"]}><ActivityCard activity={activity}
+      organizationId="club-1" preview={false} onChange={() => {}} onPerson={() => {}} /></MemoryRouter>);
+    expect(html).toContain("To share this activity, allow workout sharing");
+    expect(html).toContain('href="/feed?organizationId=club-1&amp;panel=settings"');
+    expect(html).toContain('<select disabled=""');
+  });
+
+  it("shows the saved feed choice and the original iPhone audience on an outdoor activity", () => {
+    const run = { ...activity, audience: 'private', outdoorAudience: 'team' } satisfies SocialActivity;
+    const html = renderToStaticMarkup(<MemoryRouter><ActivityCard activity={run} organizationId="org"
+      preview={false} onChange={() => {}} onPerson={() => {}} /></MemoryRouter>);
+    expect(html).toMatch(/<option value="private" selected="">Only me<\/option>/);
+    expect(html).toContain("Your iPhone audience is set to Team only.");
+    expect(html).toContain("Friends in my organization");
+  });
+
+  it.each([true, false])("lets an athlete report comments when the post is theirs: %s", mine => {
+    const html = renderToStaticMarkup(<MemoryRouter><ActivityCard activity={{ ...activity, mine }}
+      organizationId="club-1" preview={false} onChange={() => {}} onPerson={() => {}} /></MemoryRouter>);
+    expect(html).toContain(mine ? "Report a comment on this activity" : "Report a problem");
+    expect(html).toContain("Send report");
+  });
 });
 
 describe('Community route context', () => {
@@ -153,9 +196,9 @@ describe("social callable transport", () => {
       getSocialAdminDirectory: { organizationId: "club-1" },
       setSocialKudos: { id: "activity-1", liked: true },
       saveSocialComment: { id: "activity-1", commentId: "uuid-1", text: "Great session!" },
-      setSocialVisibility: { id: "activity-1", audience: "friends", hidden: false },
+      setSocialVisibility: { id: "activity-1", audience: "friends", hidden: false, sharingDisclosureVersion: 1, expectedSharingRevision: "current" },
       socialConnection: { playerId: "player-2", action: "accept" },
-      saveSocialPreferences: { audience: "team", automatic: true, videos: false },
+      saveSocialPreferences: { ...unshared, ...consentRequest, audience: "team", shareWorkouts: true },
       reportSocialActivity: { id: "activity-1", reason: "Please review" },
       moderateSocialActivity: { id: "activity-1", hidden: true },
     } satisfies SocialRequests;
@@ -179,7 +222,7 @@ describe("social callable transport", () => {
       saveSocialComment: { id: "activity-1", commentId: "uuid-1", remove: true },
       setSocialVisibility: { id: "activity-1", audience: "private", hidden: true },
       socialConnection: { playerId: "player-2", action: "block" },
-      saveSocialPreferences: { audience: "private", automatic: false, videos: false },
+      saveSocialPreferences: { ...unshared, ...consentRequest, audience: "private", automatic: false },
       reportSocialActivity: { id: "activity-1", reason: "Please review" },
       moderateSocialActivity: { id: "activity-1", hidden: true },
     } satisfies Partial<SocialRequests>;

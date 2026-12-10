@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { auth } from '../../../../lib/firebase';
 import { fullName } from '../../lib/metrics';
 import { PlayerHeader } from '../PlayerShell';
@@ -55,6 +55,8 @@ export default function PlayerHome({ ctx, preview, active, athlete, report, pers
       <div className="home-section-heading">
         <h2>Organization activity</h2>
         {organizationName && <p>{organizationName}</p>}
+        {enabled && (ctx.access === 'athlete' || preview) &&
+          <Link to={preview ? '/feed?preview=1&panel=settings' : '/feed?panel=settings'}>Community sharing settings</Link>}
       </div>
       {enabled ? phase.kind === 'idle' || phase.kind === 'loading' ? <LoadingState />
         : phase.kind === 'gated' ? <StateCard kind="gated" message={phase.message} onRetry={feed.reload} />
