@@ -25,6 +25,10 @@ outside the approved change. The latest production receipt below identifies the 
 also use the current published deploy to carry forward the app and sign-in
 entry. Keep `[skip netlify]` on every source and receipt merge.
 
+## Signed-in coach reminder staging — December 10, 2026
+
+Production `6b1b27557f4f5cebf8d623a0` adds a reminder composer in Athlete Follow Up for signed-in Vacaville coaches. The server keeps family texting paused. No dispatch worker or sender credentials were activated. Staff testing remains separate. The protected inventory contains 3,335 application files and 37 local recovery mappings. [Production receipt](docs/releases/receipts/SIGNED_IN_COACH_REMINDERS_STAGED.json)
+
 ## Weekly coach reminders — December 10, 2026
 
 Production `6b1b0e096c8ba74fbf9346d9` adds weekly reminders under Admin Accounts and Coach activity in the organization leader dashboard. The report separates staff tests from family outreach. The coach page and SMS sending controls remain unchanged. The protected inventory contains 3,325 application files and 37 local recovery mappings. [Production receipt](docs/releases/receipts/WEEKLY_COACH_REMINDERS_PRODUCTION.json)
