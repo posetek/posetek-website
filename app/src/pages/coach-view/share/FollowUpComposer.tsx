@@ -2,6 +2,11 @@ import { ReportChevron } from "./ReportChevron";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { rosterName, type SharedTeam } from "./reportData";
 
+export function teamReminderDraft(firstName?: string) {
+  const greeting = firstName?.trim() ? `Hey Coach ${firstName.trim()} here` : "Hey team";
+  return greeting + ", just sending out a reminder to do supplementary work";
+}
+
 export type FollowUpAudience = number | "all";
 
 export function followUpMembers<T>(roster: readonly T[], audience: FollowUpAudience): readonly T[] {
