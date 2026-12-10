@@ -1,7 +1,7 @@
 {
-  "deploymentId": "6b19f17f470e0514b6483a10",
+  "deploymentId": "6b19f37bc75f30b6c4b8c3b0",
   "sourceCommit": null,
-  "url": "https://6b19f17f470e0514b6483a10--posetek.netlify.app",
+  "url": "https://6b19f37bc75f30b6c4b8c3b0--posetek.netlify.app",
   "applicationPath": "/application.html",
   "platformConfig": {
     "path": "/netlify.toml",
@@ -1011,6 +1011,11 @@
       "size": 15087
     },
     {
+      "path": "/_astro/adminpage.bwsscfax.js",
+      "sha": "e5b91ef6c23c3e7e677f9e50dae431cb2e1460ef",
+      "size": 15587
+    },
+    {
       "path": "/_astro/adminpage.bycb0q-k.js",
       "sha": "856ce17443003db02505df1dbd3ac92ccd9f6773",
       "size": 14051
@@ -1199,6 +1204,11 @@
       "path": "/_astro/adminrecentworkouts.bqqb9fho.js",
       "sha": "ba4513cff30eecfe9e6b0ede2eb28533b3a34cb1",
       "size": 1167
+    },
+    {
+      "path": "/_astro/adminrecentworkouts.bs5k1yn9.js",
+      "sha": "d39b4c2f77e774dbfb263c1c9d306a9f20d4ece2",
+      "size": 1176
     },
     {
       "path": "/_astro/adminrecentworkouts.by0-pvpm.js",
@@ -1909,6 +1919,11 @@
       "path": "/_astro/applicationroot.cbwgdqn5.js",
       "sha": "02f803471a6e43a3bd25b046de576621a97121c0",
       "size": 17370
+    },
+    {
+      "path": "/_astro/applicationroot.cfg6v82z.js",
+      "sha": "4ebb9aafa38519220914d9ae010ca4382ab4ca0b",
+      "size": 13802
     },
     {
       "path": "/_astro/applicationroot.ckzndren.css",
@@ -2769,6 +2784,11 @@
       "path": "/_astro/coachdemo.zd0xsmi_.js",
       "sha": "ece8228211803014a2f7e35ee8f82f8d5a1d36aa",
       "size": 6967
+    },
+    {
+      "path": "/_astro/coachdetail.b_ht4hrn.js",
+      "sha": "fbbed9935ebd2d4536a9b748372504a3fbbdff27",
+      "size": 4743
     },
     {
       "path": "/_astro/coachdetail.b1jxajfm.js",
@@ -5276,6 +5296,11 @@
       "size": 429
     },
     {
+      "path": "/_astro/leaderinvitationpage.bcq8key9.js",
+      "sha": "a4f204d4a2d2f5cdc5c95a4a8ae356d4f3742540",
+      "size": 6962
+    },
+    {
       "path": "/_astro/leaderinvitationpage.c6-gfagm.js",
       "sha": "c3c78968475a012ac9ebec9a77a4025b6bf3c095",
       "size": 5127
@@ -5851,6 +5876,11 @@
       "size": 60056
     },
     {
+      "path": "/_astro/monitoraccounts.u-u9bb-8.js",
+      "sha": "650cdcfe5c32ec72756c222d9c8415bc5431874c",
+      "size": 166165
+    },
+    {
       "path": "/_astro/monitoraccounts.ukaeqf22.js",
       "sha": "40cb11214836975b7a301a994e30392c760867f3",
       "size": 115989
@@ -6254,6 +6284,11 @@
       "path": "/_astro/organization-leader-invitations.cg6iptff.js",
       "sha": "3d9c193a658cf7acb15a9bc6cef4344106a1c18a",
       "size": 791
+    },
+    {
+      "path": "/_astro/organization-leader-invitations.dnp7zozz.js",
+      "sha": "8fe4c1c143f86acac3c166f64a72b10fefde132f",
+      "size": 1788
     },
     {
       "path": "/_astro/organization-leader-path.4mrthfgw.js",
@@ -7154,6 +7189,11 @@
       "path": "/_astro/playerdetail.qnvgafg_.js",
       "sha": "1ce02d0de7d272ec4ad0a0aa34a453218a5ef144",
       "size": 36721
+    },
+    {
+      "path": "/_astro/playerdetail.sgtnezsq.js",
+      "sha": "083d01718d6253cff166e0b366e5661c9d7e15ef",
+      "size": 39413
     },
     {
       "path": "/_astro/playerdetail.thrbdctq.css",
@@ -8651,6 +8691,11 @@
       "size": 10814
     },
     {
+      "path": "/_astro/supportpage.dczngzlt.js",
+      "sha": "ed2479ece7fa8e40439d59c7acd04447afa326f4",
+      "size": 10814
+    },
+    {
       "path": "/_astro/supportpage.ddgjjs7n.js",
       "sha": "ccad1b00f11fc5a0a94a03254918ba17a1f4b798",
       "size": 10814
@@ -9762,7 +9807,7 @@
     },
     {
       "path": "/application.html",
-      "sha": "aa572d505b29cfa7d2722e28595093285ce38b1d",
+      "sha": "e004fa260f64405d02e54981c02f7eaa27b6b83c",
       "size": 16721
     },
     {

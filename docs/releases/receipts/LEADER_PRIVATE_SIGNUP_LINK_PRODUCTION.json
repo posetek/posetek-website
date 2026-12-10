@@ -1,0 +1,135 @@
+{
+  "scope": "PoseTek Admin can create a private, email-bound organization leader invitation for direct sharing. The recipient uses the prefilled address and verifies mailbox ownership before the new shared-link invitation can grant access.",
+  "source": {
+    "pullRequest": "https://github.com/posetek/posetek-website/pull/224",
+    "head": "98a649528fdc25293f9a4f632538992d6f7c4180",
+    "merge": "f277e9b93c1464c87be4a758a1d4dabc747c51c6"
+  },
+  "runtime": {
+    "previous": "19cdd2f321406c2952e68ad27218fa7a069a6674",
+    "branch": "runtime/leader-private-link-20261209",
+    "head": "96d58dc627d276f9117ae1c6b68f87ec9a432145",
+    "sourcePaths": [
+      "app/src/lib/organization-leader-invitations.test.ts",
+      "app/src/lib/organization-leader-invitations.ts",
+      "app/src/pages/admin/views/LeaderInvitationDialog.tsx",
+      "app/src/pages/organization/LeaderInvitationPage.tsx"
+    ]
+  },
+  "deployment": {
+    "previous": "6b19f17f470e0514b6483a10",
+    "draft": "6b19f1fff0d4228b7d45c7fa",
+    "id": "6b19f37bc75f30b6c4b8c3b0",
+    "publishedAt": "2026-12-10T00:34:05.449Z",
+    "method": "File-digest draft verified before publishing the same artifact over the current provider inventory."
+  },
+  "artifacts": {
+    "providerRecords": 3295,
+    "priorProviderRecords": 3286,
+    "changed": [
+      "/application.html"
+    ],
+    "added": [
+      "/_astro/adminpage.bwsscfax.js",
+      "/_astro/adminrecentworkouts.bs5k1yn9.js",
+      "/_astro/applicationroot.cfg6v82z.js",
+      "/_astro/coachdetail.b_ht4hrn.js",
+      "/_astro/leaderinvitationpage.bcq8key9.js",
+      "/_astro/monitoraccounts.u-u9bb-8.js",
+      "/_astro/organization-leader-invitations.dnp7zozz.js",
+      "/_astro/playerdetail.sgtnezsq.js",
+      "/_astro/supportpage.dczngzlt.js"
+    ],
+    "removed": 0,
+    "protectedApplicationFiles": 3292,
+    "localRecoveryMappings": 37,
+    "inventorySha256": "fa4596bd39f038df268a8dfef4b5f8393954623d3a3d85bf9abf4b754685418f",
+    "previousInventorySha256": "d16102ce6cb5ceb933fdc3fbc484e65ba33e5b9f76317b95a32a586ce0ce275d",
+    "applicationSha256": "187aaeb1a22b1f3777e42696b95454ad51ea87698be4d2ee66a0f110fe555615",
+    "applicationRoot": "/_astro/ApplicationRoot.Cfg6v82Z.js",
+    "platformConfigSha1": "4bcca06bfbccc5916777df2a1e25d23987f73cc3"
+  },
+  "verification": {
+    "runtimeTests": "131 organization leader and private invitation tests passed across nine files. TypeScript and Astro built the serving runtime successfully.",
+    "priorInventorySha256": "d16102ce6cb5ceb933fdc3fbc484e65ba33e5b9f76317b95a32a586ce0ce275d",
+    "draft": {
+      "id": "6b19f1fff0d4228b7d45c7fa",
+      "verifiedUtc": "2026-12-10T00:28:09.703065+00:00",
+      "inventorySha256": "fa4596bd39f038df268a8dfef4b5f8393954623d3a3d85bf9abf4b754685418f",
+      "routeAndHeaderCount": 19,
+      "servedByteChecks": 10,
+      "applicationSha256": "187aaeb1a22b1f3777e42696b95454ad51ea87698be4d2ee66a0f110fe555615",
+      "providerRecords": 3295,
+      "publishedAt": null
+    },
+    "production": {
+      "id": "6b19f37bc75f30b6c4b8c3b0",
+      "verifiedUtc": "2026-12-10T00:34:21.089465+00:00",
+      "inventorySha256": "fa4596bd39f038df268a8dfef4b5f8393954623d3a3d85bf9abf4b754685418f",
+      "routeAndHeaderCount": 19,
+      "servedByteChecks": 10,
+      "applicationSha256": "187aaeb1a22b1f3777e42696b95454ad51ea87698be4d2ee66a0f110fe555615",
+      "providerRecords": 3295,
+      "publishedAt": "2026-12-10T00:34:05.449Z"
+    },
+    "browserCoverage": [
+      {
+        "browser": "chromium",
+        "views": [
+          "Admin gate",
+          "invitation with bound email and one password",
+          "signup and verified-mailbox gate",
+          "unverified retry denied with zero claims",
+          "verified confirmation opened club once",
+          "club Overview",
+          "club Coach activity",
+          "team Overview",
+          "team Coach activity"
+        ],
+        "services": "browser-intercepted synthetic account and report; external requests blocked"
+      },
+      {
+        "browser": "webkit",
+        "views": [
+          "Admin gate",
+          "invitation with bound email and one password",
+          "signup and verified-mailbox gate",
+          "unverified retry denied with zero claims",
+          "verified confirmation opened club once",
+          "club Overview",
+          "club Coach activity",
+          "team Overview",
+          "team Coach activity"
+        ],
+        "services": "browser-intercepted synthetic account and report; external requests blocked"
+      }
+    ],
+    "adminQualification": {
+      "servedAssetsVerified": 104,
+      "browsers": [
+        "chromium",
+        "webkit"
+      ],
+      "mode": "production",
+      "id": "6b19f37bc75f30b6c4b8c3b0",
+      "views": [
+        "Selected organization",
+        "Create private link",
+        "bound readonly output and copy action"
+      ],
+      "services": "Browser-local synthetic Admin issuance. Verified exact-byte parity of the workflow assets with the production origin. No real recipient, invitation or email in those checks."
+    },
+    "backendDependency": {
+      "source": {
+        "url": "https://github.com/posetek/posetek-backend/pull/261",
+        "merge": "446ddd0440e8c3c37f1d1d8565fab2642ad328b6"
+      },
+      "receipt": {
+        "url": "https://github.com/posetek/posetek-backend/pull/262",
+        "merge": "c6638f105605e69201151cbb1acd42901fc2c74a"
+      },
+      "releaseCheck": "Canonical backend owner verified all three scoped production functions before website publication."
+    },
+    "hostedChecks": "Chromium desktop and WebKit phone exercised the same guest, invitation, sign-in and club/team report views on the draft and production with external services intercepted. No private organization or account mutation was required."
+  }
+}
