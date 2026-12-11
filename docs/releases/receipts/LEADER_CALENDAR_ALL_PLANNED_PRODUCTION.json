@@ -1,0 +1,138 @@
+{
+  "scope": "The organization leader calendar asks for every planned session of a confirmed team program and shows each one, planned or delivered, under its part's name. A delivered PoseTek session reads its players as a share of the team, for example \"4 of 15 players\". Every other route, the coach reminder composer and its readiness gate, and all reporting stay as they were.",
+  "authorization": {
+    "owner": "Nolan",
+    "instructions": [
+      { "date": "2026-12-10", "text": "looks good - deploy and merge those prs please." },
+      { "date": "2026-12-11", "text": "1. wave. 2. go for it.", "meaning": "Waive the internal storage reserve for the day, and build the release from the serving runtime plus #232 with the two-line LeaderTeamCalendar port." }
+    ]
+  },
+  "source": {
+    "website": {
+      "pullRequest": "https://github.com/posetek/posetek-website/pull/232",
+      "reviewedHead": "3ed5c28b886a53a66da17368fc53894ddcc64f39",
+      "merge": "2d15765e8f894db3b64f472b299987f8dca01a2d"
+    },
+    "backend": {
+      "pullRequest": "https://github.com/posetek/posetek-backend/pull/273",
+      "merge": "0589310a2d08787b646c372a570cb6650110a037",
+      "releasedFirst": {
+        "function": "getOrganizationLeaderSchedule",
+        "version": "4",
+        "updatedUtc": "2026-12-11T16:02:11.278Z"
+      },
+      "receipt": "posetek-backend release/receipts/organization-leader-schedule-all-planned-20261211.json (pull request 279)"
+    }
+  },
+  "runtime": {
+    "previous": "0f5eab93e215c9469c238fc9c0cbf4305f1353de",
+    "branch": "runtime/calendar-planned-20261211",
+    "head": "682ce15bda0e21b244119b14d2d6b0cc5981ca87",
+    "composerFlag": "PUBLIC_COACH_FAMILY_TEXTING=enabled",
+    "changedPaths": [
+      "app/src/pages/organization-leader/LeaderSchedule.test.tsx",
+      "app/src/pages/organization-leader/LeaderTeamCalendar.tsx",
+      "app/src/pages/organization-leader/leaderCalendarModel.test.ts",
+      "app/src/pages/organization-leader/leaderCalendarModel.ts",
+      "app/src/pages/organization-leader/leaderSchedule.ts"
+    ],
+    "translation": "Four paths are byte-identical to main after #232. The serving runtime has no CalendarView.tsx: main extracted it in b2e7e4fc to share the calendar with coach reports, which is not live. #232's two CalendarView lines (import playerShare; the Players row reads playerShare(event)) are applied to the same lines in LeaderTeamCalendar.tsx. Main's app source differs from the serving runtime in 273 paths, so a build of main was not used."
+  },
+  "deployment": {
+    "previous": "6b1b27557f4f5cebf8d623a0",
+    "draft": "6b1c2aefacd039ad52aafcaf",
+    "id": "6b1c2aefacd039ad52aafcaf",
+    "publishedAt": "2026-12-11T17:09:59.615Z",
+    "method": "File-digest draft over the published inventory, with the application entry replaced and the new application chunks added, promoted after verification. No Netlify build ran."
+  },
+  "artifacts": {
+    "providerRecords": 3341,
+    "previousProviderRecords": 3338,
+    "protectedApplicationFiles": 3338,
+    "localRecoveryMappings": 37,
+    "removed": 0,
+    "changed": [
+      "/application.html"
+    ],
+    "added": [
+      "/_astro/applicationroot.cuozvdnv.js",
+      "/_astro/organizationleaderentry.2b1jaszq.js",
+      "/_astro/supportpage.del6yanr.js"
+    ],
+    "uploadedAndHashConfirmed": 4,
+    "applicationSha1": "16a93ffced7839ae5b971c6394f49c2b05d6bd8b",
+    "applicationSha256": "479e401eadd8c4c2d3799395dfabac2cb9fcd6590a7a1c471263d2b5a802aedc",
+    "applicationBytes": 16721,
+    "applicationRoot": "/_astro/ApplicationRoot.CuOZvdNv.js",
+    "baselineSha256": "187cb6718bdd4a13b412b0d1947643d82eee852d2ae911af29227c7cbed11ed7",
+    "platformConfigSha1": "4bcca06bfbccc5916777df2a1e25d23987f73cc3",
+    "buildReproduction": "An unmodified build of the serving runtime head with the same composer flag matched all 209 published application assets. Its entry differed only by the island identifier and the two font-licence links. The release entry is the published entry with only the application root reference replaced.",
+    "chunkComparison": "The candidate changed three of 209 chunks. ApplicationRoot and SupportPage differ only in the file names of the chunks they import. OrganizationLeaderEntry carries #232: the plannedSessions request, roster counts, the player share and planned rows of either session kind."
+  },
+  "verification": {
+    "runtimeTests": {
+      "suites": "app/src/pages/organization-leader and app/src/pages/coach-view",
+      "files": 13,
+      "passing": 167,
+      "typecheck": "pass",
+      "build": "pass"
+    },
+    "draftAgainstPublished": {
+      "preservedFilesChecked": 3337,
+      "exactToInventory": 3265,
+      "matchedPublishedServing": 72,
+      "fileFailures": 0
+    },
+    "production": {
+      "providerInventory": "3,341 records, all from the new deploy, equal to the draft request.",
+      "newFilesServedExact": 4,
+      "applicationEntryServedOn": [
+        "/application.html",
+        "/organization/leader"
+      ]
+    },
+    "hostedGuestQualification": {
+      "routes": [
+        "/",
+        "/admin/accounts",
+        "/admin/inbox",
+        "/admin/schedule-requests",
+        "/coach-report",
+        "/coaches/",
+        "/insights",
+        "/organization/leader",
+        "/organization/leader?view=overview",
+        "/privacy",
+        "/signin",
+        "/support"
+      ],
+      "browsers": [
+        "chromium",
+        "webkit"
+      ],
+      "draft": {
+        "scenarios": 24,
+        "status200AndRendered": 24,
+        "failedRequests": 0
+      },
+      "production": {
+        "origin": "https://posetek.net",
+        "scenarios": 24,
+        "status200AndRendered": 24,
+        "failedRequests": 0
+      },
+      "messagesAlsoPresentBeforeRelease": [
+        "/signin reports Content Security Policy messages for a web font and a background photo, and in WebKit for the sign-in helper script.",
+        "WebKit /privacy reports the cross-origin frame message for the sign-in helper frame."
+      ],
+      "hostedScope": "Public pages and signed-out access gates on the draft, on the previous published deploy and on posetek.net after release. Signed-in behaviour was covered by unit tests only."
+    }
+  },
+  "notVerified": [
+    "No signed-in request was made on posetek.net. A director loading the calendar and seeing every planned session and the player share remains to be confirmed by the owner."
+  ],
+  "rollback": {
+    "website": "Restore deploy 6b1b27557f4f5cebf8d623a0 with the Netlify restoreSiteDeploy call for site b1ccf990-286c-4367-bb67-ca0d9ea2a020. No file was removed, so the previous entry and its chunks remain in the inventory.",
+    "backend": "Independent. The previous website never sends plannedSessions and keeps the earlier response shape from schedule version 4."
+  }
+}
