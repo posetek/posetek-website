@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { STAFF_SMS_DOCUMENTS } from './astro-assets.mjs';
+import { SMS_PUBLIC_FILES } from './astro-assets.mjs';
 import { ICON_ASSETS, mergeWebsiteIcons } from './website-icons.mjs';
 
 const source = fileURLToPath(new URL('./', import.meta.url));
@@ -52,7 +52,7 @@ async function fixture(mode, options, run) {
     await put('app/astro-dist/coaches/index.html', options.missingMarker ? coaches.replace('<!-- posetek-coaches-entry -->', '') : coaches);
     await put('app/astro-dist/_astro/new.12345678.js', '/* new isolated homepage */');
     await put('app/astro-dist/_astro/coaches.12345678.js', '/* new isolated coaches page */');
-    for (const path of STAFF_SMS_DOCUMENTS) await put('app/astro-dist' + path, 'Staff SMS page ' + path);
+    for (const path of SMS_PUBLIC_FILES) await put('app/astro-dist' + path, 'SMS program file ' + path);
     for (const path of ICON_ASSETS) {
       const bytes = 'fixture icon bytes ' + path;
       await put('app/astro/public' + path, bytes);
@@ -99,7 +99,7 @@ test('modern baseline preserves the complete app and bridge without reinjection'
     for (const [path, bytes] of files) assert.equal(await readFile(join(directory, 'production-dist', path.slice(1)), 'utf8'), bytes);
     assert.equal(await readFile(join(directory, 'production-dist/index.html'), 'utf8'), marketing);
     assert.equal(await readFile(join(directory, 'production-dist/coaches/index.html'), 'utf8'), coaches);
-    for (const path of STAFF_SMS_DOCUMENTS) assert.equal(await readFile(join(directory, 'production-dist' + path), 'utf8'), 'Staff SMS page ' + path);
+    for (const path of SMS_PUBLIC_FILES) assert.equal(await readFile(join(directory, 'production-dist' + path), 'utf8'), 'SMS program file ' + path);
     const checks = execute('test-production-entry.cjs', ['--http-only']);
     assert.equal(checks.status, 0, checks.stderr);
   });

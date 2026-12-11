@@ -58,7 +58,11 @@ export async function mergeAstroAssets(source, output, protectedFiles = []) {
   return records.map(({ target, bytes, ...record }) => record);
 }
 
-export const STAFF_SMS_DOCUMENTS = ["/staff-sms-terms.html", "/staff-sms-privacy.html"];
+export const SMS_PUBLIC_FILES = [
+  "/staff-sms-terms.html", "/staff-sms-privacy.html",
+  "/guardian-sms/index.html", "/guardian-sms/terms/index.html", "/guardian-sms/privacy/index.html",
+  "/guardian-sms/style.css", "/guardian-sms/consent.pdf", "/guardian-sms/consent.png",
+];
 
 // Stable public paths may be added or preserved byte for byte by an ordinary release.
 export async function mergeStaticFiles(source, output, protectedFiles, paths, label) {
