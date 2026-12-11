@@ -123,13 +123,24 @@ export function chipTitle(event: LeaderScheduleEvent) {
 export const minutesOf = (event: LeaderScheduleEvent) => event.workouts?.[0]?.minutes ?? null;
 export const plural = (count: number, one: string, many = one + "s") => count + " " + (count === 1 ? one : many);
 
+/** "4 of 15" when the team's size is known and covers the count, else "4". */
+export function playerShare(event: LeaderScheduleEvent) {
+  const count = event.playerCount ?? 0;
+  return event.rosterCount !== undefined && event.rosterCount >= count ? count + " of " + event.rosterCount : String(count);
+}
+/** "4 of 15 players", "1 player". */
+export function playersText(event: LeaderScheduleEvent) {
+  const total = event.rosterCount !== undefined && event.rosterCount >= (event.playerCount ?? 0) ? event.rosterCount : event.playerCount ?? 0;
+  return playerShare(event) + " " + (total === 1 ? "player" : "players");
+}
+
 /** Second line of a tall chip: time, or minutes and players. */
 export function sessionMeta(event: LeaderScheduleEvent) {
   const time = timeRange(event);
   if (categoryOf(event) === "team") return time ?? "Time not set";
   const minutes = minutesOf(event);
   const parts = [isPlanned(event) ? "Planned" : null, time, minutes ? minutes + " min" : null,
-    event.playerCount ? plural(event.playerCount, "player") : null].filter(Boolean);
+    event.playerCount ? playersText(event) : null].filter(Boolean);
   return parts.length ? parts.join(" · ") : kindLabel(event);
 }
 
@@ -169,8 +180,16 @@ export function orderSessions(events: readonly LeaderScheduleEvent[]) {
     || sessionTitle(a).localeCompare(sessionTitle(b)));
 }
 
-export function calendarWeek(weekStart: string, team: LeaderScheduleTeam | null | undefined): CalendarWeek {
-  const events = team?.events ?? [];
+/** A delivered PoseTek session carries its team's size, so it can read "4 of 15 players". */
+function withTeamSize(event: LeaderScheduleEvent, rosterCount: number | undefined): LeaderScheduleEvent {
+  const { rosterCount: _ignored, ...own } = event;
+  return rosterCount !== undefined && categoryOf(event) === "posetek" && event.playerCount !== null ? { ...own, rosterCount }
+    : _ignored === undefined ? event : own;
+}
+
+export function calendarWeek(weekStart: string,
+  team: Pick<LeaderScheduleTeam, "events" | "practiceNotes" | "calendarStatus" | "rosterCount"> | null | undefined): CalendarWeek {
+  const events = (team?.events ?? []).map(event => withTeamSize(event, team?.rosterCount));
   return {
     weekStart,
     days: weekDates(weekStart).map(date => ({ date, sessions: orderSessions(events.filter(event => event.date === date)) })),

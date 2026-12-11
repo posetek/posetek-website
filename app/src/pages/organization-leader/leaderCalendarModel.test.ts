@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { shiftDate } from "../insights/lib/expandedQuery";
 import {
   calendarWeek, categoryOf, chipTitle, chipWords, doseText, firstWeekOfMonth, kindLabel, monthOfWeek, monthTitle, monthWeeks, orderSessions,
-  sessionDate, sessionMeta, sessionName, sessionTitle, shiftMonth, shownTeam, stepPeriod, weekTitle,
+  playerShare, playersText, sessionDate, sessionMeta, sessionName, sessionTitle, shiftMonth, shownTeam, stepPeriod, weekTitle,
 } from "./leaderCalendarModel";
 import type { LeaderScheduleEvent, LeaderScheduleTeam, LeaderWorkout } from "./leaderSchedule";
 
@@ -136,6 +136,29 @@ describe("sessions", () => {
     expect(sessionMeta({ ...thirdDay, playerCount: 1, workouts: [workout("Solo", null, 1)] })).toBe("1 player");
     expect(sessionMeta(planned)).toBe("Planned");
     expect(sessionMeta({ ...homework, playerCount: null })).toBe("Homework");
+  });
+
+  it("reads delivered players against the team's size, keeps any planned session quiet, and works without a size", () => {
+    const circuit = (playerCount: number | null) => workout("Ball mastery circuit", 10, playerCount);
+    const delivered: LeaderScheduleEvent = { ...thirdDay, kind: "programTraining", playerCount: 4, workouts: [circuit(4)] };
+    const plan: LeaderScheduleEvent = { ...planned, kind: "programTraining", workouts: [circuit(null)] };
+    const team: LeaderScheduleTeam = { id: "u12", name: "U12 Girls Premier", coaches: [], calendarStatus: "available", trainingStatus: "planned",
+      events: [delivered, plan, practice, homework] };
+    const sized = calendarWeek("2026-12-07", { ...team, rosterCount: 15 });
+    const [shownDelivered] = sized.days[2].sessions;
+    const [shownPlan] = sized.days[4].sessions;
+    expect(sessionMeta(shownDelivered)).toBe("10 min · 4 of 15 players");
+    expect(sessionMeta(sized.anyDay[0])).toBe("9 of 15 players");
+    expect([sessionTitle(shownPlan), sessionMeta(shownPlan), kindLabel(shownPlan)]).toEqual(["Ball mastery circuit", "Planned · 10 min", "Program training"]);
+    expect([shownPlan.rosterCount, sized.days[1].sessions[0].rosterCount]).toEqual([undefined, undefined]);
+    expect(playersText({ ...delivered, playerCount: 1, rosterCount: 1 })).toBe("1 of 1 player");
+    expect(playerShare({ ...delivered, rosterCount: 15 })).toBe("4 of 15");
+    // A size below the count (the roster changed) or no size (an earlier server) shows the count alone.
+    expect(playersText({ ...delivered, rosterCount: 3 })).toBe("4 players");
+    const unsized = calendarWeek("2026-12-07", { ...team, events: [...team.events, { ...delivered, date: "2026-12-10", rosterCount: 99 }] });
+    expect(unsized.days[2].sessions[0]).toBe(delivered);
+    expect(sessionMeta(unsized.days[2].sessions[0])).toBe("10 min · 4 players");
+    expect(unsized.days[3].sessions[0].rosterCount).toBeUndefined();
   });
 
   it("names a month chip by what it shows, then team or PoseTek and the date", () => {

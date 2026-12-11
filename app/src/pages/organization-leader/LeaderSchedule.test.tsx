@@ -47,19 +47,31 @@ describe("organization leader schedule", () => {
     }
   });
 
-  it("sends only the requested scope and preserves the explicit Admin preview context", async () => {
+  it("sends only the requested scope, asks for every planned session and preserves the explicit Admin preview context", async () => {
     await getLeaderSchedule(scope, false);
-    expect(callable).toHaveBeenLastCalledWith({ organizationId: "club-a", weekStart: monday });
+    expect(callable).toHaveBeenLastCalledWith({ organizationId: "club-a", weekStart: monday, plannedSessions: "all" });
     await getLeaderSchedule({ ...scope, teamId: "a" }, true);
-    expect(callable).toHaveBeenLastCalledWith({ organizationId: "club-a", weekStart: monday, teamId: "a", adminPreview: true });
+    expect(callable).toHaveBeenLastCalledWith({ organizationId: "club-a", weekStart: monday, plannedSessions: "all", teamId: "a", adminPreview: true });
   });
 
-  it("accepts planned third days by date without player counts and rejects any other planned shape", () => {
+  it("accepts every planned session by date without player counts, third day or not, and rejects any other planned shape", () => {
     const planned: LeaderScheduleEvent = { ...thirdDay, source: "programPlan", playerCount: null };
-    const schedule: LeaderSchedule = { ...data, teams: [{ ...data.teams[0], events: [thirdDay] }, { ...data.teams[1], trainingStatus: "planned", events: [planned] }] };
+    const circuit: LeaderScheduleEvent = { ...planned, kind: "programTraining", date: "2027-01-01" };
+    const schedule: LeaderSchedule = { ...data, teams: [{ ...data.teams[0], events: [thirdDay] }, { ...data.teams[1], trainingStatus: "planned", events: [planned, circuit] }] };
     expect(checkLeaderSchedule(schedule, scope)).toBe(schedule);
-    for (const wrong of [{ ...planned, kind: "programTraining" }, { ...planned, date: null }, { ...planned, playerCount: 5 }]) {
+    for (const wrong of [{ ...planned, date: null }, { ...planned, playerCount: 5 }, { ...circuit, playerCount: 0 }, { ...practice, source: "programPlan" },
+      { ...circuit, kind: "recovery" }]) {
       expect(() => checkLeaderSchedule(withEvents(wrong as LeaderScheduleEvent), scope)).toThrow();
+    }
+  });
+
+  it("keeps a team's optional size and drops an unreadable one without failing the schedule", () => {
+    const sized: LeaderSchedule = { ...data, teams: [{ ...data.teams[0], rosterCount: 15 }, { ...data.teams[1], rosterCount: 0 }] };
+    expect(checkLeaderSchedule(sized, scope)).toBe(sized);
+    for (const wrong of [-1, 1.5, "15", null]) {
+      const checked = checkLeaderSchedule({ ...data, teams: [{ ...data.teams[0], rosterCount: wrong as unknown as number }, data.teams[1]] }, scope);
+      expect(Object.hasOwn(checked.teams[0], "rosterCount")).toBe(false);
+      expect(checked.teams[0].events).toEqual(data.teams[0].events);
     }
   });
 
