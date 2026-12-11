@@ -1,3 +1,7 @@
+## Every planned session on the leader calendar — December 11, 2026
+
+Production `6b1c2aefacd039ad52aafcaf` shows every planned session of a confirmed team program on the organization leader calendar, planned or delivered, and reads delivered players as a share of the team ("4 of 15 players"). It was built from the serving runtime `runtime/calendar-planned-20261211` (the previous runtime plus #232), not from main. Schedule version 4 of the backend reader was released first. The protected inventory contains 3,338 application files and 37 local recovery mappings. [Production receipt](docs/releases/receipts/LEADER_CALENDAR_ALL_PLANNED_PRODUCTION.json)
+
 ## Signed-in coach reminder staging — December 10, 2026
 
 Production `6b1b27557f4f5cebf8d623a0` adds a reminder composer in Athlete Follow Up for signed-in Vacaville coaches. The server keeps family texting paused. No dispatch worker or sender credentials were activated. Staff testing remains separate. The protected inventory contains 3,335 application files and 37 local recovery mappings. [Production receipt](docs/releases/receipts/SIGNED_IN_COACH_REMINDERS_STAGED.json)
