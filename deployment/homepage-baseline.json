@@ -1,7 +1,7 @@
 {
-  "deploymentId": "6b1c2aefacd039ad52aafcaf",
+  "deploymentId": "6b1c57e98ed2b89d590d1e7a",
   "sourceCommit": null,
-  "url": "https://6b1c2aefacd039ad52aafcaf--posetek.netlify.app",
+  "url": "https://6b1c57e98ed2b89d590d1e7a--posetek.netlify.app",
   "applicationPath": "/application.html",
   "platformConfig": {
     "path": "/netlify.toml",
@@ -15575,6 +15575,42 @@
       "sha": "04a0e5640b03cd69a9d51b21ef1d23abcebe080e",
       "size": 93465,
       "localPath": "legacy/fusionclinic.html"
+    },
+    {
+      "path": "/guardian-sms/consent.pdf",
+      "sha": "4110ddcd51500b324e0f2e8493062bb3d983aa23",
+      "size": 152669,
+      "localPath": "app/astro/public/guardian-sms/consent.pdf"
+    },
+    {
+      "path": "/guardian-sms/consent.png",
+      "sha": "5ee985d5e9f1a25d86886a1e13b7642aed0956c9",
+      "size": 123020,
+      "localPath": "app/astro/public/guardian-sms/consent.png"
+    },
+    {
+      "path": "/guardian-sms/index.html",
+      "sha": "0e651ba25b0bc441323490c2e17bd971b892dcc5",
+      "size": 3024,
+      "localPath": "app/astro/public/guardian-sms/index.html"
+    },
+    {
+      "path": "/guardian-sms/privacy/index.html",
+      "sha": "ac2e6d723aa37c9f9e421f3bf6f70673d90b9ffb",
+      "size": 2363,
+      "localPath": "app/astro/public/guardian-sms/privacy/index.html"
+    },
+    {
+      "path": "/guardian-sms/style.css",
+      "sha": "dc4e1d89dbd9576af8ce2b00e640202f202e47f6",
+      "size": 2735,
+      "localPath": "app/astro/public/guardian-sms/style.css"
+    },
+    {
+      "path": "/guardian-sms/terms/index.html",
+      "sha": "d72deddf5c443867431587665b33f9899b871c69",
+      "size": 2353,
+      "localPath": "app/astro/public/guardian-sms/terms/index.html"
     },
     {
       "path": "/hypothesis_athleticismsubscription 2.html",

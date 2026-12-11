@@ -1,3 +1,7 @@
+## Guardian workout reminder materials — December 11, 2026
+
+Production `6b1c57e98ed2b89d590d1e7a` serves the blank Vacaville guardian permission form and its SMS terms and privacy policy at [/guardian-sms/](https://posetek.net/guardian-sms/). It adds six static resources. The protected baseline contains 3,344 files with 43 local recovery mappings. [Production receipt](docs/releases/receipts/GUARDIAN_SMS_MATERIALS_PRODUCTION.json)
+
 ## Every planned session on the leader calendar — December 11, 2026
 
 Production `6b1c2aefacd039ad52aafcaf` shows every planned session of a confirmed team program on the organization leader calendar, planned or delivered, and reads delivered players as a share of the team ("4 of 15 players"). It was built from the serving runtime `runtime/calendar-planned-20261211` (the previous runtime plus #232), not from main. Schedule version 4 of the backend reader was released first. The protected inventory contains 3,338 application files and 37 local recovery mappings. [Production receipt](docs/releases/receipts/LEADER_CALENDAR_ALL_PLANNED_PRODUCTION.json)
