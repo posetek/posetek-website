@@ -4,7 +4,7 @@ import { clubCall } from "../../lib/organization-data";
 import type { ClubContext } from "../../lib/organization-data";
 import { useAccountLoad } from "../admin/lib/useAccountLoad";
 import { staffName } from "../admin/lib/accountHierarchy";
-import { dateLabel, guardianPermissionRoute, reminderOrganizations, usePrivateAction, vacavilleId } from "./reminders";
+import { dateLabel, guardianPermissionRoute, permissionChange, reviewableRequest, reminderOrganizations, usePrivateAction, vacavilleId } from "./reminders";
 import type { ParentReply, PermissionScope } from "./reminders";
 import "./reminders.css";
 
@@ -275,11 +275,7 @@ function ConsentForm({ organizationId, teamId, playerId }: PermissionScope) {
   const { busy, error, run } = usePrivateAction();
   const [notice, setNotice] = useState("");
   const [choice, setChoice] = useState("");
-  const [guardianUid, setGuardianUid] = useState("");
-  const [reference, setReference] = useState(""),
-    [guardian, setGuardian] = useState(""),
-    [suffix, setSuffix] = useState(""),
-    [date, setDate] = useState("");
+  const [validation, setValidation] = useState("");
   if (state.kind === "error")
     return (
       <>
@@ -290,22 +286,17 @@ function ConsentForm({ organizationId, teamId, playerId }: PermissionScope) {
       </>
     );
   if (state.kind === "loading") return <p role="status">Checking guardian contact…</p>;
+  const request = reviewableRequest(state.data);
   return (
-    <form
+    <form className="ph-no-capture" data-clarity-mask="true" autoComplete="off"
       onSubmit={(e) => {
         e.preventDefault();
-        const data: Record<string, unknown> = { state: choice };
-        if (choice === "approved")
-          Object.assign(data, {
-            evidenceRef: reference.trim(),
-            guardianLabel: guardian.trim(),
-            expectedLast4: suffix,
-            consentedAt: new Date(date).getTime(),
-            ...(guardianUid && guardianUid !== "unlinked" ? { guardianUid } : { unlinkedGuardian: true }),
-            guardianVerified: true,
-            consentVerified: true,
-            holdsReviewed: true,
-          });
+        const data = permissionChange(state.data, new FormData(e.currentTarget));
+        if (!data) {
+          setValidation("Check the consent record, four digits and all three confirmations.");
+          return;
+        }
+        setValidation("");
         void run(
           () => route.save(data),
           () => {
@@ -320,81 +311,78 @@ function ConsentForm({ organizationId, teamId, playerId }: PermissionScope) {
         SMS permission: <strong>{state.data.state}</strong>
         {state.data.last4 && " · phone ending " + state.data.last4}
       </p>
+      {request && <fieldset>
+        <legend>Guardian request awaiting review</legend>
+        <strong>{request.guardianName}</strong>
+        <span>{dateLabel(request.consentedAt)} · {request.disclosureVersion}</span>
+        <small>Guardian account {request.guardianUid}</small>
+        <small>Consent record {request.evidenceRef}</small>
+      </fieldset>}
       <label>
         Change permission
         <select
+          name="choice"
+          disabled={busy}
           required
           value={choice}
           onChange={(e) => {
             setChoice(e.target.value);
+            setValidation("");
             setNotice("");
           }}
         >
           <option value="">Choose a change</option>
-          <option value="approved">Record verified opt-in</option>
+          {request && <option value="digital">Approve guardian request after review</option>}
+          {!state.data.pendingRequest && <option value="approved">Record verified opt-in</option>}
           <option value="held">Hold reminders</option>
           <option value="revoked">Revoke permission</option>
         </select>
       </label>
-      {choice === "approved" && (
-        <fieldset disabled={busy}>
+      {(choice === "approved" || (choice === "digital" && request)) && (
+        <fieldset disabled={busy} key={request?.evidenceRef || choice}>
           <legend>Guardian’s consent for team reminders</legend>
-          <label>
-            Guardian name
-            <input required maxLength={100} value={guardian} onChange={(e) => setGuardian(e.target.value)} />
-          </label>
-          {!!state.data.linkedGuardianUids?.length && (
+          {choice === "approved" && <>
             <label>
-              Guardian account on the consent record
-              <select required value={guardianUid} onChange={(e) => setGuardianUid(e.target.value)}>
-                <option value="">Match the guardian on the consent record</option>
-                <option value="unlinked">A verified guardian without a linked account</option>
-                {state.data.linkedGuardianUids.map((uid) => (
-                  <option key={uid} value={uid}>
-                    {uid}
-                  </option>
-                ))}
-              </select>
+              Guardian name
+              <input required maxLength={100} name="guardian" />
             </label>
-          )}
+            {!!state.data.linkedGuardianUids?.length && (
+              <label>
+                Guardian account on the consent record
+                <select required name="guardianUid" defaultValue="">
+                  <option value="">Match the guardian on the consent record</option>
+                  <option value="unlinked">A verified guardian without a linked account</option>
+                  {state.data.linkedGuardianUids.map((uid) => (
+                    <option key={uid} value={uid}>{uid}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <label>
+              When consent was given
+              <input required type="datetime-local" name="date" />
+            </label>
+            <label>
+              Consent record reference
+              <input required name="reference" maxLength={180} placeholder="Registration form and response ID" />
+            </label>
+          </>}
           <label>
             Last four digits on the consent record
-            <input
-              required
-              inputMode="numeric"
-              pattern="[0-9]{4}"
-              maxLength={4}
-              value={suffix}
-              onChange={(e) => setSuffix(e.target.value)}
-            />
+            <input required inputMode="numeric" pattern="[0-9]{4}" maxLength={4} name="suffix" />
           </label>
           <label>
-            When consent was given
-            <input required type="datetime-local" value={date} onChange={(e) => setDate(e.target.value)} />
+            <input type="checkbox" name="guardianVerified" required />I verified the guardian and the phone number on the consent record.
           </label>
           <label>
-            Consent record reference
-            <input
-              required
-              value={reference}
-              maxLength={180}
-              onChange={(e) => setReference(e.target.value)}
-              placeholder="Registration form and response ID"
-            />
+            <input type="checkbox" name="consentVerified" required />The guardian chose SMS reminders from PoseTek for this team.
           </label>
           <label>
-            <input type="checkbox" required />I verified the guardian and the phone number on the consent
-            record.
-          </label>
-          <label>
-            <input type="checkbox" required />
-            The guardian chose SMS reminders from PoseTek for this team.
-          </label>
-          <label>
-            <input type="checkbox" required />I checked current identity, contact and outreach holds.
+            <input type="checkbox" name="holdsReviewed" required />I checked current identity, contact and outreach holds.
           </label>
         </fieldset>
       )}
+      {validation && <p role="alert">{validation}</p>}
       {choice && (
         <button type="submit" disabled={busy}>
           Save permission
