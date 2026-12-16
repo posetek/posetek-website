@@ -15,8 +15,8 @@ vi.mock("../../../lib/organization-data", () => ({ clubCall: mocks.clubCall, get
 vi.mock("../lib/useAccountLoad", () => ({ useAccountLoad: mocks.load }));
 
 import AdminMessaging from "./AdminMessaging";
-import { ManagerReplyInbox, ReplyInbox } from "../../coach-reminders/ReminderAdmin";
-import { vacavilleId } from "../../coach-reminders/reminders";
+import { GuardianConsent, ManagerReplyInbox, ReplyInbox } from "../../coach-reminders/ReminderAdmin";
+import { guardianPermissionRoute, vacavilleId } from "../../coach-reminders/reminders";
 
 const org = { id: vacavilleId, name: "Vacaville United", schemaVersion: 2 };
 const context: ClubContext = {
@@ -35,8 +35,72 @@ beforeEach(() => {
   mocks.load.mockReturnValue({ state: { kind: "loading" }, refresh: vi.fn() });
 });
 
-describe("Vacaville admin messaging", () => {
-  it("opens the parent inbox only for a Vacaville manager in the club workspace", () => {
+describe("organization admin messaging", () => {
+  it.each([
+    ["SpFRNYcw6BjuGPDXKeFT", "Fremont Rush"],
+    ["cfXVQEf8khdMOTCq1jEC", "James Logan"],
+  ])("scopes navigation, permissions and replies to %s", async (id, name) => {
+    const scope = {
+      ...context, organization: { ...org, id, name },
+      teams: [...context.teams, { ...context.teams[0], organizationId: id, id: "red", name: "Red team" }],
+    };
+    mocks.load.mockReturnValueOnce(ready(scope));
+    const html = renderPage("?orgId=" + id);
+    expect(html).toContain(`value="${id}" selected=""`);
+    expect(html).toContain("Refresh inbox");
+    expect(html).toContain("Guardian SMS permissions");
+    expect(html.match(/href="[^"]+"/g)).toEqual([
+      `href="/admin/messaging?orgId=${id}"`,
+      `href="/admin/messaging?orgId=${id}&amp;section=forwarded"`,
+      `href="/admin/messaging?orgId=${id}&amp;section=plan"`,
+    ]);
+    await mocks.load.mock.calls[0][0]();
+    expect(mocks.getClubContext).toHaveBeenCalledWith(id);
+    mocks.clubCall.mockResolvedValueOnce({ replies: [pending, { ...pending, id: "staff", staffTest: true }] });
+    expect(await mocks.load.mock.calls[1][0]()).toEqual({ replies: [pending] });
+    expect(mocks.clubCall).toHaveBeenCalledWith("listAdminParentReplies", { organizationId: id });
+    const consent = renderToStaticMarkup(<GuardianConsent context={scope} />);
+    expect(consent).toContain("Red team");
+    expect(consent).not.toContain("Blue team");
+    mocks.load.mockReturnValueOnce(ready({ replies: [pending] }));
+    const forwarding = renderToStaticMarkup(<ReplyInbox context={scope} />);
+    expect(forwarding).toContain("Verify this household");
+    expect(forwarding).not.toMatch(/Blue team|Casey Coach/);
+    expect(renderPage("?orgId=" + id + "&section=plan")).toContain(name + " Admin reviews");
+    expect(renderToStaticMarkup(<ManagerReplyInbox context={{ ...scope, role: "manager" }} />)).toContain("Parent inbox");
+  });
+
+  it("binds permission reads and changes to the team reviewed by the administrator", async () => {
+    const scope = { organizationId: "SpFRNYcw6BjuGPDXKeFT", teamId: "red", playerId: "fixture-player" };
+    const route = guardianPermissionRoute(scope);
+    await route.load();
+    await route.save({ state: "approved", teamId: "new-team", organizationId: vacavilleId });
+    expect(mocks.clubCall.mock.calls).toEqual([
+      ["getParentReminderRoute", scope],
+      ["setParentReminderRoute", { ...scope, state: "approved" }],
+    ]);
+  });
+
+  it("rejects even another supported club when it differs from the selected organization", () => {
+    mocks.load.mockReturnValueOnce(ready(context));
+    expect(renderPage("?orgId=SpFRNYcw6BjuGPDXKeFT")).toContain("need Fremont Rush messaging access");
+    expect(mocks.load).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["?orgId=", "?orgId=__proto__", "?orgId=" + vacavilleId + "&orgId=SpFRNYcw6BjuGPDXKeFT"])(
+    "does not read private content for an ambiguous or unsupported selection %s", query => {
+      expect(renderPage(query)).toContain("Choose an organization");
+      expect(mocks.load).not.toHaveBeenCalled();
+    });
+
+  it("does not expose enrollment or forwarding directly to coaches", () => {
+    const coach = { ...context, role: "coach" as const };
+    expect(renderToStaticMarkup(<GuardianConsent context={coach} />)).toBe("");
+    expect(renderToStaticMarkup(<ReplyInbox context={coach} />)).toBe("");
+    expect(mocks.load).not.toHaveBeenCalled();
+  });
+
+  it("opens the parent inbox only for a supported manager in the club workspace", () => {
     const render = (scope: ClubContext) => renderToStaticMarkup(<ManagerReplyInbox context={scope}/>);
     expect(render({ ...context, role: "manager" })).toContain("Parent inbox");
     expect(render({ ...context, role: "manager", organization: { ...org, id: "other-club" } })).toBe("");

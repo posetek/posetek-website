@@ -10,7 +10,7 @@ import { sameNoteContent, type CoachNote, type CoachNoteDraft } from "./share/co
 import { selectedReportTeam, teamKey, watchReportTeams, type TeamChoice } from "./coachReportTeams";
 import { CoachParentReminders } from "./CoachParentReminders";
 import { useReminderAccess } from "./useReminderAccess";
-import { vacavilleId } from "../coach-reminders/reminders";
+import { reminderOrganizations } from "../coach-reminders/reminders";
 import { CoachScheduleLive } from "./CoachScheduleLive";
 import { CoachFollowUpLive } from "./CoachFollowUpLive";
 import type { AccountTeam } from "./coachFollowUpData";
@@ -51,7 +51,7 @@ function TeamPage({
   uid: string;
 }) {
   const { organizationId, id: teamId } = scope;
-  const familyRemindersAvailable = import.meta.env.PUBLIC_COACH_FAMILY_TEXTING === "enabled" && organizationId === vacavilleId;
+  const familyRemindersAvailable = import.meta.env.PUBLIC_COACH_FAMILY_TEXTING === "enabled" && reminderOrganizations.has(organizationId);
   const scopeKey = teamKey(scope);
   const [loadedScope, setLoadedScope] = useState(scopeKey);
   const [result, setResult] = useState<ReportResponse>();

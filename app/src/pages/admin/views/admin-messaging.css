@@ -44,7 +44,14 @@
   border-color: var(--surface-border, #d3ddd6);
 }
 .messaging-panel .coach-reminders :is(fieldset, article) { border-color: var(--surface-border, #d3ddd6); }
-.messaging-panel .coach-reminders button, .messaging-panel button, .messaging-panel select {
+.messaging-club {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-top: .6rem;
+}
+.messaging-club select, .messaging-panel .coach-reminders button, .messaging-panel button, .messaging-panel select {
   font: inherit;
   min-height: 42px;
   padding: .45rem .8rem;

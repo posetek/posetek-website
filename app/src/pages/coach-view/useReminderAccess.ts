@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { clubCall } from "../../lib/organization-data";
 import { useAccountLoad } from "../admin/lib/useAccountLoad";
-import { vacavilleId } from "../coach-reminders/reminders";
+import { reminderOrganizations } from "../coach-reminders/reminders";
 import type { MessageRestriction } from "./reminderChecks";
 
 type Readiness = { sendingEnabled: boolean; coachFirstName?: string; pilotPlayerId?: string };
@@ -9,12 +9,13 @@ export type ReminderAccess = ReturnType<typeof useReminderAccess>;
 
 // Read once per signed-in team, so both roster paths and the open draft use the same scope.
 export function useReminderAccess(organizationId: string, teamId: string, enabled: boolean) {
-  const load = useCallback(() => enabled && organizationId === vacavilleId
+  const supported = enabled && reminderOrganizations.has(organizationId);
+  const load = useCallback(() => supported
     ? clubCall<Readiness>("getCoachReminderReadiness", { organizationId, teamId })
-    : Promise.resolve<Readiness>({ sendingEnabled: false }), [enabled, organizationId, teamId]);
+    : Promise.resolve<Readiness>({ sendingEnabled: false }), [supported, organizationId, teamId]);
   const { state, refresh } = useAccountLoad(load);
   const data = state.kind === "ready" ? state.data : null;
-  const sendingEnabled = data?.sendingEnabled === true;
+  const sendingEnabled = supported && data?.sendingEnabled === true;
   let restriction: MessageRestriction | undefined;
   if (state.kind === "loading") {
     restriction = { notice: "Checking family text availability…" };

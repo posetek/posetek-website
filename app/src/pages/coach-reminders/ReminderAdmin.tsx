@@ -1,11 +1,11 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { clubCall } from "../../lib/organization-data";
 import type { ClubContext } from "../../lib/organization-data";
 import { useAccountLoad } from "../admin/lib/useAccountLoad";
 import { staffName } from "../admin/lib/accountHierarchy";
-import { dateLabel, usePrivateAction, vacavilleId } from "./reminders";
-import type { ParentReply } from "./reminders";
+import { dateLabel, guardianPermissionRoute, reminderOrganizations, usePrivateAction, vacavilleId } from "./reminders";
+import type { ParentReply, PermissionScope } from "./reminders";
 import "./reminders.css";
 
 export function AdminDisclosure({ title, children }: { title: string; children: ReactNode }) {
@@ -18,10 +18,18 @@ export function AdminDisclosure({ title, children }: { title: string; children: 
   );
 }
 
+type InboxContext = ClubContext & { organization: NonNullable<ClubContext["organization"]> };
+
+function inboxContext(context: ClubContext): InboxContext | null {
+  const { organization, role } = context;
+  if (!organization || !reminderOrganizations.has(organization.id) || (role !== "admin" && role !== "manager")) return null;
+  return { ...context, organization, teams: context.teams.filter(team => team.organizationId === organization.id) };
+}
+
 export function ManagerReplyInbox({ context }: { context: ClubContext }) {
-  if (context.role !== "manager" || context.organization?.id !== vacavilleId) return null;
+  if (context.role !== "manager" || !context.organization || !reminderOrganizations.has(context.organization.id)) return null;
   return (
-    <section className="club-card coach-reminders">
+    <section key={context.organization.id} className="club-card coach-reminders">
       <AdminDisclosure title="Parent inbox">
         <ReplyInbox context={context} />
       </AdminDisclosure>
@@ -31,17 +39,27 @@ export function ManagerReplyInbox({ context }: { context: ClubContext }) {
 
 type PageOfReplies = { replies: ParentReply[]; nextCursor?: string | null };
 export function ReplyInbox({ context, forwardedOnly = false }: { context: ClubContext; forwardedOnly?: boolean }) {
+  const scope = inboxContext(context);
+  if (!scope) return null;
+  return <ClubReplies key={JSON.stringify([scope.organization.id, scope.role, forwardedOnly])}
+    context={scope} forwardedOnly={forwardedOnly} />;
+}
+
+function ClubReplies({ context, forwardedOnly }: { context: InboxContext; forwardedOnly: boolean }) {
+  const organizationId = context.organization.id;
+  const includeStaff = organizationId === vacavilleId && context.role === "admin" && !forwardedOnly;
   const [pages, setPages] = useState<string[]>([]);
   const cursor = pages.at(-1);
   const load = useCallback(
     async () => {
       const page = await clubCall<PageOfReplies>("listAdminParentReplies", {
-        organizationId: vacavilleId,
+        organizationId,
         ...(cursor ? { cursor } : {}),
       });
-      return { ...page, replies: forwardedOnly ? page.replies.filter(reply => reply.forwardedCoachUid) : page.replies };
+      const replies = page.replies.filter(reply => reply.staffTest ? includeStaff : !forwardedOnly || reply.forwardedCoachUid);
+      return { ...page, replies };
     },
-    [cursor, forwardedOnly],
+    [cursor, forwardedOnly, organizationId, includeStaff],
   );
   const { state, refresh } = useAccountLoad(load);
   return (
@@ -90,10 +108,10 @@ function ForwardReply({
   onForward,
 }: {
   reply: ParentReply;
-  context: ClubContext;
+  context: InboxContext;
   onForward: () => void;
 }) {
-  const teamIds = reply.teamIds || [];
+  const teamIds = context.teams.filter(team => reply.teamIds?.includes(team.id)).map(team => team.id);
   const [teamId, setTeamId] = useState(teamIds.length === 1 ? teamIds[0] : "");
   const [coachUid, setCoachUid] = useState("");
   const { busy, error, run } = usePrivateAction();
@@ -141,7 +159,7 @@ function ForwardReply({
               void run(
                 () =>
                   clubCall("forwardAdminParentReply", {
-                    organizationId: vacavilleId,
+                    organizationId: context.organization.id,
                     replyId: reply.id,
                     teamId,
                     coachUid,
@@ -196,18 +214,19 @@ function ForwardReply({
   );
 }
 
-type Route = {
-  state: "approved" | "held" | "revoked" | "unreviewed";
-  last4?: string;
-  guardianLabel?: string;
-  linkedGuardianUids?: string[];
-  guardianUid?: string;
-  consentedAt?: number;
-};
 export function GuardianConsent({ context }: { context: ClubContext }) {
+  const scope = inboxContext(context);
+  if (!scope) return null;
+  return <ClubPermissions key={scope.organization.id} context={scope} />;
+}
+
+function ClubPermissions({ context }: { context: InboxContext }) {
+  const organizationId = context.organization.id;
   const [team, chooseTeam] = useState("");
   const [playerId, choosePlayer] = useState("");
-  const players = context.players.filter((p) => p.organizationId === vacavilleId && p.teamId === team);
+  const players = context.teams.some(t => t.id === team)
+    ? context.players.filter((p) => p.organizationId === organizationId && p.teamId === team)
+    : [];
   return (
     <>
       <label>
@@ -240,16 +259,19 @@ export function GuardianConsent({ context }: { context: ClubContext }) {
           </select>
         </label>
       )}
-      {players.some((p) => p.id === playerId) && <ConsentForm key={playerId} playerId={playerId} />}
+      {players.some((p) => p.id === playerId) && (
+        <ConsentForm key={JSON.stringify([team, playerId])} organizationId={organizationId} teamId={team} playerId={playerId} />
+      )}
     </>
   );
 }
-function ConsentForm({ playerId }: { playerId: string }) {
-  const load = useCallback(
-    () => clubCall<Route>("getParentReminderRoute", { organizationId: vacavilleId, playerId }),
-    [playerId],
+
+function ConsentForm({ organizationId, teamId, playerId }: PermissionScope) {
+  const route = useMemo(
+    () => guardianPermissionRoute({ organizationId, teamId, playerId }),
+    [organizationId, teamId, playerId],
   );
-  const { state, refresh } = useAccountLoad(load);
+  const { state, refresh } = useAccountLoad(route.load);
   const { busy, error, run } = usePrivateAction();
   const [notice, setNotice] = useState("");
   const [choice, setChoice] = useState("");
@@ -272,7 +294,7 @@ function ConsentForm({ playerId }: { playerId: string }) {
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        const data: Record<string, unknown> = { organizationId: vacavilleId, playerId, state: choice };
+        const data: Record<string, unknown> = { state: choice };
         if (choice === "approved")
           Object.assign(data, {
             evidenceRef: reference.trim(),
@@ -285,7 +307,7 @@ function ConsentForm({ playerId }: { playerId: string }) {
             holdsReviewed: true,
           });
         void run(
-          () => clubCall("setParentReminderRoute", data),
+          () => route.save(data),
           () => {
             setChoice("");
             setNotice("Guardian reminder settings saved.");

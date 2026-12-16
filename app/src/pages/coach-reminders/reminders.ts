@@ -1,7 +1,34 @@
 import { useEffect, useRef, useState } from "react";
 import { auth } from "../../lib/firebase";
+import { clubCall } from "../../lib/organization-data";
 
 export const vacavilleId = "vacaville-united-soccer-club";
+// These clubs can ask the server for access. Only readiness can enable a send.
+export const reminderOrganizations: ReadonlyMap<string, { name: string; shortName: string }> = new Map([
+  [vacavilleId, { name: "Vacaville United Soccer Club", shortName: "Vacaville" }],
+  ["SpFRNYcw6BjuGPDXKeFT", { name: "Fremont Rush", shortName: "Fremont Rush" }],
+  ["cfXVQEf8khdMOTCq1jEC", { name: "James Logan High School", shortName: "James Logan" }],
+]);
+
+type Route = {
+  state: "approved" | "held" | "revoked" | "unreviewed";
+  last4?: string;
+  guardianLabel?: string;
+  linkedGuardianUids?: string[];
+  guardianUid?: string;
+  consentedAt?: number;
+};
+export type PermissionScope = { organizationId: string; teamId: string; playerId: string };
+
+// Keep the reviewed team on both operations so a transfer cannot silently move consent.
+export function guardianPermissionRoute({ organizationId, teamId, playerId }: PermissionScope) {
+  const scope = { organizationId, teamId, playerId };
+  return {
+    load: () => clubCall<Route>("getParentReminderRoute", scope),
+    save: (change: Record<string, unknown>) => clubCall("setParentReminderRoute", { ...change, ...scope }),
+  };
+}
+
 export type ReminderAthlete = { id: string; name: string };
 export type ReminderPreview = {
   eligibleHouseholds: number;
