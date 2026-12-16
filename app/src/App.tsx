@@ -1,6 +1,7 @@
 import { Suspense, lazy } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { coachWorkspacePath } from "./lib/coach-navigation";
+import { staffTestPath } from "./lib/coach-report-destination";
 import { ORGANIZATION_LEADER_PATH, readAdminLeaderOrganization } from "./lib/organization-leader-path";
 import { LEADER_INVITATION_PATH } from "./lib/leader-invitation-link";
 import UsageTracking from "./lib/insight-usage/UsageTracking";
@@ -17,6 +18,7 @@ const StaffInvitePage = lazy(() => import("./pages/staff-invite/StaffInvitePage"
 const AthletePortalPage = lazy(() => import("./pages/athlete-portal/AthletePortalPage"));
 const DrillSharePage = lazy(() => import("./pages/drill-share/DrillSharePage"));
 const CoachAccountReport = lazy(() => import("./pages/coach-view/CoachAccountReport"));
+const NiallStaffTest = lazy(() => import("./pages/coach-view/NiallStaffTest"));
 const InsightsPage = lazy(() => import("./pages/insights/InsightsPage"));
 const AdminPage = lazy(() => import("./pages/admin/AdminPage"));
 const ProgramsPage = lazy(() => import("./pages/programs/ProgramsPage"));
@@ -51,8 +53,19 @@ function LeaderRoute() {
 // keep working. Query strings (?share=…, ?player=…, ?returnTo=…) pass through
 // untouched because these are aliases, not redirects.
 export default function App() {
+  return <BrowserRouter><AppRoutes /></BrowserRouter>;
+}
+
+function AppRoutes() {
+  const { pathname, search, hash } = useLocation();
+  // Keep the synthetic test outside usage tracking, club discovery and coach grants.
+  if (pathname === "/coach-report" && new URLSearchParams(search).has("staffTest")) {
+    return <Suspense fallback={<Fallback />}>
+      {pathname + search + hash === staffTestPath ? <NiallStaffTest /> : <main>Invalid staff test link.</main>}
+    </Suspense>;
+  }
   return (
-    <BrowserRouter>
+    <>
       <UsageTracking />
       <UserIssueCapture />
       <UserIssueBoundary>
@@ -103,6 +116,6 @@ export default function App() {
         </Routes>
       </Suspense>
       </UserIssueBoundary>
-    </BrowserRouter>
+    </>
   );
 }

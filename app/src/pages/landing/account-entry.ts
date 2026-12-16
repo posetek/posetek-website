@@ -1,5 +1,6 @@
 import { getSafeReturnToUrl, playerStatsRoute } from "./landing-helpers";
 import { ORGANIZATION_LEADER_PATH, readAdminLeaderOrganization, adminLeaderDashboardPath } from "../../lib/organization-leader-path";
+import { staffTestPath } from "../../lib/coach-report-destination";
 
 export type AccountRole = "admin" | "leader" | "manager" | "coach" | "independent" | "player" | "pending";
 
@@ -12,6 +13,9 @@ export function accountDestination(role: AccountRole, playerId: string | null, s
   if (!target) return home;
   const url = new URL(target);
   const path = url.pathname;
+  if (path === "/coach-report" && url.searchParams.has("staffTest")) {
+    return role === "admin" && target === origin + staffTestPath ? target : home;
+  }
   if (path === "/coach-report") return role === "coach" ? target : home;
   if (path === ORGANIZATION_LEADER_PATH) {
     const organizationId = readAdminLeaderOrganization(url.search);
