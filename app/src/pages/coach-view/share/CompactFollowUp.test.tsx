@@ -19,6 +19,20 @@ function renderRoster(activities: Activity[], signedInReport = false, staffPilot
 const signedIn = { signedIn: true, firstWorkoutCompleted: true };
 
 describe("compact athlete follow-up", () => {
+  it("limits a pilot to one stable roster ID and keeps bulk messaging disabled", () => {
+    const athlete = { name: "Same name", workouts: 0, testingAttempts: 0, followUp: true };
+    const team = { team: "Example", club: "Club", asOf: "", athletes: [athlete, athlete] };
+    const render = (playerIds: string[]) => renderToStaticMarkup(<CompactFollowUp team={team}
+      playerIds={playerIds} messageRestriction={{ playerId: "a", notice: "One household only." }}/>);
+    for (const ids of [["a", "b"], ["b", "a"], ["b", "c"]]) {
+      const html = render(ids);
+      const buttons = [...html.matchAll(/<button[^>]+>Send Message<\/button>/g)];
+      expect(buttons.map(([markup]) => !markup.includes("disabled"))).toEqual(ids.map(id => id === "a"));
+      expect(html).toContain("One household only.");
+      expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Send to All/);
+    }
+  });
+
   it("shows sign-in and the actual workout timer beside each player and its message control", () => {
     const html = renderRoster([
       { ...signedIn, timerMinutes: 12.5, timerRecords: 2 },

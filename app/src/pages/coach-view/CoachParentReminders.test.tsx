@@ -1,6 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { CoachParentReminders } from "./CoachParentReminders";
+import type { ComponentProps } from "react";
+import { CoachParentReminders as Composer } from "./CoachParentReminders";
+import { useReminderAccess } from "./useReminderAccess";
 import { vacavilleId } from "../coach-reminders/reminders";
 
 vi.mock("../../lib/firebase", () => ({ auth: { currentUser: { uid: "test-coach" } } }));
@@ -11,7 +13,33 @@ beforeEach(() => { vi.clearAllMocks(); });
 
 const players = [{ id: "one", name: "First player" }, { id: "two", name: "Second player" }];
 
+function CoachParentReminders(props: Omit<ComponentProps<typeof Composer>, "access">) {
+  const access = useReminderAccess(props.organizationId, props.teamId, true);
+  return <Composer {...props} access={access}/>;
+}
+
 describe("reminders from Athlete Follow Up", () => {
+  it.each([
+    ["all", "one", false], [0, "one", true], [1, "one", false], [0, "", false], [0, null, false], [0, 42, false],
+  ] as const)("restricts audience %s to the approved pilot player %s", (audience, pilotPlayerId, permitted) => {
+    const state = { kind: "ready", data: { sendingEnabled: true, pilotPlayerId } };
+    mocks.load.mockReturnValueOnce({ state, refresh: vi.fn() });
+    const html = renderToStaticMarkup(<CoachParentReminders organizationId={vacavilleId} teamId="test"
+      athletes={players} audience={audience}/>);
+    expect(html).not.toContain("Family texting is enabled for eligible households.");
+    expect(html.includes("Preview recipients and text")).toBe(permitted);
+    expect(html).not.toMatch(/Entire team|type="datetime/);
+  });
+
+  it("preserves unrestricted team previews when the server enables club-wide sending", () => {
+    const state = { kind: "ready", data: { sendingEnabled: true } };
+    mocks.load.mockReturnValueOnce({ state, refresh: vi.fn() });
+    const html = renderToStaticMarkup(<CoachParentReminders organizationId={vacavilleId} teamId="test"
+      athletes={players} audience="all"/>);
+    expect(html).toContain("Entire team");
+    expect(html).toContain('<button type="submit">Preview recipients and text');
+  });
+
   it("keeps team delivery history and recipient selection inside the team composer", () => {
     const html = renderToStaticMarkup(<CoachParentReminders organizationId={vacavilleId} teamId="test"
       athletes={players} audience="all"/>);
@@ -53,10 +81,11 @@ describe("reminders from Athlete Follow Up", () => {
     expect(html).not.toMatch(/Send reminder|unavailable\/internal|Reminder queued/);
   });
 
-  it("keeps the composer unavailable outside the approved club", () => {
+  it("keeps the composer unavailable outside the approved club", async () => {
     expect(renderToStaticMarkup(<CoachParentReminders organizationId="other" teamId="test"
       athletes={players} audience="all"/>)).toBe("");
-    expect(mocks.load).not.toHaveBeenCalled();
+    await expect(mocks.load.mock.calls[0][0]()).resolves.toEqual({ sendingEnabled: false });
+    expect(mocks.call).not.toHaveBeenCalled();
   });
 
   it("requires both history services to confirm the selected player", async () => {

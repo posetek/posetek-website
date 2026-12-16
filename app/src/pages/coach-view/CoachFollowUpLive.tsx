@@ -4,11 +4,12 @@ import { useForegroundReport } from "../../lib/foreground-report";
 import { clubCall } from "../../lib/organization-data";
 import { useReadOnlyReport } from "../../lib/useReadOnlyReport";
 import { CoachParentReminders } from "./CoachParentReminders";
+import { type ReminderAccess } from "./useReminderAccess";
 import { CompactFollowUp } from "./share/CompactFollowUp";
 import { activityTeam, type AccountTeam, type TeamScope, type ActivityResponse } from "./coachFollowUpData";
 
-export function CoachFollowUpLive({ uid, organizationId, teamId, team, onDenied, messagingEnabled = false }: TeamScope & {
-  uid: string; team: AccountTeam; messagingEnabled?: boolean; onDenied: () => void;
+export function CoachFollowUpLive({ uid, organizationId, teamId, team, onDenied, reminderAccess }: TeamScope & {
+  uid: string; team: AccountTeam; reminderAccess?: ReminderAccess; onDenied: () => void;
 }) {
   const [revision, setRevision] = useState(0);
   const refresh = () => setRevision(value => value + 1);
@@ -36,10 +37,10 @@ export function CoachFollowUpLive({ uid, organizationId, teamId, team, onDenied,
     <p className="cr-asof" role="status">{state.stale
       ? "Couldn’t update activity. Showing the last successful check."
       : "Activity updates every minute while this tab is open."}</p>
-    <CompactFollowUp team={state.data} showCompletions messagingEnabled={messagingEnabled}
+    <CompactFollowUp team={state.data} showCompletions messagingEnabled={!!reminderAccess} messageRestriction={reminderAccess?.restriction}
       playerIds={athletes.map(player => player.id)}
-      renderComposer={messagingEnabled ? audience => (
-        <CoachParentReminders organizationId={organizationId} teamId={teamId} athletes={athletes} audience={audience}/>
+      renderComposer={reminderAccess ? audience => (
+        <CoachParentReminders organizationId={organizationId} teamId={teamId} athletes={athletes} audience={audience} access={reminderAccess}/>
       ) : undefined}/>
   </>;
 }

@@ -9,6 +9,7 @@ import { ReportDialog, SectionCards, useReportNavigation, type ReportNavigation 
 import { sameNoteContent, type CoachNote, type CoachNoteDraft } from "./share/coachNotes";
 import { selectedReportTeam, teamKey, watchReportTeams, type TeamChoice } from "./coachReportTeams";
 import { CoachParentReminders } from "./CoachParentReminders";
+import { useReminderAccess } from "./useReminderAccess";
 import { vacavilleId } from "../coach-reminders/reminders";
 import { CoachScheduleLive } from "./CoachScheduleLive";
 import { CoachFollowUpLive } from "./CoachFollowUpLive";
@@ -54,6 +55,8 @@ function TeamPage({
   const scopeKey = teamKey(scope);
   const [loadedScope, setLoadedScope] = useState(scopeKey);
   const [result, setResult] = useState<ReportResponse>();
+  const reminderAccess = useReminderAccess(organizationId, teamId, familyRemindersAvailable &&
+    !!result?.hasApprovedSnapshot && (navigation.section === "activity" || navigation.section === "results"));
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const pending = useRef<Omit<SavedNote, "createdAt"> | null>(null);
@@ -250,7 +253,7 @@ function TeamPage({
               navigation={navigation}
               renderSchedule={schedule}
               liveFollowUp={scope.liveFollowUp === true ? <CoachFollowUpLive uid={uid} organizationId={organizationId}
-                teamId={teamId} team={result.report} onDenied={deny} messagingEnabled={familyRemindersAvailable}/> : undefined}
+                teamId={teamId} team={result.report} onDenied={deny} reminderAccess={familyRemindersAvailable ? reminderAccess : undefined}/> : undefined}
               renderInput={() => (
                 <CoachInput
                   authenticated
@@ -268,9 +271,10 @@ function TeamPage({
               )}
               followUpPlayerIds={result.report.athletes.map(a => a.id)}
               messagingEnabled={familyRemindersAvailable}
+              messageRestriction={familyRemindersAvailable ? reminderAccess.restriction : undefined}
               renderFollowUpReminder={familyRemindersAvailable ? (_, audience) => (
                 <CoachParentReminders organizationId={organizationId} teamId={teamId}
-                  athletes={result.report.athletes} audience={audience} />
+                  athletes={result.report.athletes} audience={audience} access={reminderAccess} />
               ) : undefined}
             />
           )}

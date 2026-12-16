@@ -1,29 +1,28 @@
 import { useCallback, useRef, useState } from "react";
 import { clubCall } from "../../lib/organization-data";
 import { teamReminderDraft, followUpMembers, type FollowUpAudience } from "./share/FollowUpComposer";
+import type { ReminderAccess } from "./useReminderAccess";
 import { useForegroundReport } from "../../lib/foreground-report";
-import { queuedReminder, reviewedRecipients } from "./reminderChecks";
+import { allowsMessage, queuedReminder, reviewedRecipients } from "./reminderChecks";
 import { auth } from "../../lib/firebase";
 import { useAccountLoad } from "../admin/lib/useAccountLoad";
 import { dateLabel, usePrivateAction, vacavilleId } from "../coach-reminders/reminders";
 import type { Campaign, ParentReply, ReminderAthlete, ReminderPreview } from "../coach-reminders/reminders";
 import "../coach-reminders/reminders.css";
 
-type Props = { organizationId: string; teamId: string; athletes: ReminderAthlete[]; audience: FollowUpAudience };
-type Preview = ReminderPreview & { selected: string[]; draft: string; requestId: string };
+type Props = { organizationId: string; teamId: string; athletes: ReminderAthlete[]; audience: FollowUpAudience; access: ReminderAccess };
+type Preview = ReminderPreview & { selected: string[]; draft: string; requestId: string; pilotPlayerId?: string };
+
 export function CoachParentReminders(props: Props) {
   if (props.organizationId !== vacavilleId) return null;
   return <ParentReminders key={JSON.stringify([auth.currentUser?.uid, props.teamId, props.audience])} {...props} />;
 }
-function ParentReminders({ organizationId, teamId, athletes, audience }: Props) {
-  const loadReadiness = useCallback(
-    () => clubCall<{sendingEnabled: boolean; coachFirstName?: string}>("getCoachReminderReadiness", { organizationId, teamId }),
-    [organizationId, teamId],
-  );
-  const readiness = useAccountLoad(loadReadiness);
-  const sendingEnabled = readiness.state.kind === "ready" && readiness.state.data?.sendingEnabled === true;
+function ParentReminders({ organizationId, teamId, athletes, audience, access: readiness }: Props) {
   const teamMessage = audience === "all";
   const player = teamMessage ? undefined : athletes[audience];
+  const { restriction } = readiness;
+  const pilotPlayerId = restriction?.playerId;
+  const permitted = allowsMessage(restriction, player?.id);
   const [selected, setSelected] = useState<string[]>(() => followUpMembers(athletes, audience).map(a => a.id));
   const [editedBody, setBody] = useState<string | null>(null);
   const name = readiness.state.kind === "ready" && typeof readiness.state.data?.coachFirstName === "string"
@@ -39,12 +38,15 @@ function ParentReminders({ organizationId, teamId, athletes, audience }: Props) 
   // No polling in the background or while an operation is in progress.
   useForegroundReport({
     key: JSON.stringify([organizationId, teamId, audience]), refresh: readiness.refresh,
-    busy: busy || readiness.state.kind === "loading", enabled: composing && !sendingEnabled, interval: true,
+    busy: busy || readiness.state.kind === "loading", enabled: composing && (!readiness.sendingEnabled || !!restriction), interval: true,
   });
   const playerIds = selected.filter((id) => athletes.some((a) => a.id === id));
+  const sendingEnabled = readiness.sendingEnabled && permitted &&
+    (!pilotPlayerId || (playerIds.length === 1 && playerIds[0] === pilotPlayerId));
   const tooMany = playerIds.length > 80;
   const ready =
     preview &&
+    preview.pilotPlayerId === pilotPlayerId &&
     preview.draft === body.trim() &&
     playerIds.length === preview.selected.length &&
     playerIds.every((id) => preview.selected.includes(id))
@@ -69,7 +71,7 @@ function ParentReminders({ organizationId, teamId, athletes, audience }: Props) 
         if (!reviewedRecipients(data, playerIds, draft)) {
           throw new Error("Could not confirm the recipient list. Preview the reminder again.");
         }
-        setPreview({ ...data, draft, selected: playerIds, requestId });
+        setPreview({ ...data, draft, selected: playerIds, requestId, pilotPlayerId });
       },
     );
   }
@@ -88,17 +90,25 @@ function ParentReminders({ organizationId, teamId, athletes, audience }: Props) 
         setNotice("Reminder queued. Check delivery status below.");
         setHistoryVersion(v => v + 1);
       },
-    );
+    ).finally(() => {
+      // A lost response can also mean the one-use permit has already been consumed.
+      if (pilotPlayerId) {
+        setComposing(false);
+        setPreview(null);
+        readiness.refresh();
+      }
+    });
   }
   return (
     <section className="coach-reminders" aria-label="Parent reminders">
       <div className="reminder-readiness">
         <p role="status">{readiness.state.kind === "loading" ? "Checking family text availability…"
           : readiness.state.kind === "error" ? "Texting is unavailable right now. You can still write a draft."
+          : restriction ? restriction.notice
           : sendingEnabled ? "Family texting is enabled for eligible households." : "Family texting is paused. You can write a draft here."}</p>
         {readiness.state.kind !== "loading" && <button type="button" disabled={busy} onClick={() => { setPreview(null); readiness.refresh(); }}>Check availability</button>}
       </div>
-      {composing && (
+      {composing && (permitted || readiness.state.kind === "loading") && (
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -191,7 +201,7 @@ function ParentReminders({ organizationId, teamId, athletes, audience }: Props) 
         </form>
       )}
       {notice && <p role="status">{notice}</p>}
-      {error && <p role="alert">{ready
+      {error && <p role="alert">{ready || !composing
         ? "We couldn’t confirm this reminder. Refresh its status below before trying again."
         : "We couldn’t verify the recipients and text. Check availability and preview again."}</p>}
       {(teamMessage || player?.id) && <ReminderHistory key={historyVersion} teamId={teamId} organizationId={organizationId} player={player}/>}
