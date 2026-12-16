@@ -1,7 +1,7 @@
 {
-  "deploymentId": "6b1c57e98ed2b89d590d1e7a",
+  "deploymentId": "6b22fa7f0b343c7d67ce6e33",
   "sourceCommit": null,
-  "url": "https://6b1c57e98ed2b89d590d1e7a--posetek.netlify.app",
+  "url": "https://6b22fa7f0b343c7d67ce6e33--posetek.netlify.app",
   "applicationPath": "/application.html",
   "platformConfig": {
     "path": "/netlify.toml",
@@ -2091,6 +2091,11 @@
       "size": 18138
     },
     {
+      "path": "/_astro/applicationroot.djtkbwig.js",
+      "sha": "3e1c9ee887e2f89f3857024c35334dc0ad5f66e4",
+      "size": 13842
+    },
+    {
       "path": "/_astro/applicationroot.dkger3uu.js",
       "sha": "814d34e0b4c9147a13b179d323efeb40f3f36df8",
       "size": 11777
@@ -2784,6 +2789,11 @@
       "path": "/_astro/coachaccountreport.b8ditivd.css",
       "sha": "7c0768ecee146b907547a2ac7b6961eb5af38a7c",
       "size": 79446
+    },
+    {
+      "path": "/_astro/coachaccountreport.baxtqcyj.js",
+      "sha": "abfdd991412780a6be4e6697d2e85893f1931879",
+      "size": 104005
     },
     {
       "path": "/_astro/coachaccountreport.brrc60r6.js",
@@ -8901,6 +8911,11 @@
       "size": 10814
     },
     {
+      "path": "/_astro/supportpage.dcjfwqfv.js",
+      "sha": "7ea285d706d860f7086c37cdab524ba558002bf0",
+      "size": 10814
+    },
+    {
       "path": "/_astro/supportpage.dczngzlt.js",
       "sha": "ed2479ece7fa8e40439d59c7acd04447afa326f4",
       "size": 10814
@@ -10037,7 +10052,7 @@
     },
     {
       "path": "/application.html",
-      "sha": "16a93ffced7839ae5b971c6394f49c2b05d6bd8b",
+      "sha": "436f73a7064031c408ef9c902d277c00e307a202",
       "size": 16721
     },
     {

@@ -25,6 +25,10 @@ outside the approved change. The latest production receipt below identifies the 
 also use the current published deploy to carry forward the app and sign-in
 entry. Keep `[skip netlify]` on every source and receipt merge.
 
+## Signed-in reminder pilot — December 16, 2026
+
+Production `6b22fa7f0b343c7d67ce6e33` limits restricted coach reminders to one authorized player. The server controls sending eligibility. The serving runtime is `runtime/coach-sms-pilot-20261216` at `76b1184`. The protected baseline contains 3,347 files with 43 local recovery mappings. [Production receipt](docs/releases/receipts/COACH_REMINDER_PILOT_PRODUCTION.json)
+
 ## Guardian workout reminder materials — December 11, 2026
 
 Production `6b1c57e98ed2b89d590d1e7a` serves the blank Vacaville guardian permission form and its SMS terms and privacy policy at [/guardian-sms/](https://posetek.net/guardian-sms/). It adds six static resources. The protected baseline contains 3,344 files with 43 local recovery mappings. [Production receipt](docs/releases/receipts/GUARDIAN_SMS_MATERIALS_PRODUCTION.json)
