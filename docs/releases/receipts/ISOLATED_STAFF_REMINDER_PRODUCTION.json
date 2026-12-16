@@ -1,0 +1,92 @@
+{
+  "scope": "The isolated staff test offers the send action only to a verified Admin with a server permit. The Admin inbox keeps staff replies separate from family context and forwarding. This website release neither authorizes texting nor sends a message.",
+  "source": {
+    "pullRequest": "https://github.com/posetek/posetek-website/pull/239",
+    "head": "cb0cf6ba86a75ef07c26e8993785be77474eb9b2",
+    "merge": "49a3e126a9580920cb00cd526fbc43a516473052",
+    "priorRuntime": "5db022f14bc59ad91d69b8b2ec36745670c467e0",
+    "runtime": "805947b4cf124c935d39b6bf407f4cb836aba609",
+    "branch": "runtime/coach-staff-test-20261216"
+  },
+  "deployment": {
+    "id": "6b22ff9bd26d73f1ebe5e292",
+    "previous": "6b22fc58a5a9158ca623652a",
+    "publishedAt": "2026-12-16T21:33:39.397Z",
+    "method": "The approved draft was promoted over its verified predecessor. All prior hashed assets were retained."
+  },
+  "artifacts": {
+    "providerRecords": 3422,
+    "priorProviderRecords": 3376,
+    "changed": [
+      "/application.html"
+    ],
+    "added": [
+      "/_astro/account-entry.dyoval8l.js",
+      "/_astro/accounts.cddlnrf9.js",
+      "/_astro/admin-directory-lightning.btdtwmvb.js",
+      "/_astro/admin-track-notes-styles.dcjnlssf.js",
+      "/_astro/adminmessaging.dx5rdeh7.js",
+      "/_astro/adminnavigation.zu0qzygo.js",
+      "/_astro/adminpage.ciqg4oyl.js",
+      "/_astro/adminrecentworkouts.dloiefoj.js",
+      "/_astro/aiincidents.csm_dfum.js",
+      "/_astro/analysisworkspace.c84t4ltk.js",
+      "/_astro/applicationroot.dsp4mpfe.js",
+      "/_astro/athleteportalpage.dvfs3lpu.js",
+      "/_astro/authenticatedorganizationheader.d52hs_bn.js",
+      "/_astro/coach-reader-theme.wtwmzbiu.css",
+      "/_astro/coachaccountreport.dhxs00fi.js",
+      "/_astro/coachaccountreport.dtx8kdj5.css",
+      "/_astro/coachdetail.c_kesdpg.js",
+      "/_astro/coachenrollmentpage.b1jn462y.js",
+      "/_astro/expanded.sp7pinx_.js",
+      "/_astro/expandedreport.bqvlhtr_.js",
+      "/_astro/feedpage.dpyzslpj.js",
+      "/_astro/inbox.okxii1mk.js",
+      "/_astro/insightspage.cmfnjjhd.js",
+      "/_astro/landingpage.ljdzgy22.js",
+      "/_astro/leaderinvitationpage.ca_r8yfo.js",
+      "/_astro/leadermotion.do9f8-yq.js",
+      "/_astro/monitoraccounts.cddvhjoa.js",
+      "/_astro/navigation.dp-a-z1q.js",
+      "/_astro/navigation.dxww3xm5.js",
+      "/_astro/niallstafftest.dsoy-2rj.js",
+      "/_astro/niallstafftest.knfgbzhs.css",
+      "/_astro/organization-leader-path.zpjno7hq.js",
+      "/_astro/organizationheader.goizegno.js",
+      "/_astro/organizationleaderentry.csedmjsa.js",
+      "/_astro/organizationpage.bxbhyasm.js",
+      "/_astro/personalizedprograms.df0f52vj.js",
+      "/_astro/plannerscope.dtdkpn3i.js",
+      "/_astro/playerdetail.cnaed68r.js",
+      "/_astro/programspage.bfnxczk5.js",
+      "/_astro/reminders.3nhntaob.js",
+      "/_astro/reptools.dnapvu3l.js",
+      "/_astro/resultvalidation.ornv_sp7.js",
+      "/_astro/staffinvitepage.cdoftm3t.js",
+      "/_astro/supportpage.by1mxtli.js",
+      "/_astro/useadminnavigation.cv8j51vh.js",
+      "/_astro/workouteditor.d5ju2zk-.js"
+    ],
+    "removed": 0,
+    "protectedApplicationFiles": 3419,
+    "localRecoveryMappings": 43,
+    "platformConfigSha1": "4bcca06bfbccc5916777df2a1e25d23987f73cc3",
+    "previousInventorySha256": "b749b7b7e9dc4572cfafd166923ff33bf6504a83dabfdae9fc68327ee32b6b39",
+    "inventorySha256": "459d7f781235364c3772ddb1d80020ac513e46b41f41c4557445197ab9f2627b",
+    "applicationSha256": "fc9fc7e3fc0f43f937b22335db4eade5c7ef8b12564edd4316cc274310e4a3b4",
+    "applicationRoot": "/_astro/ApplicationRoot.DSp4mpfE.js"
+  },
+  "verification": {
+    "build": "TypeScript and Astro passed.",
+    "focusedRuntimeTests": 326,
+    "syntheticInteractionTests": 2,
+    "priorServedFilesChecked": 3374,
+    "verifiedRoutes": 19,
+    "productionHosts": {
+      "https://posetek.netlify.app": "2026-12-16T21:33:43.558Z",
+      "https://posetek.net": "2026-12-16T21:33:46.982Z"
+    },
+    "boundaries": "Route checks covered the signed-out application and sign-in return path. Synthetic tests exercised cancellation, double-click and lost responses with mocked services. These checks make no claim about live SMS delivery."
+  }
+}

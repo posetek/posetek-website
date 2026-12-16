@@ -1,0 +1,61 @@
+{
+  "scope": "The signed-in coach reminder pilot follows server readiness. A restricted coach can only select the authorized player for one immediate send. The release grants no permission and does not activate SMS delivery.",
+  "source": {
+    "coach": {
+      "pullRequest": "https://github.com/posetek/posetek-website/pull/237",
+      "head": "970fd363c7f0b69a70b10ea3510d61a9d403bc67",
+      "merge": "21ccf6c628b90974c2fb5e3b5c0a950c3978a0a4"
+    },
+    "priorRuntime": "682ce15bda0e21b244119b14d2d6b0cc5981ca87"
+  },
+  "method": "Each verified Netlify draft used the previous published inventory. Only the application entry was replaced. All prior hashed assets remain available. Inventory digests use SHA-256 of the JSON object mapping sorted paths to Netlify SHA-1 values.",
+  "deployments": [
+    {
+      "id": "6b22fa7f0b343c7d67ce6e33",
+      "previous": "6b1c57e98ed2b89d590d1e7a",
+      "publishedAt": "2026-12-16T20:57:37.797Z",
+      "runtime": "76b11842e6276fdf5f1ca9685eeb788bacd84c04",
+      "branch": "runtime/coach-sms-pilot-20261216",
+      "providerRecords": 3350,
+      "changed": [
+        "/application.html"
+      ],
+      "added": [
+        "/_astro/applicationroot.djtkbwig.js",
+        "/_astro/coachaccountreport.baxtqcyj.js",
+        "/_astro/supportpage.dcjfwqfv.js"
+      ],
+      "removed": 0,
+      "inventorySha256": "ed6cd3f44cc5e50fe3c01d1d2217329028d8362136a58d668be093aaf2ecc30e",
+      "previousInventorySha256": "bd03d98188efd3fc56034f8f6f9880d63b7ef746105d627ec109fef8870e9d98",
+      "applicationSha256": "e623ffbba0f2b177292222eaedb443a3ca632216321e9897d7c8196a21cf176e",
+      "applicationRoot": "/_astro/ApplicationRoot.DjtKBwig.js",
+      "verifiedAt": "2026-12-16T20:57:42.991Z",
+      "verifiedRoutes": [
+        "/coach-report",
+        "/admin/accounts",
+        "/admin/inbox",
+        "/organization/leader?view=coaches",
+        "/",
+        "/coaches/",
+        "/signin",
+        "/coach-join",
+        "/player-signin.html",
+        "/feedback.html",
+        "/guardian-sms/",
+        "/guardian-sms/terms/",
+        "/guardian-sms/privacy/",
+        "/guardian-sms/consent.pdf"
+      ],
+      "priorServedFilesChecked": 3345
+    }
+  ],
+  "protectedApplicationFiles": 3347,
+  "localRecoveryMappings": 43,
+  "platformConfigSha1": "4bcca06bfbccc5916777df2a1e25d23987f73cc3",
+  "verification": {
+    "builds": "TypeScript and Astro passed on the serving runtime.",
+    "coachRuntimeTests": 174,
+    "boundaries": "Signed-out application routes and public materials passed. No carrier delivery is inferred."
+  }
+}

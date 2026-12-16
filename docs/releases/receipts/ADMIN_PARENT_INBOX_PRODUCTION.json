@@ -1,0 +1,93 @@
+{
+  "scope": "Admin Messaging adds the Vacaville parent inbox, forwarded replies and texting plan while preserving the existing single-player controls in the signed-in coach report. This website release grants no permissions and does not activate carrier delivery.",
+  "source": {
+    "admin": {
+      "pullRequest": "https://github.com/posetek/posetek-website/pull/200",
+      "slice": "1ed5b45e3c6f910bf66c8976429f89a6b9844d2d",
+      "merge": "3eee0821fc6a3c8b4e9fd89c7a096dc1f4ffe47a"
+    },
+    "priorRuntime": "76b11842e6276fdf5f1ca9685eeb788bacd84c04",
+    "priorReceipt": "COACH_REMINDER_PILOT_PRODUCTION.json"
+  },
+  "method": "The verified Netlify draft used the previous published inventory. Only the application entry was replaced. All prior hashed assets remain available. Inventory digests use SHA-256 of the JSON object mapping sorted paths to Netlify SHA-1 values.",
+  "deployments": [
+    {
+      "id": "6b22fc58a5a9158ca623652a",
+      "previous": "6b22fa7f0b343c7d67ce6e33",
+      "publishedAt": "2026-12-16T21:11:51.181Z",
+      "runtime": "5db022f14bc59ad91d69b8b2ec36745670c467e0",
+      "branch": "runtime/admin-guardian-inbox-20261216",
+      "providerRecords": 3376,
+      "changed": [
+        "/application.html"
+      ],
+      "added": [
+        "/_astro/admin-track-notes-styles.bvih13lc.js",
+        "/_astro/adminmessaging.bvihnm0o.css",
+        "/_astro/adminmessaging.bvv3zyx2.js",
+        "/_astro/adminnavigation.2uhpzxn4.js",
+        "/_astro/adminpage.bf-zyu7r.js",
+        "/_astro/adminrecentworkouts.5kwag1za.js",
+        "/_astro/applicationroot.cjfgxxlq.js",
+        "/_astro/athleteportalpage.hhktiahz.js",
+        "/_astro/coachaccountreport.cbcrak2w.js",
+        "/_astro/coachdetail.bspxipxv.js",
+        "/_astro/inbox.3o66sbc8.js",
+        "/_astro/insightspage.2vrn81d8.js",
+        "/_astro/monitoraccounts.i9xr5ul0.js",
+        "/_astro/navigation.dujbaydp.js",
+        "/_astro/organizationleaderentry.cipy5dmc.js",
+        "/_astro/organizationpage.dacru2gq.js",
+        "/_astro/personalizedprograms.cfm5lrb7.js",
+        "/_astro/playerdetail.hrywy2z6.js",
+        "/_astro/programspage.ltysbqoa.js",
+        "/_astro/reminders.cbi5fjrv.js",
+        "/_astro/reminders.cvmkujnk.css",
+        "/_astro/reptools.b2r2pc26.js",
+        "/_astro/resultvalidation.boz15qpn.js",
+        "/_astro/supportpage.vbyfpf6o.js",
+        "/_astro/useadminnavigation.d0aerez-.js",
+        "/_astro/workouteditor.5up2uav7.js"
+      ],
+      "removed": 0,
+      "inventorySha256": "b749b7b7e9dc4572cfafd166923ff33bf6504a83dabfdae9fc68327ee32b6b39",
+      "previousInventorySha256": "ed6cd3f44cc5e50fe3c01d1d2217329028d8362136a58d668be093aaf2ecc30e",
+      "applicationSha256": "36ff65f0e44700f5fe312adaf801c59a90aa5a3566b6a954b9402a1588a35365",
+      "applicationRoot": "/_astro/ApplicationRoot.CJFGXxlq.js",
+      "verifiedAt": "2026-12-16T21:11:54.971Z",
+      "verifiedRoutes": [
+        "/coach-report",
+        "/admin/accounts",
+        "/admin/inbox",
+        "/admin/messaging?orgId=vacaville-united-soccer-club",
+        "/admin/messaging?section=forwarded",
+        "/admin/messaging?section=plan",
+        "/organization/leader?view=coaches",
+        "/",
+        "/coaches/",
+        "/signin",
+        "/coach-join",
+        "/player-signin.html",
+        "/feedback.html",
+        "/guardian-sms/",
+        "/guardian-sms/terms/",
+        "/guardian-sms/privacy/",
+        "/guardian-sms/consent.pdf"
+      ],
+      "priorServedFilesChecked": 3348
+    }
+  ],
+  "protectedApplicationFiles": 3373,
+  "localRecoveryMappings": 43,
+  "platformConfigSha1": "4bcca06bfbccc5916777df2a1e25d23987f73cc3",
+  "verification": {
+    "builds": "TypeScript and Astro passed on the serving runtime.",
+    "adminFocusedTests": 264,
+    "broaderRuntimeTests": "1,161 passed. The same three AdminReportingCards partial-week assertions failed on the unchanged predecessor.",
+    "boundaries": "Both production hosts returned the same application, assets and all 17 checked routes. These checks do not establish authenticated inbox content or SMS delivery.",
+    "productionHosts": {
+      "https://posetek.netlify.app": "2026-12-16T21:11:54.971Z",
+      "https://posetek.net": "2026-12-16T21:12:38.556Z"
+    }
+  }
+}
