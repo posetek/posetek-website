@@ -1,5 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { accountDestination } from "../landing/account-entry";
 import { StaffReminder } from "./NiallStaffTest";
 import { confirmStaffTest, notices, readStaffTest, sendStaffTest } from "./staffTest";
 
@@ -16,7 +18,7 @@ async function view(response: unknown) {
   mocks.call.mockResolvedValueOnce(response);
   const data = await readStaffTest("staff");
   mocks.load.mockReturnValueOnce({ state: { kind: "ready", data } });
-  return renderToStaticMarkup(<StaffReminder uid="staff" />);
+  return renderToStaticMarkup(<MemoryRouter><StaffReminder uid="staff" /></MemoryRouter>);
 }
 
 beforeEach(() => {
@@ -27,6 +29,16 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("Niall’s isolated staff test", () => {
+  it("keeps the admin sign-in link in the coach app and returns to the exact test", async () => {
+    mocks.identity.mockResolvedValueOnce({ isAdmin: false });
+    const html = await view(ready);
+    const url = new URL(html.match(/href="([^"]+)"/)![1], "https://posetek.example");
+    expect(url.pathname).toBe("/kickai.html");
+    expect(accountDestination("admin", null, url.search, url.href, url.origin))
+      .toBe(url.origin + "/coach-report?staffTest=niall");
+    expect(mocks.call).not.toHaveBeenCalled();
+  });
+
   it("checks the current admin before loading any details", async () => {
     mocks.identity.mockResolvedValueOnce({ isAdmin: false });
     expect(await view(ready)).toContain("Sign in with a verified PoseTek Admin account");

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { staffTestPath } from "../../lib/coach-report-destination";
 import { auth } from "../../lib/firebase";
 import { confirmStaffTest, notices, readStaffTest, sendStaffTest, type Status } from "./staffTest";
@@ -9,7 +10,10 @@ import "./coach-account-report.css";
 import "./coach-reader-theme.css";
 import "./niall-staff-test.css";
 
-const signIn = "/signin?" + new URLSearchParams({ returnTo: staffTestPath });
+// A fresh request to /signin serves the standalone player sign-in. Keep the
+// coach app's sign-in alias even if the admin opens the link in a new tab.
+const signIn = "/kickai.html?" + new URLSearchParams({ returnTo: staffTestPath });
+const signInLink = <Link to={signIn}>Sign in with a verified PoseTek Admin account</Link>;
 
 export function StaffReminder({ uid }: { uid: string }) {
   const load = useCallback(() => readStaffTest(uid), [uid]);
@@ -18,7 +22,7 @@ export function StaffReminder({ uid }: { uid: string }) {
   const [attempted, setAttempted] = useState("");
   const [outcome, setOutcome] = useState<Status>();
   if (state.kind === "loading") return <p role="status">Checking staff access…</p>;
-  if (state.kind === "ready" && !state.data) return <a href={signIn}>Sign in with a verified PoseTek Admin account</a>;
+  if (state.kind === "ready" && !state.data) return signInLink;
   const test = state.kind === "ready" ? state.data : null;
   const preview = test?.status === "ready" && test.permitId !== attempted ? test : null;
   function send() {
@@ -51,7 +55,7 @@ export default function NiallStaffTest() {
       <h1>Athlete Follow Up</h1>
       {uid === undefined ? <p role="status">Checking account…</p> : uid
         ? <StaffReminder key={uid} uid={uid} />
-        : <a href={signIn}>Sign in with PoseTek Admin</a>}
+        : signInLink}
     </main>
   </div>;
 }
