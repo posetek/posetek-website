@@ -1,5 +1,11 @@
 import type { ReminderPreview } from "../coach-reminders/reminders";
 
+export type MessageRestriction = { playerId?: string; notice: string };
+
+export function allowsMessage(restriction?: MessageRestriction, playerId?: string) {
+  return !restriction || (!!playerId && restriction.playerId === playerId);
+}
+
 export function reviewedRecipients(data: ReminderPreview, playerIds: string[], draft: string) {
   if (!data || typeof data.previewToken !== "string" || !/^[a-f0-9]{48}$/.test(data.previewToken)
     || typeof data.message !== "string" || !data.message.includes(draft)

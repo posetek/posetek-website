@@ -4,6 +4,7 @@ import { CoachStandings, ordinal, testName, type Metric } from "../CoachStanding
 import { type createUsage, usageEnabled } from "./usage";
 import { TeamAnalysis, type TeamAnalysisMode } from "./TeamAnalysis";
 import type { FollowUpAudience } from "./FollowUpComposer";
+import { allowsMessage, type MessageRestriction } from "../reminderChecks";
 import { CompactFollowUp, followUpSelection, Milestone, type FollowUpSelection } from "./CompactFollowUp";
 import { CoachRoster } from "../CoachRoster";
 import { assessmentTeam, hasScore, rosterName, type SharedAthlete, type SharedTeam } from "./reportData";
@@ -98,9 +99,9 @@ function countTestedPlayers(team: SharedTeam) {
   return team.athletes.filter(athlete => athlete.report?.metrics.some(hasScore)).length;
 }
 
-function RosterResults({ team, index, children, onOpen, onMessage, staffHandsetRoster, expanded, onExpand }: {
+function RosterResults({ team, index, children, onOpen, onMessage, canMessage, staffHandsetRoster, expanded, onExpand }: {
   team: SharedTeam; index: number; children: ReactNode; onOpen: () => void; onMessage?: (player: number | null) => void; staffHandsetRoster: boolean;
-  expanded: boolean; onExpand: () => void;
+  expanded: boolean; onExpand: () => void; canMessage: (player: number) => boolean;
 }) {
   const tests = [...new Set(team.athletes.flatMap(athlete => athlete.report?.metrics.map(metric => testName(metric.label)) ?? []))];
   const playersWithResults = countTestedPlayers(team);
@@ -142,7 +143,7 @@ function RosterResults({ team, index, children, onOpen, onMessage, staffHandsetR
               <span className="tn-sheet-mark" aria-hidden="true"/>
             </summary>
             <AthleteProfile athlete={athlete} team={team} tests={tests}/>
-            {onMessage && <button type="button" className="cr-profile-contact" onClick={() => onMessage(player)}>View messaging contact</button>}
+            {onMessage && canMessage(player) && <button type="button" className="cr-profile-contact" onClick={() => onMessage(player)}>View messaging contact</button>}
           </details>;
         })}
         {team.athletes.length === 0 && <p className="cr-no-results">No players on this roster.</p>}
@@ -151,12 +152,12 @@ function RosterResults({ team, index, children, onOpen, onMessage, staffHandsetR
   </section>;
 }
 
-export function TeamResults({ teams, active, onSelectTeam, teamChoices, teamIdentity, record, navigation, renderInput, renderSchedule, liveFollowUp, renderFollowUpReminder, followUpPlayerIds, staffHandsetRoster = false, staffBridge, messagingEnabled = true, legacyResults = false }: {
+export function TeamResults({ teams, active, onSelectTeam, teamChoices, teamIdentity, record, navigation, renderInput, renderSchedule, liveFollowUp, renderFollowUpReminder, followUpPlayerIds, staffHandsetRoster = false, staffBridge, messagingEnabled = true, messageRestriction, legacyResults = false }: {
   teams: SharedTeam[]; active: number; onSelectTeam: (team: number) => void; teamChoices?: TeamChoices; teamIdentity?: string; record: RecordAction;
   navigation: ReportNavigation; renderInput?: () => ReactNode; renderSchedule?: () => ReactNode;
   liveFollowUp?: ReactNode; followUpPlayerIds?: readonly string[];
   renderFollowUpReminder?: (index: number, audience: FollowUpAudience) => ReactNode;
-  messagingEnabled?: boolean; staffHandsetRoster?: boolean; staffBridge?: StaffBridge; legacyResults?: boolean;
+  messagingEnabled?: boolean; messageRestriction?: MessageRestriction; staffHandsetRoster?: boolean; staffBridge?: StaffBridge; legacyResults?: boolean;
 }) {
   const [mode, setMode] = useState<TeamAnalysisMode>("standings");
   const team = teams[active];
@@ -211,6 +212,7 @@ export function TeamResults({ teams, active, onSelectTeam, teamChoices, teamIden
         {navigation.section === "results" && (legacyResults
           ? <><CoachStandings athletes={team.athletes}/><CoachRoster athletes={team.athletes}/></>
           : <RosterResults key={team.team} team={roster} index={active} onMessage={messagingEnabled ? openMessageRecipient : undefined} staffHandsetRoster={staffHandsetRoster}
+              canMessage={i => allowsMessage(messageRestriction, followUpPlayerIds?.[i])}
               expanded={Boolean(expandedRosters[team.team])}
               onExpand={() => setExpandedRosters(open => ({ ...open, [team.team]: !open[team.team] }))}
               onOpen={() => record("one-pager", active)}>
@@ -224,7 +226,7 @@ export function TeamResults({ teams, active, onSelectTeam, teamChoices, teamIden
             </RosterResults>)}
         {navigation.section === "activity" && (liveFollowUp ?? (staffHandsetRoster && messagingEnabled
           ? <StaffFollowUp key={team.team} {...followUp} bridge={staffBridge}/>
-          : <CompactFollowUp key={team.team} {...followUp} showCompletions messagingEnabled={messagingEnabled}
+          : <CompactFollowUp key={team.team} {...followUp} showCompletions messagingEnabled={messagingEnabled} messageRestriction={messageRestriction}
               renderConversation={renderFollowUpReminder ? undefined : () => <ReportConversation/>} renderComposer={audience => renderFollowUpReminder?.(active, audience)}/>))}
         </Fragment>
       </ReportDialog>

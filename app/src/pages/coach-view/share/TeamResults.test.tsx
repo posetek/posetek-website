@@ -45,6 +45,14 @@ function textContent(html: string) {
 }
 
 describe("coach team results", () => {
+  it("limits the messaging shortcut to the approved pilot player", () => {
+    const report = (playerId: string) => renderToStaticMarkup(
+      <TeamResults teams={teams} active={0} navigation={navigation("results")} followUpPlayerIds={["one"]}
+        messageRestriction={{ playerId, notice: "One household only." }} onSelectTeam={() => {}} record={() => {}}/>);
+    expect(report("one")).toContain("View messaging contact");
+    expect(report("two")).not.toContain("View messaging contact");
+  });
+
   it("mounts the supplied live follow-up only inside Athlete Follow Up", () => {
     for (const section of [null, "results", "activity"] as const) {
       const html = renderToStaticMarkup(<TeamResults teams={teams} active={0} onSelectTeam={() => {}}

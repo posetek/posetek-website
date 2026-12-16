@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type MouseEvent } from "react";
 import { FollowUpComposer, followUpMembers, type FollowUpAudience } from "./FollowUpComposer";
+import { allowsMessage, type MessageRestriction } from "../reminderChecks";
 import { workoutMinutes } from "../../../lib/workout-duration";
 import { ReportChevron } from "./ReportChevron";
 import { rosterName, type SharedTeam } from "./reportData";
@@ -37,17 +38,18 @@ function DemoReminder({ onBack, children }: { onBack: () => void; children: Reac
 }
 
 export function CompactFollowUp({ team, showCompletions = Boolean(team.assessments), staffPilot, coachFirstName, renderComposer, playerIds,
-  initialSelection, renderConversation, demoPreview, onMessageOpen, messagingEnabled = true }: {
+  initialSelection, renderConversation, demoPreview, onMessageOpen, messagingEnabled = true, messageRestriction }: {
   team: SharedTeam; showCompletions?: boolean; staffPilot?: boolean; coachFirstName?: string; initialSelection?: FollowUpSelection;
   renderComposer?: (audience: FollowUpAudience) => ReactNode;
   playerIds?: readonly string[]; renderConversation?: (player: number | null) => ReactNode;
-  messagingEnabled?: boolean; onMessageOpen?: () => void; demoPreview?: string;
+  messagingEnabled?: boolean; messageRestriction?: MessageRestriction; onMessageOpen?: () => void; demoPreview?: string;
 }) {
   const name = rosterName(team);
   const [draft, setDraft] = useState(initialSelection);
   const demo = Boolean(messagingEnabled && staffPilot && renderConversation);
   const audience = !messagingEnabled || (draft?.audience === "demo" && !demo) ? undefined : draft?.audience;
   const keys = playerIds ?? team.athletes.map(athlete => athlete.name);
+  const canCompose = (i: FollowUpAudience) => messagingEnabled && allowsMessage(messageRestriction, i === "all" ? undefined : playerIds?.[i]);
   const rosterChanged = draft && audience !== undefined && audience !== "demo" &&
     (!keys.length || keys.length !== team.athletes.length || (audience !== "all" && !keys[audience]) ||
       draft.recipients !== followUpSelection(keys, audience).recipients);
@@ -63,12 +65,13 @@ export function CompactFollowUp({ team, showCompletions = Boolean(team.assessmen
     }
   }, [draft]);
   function compose(event: MouseEvent<HTMLButtonElement>, selection: Target, conversation = false) {
+    if (selection !== "demo" && !canCompose(selection)) return;
     trigger.current = event.currentTarget;
     onMessageOpen?.();
     setDraft(followUpSelection(keys, selection, conversation));
   }
   function back() {
-    if (rosterChanged) trigger.current = roster.current;
+    if (rosterChanged || trigger.current?.matches(":disabled")) trigger.current = roster.current;
     else if (!trigger.current && draft) {
       trigger.current = roster.current?.querySelector<HTMLElement>(`[data-follow-up="${draft.audience}"]`) ?? null;
     }
@@ -79,6 +82,7 @@ export function CompactFollowUp({ team, showCompletions = Boolean(team.assessmen
     <div hidden={audience !== undefined}>
       <div className="cr-activity-heading">
         {!messagingEnabled && <strong id="cr-texting-status">Team texting is coming soon.</strong>}
+        {messagingEnabled && messageRestriction && <strong id="cr-texting-status">{messageRestriction.notice}</strong>}
         <span>{team.asOf ? `All time · As of ${team.asOf}` : "Activity history unavailable"}</span>
       </div>
       {team.athletes.length || demo ? <>
@@ -101,20 +105,20 @@ export function CompactFollowUp({ team, showCompletions = Boolean(team.assessmen
               </tr>}
               {team.athletes.map((athlete, i) =>
               <tr className="cr-activity-row" key={i}>
-                <th scope="row">{messagingEnabled && renderConversation ? <button type="button" className="cr-activity-name" data-follow-up={i}
+                <th scope="row">{canCompose(i) && renderConversation ? <button type="button" className="cr-activity-name" data-follow-up={i}
                   aria-label={`Open conversation with ${athlete.name}`} onClick={e => compose(e, i, true)}>{athlete.name}</button> : athlete.name}</th>
                 <td data-label="Signed in"><Milestone value={athlete.activity?.signedIn}/></td>
                 {showCompletions && <td data-label="Workouts done">{athlete.activity?.firstWorkoutCompleted == null ? "Unconfirmed" : athlete.workouts}</td>}
                 <td data-label="Timer">{timerText(athlete.activity)}</td>
                 <td className="cr-activity-action">
-                  <button type="button" disabled={!messagingEnabled} aria-describedby={messagingEnabled ? undefined : "cr-texting-status"} aria-label={`Send Message to ${athlete.name}`} onClick={messagingEnabled ? e => compose(e, i) : undefined}>Send Message</button>
+                  <button type="button" disabled={!canCompose(i)} aria-describedby={canCompose(i) ? undefined : "cr-texting-status"} aria-label={`Send Message to ${athlete.name}`} onClick={e => compose(e, i)}>Send Message</button>
                 </td>
               </tr>
             )}</tbody>
           </table>
         </div>
         {team.athletes.length === 0 && <p className="cr-no-results">No team players are on this roster.</p>}
-        {team.athletes.length > 0 && <div className="cr-follow-bulk"><button type="button" disabled={!messagingEnabled} aria-describedby={messagingEnabled ? undefined : "cr-texting-status"} onClick={messagingEnabled ? e => compose(e, "all") : undefined}>Send to All</button></div>}
+        {team.athletes.length > 0 && <div className="cr-follow-bulk"><button type="button" disabled={!canCompose("all")} aria-describedby={canCompose("all") ? undefined : "cr-texting-status"} onClick={e => compose(e, "all")}>Send to All</button></div>}
       </> : <p className="cr-no-results">No players on this roster.</p>}
     </div>
     {rosterChanged ? <div className="cr-follow-compose">
