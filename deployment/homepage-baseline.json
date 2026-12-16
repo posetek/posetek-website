@@ -1,7 +1,7 @@
 {
-  "deploymentId": "6b22ff9bd26d73f1ebe5e292",
+  "deploymentId": "6b2321f937173223268ff1a4",
   "sourceCommit": null,
-  "url": "https://6b22ff9bd26d73f1ebe5e292--posetek.netlify.app",
+  "url": "https://6b2321f937173223268ff1a4--posetek.netlify.app",
   "applicationPath": "/application.html",
   "platformConfig": {
     "path": "/netlify.toml",
@@ -17126,6 +17126,36 @@
       "sha": "80ed6ec5a80128b907468787ccd32463bc7248fe",
       "size": 154013,
       "localPath": "legacy/subscriptionWaitlist.html"
+    },
+    {
+      "path": "/team-reminders/consent.png",
+      "sha": "92adbac27955eeda08c4e40f3a946e73525c19e4",
+      "size": 193125,
+      "localPath": "app/astro/public/team-reminders/consent.png"
+    },
+    {
+      "path": "/team-reminders/index.html",
+      "sha": "27d74f66a3dc0b93abfac57b1786ffd7df850d4d",
+      "size": 4542,
+      "localPath": "app/astro/public/team-reminders/index.html"
+    },
+    {
+      "path": "/team-reminders/privacy/index.html",
+      "sha": "c68fcb35cf3ef6d102260a1f843fe0e0f61c2736",
+      "size": 2884,
+      "localPath": "app/astro/public/team-reminders/privacy/index.html"
+    },
+    {
+      "path": "/team-reminders/style.css",
+      "sha": "65d2b80afacd17be1db9734adfb5b770e05f63b3",
+      "size": 2739,
+      "localPath": "app/astro/public/team-reminders/style.css"
+    },
+    {
+      "path": "/team-reminders/terms/index.html",
+      "sha": "5aed47db87133cb93dd24aec1b356736a284d428",
+      "size": 3005,
+      "localPath": "app/astro/public/team-reminders/terms/index.html"
     },
     {
       "path": "/user-badge 2.js",
