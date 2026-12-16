@@ -25,6 +25,10 @@ outside the approved change. The latest production receipt below identifies the 
 also use the current published deploy to carry forward the app and sign-in
 entry. Keep `[skip netlify]` on every source and receipt merge.
 
+## Isolated staff reminder test — December 16, 2026
+
+Production `6b22ff9bd26d73f1ebe5e292` adds a separate staff test for an authorized Admin. Staff replies stay in the Admin inbox. The test uses a server-issued permit and gives no additional family access. The serving runtime is `runtime/coach-staff-test-20261216` at `805947b`. The protected baseline contains 3,419 files with 43 local recovery mappings. [Production receipt](docs/releases/receipts/ISOLATED_STAFF_REMINDER_PRODUCTION.json)
+
 ## Admin parent inbox — December 16, 2026
 
 Production `6b22fc58a5a9158ca623652a` adds the Vacaville parent inbox under Admin Messaging and retains the single-player controls from the preceding coach release. The server controls sending eligibility. The serving runtime is `runtime/admin-guardian-inbox-20261216` at `5db022f`. The protected baseline contains 3,373 files with 43 local recovery mappings. [Production receipt](docs/releases/receipts/ADMIN_PARENT_INBOX_PRODUCTION.json)
