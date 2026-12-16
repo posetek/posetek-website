@@ -6,6 +6,8 @@ import { useAccountLoad } from "../admin/lib/useAccountLoad";
 import { staffName } from "../admin/lib/accountHierarchy";
 import { dateLabel, guardianPermissionRoute, permissionChange, reviewableRequest, reminderOrganizations, usePrivateAction, vacavilleId } from "./reminders";
 import type { ParentReply, PermissionScope } from "./reminders";
+import { canInviteParent } from "./parentInvitation";
+import { ParentAccount } from "./ParentAccount";
 import "./reminders.css";
 
 export function AdminDisclosure({ title, children }: { title: string; children: ReactNode }) {
@@ -217,7 +219,7 @@ function ForwardReply({
 export function GuardianConsent({ context }: { context: ClubContext }) {
   const scope = inboxContext(context);
   if (!scope) return null;
-  return <ClubPermissions key={scope.organization.id} context={scope} />;
+  return <ClubPermissions key={JSON.stringify([scope.organization.id, scope.role])} context={scope} />;
 }
 
 function ClubPermissions({ context }: { context: InboxContext }) {
@@ -260,13 +262,13 @@ function ClubPermissions({ context }: { context: InboxContext }) {
         </label>
       )}
       {players.some((p) => p.id === playerId) && (
-        <ConsentForm key={JSON.stringify([team, playerId])} organizationId={organizationId} teamId={team} playerId={playerId} />
+        <ConsentForm key={JSON.stringify([team, playerId])} organizationId={organizationId} teamId={team} playerId={playerId} role={context.role} />
       )}
     </>
   );
 }
 
-function ConsentForm({ organizationId, teamId, playerId }: PermissionScope) {
+function ConsentForm({ organizationId, teamId, playerId, role }: PermissionScope & { role: ClubContext["role"] }) {
   const route = useMemo(
     () => guardianPermissionRoute({ organizationId, teamId, playerId }),
     [organizationId, teamId, playerId],
@@ -287,7 +289,12 @@ function ConsentForm({ organizationId, teamId, playerId }: PermissionScope) {
     );
   if (state.kind === "loading") return <p role="status">Checking guardian contact…</p>;
   const request = reviewableRequest(state.data);
-  return (
+  return <>
+    {!choice && state.data.last4 && canInviteParent(role, state.data, playerId) && (
+      <AdminDisclosure title="Parent account">
+        <ParentAccount key={state.data.last4} scope={{ organizationId, teamId, playerId }} last4={state.data.last4} />
+      </AdminDisclosure>
+    )}
     <form className="ph-no-capture" data-clarity-mask="true" autoComplete="off"
       onSubmit={(e) => {
         e.preventDefault();
@@ -391,5 +398,5 @@ function ConsentForm({ organizationId, teamId, playerId }: PermissionScope) {
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}
     </form>
-  );
+  </>;
 }

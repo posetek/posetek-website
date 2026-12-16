@@ -12,6 +12,8 @@ export const reminderOrganizations: ReadonlyMap<string, { name: string; shortNam
 ]);
 
 type Route = {
+  playerId?: string;
+  canInviteGuardian?: boolean;
   pendingRequest?: {
     guardianUid: string;
     guardianName: string;
