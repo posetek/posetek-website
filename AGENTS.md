@@ -25,6 +25,10 @@ outside the approved change. The latest production receipt below identifies the 
 also use the current published deploy to carry forward the app and sign-in
 entry. Keep `[skip netlify]` on every source and receipt merge.
 
+## Guardian workout reminder guide — December 16, 2026
+
+Production 6b2321f937173223268ff1a4 adds five public files under [team reminders](https://posetek.net/team-reminders/) for Vacaville United Soccer Club, Fremont Rush and James Logan High School. All previous bytes and the staff runtime are unchanged. The protected baseline contains 3,424 files with 48 recovery mappings. This release does not enable enrollment or dispatch. [Production receipt](docs/releases/receipts/TEAM_REMINDER_MATERIALS_PRODUCTION.json)
+
 ## Isolated staff reminder test — December 16, 2026
 
 Production `6b22ff9bd26d73f1ebe5e292` adds a separate staff test for an authorized Admin. Staff replies stay in the Admin inbox. The test uses a server-issued permit and gives no additional family access. The serving runtime is `runtime/coach-staff-test-20261216` at `805947b`. The protected baseline contains 3,419 files with 43 local recovery mappings. [Production receipt](docs/releases/receipts/ISOLATED_STAFF_REMINDER_PRODUCTION.json)

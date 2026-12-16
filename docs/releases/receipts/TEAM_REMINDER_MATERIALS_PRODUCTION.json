@@ -1,0 +1,84 @@
+{
+  "scope": "Public guide, blank digital example, terms and privacy for optional guardian workout reminders at three organizations. No application, permission or dispatch change.",
+  "source": {
+    "pullRequest": "https://github.com/posetek/posetek-website/pull/241",
+    "reviewedHead": "07a96e026e24b0ca7b289b8341da54af87245bef",
+    "merge": "1f80c6b9ad1045abbfb5c391996fabdc33e6cbf3"
+  },
+  "deployment": {
+    "previous": "6b22ff9bd26d73f1ebe5e292",
+    "draft": "6b2321f937173223268ff1a4",
+    "id": "6b2321f937173223268ff1a4",
+    "publishedAt": "2026-12-16T23:48:31.040Z",
+    "method": "Verified static-only draft promoted unchanged."
+  },
+  "assets": {
+    "previous": 3422,
+    "published": 3427,
+    "added": [
+      "/team-reminders/index.html",
+      "/team-reminders/terms/index.html",
+      "/team-reminders/privacy/index.html",
+      "/team-reminders/style.css",
+      "/team-reminders/consent.png"
+    ],
+    "changed": [],
+    "removed": [],
+    "protected": 3424,
+    "recoveryMappings": 48,
+    "platformConfigSha1": "4bcca06bfbccc5916777df2a1e25d23987f73cc3",
+    "applicationSha256": "fc9fc7e3fc0f43f937b22335db4eade5c7ef8b12564edd4316cc274310e4a3b4"
+  },
+  "verification": {
+    "verifiedUtc": "2026-12-16T23:48:41.170626+00:00",
+    "hosts": [
+      "https://posetek.net",
+      "https://posetek.netlify.app"
+    ],
+    "inventorySha256": "8014d021d2c5620b6658ee389b0c2fe04c9a8aeca7e4c3bff03e4826100be700",
+    "previousInventorySha256": "459d7f781235364c3772ddb1d80020ac513e46b41f41c4557445197ab9f2627b",
+    "protectedRoutes": 31,
+    "assetsAndCleanRoutes": {
+      "/team-reminders/index.html": {
+        "sha256": "b1051bcab723bb7134b5dfbc2a9b5f8db5ca8091cc6dc33e02fc1445c107ca5d",
+        "bytes": 4542,
+        "type": "text/html"
+      },
+      "/team-reminders/terms/index.html": {
+        "sha256": "cc6eebbb9dc11c6c3f44b79625c833ff36859fded3e4962c23ffe16d067be70a",
+        "bytes": 3005,
+        "type": "text/html"
+      },
+      "/team-reminders/privacy/index.html": {
+        "sha256": "9d9d802806173833f8991c53982686f9519f3691e5785cd84a7b1c426e5d310d",
+        "bytes": 2884,
+        "type": "text/html"
+      },
+      "/team-reminders/style.css": {
+        "sha256": "899a0c542031e028a69719676ae37640ead2076dab1707246bfc92ce1f9033e3",
+        "bytes": 2739,
+        "type": "text/css"
+      },
+      "/team-reminders/consent.png": {
+        "sha256": "8c025e4b4270fdfacba61a4b25092d0a8952a849f1afd39c0b598beef06fd30b",
+        "bytes": 193125,
+        "type": "image/png"
+      },
+      "/team-reminders/": {
+        "sha256": "b1051bcab723bb7134b5dfbc2a9b5f8db5ca8091cc6dc33e02fc1445c107ca5d",
+        "bytes": 4542,
+        "type": "text/html"
+      },
+      "/team-reminders/terms/": {
+        "sha256": "cc6eebbb9dc11c6c3f44b79625c833ff36859fded3e4962c23ffe16d067be70a",
+        "bytes": 3005,
+        "type": "text/html"
+      },
+      "/team-reminders/privacy/": {
+        "sha256": "9d9d802806173833f8991c53982686f9519f3691e5785cd84a7b1c426e5d310d",
+        "bytes": 2884,
+        "type": "text/html"
+      }
+    }
+  }
+}
