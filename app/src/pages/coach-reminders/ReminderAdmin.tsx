@@ -112,7 +112,7 @@ function ForwardReply({
         <small>{dateLabel(reply.receivedAt)}</small>
       </header>
       <p>{reply.body}</p>
-      {!!reply.context?.length && (
+      {reply.staffTest !== true && !!reply.context?.length && (
         <details>
           <summary>Recent reminders to this household</summary>
           {reply.context.map((c) => (
@@ -129,6 +129,8 @@ function ForwardReply({
             ? "Opt-out recorded. Further reminders are blocked."
             : "SMS keyword received: " + reply.command}
         </p>
+      ) : reply.staffTest === true ? (
+        <p>Staff only. This test reply stays in the Admin inbox.</p>
       ) : reply.forwardedCoachUid ? (
         <p>Forwarded to <strong>{recipient ? staffName(recipient) : "the assigned coach"}</strong>{forwardedTeam && <> · {forwardedTeam.name}</>}.</p>
       ) : (

@@ -109,6 +109,16 @@ async function renderReplies(replies: ParentReply[], forwardedOnly: boolean, nex
 }
 
 describe("parent reply history", () => {
+  it("keeps staff test replies in the inbox without forwarding or household details", async () => {
+    const html = await renderReplies([{ ...pending, staffTest: true, parentLabel: "Demo Player · Staff test",
+      context: [{ campaignId: "previous", teamId: "blue", teamName: "Blue team", createdAt: 1, body: "Household reminder" }],
+    }], false);
+    expect(html).toContain("Demo Player · Staff test");
+    expect(html).toContain(pending.body);
+    expect(html).toContain("Staff only");
+    expect(html).not.toMatch(/Forward to coach|Verify this household|Household reminder|<form/);
+  });
+
   it("shows pending replies with a forwarding action and identifies previously forwarded replies in the inbox", async () => {
     const html = await renderReplies([pending, forwarded], false);
     expect(html).toContain(pending.body);
