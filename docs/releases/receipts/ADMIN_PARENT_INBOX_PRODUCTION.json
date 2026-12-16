@@ -84,7 +84,10 @@
     "builds": "TypeScript and Astro passed on the serving runtime.",
     "adminFocusedTests": 264,
     "broaderRuntimeTests": "1,161 passed. The same three AdminReportingCards partial-week assertions failed on the unchanged predecessor.",
-    "boundaries": "The fixed production host was verified against the Netlify site and exact published inventory. Route and asset checks apply to this host. They do not establish authenticated inbox content or SMS delivery.",
-    "productionHost": "https://posetek.netlify.app"
+    "boundaries": "Both production hosts returned the same application, assets and all 17 checked routes. These checks do not establish authenticated inbox content or SMS delivery.",
+    "productionHosts": {
+      "https://posetek.netlify.app": "2026-12-16T21:11:54.971Z",
+      "https://posetek.net": "2026-12-16T21:12:38.556Z"
+    }
   }
 }
