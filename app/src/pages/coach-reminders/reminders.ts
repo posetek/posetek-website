@@ -19,6 +19,7 @@ export type Campaign = {
 };
 export type ParentReply = {
   id: string;
+  staffTest?: boolean;
   body: string;
   receivedAt: number;
   parentLabel?: string;

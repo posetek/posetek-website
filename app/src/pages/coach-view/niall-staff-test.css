@@ -1,0 +1,17 @@
+.tn-coach-reader .ca-staff-test {
+  display: grid;
+  gap: 1rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.ca-staff-test :is(h2, p, blockquote) { margin: 0; }
+.ca-staff-test h2 { font-size: 1.2rem; }
+.ca-staff-test blockquote {
+  padding: 1rem;
+  border-inline-start: 3px solid var(--tn-green);
+  background: var(--tn-tint);
+  white-space: pre-wrap;
+}
+.ca-staff-test .ca-signin { justify-content: center; align-items: center; }
+.tn-coach-reader .ca-staff-test > button + a { margin: 0; }
+.ca-staff-test button:disabled { opacity: .65; cursor: wait; }

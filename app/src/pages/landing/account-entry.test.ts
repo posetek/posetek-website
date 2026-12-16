@@ -30,6 +30,16 @@ describe("account entry destinations", () => {
     expect(route("player")).toBe("/athlete?player=canonical-player&userType=player");
     expect(route("pending")).toBe("/join");
   });
+  it("returns only an admin to the exact synthetic staff test", () => {
+    const test = "/coach-report?staffTest=niall";
+    expect(route("admin", test)).toBe(origin + test);
+    for (const role of ["coach", "manager", "leader", "player", "pending", "independent"] as const) {
+      expect(route(role, test)).toBe(route(role));
+    }
+    for (const target of [test + "&teamId=real", test + "&staffTest=niall", test + "#player", "https://elsewhere.example" + test]) {
+      expect(route("admin", target)).toBe("/admin");
+    }
+  });
   it("restores a selected dashboard preview after administrator sign-in", () => {
     const preview = "/organization/leader?organizationId=club-a";
     expect(route("admin", preview + "&irrelevant=x")).toBe(origin + preview);

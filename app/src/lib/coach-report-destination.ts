@@ -1,3 +1,5 @@
+export const staffTestPath = "/coach-report?staffTest=niall";
+
 type ReportAssignment = { organizationId: string; id: string };
 type AssignedReports = { teams: ReportAssignment[] };
 
