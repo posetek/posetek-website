@@ -3,7 +3,7 @@ import * as React from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { auth } from "../../lib/firebase";
 import { callSocial } from "./api";
-import { accessRevoked, formatMeasurement, mergeActivities, initials, formatDate, commentCountText, openReportAge } from "./model";
+import { accessRevoked, completedVideoReview, moderationActions, formatMeasurement, mergeActivities, initials, formatDate, commentCountText, openReportAge } from "./model";
 import PlayerShell, { playerTabPath } from "../athlete-portal/player/PlayerShell";
 import { communityPanel, communityPanelPath, communityPersonPath } from "./navigation";
 import { coachWorkspacePath } from "../../lib/coach-navigation";
@@ -680,11 +680,11 @@ function OwnerVideoReview({ activity, organizationId, busy, runAction, onPreview
 
   return <>
     <p>Play this saved rep before submitting it to let a PoseTek moderator watch it. Your Community audience can watch only after approval, while your video sharing is on.</p>
-    {!media ? <button type="button" disabled={busy} onClick={() => void runAction(preview)}>Preview video for review</button> : <>
+    {!media ? <button type="button" disabled={busy} onClick={() => void runAction(preview, "review")}>Preview video for review</button> : <>
       <video className="social-video" ref={videoRef} controls playsInline preload="metadata"
         onTimeUpdate={event => { if (event.currentTarget.played.length > 0) setPlayed(true); }}
         onError={() => { setMedia(null); onNotice("Playback failed. Open a fresh preview."); }} />
-      <button type="button" disabled={busy || !played} onClick={() => void runAction(submit)}>Submit video for review</button>
+      <button type="button" disabled={busy || !played} onClick={() => void runAction(submit, "review")}>Submit video for review</button>
       <button type="button" disabled={busy} onClick={() => setMedia(null)}>Cancel</button>
     </>}
   </>;
@@ -708,12 +708,12 @@ function ActivityCard({ activity, shareWorkouts = false, sharingRevision, organi
       mounted.current = false;
     };
   }, []);
-  const handleError = error => {
+  const handleError = (error, operation) => {
     if (!mounted.current) return;
-    if (accessRevoked(error)) onAccessError?.(error);
+    if (accessRevoked(error, operation)) onAccessError?.(error);
     else setError(error.message);
   };
-  let runAction = async (e) => {
+  let runAction = async (e, operation) => {
     if (!busy) {
       if (preview || viewAsPlayerId) {
         setNotice(viewAsPlayerId ? `Athlete previews are read-only.` : `Sample preview. Sign in to interact with real activity.`);
@@ -725,7 +725,7 @@ function ActivityCard({ activity, shareWorkouts = false, sharingRevision, organi
         await e();
       }
       catch (e) {
-        handleError(e);
+        handleError(e, operation);
       }
       finally {
         if (mounted.current) {
@@ -1341,6 +1341,7 @@ function SharingSettings({ context, organizationId, preview, onSave }) {
 const moderationOutcomes = {
   hide: "Activity hidden",
   removeComment: "Comment removed",
+  commentDeleted: "Comment permanently deleted",
   dismiss: "Report dismissed",
   suspend: "Social access suspended",
   resume: "Social access resumed",
@@ -1357,12 +1358,21 @@ function Moderation({ organizationId }) {
   const [busy, setBusy] = React.useState(false);
   const [media, setMedia] = React.useState(null);
   const [watchedToken, setWatchedToken] = React.useState(null);
+  const playedSilently = React.useRef(false);
   const videoRef = useReviewVideo(media, setMedia);
   const request = React.useRef(0);
   const videoQueue = queue === "videos";
 
+  function checkSound(event) {
+    const video = event.currentTarget;
+    if (!video.paused && (video.muted || video.volume === 0)) {
+      playedSilently.current = true;
+      setWatchedToken(null);
+    }
+  }
+
   const showError = React.useCallback(error => {
-    if (accessRevoked(error)) {
+    if (accessRevoked(error, "review")) {
       setReports([]);
       setCursor(null);
       setLoaded(false);
@@ -1412,6 +1422,7 @@ function Moderation({ organizationId }) {
       if (action === "media" || action === "previewVideo") {
         if (!result.url || !Number.isFinite(result.expiresAt) || result.expiresAt <= Date.now()) throw new Error("This video is no longer available.");
         if (videoQueue && !result.reviewToken) throw new Error("This preview cannot be used to approve a video.");
+        playedSilently.current = false;
         if (!document.hidden) setMedia({ id: report.id, url: result.url, expiresAt: result.expiresAt, reviewToken: result.reviewToken });
       } else {
         if (result.ok !== true) throw new Error("The server did not confirm this moderation action.");
@@ -1438,7 +1449,7 @@ function Moderation({ organizationId }) {
       try { await loadReports(); } catch (error) { showError(error); } finally { setBusy(false); }
     }}>Refresh queue</button>
     {queue === "open" && <p>Address threats of serious harm immediately. Check every page for open reports and the support mailbox for concerns sent to the <Link to="/support">published support address</Link>.</p>}
-    {videoQueue && <p>Watch each submitted recording before deciding. Decline footage with harassment, threats, sexual content, graphic violence or a privacy violation.</p>}
+    {videoQueue && <p>Play the entire recording with sound before approving it. Decline footage with harassment, threats, sexual content, graphic violence or a privacy violation.</p>}
     {error && <p role="alert">{error}</p>}
     {reports.map(report => {
       const reviewerDisabled = busy || !!viewAsPlayerId;
@@ -1448,13 +1459,20 @@ function Moderation({ organizationId }) {
         {report.createdAt > 0 && <p>Submitted <time dateTime={new Date(report.createdAt).toISOString()}>{formatDate(report.createdAt)}</time></p>}
         <button type="button" disabled={reviewerDisabled} onClick={() => act(report, "previewVideo")}>Preview submitted video</button>
         {media?.id === report.id && <>
-          <video ref={videoRef} controls playsInline preload="none" onEnded={event => { if (event.currentTarget.played.length > 0) setWatchedToken(media.reviewToken); }}
+          <video ref={videoRef} controls playsInline preload="none" onPlaying={checkSound} onVolumeChange={checkSound}
+            onEnded={event => {
+              const complete = completedVideoReview(event.currentTarget, playedSilently.current);
+              setWatchedToken(complete ? media.reviewToken : null);
+              setError(complete ? "" : "Open a fresh preview and play the entire recording with sound before approving.");
+            }}
             onError={() => { setWatchedToken(null); setError("Playback failed. Open a fresh preview or decline this recording."); }} />
           <button type="button" disabled={reviewerDisabled || watchedToken !== media.reviewToken}
             onClick={() => act(report, "approveVideo")}>Approve video for sharing</button>
           <button type="button" disabled={reviewerDisabled} onClick={() => act(report, "rejectVideo")}>Decline video</button>
         </>}
       </article>;
+      const actions = moderationActions(report);
+      const takedown = report.commentId ? "removeComment" : "hide";
       return <article className="social-card" key={report.id}>
         <h2>{report.commentId ? "Reported comment" : "Reported activity"}</h2>
         {report.evidence && <>
@@ -1469,21 +1487,17 @@ function Moderation({ organizationId }) {
         {report.evidence?.hasVideo && <button type="button" disabled={reviewerDisabled}
           onClick={() => act(report, "media")}>Watch reported video</button>}
         {media?.id === report.id && <video ref={videoRef} controls preload="none" />}
-        {!report.resolved && <>
-          <button type="button" disabled={reviewerDisabled}
-            onClick={() => act(report, report.commentId ? "removeComment" : "hide")}>
-            {report.commentId ? "Remove comment" : "Hide activity"}
-          </button>
-          <button type="button" disabled={reviewerDisabled}
-            onClick={() => act(report, "dismiss")}>Dismiss report</button>
-          {report.targetUid && <button type="button" disabled={reviewerDisabled}
-            onClick={() => {
-              if (window.confirm("Suspend this account’s Social access?")) act(report, "suspend");
-            }}>Suspend Social access</button>}
-        </>}
-        {["hide", "removeComment"].includes(report.resolution) && <button type="button" disabled={reviewerDisabled}
+        {actions.includes(takedown) && <button type="button" disabled={reviewerDisabled}
+          onClick={() => act(report, takedown)}>{report.commentId ? "Remove comment" : "Hide activity"}</button>}
+        {actions.includes("dismiss") && <button type="button" disabled={reviewerDisabled}
+          onClick={() => act(report, "dismiss")}>Dismiss report</button>}
+        {actions.includes("suspend") && <button type="button" disabled={reviewerDisabled}
+          onClick={() => {
+            if (window.confirm("Suspend this account’s Social access?")) act(report, "suspend");
+          }}>Suspend Social access</button>}
+        {actions.includes("restore") && <button type="button" disabled={reviewerDisabled}
           onClick={() => act(report, "restore")}>{report.commentId ? "Restore comment" : "Restore activity"}</button>}
-        {report.resolution === "suspend" && <button type="button" disabled={reviewerDisabled}
+        {actions.includes("resume") && <button type="button" disabled={reviewerDisabled}
           onClick={() => act(report, "resume")}>Resume Social access</button>}
       </article>;
     })}

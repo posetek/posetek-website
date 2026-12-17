@@ -84,6 +84,7 @@ export interface SocialPerson {
   sameTeam: boolean;
   relationship: ConnectionRelationship;
 }
+export type ModerationAction = "hide" | "dismiss" | "removeComment" | "restore" | "suspend" | "resume";
 export interface SocialReport {
   id: string;
   activityId: string;
@@ -95,7 +96,8 @@ export interface SocialReport {
   targetUid?: string | null;
   details?: string;
   evidence?: { title: string; author: string; text: string | null; hasVideo: boolean };
-  resolution?: "hide" | "dismiss" | "removeComment" | "restore" | "suspend" | "resume";
+  resolution?: ModerationAction | "commentDeleted";
+  availableActions?: ModerationAction[];
 }
 export interface SocialAdminDirectory {
   organizations: { id: string; name: string }[];
@@ -131,7 +133,7 @@ export interface SocialRequests {
   moderateSocialActivity: SocialViewer & (
     { action?: never; resolved?: boolean; cursor?: string } |
     { id: string; hidden: boolean } |
-    { reportId: string; action: "hide" | "removeComment" | "dismiss" | "restore" | "suspend" | "resume" | "media" } |
+    { reportId: string; action: ModerationAction | "media" } |
     { action: "listVideoReviews"; cursor?: string } |
     { action: "previewVideo"; reviewId: string } |
     { action: "approveVideo" | "rejectVideo"; reviewId: string; reviewToken: string }

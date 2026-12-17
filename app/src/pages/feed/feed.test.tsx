@@ -6,7 +6,7 @@ import FeedPage, { ActivityCard, SharingSettings } from "./FeedPage";
 import { createSocialApi } from "./api";
 import { socialCallableNames } from "./contracts";
 import type { SocialActivity, SocialRequests, SocialResponses, SocialCallableName } from "./contracts";
-import { accessRevoked, commentCountText, formatMeasurement, initials, mergeActivities, openReportAge } from "./model";
+import { accessRevoked, completedVideoReview, moderationActions, commentCountText, formatMeasurement, initials, mergeActivities, openReportAge } from "./model";
 import { communityPanel, communityPanelPath, communityPersonPath } from "./navigation";
 import { PLAYER_TABS, communityPath, playerTabPath } from "../athlete-portal/player/PlayerShell";
 
@@ -334,6 +334,50 @@ describe("social callable transport", () => {
     expect(source).not.toMatch(/from ["'](?:https?:|.*(?:index-|firebase-|rolldown-runtime-))/);
     const names: SocialCallableName[] = [...socialCallableNames];
     expect(names).toHaveLength(14);
+  });
+});
+
+describe("moderation decisions", () => {
+  it("uses the actions for each report, including an empty list and two independent decisions", () => {
+    const report = { resolved: true, resolution: "hide", targetUid: "target" } as const;
+    expect(moderationActions({ ...report, availableActions: [] })).toEqual([]);
+    expect(moderationActions({ ...report, availableActions: ["restore", "suspend"] })).toEqual(["restore", "suspend"]);
+    expect(moderationActions({ ...report, resolution: "suspend", availableActions: ["restore", "resume"] })).toEqual(["restore", "resume"]);
+    expect(moderationActions({ ...report, resolution: "suspend", availableActions: ["hide", "removeComment", "resume"] })).toEqual(["hide", "resume"]);
+    expect(moderationActions({ ...report, commentId: "c", availableActions: ["hide", "removeComment"] })).toEqual(["removeComment"]);
+  });
+
+  it("keeps the previous queue usable and never restores a permanently deleted comment", () => {
+    const comment = { resolved: true, commentId: "c", targetUid: "target" };
+    expect(moderationActions({ ...comment, resolved: false })).toEqual(["removeComment", "dismiss", "suspend"]);
+    expect(moderationActions({ resolved: false })).toEqual(["hide", "dismiss"]);
+    expect(moderationActions({ ...comment, resolution: "removeComment" })).toEqual(["restore"]);
+    expect(moderationActions({ ...comment, resolution: "suspend" })).toEqual(["resume"]);
+    expect(moderationActions({ ...comment, resolution: "commentDeleted" })).toEqual([]);
+    expect(moderationActions({ ...comment, resolution: "commentDeleted", availableActions: ["restore", "resume"] })).toEqual(["resume"]);
+  });
+
+  it("requires coverage of the entire clip with sound, including before the final playback event", () => {
+    const ranges = (...parts: [number, number][]) => ({
+      length: parts.length, start: (index: number) => parts[index][0], end: (index: number) => parts[index][1],
+    });
+    const video = { duration: 10, played: ranges([0, 10]), muted: false, volume: 1 };
+    expect(completedVideoReview(video, false)).toBe(true);
+    expect(completedVideoReview(video, true)).toBe(false);
+    for (const invalid of [
+      { muted: true }, { volume: 0 }, { duration: NaN }, { duration: 0 },
+      { played: ranges() }, { played: ranges([8, 10]) }, { played: ranges([0, 8]) },
+      { played: ranges([0, 1], [9, 10]) },
+    ]) expect(completedVideoReview({ ...video, ...invalid }, false)).toBe(false);
+  });
+
+  it("keeps stale review errors local and still clears data on lost access", () => {
+    const stale = { code: "functions/failed-precondition" };
+    expect(accessRevoked(stale, "review")).toBe(false);
+    expect(accessRevoked(stale, "feed")).toBe(true);
+    for (const code of ["functions/permission-denied", "functions/unauthenticated"]) {
+      expect(accessRevoked({ code }, "review")).toBe(true);
+    }
   });
 });
 
