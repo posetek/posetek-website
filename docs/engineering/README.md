@@ -1,5 +1,7 @@
 # PoseTek engineering handbook
 
+[PoseTek Shorts on a Mac](SHORTS_TUNNEL.md) covers the private team link, Cloudflare Tunnel checks and recovery.
+
 ## Admin Usage release — November 4, 2026
 
 Deployment `6aeb76624e362b0c48f30421` is live with runtime `6d105a7` and `getClubInsightsV2` version 11. Admin Usage shows each displayed player's last observed feature and its 15-minute activity window. The baseline protects 2,551 files and retains 37 recovery mappings. [Release handoff](../releases/ADMIN_LAST_OBSERVED_FEATURE.md) · [Production receipt](../releases/receipts/ADMIN_LAST_OBSERVED_FEATURE_PRODUCTION.json)
