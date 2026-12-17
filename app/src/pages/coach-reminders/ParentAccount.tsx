@@ -70,7 +70,7 @@ export function ParentAccount({ scope, last4 }: { scope: PermissionScope; last4:
       </> : <button type="button" onClick={() => setRevoking(true)}>Revoke unused code</button>}
     </> : <>
       <label><input type="checkbox" checked={confirmed} onChange={event => setConfirmed(event.target.checked)} />
-        I verified this adult’s identity, relationship to this player and parent number ending in {last4}.
+        I verified this adult’s identity, relationship to this player and parent number ending in {last4}. I checked all identity, contact and outreach holds and confirmed none apply.
       </label>
       <button type="button" disabled={busy || !confirmed} onClick={act}>Get parent code</button>
       <small>This shows the existing code or creates one if needed. The code hides after 90 seconds.</small>
