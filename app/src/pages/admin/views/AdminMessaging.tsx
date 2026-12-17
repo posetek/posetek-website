@@ -1,8 +1,9 @@
+import { useCallback } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import { auth } from "../../../lib/firebase";
 import { getClubContext } from "../../../lib/organization-data";
 import { AdminDisclosure, GuardianConsent, ReplyInbox } from "../../coach-reminders/ReminderAdmin";
-import { vacavilleId } from "../../coach-reminders/reminders";
+import { reminderOrganizations, vacavilleId } from "../../coach-reminders/reminders";
 import { useAccountLoad } from "../lib/useAccountLoad";
 import { TextingPlan } from "./TextingPlan";
 import "./admin-messaging.css";
@@ -10,11 +11,11 @@ import "./admin-messaging.css";
 const sections = { inbox: "Inbox", forwarded: "Forwarded replies", plan: "Texting plan" } as const;
 type Section = keyof typeof sections;
 
-const loadVacaville = () => getClubContext(vacavilleId);
-
-function ClubMessages({ section }: { section: Exclude<Section, "plan"> }) {
-  const { state, refresh } = useAccountLoad(loadVacaville);
-  if (state.kind === "loading") return <p role="status">Opening the Vacaville inbox…</p>;
+function ClubMessages({ section, organizationId }: { section: Exclude<Section, "plan">; organizationId: string }) {
+  const loadClub = useCallback(() => getClubContext(organizationId), [organizationId]);
+  const { state, refresh } = useAccountLoad(loadClub);
+  const club = reminderOrganizations.get(organizationId);
+  if (state.kind === "loading") return <p role="status">Opening the {club?.shortName} inbox…</p>;
   if (state.kind === "error")
     return (
       <div role="alert">
@@ -23,8 +24,8 @@ function ClubMessages({ section }: { section: Exclude<Section, "plan"> }) {
       </div>
     );
   const context = state.data;
-  if (context.organization?.id !== vacavilleId || !["admin", "manager"].includes(context.role)) {
-    return <p>You need Vacaville messaging access to view parent replies.</p>;
+  if (context.organization?.id !== organizationId || !["admin", "manager"].includes(context.role)) {
+    return <p>You need {club?.shortName} messaging access to view parent replies.</p>;
   }
   return (
     <div className="coach-reminders" key={auth.currentUser?.uid}>
@@ -39,23 +40,29 @@ function ClubMessages({ section }: { section: Exclude<Section, "plan"> }) {
 }
 
 export default function AdminMessaging({ preview = false }: { preview?: boolean }) {
-  const [params] = useSearchParams();
-  const orgId = params.get("orgId");
+  const [params, setParams] = useSearchParams();
+  const ids = params.getAll("orgId");
+  const orgId = ids.length === 0 ? vacavilleId : ids[0];
+  const club = ids.length > 1 ? undefined : reminderOrganizations.get(orgId);
   const selected = params.get("section");
   const section: Section = selected === "forwarded" || selected === "plan" ? selected : "inbox";
-  function sectionLink(next: Section) {
+  function sectionLink(next: Section, id = orgId) {
     const query = new URLSearchParams(params);
-    query.set("orgId", vacavilleId);
+    query.set("orgId", id);
     if (next === "inbox") query.delete("section");
     else query.set("section", next);
     return { pathname: "/admin/messaging", search: query.toString() };
   }
-  if (orgId && orgId !== vacavilleId) {
+  if (!club) {
     return (
       <section className="admin-messaging">
         <h1>Messaging</h1>
-        <p>Parent messaging is available for Vacaville United Soccer Club.</p>
-        <Link to={sectionLink("inbox")}>Open Vacaville messaging</Link>
+        <p>Choose an organization to open its inbox.</p>
+        <ul>
+          {Array.from(reminderOrganizations, ([id, { shortName }]) => (
+            <li key={id}><Link to={sectionLink("inbox", id)}>Open {shortName} messaging</Link></li>
+          ))}
+        </ul>
       </section>
     );
   }
@@ -64,7 +71,14 @@ export default function AdminMessaging({ preview = false }: { preview?: boolean 
       <header className="admin-overview-heading">
         <div>
           <h1 id="messaging-title">Messaging</h1>
-          <p>Vacaville United Soccer Club</p>
+          <label className="messaging-club">
+            Organization
+            <select value={orgId} onChange={(event) => setParams(sectionLink(section, event.target.value).search)}>
+              {Array.from(reminderOrganizations, ([id, { name }]) => (
+                <option key={id} value={id}>{name}</option>
+              ))}
+            </select>
+          </label>
         </div>
       </header>
       <nav aria-label="Messaging sections">
@@ -75,21 +89,21 @@ export default function AdminMessaging({ preview = false }: { preview?: boolean 
         ))}
       </nav>
       {section === "plan" ? (
-        <TextingPlan />
+        <TextingPlan key={orgId} club={club.shortName} />
       ) : (
         <section className="messaging-panel" aria-labelledby="messaging-panel-title">
           <h2 id="messaging-panel-title">{section === "inbox" ? "Parent inbox" : sections[section]}</h2>
           <p>
             {section === "inbox"
               ? "Parent replies arrive here first. Choose a team and coach to forward a reply."
-              : "Review the replies Vacaville Admin has forwarded to coaches."}
+              : `Review the replies ${club.shortName} Admin has forwarded to coaches.`}
           </p>
           {preview ? (
             <p className="messaging-preview">
               Local preview · Parent conversations are available after admin sign-in.
             </p>
           ) : (
-            <ClubMessages section={section} />
+            <ClubMessages key={orgId} organizationId={orgId} section={section} />
           )}
         </section>
       )}

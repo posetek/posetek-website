@@ -1,7 +1,82 @@
 import { useEffect, useRef, useState } from "react";
 import { auth } from "../../lib/firebase";
+import { clubCall } from "../../lib/organization-data";
+import { disclosureVersion } from "../guardian-sms/workoutSms";
 
 export const vacavilleId = "vacaville-united-soccer-club";
+// These clubs can ask the server for access. Only readiness can enable a send.
+export const reminderOrganizations: ReadonlyMap<string, { name: string; shortName: string }> = new Map([
+  [vacavilleId, { name: "Vacaville United Soccer Club", shortName: "Vacaville" }],
+  ["SpFRNYcw6BjuGPDXKeFT", { name: "Fremont Rush", shortName: "Fremont Rush" }],
+  ["cfXVQEf8khdMOTCq1jEC", { name: "James Logan High School", shortName: "James Logan" }],
+]);
+
+type Route = {
+  playerId?: string;
+  canInviteGuardian?: boolean;
+  digitalRequired?: boolean;
+  pendingRequest?: {
+    guardianUid: string;
+    guardianName: string;
+    consentedAt: number;
+    disclosureVersion: string;
+    evidenceRef: string;
+  };
+  state: "approved" | "held" | "revoked" | "unreviewed";
+  last4?: string;
+  guardianLabel?: string;
+  linkedGuardianUids?: string[];
+  guardianUid?: string;
+  consentedAt?: number;
+};
+export function reviewableRequest(route: Route) {
+  const request = route.pendingRequest;
+  if (route.state !== "unreviewed" || !request || !route.linkedGuardianUids?.includes(request.guardianUid)
+    || !request.guardianName?.trim() || !Number.isSafeInteger(request.consentedAt) || request.consentedAt <= 0
+    || request.disclosureVersion !== disclosureVersion || !request.evidenceRef?.startsWith("guardian-sms/")) return null;
+  return request;
+}
+
+// Older servers omit the flag. Only the original Vacaville program accepts paper records.
+export function canRecordPaper(route: Route, organizationId: string) {
+  return organizationId === vacavilleId && !route.digitalRequired && !route.pendingRequest;
+}
+
+export function permissionChange(route: Route, form: FormData, organizationId: string): Record<string, unknown> | null {
+  const choice = form.get("choice");
+  if (choice === "held" || choice === "revoked") return { state: choice };
+  const expectedLast4 = form.get("suffix");
+  if (typeof expectedLast4 !== "string" || !/^[0-9]{4}$/.test(expectedLast4) || expectedLast4 !== route.last4
+    || form.get("guardianVerified") !== "on" || form.get("consentVerified") !== "on" || form.get("holdsReviewed") !== "on") return null;
+  const approval = { state: "approved", expectedLast4, guardianVerified: true, consentVerified: true, holdsReviewed: true };
+  if (choice === "digital") {
+    const request = reviewableRequest(route);
+    if (!request) return null;
+    // Preserve the exact recorded instant and identifiers. No date-field round trip.
+    return { ...approval, guardianUid: request.guardianUid, guardianLabel: request.guardianName,
+      consentedAt: request.consentedAt, evidenceRef: request.evidenceRef, digitalEvidenceRef: request.evidenceRef };
+  }
+  if (choice !== "approved" || !canRecordPaper(route, organizationId)) return null;
+  const guardianUid = form.get("guardianUid");
+  const evidenceRef = String(form.get("reference") || "").trim();
+  const guardianLabel = String(form.get("guardian") || "").trim();
+  const consentedAt = new Date(String(form.get("date") || "")).getTime();
+  if (!guardianLabel || !evidenceRef || evidenceRef.startsWith("guardian-sms/") || !Number.isFinite(consentedAt)) return null;
+  return { ...approval, evidenceRef, guardianLabel, consentedAt,
+    ...(guardianUid && guardianUid !== "unlinked" ? { guardianUid } : { unlinkedGuardian: true }) };
+}
+
+export type PermissionScope = { organizationId: string; teamId: string; playerId: string };
+
+// Keep the reviewed team on both operations so a transfer cannot silently move consent.
+export function guardianPermissionRoute({ organizationId, teamId, playerId }: PermissionScope) {
+  const scope = { organizationId, teamId, playerId };
+  return {
+    load: () => clubCall<Route>("getParentReminderRoute", scope),
+    save: (change: Record<string, unknown>) => clubCall("setParentReminderRoute", { ...change, ...scope }),
+  };
+}
+
 export type ReminderAthlete = { id: string; name: string };
 export type ReminderPreview = {
   eligibleHouseholds: number;

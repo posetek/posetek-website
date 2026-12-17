@@ -1,11 +1,13 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { clubCall } from "../../lib/organization-data";
 import type { ClubContext } from "../../lib/organization-data";
 import { useAccountLoad } from "../admin/lib/useAccountLoad";
 import { staffName } from "../admin/lib/accountHierarchy";
-import { dateLabel, usePrivateAction, vacavilleId } from "./reminders";
-import type { ParentReply } from "./reminders";
+import { canRecordPaper, dateLabel, guardianPermissionRoute, permissionChange, reviewableRequest, reminderOrganizations, usePrivateAction, vacavilleId } from "./reminders";
+import type { ParentReply, PermissionScope } from "./reminders";
+import { canInviteParent } from "./parentInvitation";
+import { ParentAccount } from "./ParentAccount";
 import "./reminders.css";
 
 export function AdminDisclosure({ title, children }: { title: string; children: ReactNode }) {
@@ -18,19 +20,48 @@ export function AdminDisclosure({ title, children }: { title: string; children: 
   );
 }
 
+type InboxContext = ClubContext & { organization: NonNullable<ClubContext["organization"]> };
+
+function inboxContext(context: ClubContext): InboxContext | null {
+  const { organization, role } = context;
+  if (!organization || !reminderOrganizations.has(organization.id) || (role !== "admin" && role !== "manager")) return null;
+  return { ...context, organization, teams: context.teams.filter(team => team.organizationId === organization.id) };
+}
+
+export function ManagerReplyInbox({ context }: { context: ClubContext }) {
+  if (context.role !== "manager" || !context.organization || !reminderOrganizations.has(context.organization.id)) return null;
+  return (
+    <section key={context.organization.id} className="club-card coach-reminders">
+      <AdminDisclosure title="Parent inbox">
+        <ReplyInbox context={context} />
+      </AdminDisclosure>
+    </section>
+  );
+}
+
 type PageOfReplies = { replies: ParentReply[]; nextCursor?: string | null };
 export function ReplyInbox({ context, forwardedOnly = false }: { context: ClubContext; forwardedOnly?: boolean }) {
+  const scope = inboxContext(context);
+  if (!scope) return null;
+  return <ClubReplies key={JSON.stringify([scope.organization.id, scope.role, forwardedOnly])}
+    context={scope} forwardedOnly={forwardedOnly} />;
+}
+
+function ClubReplies({ context, forwardedOnly }: { context: InboxContext; forwardedOnly: boolean }) {
+  const organizationId = context.organization.id;
+  const includeStaff = organizationId === vacavilleId && context.role === "admin" && !forwardedOnly;
   const [pages, setPages] = useState<string[]>([]);
   const cursor = pages.at(-1);
   const load = useCallback(
     async () => {
       const page = await clubCall<PageOfReplies>("listAdminParentReplies", {
-        organizationId: vacavilleId,
+        organizationId,
         ...(cursor ? { cursor } : {}),
       });
-      return { ...page, replies: forwardedOnly ? page.replies.filter(reply => reply.forwardedCoachUid) : page.replies };
+      const replies = page.replies.filter(reply => reply.staffTest ? includeStaff : !forwardedOnly || reply.forwardedCoachUid);
+      return { ...page, replies };
     },
-    [cursor, forwardedOnly],
+    [cursor, forwardedOnly, organizationId, includeStaff],
   );
   const { state, refresh } = useAccountLoad(load);
   return (
@@ -79,10 +110,10 @@ function ForwardReply({
   onForward,
 }: {
   reply: ParentReply;
-  context: ClubContext;
+  context: InboxContext;
   onForward: () => void;
 }) {
-  const teamIds = reply.teamIds || [];
+  const teamIds = context.teams.filter(team => reply.teamIds?.includes(team.id)).map(team => team.id);
   const [teamId, setTeamId] = useState(teamIds.length === 1 ? teamIds[0] : "");
   const [coachUid, setCoachUid] = useState("");
   const { busy, error, run } = usePrivateAction();
@@ -130,7 +161,7 @@ function ForwardReply({
               void run(
                 () =>
                   clubCall("forwardAdminParentReply", {
-                    organizationId: vacavilleId,
+                    organizationId: context.organization.id,
                     replyId: reply.id,
                     teamId,
                     coachUid,
@@ -185,18 +216,19 @@ function ForwardReply({
   );
 }
 
-type Route = {
-  state: "approved" | "held" | "revoked" | "unreviewed";
-  last4?: string;
-  guardianLabel?: string;
-  linkedGuardianUids?: string[];
-  guardianUid?: string;
-  consentedAt?: number;
-};
 export function GuardianConsent({ context }: { context: ClubContext }) {
+  const scope = inboxContext(context);
+  if (!scope) return null;
+  return <ClubPermissions key={JSON.stringify([scope.organization.id, scope.role])} context={scope} />;
+}
+
+function ClubPermissions({ context }: { context: InboxContext }) {
+  const organizationId = context.organization.id;
   const [team, chooseTeam] = useState("");
   const [playerId, choosePlayer] = useState("");
-  const players = context.players.filter((p) => p.organizationId === vacavilleId && p.teamId === team);
+  const players = context.teams.some(t => t.id === team)
+    ? context.players.filter((p) => p.organizationId === organizationId && p.teamId === team)
+    : [];
   return (
     <>
       <label>
@@ -229,24 +261,23 @@ export function GuardianConsent({ context }: { context: ClubContext }) {
           </select>
         </label>
       )}
-      {players.some((p) => p.id === playerId) && <ConsentForm key={playerId} playerId={playerId} />}
+      {players.some((p) => p.id === playerId) && (
+        <ConsentForm key={JSON.stringify([team, playerId])} organizationId={organizationId} teamId={team} playerId={playerId} role={context.role} />
+      )}
     </>
   );
 }
-function ConsentForm({ playerId }: { playerId: string }) {
-  const load = useCallback(
-    () => clubCall<Route>("getParentReminderRoute", { organizationId: vacavilleId, playerId }),
-    [playerId],
+
+export function ConsentForm({ organizationId, teamId, playerId, role }: PermissionScope & { role: ClubContext["role"] }) {
+  const route = useMemo(
+    () => guardianPermissionRoute({ organizationId, teamId, playerId }),
+    [organizationId, teamId, playerId],
   );
-  const { state, refresh } = useAccountLoad(load);
+  const { state, refresh } = useAccountLoad(route.load);
   const { busy, error, run } = usePrivateAction();
   const [notice, setNotice] = useState("");
   const [choice, setChoice] = useState("");
-  const [guardianUid, setGuardianUid] = useState("");
-  const [reference, setReference] = useState(""),
-    [guardian, setGuardian] = useState(""),
-    [suffix, setSuffix] = useState(""),
-    [date, setDate] = useState("");
+  const [validation, setValidation] = useState("");
   if (state.kind === "error")
     return (
       <>
@@ -257,24 +288,25 @@ function ConsentForm({ playerId }: { playerId: string }) {
       </>
     );
   if (state.kind === "loading") return <p role="status">Checking guardian contact…</p>;
-  return (
-    <form
+  const request = reviewableRequest(state.data);
+  const paperAllowed = canRecordPaper(state.data, organizationId);
+  return <>
+    {!choice && state.data.last4 && canInviteParent(role, state.data, playerId) && (
+      <AdminDisclosure title="Parent account">
+        <ParentAccount key={state.data.last4} scope={{ organizationId, teamId, playerId }} last4={state.data.last4} />
+      </AdminDisclosure>
+    )}
+    <form className="ph-no-capture" data-clarity-mask="true" autoComplete="off"
       onSubmit={(e) => {
         e.preventDefault();
-        const data: Record<string, unknown> = { organizationId: vacavilleId, playerId, state: choice };
-        if (choice === "approved")
-          Object.assign(data, {
-            evidenceRef: reference.trim(),
-            guardianLabel: guardian.trim(),
-            expectedLast4: suffix,
-            consentedAt: new Date(date).getTime(),
-            ...(guardianUid && guardianUid !== "unlinked" ? { guardianUid } : { unlinkedGuardian: true }),
-            guardianVerified: true,
-            consentVerified: true,
-            holdsReviewed: true,
-          });
+        const data = permissionChange(state.data, new FormData(e.currentTarget), organizationId);
+        if (!data) {
+          setValidation("Check the consent record, four digits and all three confirmations.");
+          return;
+        }
+        setValidation("");
         void run(
-          () => clubCall("setParentReminderRoute", data),
+          () => route.save(data),
           () => {
             setChoice("");
             setNotice("Guardian reminder settings saved.");
@@ -287,81 +319,78 @@ function ConsentForm({ playerId }: { playerId: string }) {
         SMS permission: <strong>{state.data.state}</strong>
         {state.data.last4 && " · phone ending " + state.data.last4}
       </p>
+      {request && <fieldset>
+        <legend>Guardian request awaiting review</legend>
+        <strong>{request.guardianName}</strong>
+        <span>{dateLabel(request.consentedAt)} · {request.disclosureVersion}</span>
+        <small>Guardian account {request.guardianUid}</small>
+        <small>Consent record {request.evidenceRef}</small>
+      </fieldset>}
       <label>
         Change permission
         <select
+          name="choice"
+          disabled={busy}
           required
           value={choice}
           onChange={(e) => {
             setChoice(e.target.value);
+            setValidation("");
             setNotice("");
           }}
         >
           <option value="">Choose a change</option>
-          <option value="approved">Record verified opt-in</option>
+          {request && <option value="digital">Approve guardian request after review</option>}
+          {paperAllowed && <option value="approved">Record verified opt-in</option>}
           <option value="held">Hold reminders</option>
           <option value="revoked">Revoke permission</option>
         </select>
       </label>
-      {choice === "approved" && (
-        <fieldset disabled={busy}>
+      {((choice === "approved" && paperAllowed) || (choice === "digital" && request)) && (
+        <fieldset disabled={busy} key={request?.evidenceRef || choice}>
           <legend>Guardian’s consent for team reminders</legend>
-          <label>
-            Guardian name
-            <input required maxLength={100} value={guardian} onChange={(e) => setGuardian(e.target.value)} />
-          </label>
-          {!!state.data.linkedGuardianUids?.length && (
+          {choice === "approved" && <>
             <label>
-              Guardian account on the consent record
-              <select required value={guardianUid} onChange={(e) => setGuardianUid(e.target.value)}>
-                <option value="">Match the guardian on the consent record</option>
-                <option value="unlinked">A verified guardian without a linked account</option>
-                {state.data.linkedGuardianUids.map((uid) => (
-                  <option key={uid} value={uid}>
-                    {uid}
-                  </option>
-                ))}
-              </select>
+              Guardian name
+              <input required maxLength={100} name="guardian" />
             </label>
-          )}
+            {!!state.data.linkedGuardianUids?.length && (
+              <label>
+                Guardian account on the consent record
+                <select required name="guardianUid" defaultValue="">
+                  <option value="">Match the guardian on the consent record</option>
+                  <option value="unlinked">A verified guardian without a linked account</option>
+                  {state.data.linkedGuardianUids.map((uid) => (
+                    <option key={uid} value={uid}>{uid}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <label>
+              When consent was given
+              <input required type="datetime-local" name="date" />
+            </label>
+            <label>
+              Consent record reference
+              <input required name="reference" maxLength={180} placeholder="Registration form and response ID" />
+            </label>
+          </>}
           <label>
             Last four digits on the consent record
-            <input
-              required
-              inputMode="numeric"
-              pattern="[0-9]{4}"
-              maxLength={4}
-              value={suffix}
-              onChange={(e) => setSuffix(e.target.value)}
-            />
+            <input required inputMode="numeric" pattern="[0-9]{4}" maxLength={4} name="suffix" />
           </label>
           <label>
-            When consent was given
-            <input required type="datetime-local" value={date} onChange={(e) => setDate(e.target.value)} />
+            <input type="checkbox" name="guardianVerified" required />I verified the guardian and the phone number on the consent record.
           </label>
           <label>
-            Consent record reference
-            <input
-              required
-              value={reference}
-              maxLength={180}
-              onChange={(e) => setReference(e.target.value)}
-              placeholder="Registration form and response ID"
-            />
+            <input type="checkbox" name="consentVerified" required />The guardian chose SMS reminders from PoseTek for this team.
           </label>
           <label>
-            <input type="checkbox" required />I verified the guardian and the phone number on the consent
-            record.
-          </label>
-          <label>
-            <input type="checkbox" required />
-            The guardian chose SMS reminders from PoseTek for this team.
-          </label>
-          <label>
-            <input type="checkbox" required />I checked current identity, contact and outreach holds.
+            <input type="checkbox" name="holdsReviewed" required />I checked current identity, contact and outreach holds.
           </label>
         </fieldset>
       )}
+      {validation && <p role="alert">{validation}</p>}
       {choice && (
         <button type="submit" disabled={busy}>
           Save permission
@@ -370,5 +399,5 @@ function ConsentForm({ playerId }: { playerId: string }) {
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}
     </form>
-  );
+  </>;
 }
