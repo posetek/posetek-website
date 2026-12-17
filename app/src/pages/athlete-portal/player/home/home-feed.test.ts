@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('../../../../lib/firebase', () => ({ default: {}, auth: {}, db: {}, cloud: {}, storage: {} }));
 import {
   audienceLabel, barFractions, benchmarkRating, chartLabel, displayMetrics, feedUnavailable, formatNumber, outdoorPaths,
-  phaseForError, remoteFeedEnabled, shownBars, subtitleText, visibilityCandidate,
+  phaseForError, remoteFeedEnabled, sheetForSavedRep, shownBars, subtitleText, visibilityCandidate,
 } from './home-feed';
 import type { HomeActivity } from './home-feed';
 import { previewActivities } from './preview-feed';
@@ -10,6 +10,12 @@ import { previewActivities } from './preview-feed';
 const activity = (over: Partial<HomeActivity> = {}): HomeActivity => ({ ...previewActivities(0)[0], ...over });
 
 describe('Home feed states (CommunityFeedViewModel.phase)', () => {
+  it('does not replace a newer comment draft when a saved rep finishes loading', () => {
+    const comments = { kind: 'comments', id: 'other' } as const;
+    const clip = activity();
+    expect(sheetForSavedRep(comments, clip, 'video')).toBe(comments);
+    expect(sheetForSavedRep(null, clip, 'video')).toEqual({ kind: 'media', id: clip.id, title: clip.title, url: 'video' });
+  });
   it('gates on FAILED_PRECONDITION, refuses on PERMISSION_DENIED and fails otherwise, with the server message', () => {
     expect(phaseForError({ code: 'functions/failed-precondition', message: 'Not yet' })).toEqual({ kind: 'gated', message: 'Not yet' });
     expect(phaseForError({ code: 'permission-denied', message: 'No' })).toEqual({ kind: 'refused', message: 'No' });

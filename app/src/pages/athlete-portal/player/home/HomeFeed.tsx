@@ -5,9 +5,9 @@ import { commentCountText, errorStatus, formatDate, initials, mergeActivities } 
 import type { SocialComment, TimeCursor } from '../../../feed/contracts';
 import {
   BENCHMARK_REFERENCE, COPY, EMPTY_MESSAGE, audienceLabel, barFractions, benchmarkRating, chartLabel, displayMetrics,
-  errorMessage, formatNumber, outdoorPaths, shownBars, subtitleText, visibilityCandidate,
+  errorMessage, formatNumber, outdoorPaths, sheetForSavedRep, shownBars, subtitleText, visibilityCandidate,
 } from './home-feed';
-import type { HomeActivity, HomeFeed, MediaLoad } from './home-feed';
+import type { HomeActivity, HomeFeed, HomeSheet, MediaLoad } from './home-feed';
 import { useCloseOnHistoryNavigation } from '../PlayerShell';
 import { initialPreviewPlayback, previewReducer, unavailableIds } from './preview-playback';
 
@@ -329,7 +329,7 @@ function MediaSheet({ title, url, reload, onClose }: { title: string; url: strin
 
 /** The ready feed: cards, "Loading activity…", a failed page, the empty state, "Load more activity" and "You’re all caught up". */
 export function FeedList({ feed, active, sample }: { feed: HomeFeed; active: boolean; sample: boolean }) {
-  const [sheet, setSheet] = useState<{ kind: 'comments'; id: string } | { kind: 'media'; id: string; title: string; url: string } | null>(null);
+  const [sheet, setSheet] = useState<HomeSheet>(null);
   const [notices, setNotices] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [watching, setWatching] = useState<Set<string>>(new Set());
@@ -350,7 +350,7 @@ export function FeedList({ feed, active, sample }: { feed: HomeFeed; active: boo
     setWatching(old => new Set(old).add(activity.id));
     const result = await feed.loadMedia(activity.id, false);
     setWatching(old => { const next = new Set(old); next.delete(activity.id); return next; });
-    if (result.kind === 'playable') setSheet({ kind: 'media', id: activity.id, title: activity.title, url: result.url });
+    if (result.kind === 'playable') setSheet(current => sheetForSavedRep(current, activity, result.url));
     else if (result.kind === 'noVideo') setNotices(old => ({ ...old, [activity.id]: COPY.noSavedVideo }));
     else setErrors(old => ({ ...old, [activity.id]: result.message }));
   };

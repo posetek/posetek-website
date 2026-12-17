@@ -18,6 +18,13 @@ export type FeedPhase =
 
 export type MediaLoad = { kind: 'playable'; url: string } | { kind: 'noVideo' } | { kind: 'failed'; message: string };
 
+export type HomeSheet = { kind: 'comments'; id: string } | { kind: 'media'; id: string; title: string; url: string } | null;
+
+export function sheetForSavedRep(current: HomeSheet, activity: HomeActivity, url: string): HomeSheet {
+  // A video can finish loading after the athlete starts writing a comment.
+  return current ?? { kind: 'media', id: activity.id, title: activity.title, url };
+}
+
 // MARK: - Copy (the app's `CommunityCopy`)
 
 export const COPY = {
