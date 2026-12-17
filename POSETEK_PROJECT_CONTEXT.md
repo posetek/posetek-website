@@ -1,3 +1,12 @@
+## Player invitation app download — December 17, 2026 (source only)
+
+After a personal player code is redeemed or a player signs in with a password
+from an invitation, the [signup flow](docs/features/PLAYER_INVITATION_LINKS.md)
+offers the [iPhone app](https://apps.apple.com/app/id6744976472) and a web
+continuation. Ordinary sign-in and restored sessions keep their destinations.
+The isolated sign-in entry needs a separate reviewed release. The existing
+private report reader and its TestFlight links remain unchanged.
+
 ## Parent phone verification examples — December 16, 2026
 
 Production `6b23361217d13705f1a6cfbd` updates the [team reminders guide](https://posetek.net/team-reminders/), terms and privacy pages and adds a static blank example for carrier review. The private phone flow remains inactive. The previous application and sign-in runtime are unchanged. The protected baseline contains 3,460 files with 49 local recovery mappings. [Production receipt](docs/releases/receipts/GUARDIAN_VERIFICATION_MATERIALS_PRODUCTION.json)
