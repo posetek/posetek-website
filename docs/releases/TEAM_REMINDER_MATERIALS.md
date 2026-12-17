@@ -27,3 +27,11 @@ Verify the signed-in parent experience separately with synthetic records on supp
 The [Telnyx verification guide](https://support.telnyx.com/en/articles/10729979-toll-free-verification-request-guide) asks for evidence of the branded opt-in and instructions for reaching it. Supply a verified public proof URL matching the approved backend profile. The illustration describes the process. The included proof shows the web component in Safari with synthetic data and blank fields. Review it again when the form changes. Never include an account link, real participant, signature, consent receipt or credential in public material.
 
 Coordinate resubmission with the sender owner. Reapplying on an approved number temporarily interrupts verification. Leave dispatch disabled pending carrier approval, valid guardian permission, current coach and roster checks and a separately verified release.
+
+## December 16 phone verification revision
+
+The new static examples explain the optional parent phone path alongside the linked guardian account. A player can show a short-lived QR code or link. The parent must request the one verification text, prove phone access, then separately choose recurring texts and acknowledge privacy. The example cannot send, enroll, verify or create a login.
+
+Stage the three HTML documents and `parent-verification.png` from `deployment/guardian-verification-materials/` against the currently protected inventory. Replace only the three corresponding HTML files under `/team-reminders/` and add only `/team-reminders/parent-verification.png`. Keep the linked-account sample and stylesheet unchanged. Follow the verification and exact-draft promotion steps above with this four-file scope. Check the existing sign-in page, Admin messaging and private reports against the current served bytes. Preserve the predecessor for rollback.
+
+After verified publication, move the four sources into `app/astro/public/team-reminders/` in the baseline receipt, point the materials tests to the new public source location, and include the proof image in the protected file list. A private verification page, the API and mobile sign-in changes require separate review and release.
