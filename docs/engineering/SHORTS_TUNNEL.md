@@ -1,8 +1,8 @@
-# Host PoseTek Shorts on a Mac
+# Keep the PoseTek Shorts team link available
 
-The team uses a standalone dashboard at `https://shorts.posetek.net`. Its hostname and private sign-in link survive connector restarts. The public website, sign-in system and deployment stay separate. The Mac must stay signed in, awake and online. Merging this guide leaves DNS, Netlify and the running desk unchanged.
+The team uses a standalone dashboard at `https://shorts.posetek.net`. Its hostname and private sign-in link survive connector restarts. The public website, sign-in system and deployment stay separate. When the Mac hosts the desk, it must stay signed in, awake and online. An always-on server can take over the same route. Merging this guide leaves DNS, Netlify and the running desk unchanged.
 
-## Prepare while the pilot stays live
+## Prepare a Mac while the pilot stays live
 
 The Mac launcher must already start one desk with a separate shared listener (`--port 8787 --share-port 8789`). From the website checkout, set `PRIVATE` to the owner-only Shorts directory outside Git and `VIDEO` to the [video-production checkout](https://github.com/posetek/video-production/pull/1).
 
@@ -53,7 +53,18 @@ done
 
 **Stop Sharing** disables the tunnel agent across logins. **Start Sharing** enables it again. Neither operation rotates the link, invalidates signed-in browsers, or pauses scheduled posts. After restarting, run `node scripts/check-shorts-tunnel.mjs` and reopen the same private link. If local DNS remembers an earlier missing record, compare the authoritative response and another resolver before changing the route.
 
-## Recovery
+## Move the existing link to an always-on server
+
+Keep the named tunnel, shared listener and hostname. Use the [Linux coordinator instructions](https://github.com/posetek/video-production/blob/feature/soccer-shorts-desk/docs/desk-hosting.md#run-a-linux-coordinator-with-a-named-tunnel) from the video repository. The server runs the library, exports, queue and scheduler. Editors can pair their own computer for AI ranking and chat. When no helper is available, the Linux host can still select highlights by movement.
+
+1. Rehearse a private restore with discovery and publishing disabled. Verify source and render checksums, SharePoint access, the account identity and the calendar. Keep the connector stopped on the destination. The database stores the shared link hash. Leave the plaintext private link with its owner.
+2. Check the queue and delivery times. After transfers and jobs finish, use **Stop Sharing** and disable the Mac desk agent across logins. Take a final consistent backup. Verify that both agents are stopped before transferring the latest changes. Running two connectors against separate copies can split edits across hosts and duplicate deliveries.
+3. Follow the video repository’s activation sequence. Run `node scripts/check-shorts-tunnel.mjs` from this checkout, then open the original private link and verify that the same queue, media and calendar are available. Repeat after restarting the server services. Keep both Mac agents disabled while the server is active.
+4. To roll back, stop and disable both server units. Reconcile newer data and check delivery receipts before reactivating the Mac. Keep one live calendar throughout.
+
+Moving the desk leaves the main website and its public authentication unchanged. There is no need to add a redirect, publish a new team link or change the website deploy target.
+
+## Retire Mac sharing
 
 Before rotation, retain the pilot by removing only the new tunnel agent and route, including its DNS record. After rotation, revoke shared access first.
 
