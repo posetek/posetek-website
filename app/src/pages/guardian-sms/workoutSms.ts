@@ -41,6 +41,18 @@ export function canWithdraw(view: ReminderPermission) {
   return (view.status === "held" || view.status === "stopped") && view.canWithdraw === true;
 }
 
+// A withdrawal may preserve STOP or a hold. A closed program cannot issue a new scope token.
+export function confirmsReminderChange(action: ReminderAction, result?: (ReminderPermission & { withdrawn?: boolean }) | null) {
+  if (!result) return false;
+  const { status, scopeToken, canWithdraw, withdrawn } = result;
+  if (action !== "withdraw") return status === (action === "request" ? "pending" : "skipped") && text(scopeToken);
+  if (withdrawn !== undefined && withdrawn !== true) return false;
+  if (status === "revoked") return text(scopeToken) && (canWithdraw === undefined || canWithdraw === false);
+  if (canWithdraw !== false) return false;
+  if (status === "held" || status === "stopped") return text(scopeToken);
+  return (status === "unavailable" || status === "verifyEmail") && withdrawn === true;
+}
+
 export function usMobile(input: string) {
   const digits = input.replace(/[().\s-]/g, "");
   if (!/^(?:\+?1)?[0-9]{10}$/.test(digits)) return null;

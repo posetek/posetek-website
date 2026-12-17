@@ -3,7 +3,7 @@ import { auth, cloud } from "../../lib/firebase";
 import { useAccountLoad } from "../admin/lib/useAccountLoad";
 import { GuardianWorkoutShell } from "./GuardianWorkoutShell";
 import { GuardianWorkoutChoice } from "./GuardianWorkoutChoice";
-import { reminderChange } from "./workoutSms";
+import { confirmsReminderChange, reminderChange } from "./workoutSms";
 import type { LinkedChild, ReminderAction, ReminderPermission } from "./workoutSms";
 
 type Props = {
@@ -13,8 +13,6 @@ type Props = {
   signingOut: boolean;
   signOutError: string;
 };
-
-const resultStatus = { request: "pending", withdraw: "revoked", skip: "skipped" } as const;
 
 export default function GuardianWorkoutPage({ uid, roster, onSignOut, signingOut, signOutError }: Props) {
   const [selected, setSelected] = useState(roster.length === 1 ? roster[0].playerId : "");
@@ -70,7 +68,7 @@ function GuardianPreference({ uid, child, busy, onBusy }: {
     onBusy(true);
     try {
       const { data } = await cloud.httpsCallable("setGuardianWorkoutSms")(payload);
-      if (data?.status !== resultStatus[action] || !data.scopeToken) throw new Error();
+      if (!confirmsReminderChange(action, data)) throw new Error();
       if (auth.currentUser?.uid === uid) setUpdated(action === "withdraw" ? "withdrawn" : data);
     } catch (cause) {
       if (auth.currentUser?.uid !== uid) return;

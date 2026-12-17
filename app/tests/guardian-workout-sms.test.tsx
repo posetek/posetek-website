@@ -6,7 +6,7 @@ import { PlayerGuardianInfo } from "../src/pages/guardian-sms/PlayerGuardianInfo
 import { playerNoticeKey } from "../src/pages/guardian-sms/usePlayerGuardianInfo";
 import { GuardianWorkoutShell } from "../src/pages/guardian-sms/GuardianWorkoutShell";
 import { GuardianWorkoutChoice } from "../src/pages/guardian-sms/GuardianWorkoutChoice";
-import { linkedChildren, reminderChange, usMobile } from "../src/pages/guardian-sms/workoutSms";
+import { confirmsReminderChange, linkedChildren, reminderChange, usMobile } from "../src/pages/guardian-sms/workoutSms";
 import type { ReminderPermission } from "../src/pages/guardian-sms/workoutSms";
 vi.mock("../src/lib/firebase", () => ({ auth: { currentUser: { uid: "guardian" } }, cloud: {} }));
 const css = readFileSync(new URL("../src/pages/guardian-sms/guardian-workout.css", import.meta.url), "utf8");
@@ -102,6 +102,31 @@ describe("guardian reminders", () => {
     }
     expect(reminderChange(child.playerId, paused, "skip")).toBeNull();
     expect(reminderChange(child.playerId, paused, "request")).toBeNull();
+  });
+
+  it("accepts only a scoped revocation or a confirmed withdrawal while a hold remains", () => {
+    const scopeToken = "confirmed";
+    expect(confirmsReminderChange("withdraw", { status: "revoked", scopeToken })).toBe(true);
+    for (const status of ["held", "stopped", "revoked"] as const) {
+      expect(confirmsReminderChange("withdraw", { status, scopeToken, canWithdraw: false })).toBe(true);
+      expect(confirmsReminderChange("withdraw", { status, scopeToken, canWithdraw: true, withdrawn: true })).toBe(false);
+      expect(confirmsReminderChange("withdraw", { status, canWithdraw: false, withdrawn: true })).toBe(false);
+      expect(confirmsReminderChange("withdraw", { status, scopeToken: "  ", canWithdraw: false })).toBe(false);
+      if (status !== "revoked") expect(confirmsReminderChange("withdraw", { status, scopeToken })).toBe(false);
+    }
+    for (const status of ["approved", "pending", "available"] as const)
+      expect(confirmsReminderChange("withdraw", { status, scopeToken, canWithdraw: false, withdrawn: true })).toBe(false);
+  });
+
+  it.each(["verifyEmail", "unavailable"] as const)("requires an explicit withdrawal receipt when %s", status => {
+    const receipt = { status, withdrawn: true, canWithdraw: false };
+    expect(confirmsReminderChange("withdraw", receipt)).toBe(true);
+    expect(confirmsReminderChange("withdraw", { status })).toBe(false);
+    expect(confirmsReminderChange("withdraw", { status, canWithdraw: false })).toBe(false);
+    expect(confirmsReminderChange("withdraw", { ...receipt, canWithdraw: true })).toBe(false);
+    expect(confirmsReminderChange("withdraw", { ...receipt, withdrawn: false })).toBe(false);
+    expect(confirmsReminderChange("request", receipt)).toBe(false);
+    expect(confirmsReminderChange("skip", receipt)).toBe(false);
   });
 
   it("only lists verified child summaries and never prompts a skipped, stopped or unlinked account", () => {
