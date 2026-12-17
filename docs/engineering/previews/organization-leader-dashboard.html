@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vacaville United · Organization leader preview</title>
+  <style>
+    :root { color-scheme: light; font: 16px/1.45 system-ui, sans-serif; color: #182c23; background: #f7f8f6; --forest: #123b2d; --border: #d6ded8; --muted: #4b6255; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    a { color: inherit; }
+    :focus-visible { outline: 3px solid #16734c; outline-offset: 3px; }
+    .skip { position: absolute; top: 6px; left: 6px; transform: translateY(-160%); background: white; padding: 8px; z-index: 2; }
+    .skip:focus { transform: translateY(0); }
+    .layout { display: grid; min-height: 100vh; grid-template-columns: 212px minmax(0, 1fr); }
+    aside { background: var(--forest); color: #f2faf3; padding: 0 14px 32px; }
+    .brand { display: block; padding: 19px 12px 24px; font-size: 22px; font-weight: 740; line-height: 1.25; letter-spacing: -.05em; }
+    .brand small { display: block; font-size: 12px; letter-spacing: 0; font-weight: 500; color: #bed1c6; }
+    nav { display: grid; gap: 4px; }
+    nav a { text-decoration: none; padding: 12px; border-radius: 6px; font-size: 14px; }
+    nav a:hover, nav a:focus-visible { background: #285541; }
+    nav a:focus-visible { outline-color: #b7f34a; }
+    .topbar { padding: 18px clamp(16px, 3vw, 42px); background: white; border-bottom: 1px solid var(--border); display: flex; gap: 8px 20px; justify-content: space-between; align-items: center; flex-wrap: wrap; font-size: 13px; }
+    .preview { color: var(--muted); }
+    main { max-width: 1440px; margin: 0 auto; padding: 28px clamp(16px, 3vw, 42px) 60px; }
+    h1 { font-size: clamp(29px, 3vw, 42px); line-height: 1.15; margin: 0; letter-spacing: -.045em; }
+    h2 { font-size: 20px; margin: 0; letter-spacing: -.025em; }
+    p { margin: .35rem 0 0; color: var(--muted); }
+    .filter, .panel { padding: 18px 20px; border: 1px solid var(--border); border-radius: 9px; background: white; }
+    .filter { display: flex; align-items: end; flex-wrap: wrap; gap: 12px 18px; margin: 18px 0 14px; }
+    label { display: grid; gap: 4px; font-size: 13px; font-weight: 610; }
+    select, input, button { background: white; color: #182c23; font: inherit; border: 1px solid #a9b9ae; border-radius: 6px; padding: 8px 11px; min-height: 42px; }
+    select, button, summary { cursor: pointer; }
+    .dates { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+    [hidden] { display: none !important; }
+    .range { color: var(--muted); font-size: 13px; padding-bottom: 8px; }
+    .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 0 0 18px; }
+    .summary div { background: white; border: 1px solid var(--border); border-radius: 8px; padding: 14px 18px; }
+    .summary dt { color: var(--muted); font-size: 13px; }
+    .summary dd { margin: 5px 0 0; font-size: 28px; font-weight: 675; line-height: 1.2; }
+    .panel { margin-top: 14px; scroll-margin-top: 12px; }
+    .panel p { font-size: 14px; }
+    .scroll { overflow-x: auto; margin-top: 12px; }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; font-variant-numeric: tabular-nums; }
+    th, td { padding: 10px; border-top: 1px solid #e2e8e3; vertical-align: middle; }
+    thead th { color: var(--muted); background: #f1f4f1; font-size: 12px; font-weight: 630; }
+    tbody th { font-weight: 620; }
+    td strong { font-size: 16px; }
+    td small, th small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
+    .quiet { color: var(--muted); font-style: italic; }
+    .rank { display: grid; gap: 8px; padding-left: 23px; font-size: 14px; max-width: 30rem; }
+    .rank strong { float: right; margin-left: 15px; }
+    details { margin-top: 12px; font-size: 14px; }
+    summary { width: fit-content; padding: 8px 0; font-weight: 620; color: #155b3b; }
+    ol { padding-inline-start: 20px; }
+    @media (max-width: 820px) {
+      .layout { display: block; }
+      aside { padding: 10px 16px; }
+      .brand { padding: 0 5px 6px; }
+      nav { display: flex; flex-wrap: wrap; gap: 0 7px; }
+      nav a { padding: 8px 5px; }
+    }
+    @media (max-width: 560px) {
+      .topbar { padding-block: 10px; }
+      main { padding: 18px 12px 40px; }
+      .filter, .panel { padding: 14px; }
+      .summary { gap: 5px; }
+      .summary div { padding: 9px; }
+      .summary dt { font-size: 12px; }
+      .summary dd { font-size: 20px; }
+      .scroll { overflow: visible; }
+      table, tbody, tr, tbody th, td { display: block; }
+      thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      tbody tr { border-top: 1px solid var(--border); padding: 9px 0; }
+      tbody th, td { padding: 2px 0; border: 0; }
+      td::before { content: attr(data-label) " · "; color: var(--muted); font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#report">Skip to dashboard</a>
+  <div class="layout">
+    <aside>
+      <div class="brand">PoseTek<small>Organization leader</small></div>
+      <nav aria-label="Dashboard sections">
+        <a href="#outreach">Coach outreach</a><a href="#coach-time">Coach page time</a>
+        <a href="#teams">Workouts and usage</a><a href="#recovery">Account recovery</a>
+      </nav>
+    </aside>
+    <div>
+      <header class="topbar"><strong>Vacaville United</strong><span class="preview">Planning preview · Sample data as of Dec 1, 2026</span></header>
+      <main id="report" tabindex="-1">
+        <h1>Organization overview</h1>
+        <div class="filter">
+          <label>Team<select id="team"><option value="all">All teams</option></select></label>
+          <label>Period<select id="period">
+            <option value="7">Last 7 days</option><option value="30">Last 30 days</option>
+            <option value="90">Last 90 days</option><option value="365">Last year</option><option value="custom">Custom dates</option>
+          </select></label>
+          <form id="dates" class="dates" hidden>
+            <label>From<input type="date" id="start" required></label>
+            <label>Through<input type="date" id="end" required></label><button>Apply dates</button>
+          </form>
+          <span class="range" id="range" role="status"></span>
+        </div>
+        <dl class="summary">
+          <div><dt>Active players</dt><dd id="active">—</dd></div>
+          <div><dt>Completed workouts</dt><dd id="completed">—</dd></div>
+          <div><dt>Workout timer</dt><dd id="timer">—</dd></div>
+        </dl>
+        <section class="panel" id="outreach"><h2>Coach outreach</h2>
+          <p>Each player counts once per coach and team. Delivery confirms the reminder reached the household.</p>
+          <div class="scroll"><table aria-label="Coach outreach by team">
+            <thead><tr><th>Coach and team</th><th>Players sent a reminder</th><th>Unavailable for messaging</th><th>Last sent by period end (PT)</th></tr></thead>
+            <tbody id="outreach-rows"></tbody>
+          </table></div>
+        </section>
+        <section class="panel" id="coach-time"><h2>Coach page time</h2>
+          <p>Estimated active minutes on the signed-in coach page. The clock pauses when the page loses focus or after two minutes without activity.</p>
+          <ol class="rank" id="ranking"></ol><p id="unmeasured"></p>
+        </section>
+        <section class="panel" id="teams"><h2>Workouts and usage</h2>
+          <p>Returning players were active on at least two days in the selected period.</p>
+          <div class="scroll"><table aria-label="Team workouts and usage">
+            <thead><tr><th>Team</th><th>Active players</th><th>Returning players</th><th>Estimated app time</th><th>Workout starts</th><th>Completed workouts</th><th>Workout timer</th></tr></thead>
+            <tbody id="team-rows"></tbody>
+          </table></div>
+        </section>
+        <section class="panel" id="recovery"><h2>Account recovery</h2>
+          <p>Help an eligible Vacaville player regain access to their existing account.</p>
+          <details><summary>Preview the recovery steps</summary>
+            <ol><li>Select the exact player in the organization and verify their identity using an established contact.</li>
+            <li>Confirm your recent sign-in and issue a private, one-time recovery link.</li>
+            <li>Share the link directly. The player chooses their own password.</li></ol>
+            <p>This preview uses sample accounts and cannot issue recovery links.</p>
+          </details>
+        </section>
+        <noscript><p>Enable JavaScript to explore the sample reports and filters.</p></noscript>
+      </main>
+    </div>
+  </div>
+  <script>
+    // All sample team rosters are fixed, disjoint and tracked for the illustrated year.
+    // The third team deliberately has no coach outreach or coach time instrumentation.
+    const teams = [
+      { id: 'north', name: 'U14 North', coach: 'Coach A', roster: 12, unavailable: 3, tracked: true },
+      { id: 'south', name: 'U16 South', coach: 'Coach B', roster: 14, unavailable: 2, tracked: true },
+      { id: 'east', name: 'U12 East', coach: 'Coach C', roster: 10, unavailable: null, tracked: false }
+    ];
+    // Each day is a Pacific calendar date. Player numbers are local to their team.
+    const sends = [
+      { day: '2026-03-12', time: '3:00 PM', team: 'north', sent: [1,2,3], delivered: [1,2,3] },
+      { day: '2026-11-17', time: '3:00 PM', team: 'south', sent: [1,2,3,4], delivered: [1,2,3] },
+      { day: '2026-11-26', time: '6:10 PM', team: 'north', sent: [1,2,3,4,5], delivered: [1,2,3,4] },
+      { day: '2026-11-29', time: '4:15 PM', team: 'north', sent: [1,4,6,7,8,9], delivered: [1,4,6,7,8] }
+    ];
+    // Metrics are daily observed totals. Active players are deduplicated across selected days.
+    const activity = [
+      { day: '2026-03-12', team: 'north', active: [1,2,11], app: 64, starts: 6, finishes: 5, timer: 38, coach: 48 },
+      { day: '2026-11-17', team: 'south', active: [1,3,5,7,12], app: 95, starts: 8, finishes: 7, timer: 56, coach: 37 },
+      { day: '2026-11-24', team: 'north', active: [4,7,8,10], app: 58, starts: 5, finishes: 4, timer: 26, coach: 18 },
+      { day: '2026-11-26', team: 'north', active: [1,2,3,4,5], app: 91, starts: 7, finishes: 6, timer: 58, coach: 24 },
+      { day: '2026-11-29', team: 'north', active: [2,3,6,7,8], app: 104, starts: 9, finishes: 8, timer: 76, coach: 17 },
+      { day: '2026-11-29', team: 'east', active: [1,2,3], app: 47, starts: 4, finishes: 3, timer: 21, coach: 0 },
+      { day: '2026-11-30', team: 'south', active: [1,3,4,5,6,7], app: 78, starts: 9, finishes: 7, timer: 74, coach: 23 }
+    ];
+
+    const byId = id => document.getElementById(id);
+    const latest = '2026-12-01';
+    const earliest = '2025-12-02';
+    const formatDay = day => new Date(day + 'T12:00:00Z').toLocaleDateString('en-US', {
+      timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric'
+    });
+    const sum = (rows, key) => rows.reduce((total, row) => total + row[key], 0);
+    const distinct = (rows, key) => new Set(rows.flatMap(row => row[key])).size;
+    const teamFilter = byId('team');
+    const periodFilter = byId('period');
+    const startInput = byId('start');
+    const endInput = byId('end');
+    let firstDay;
+    let lastDay;
+    for (const team of teams) teamFilter.add(new Option(team.name, team.id));
+    for (const input of [startInput, endInput]) { input.min = earliest; input.max = latest; }
+
+    function returningPlayers(metrics) {
+      const seen = new Set();
+      const returning = new Set();
+      for (const day of metrics) {
+        for (const player of new Set(day.active)) {
+          if (seen.has(player)) returning.add(player);
+          seen.add(player);
+        }
+      }
+      return returning.size;
+    }
+
+    function render() {
+      const selected = teams.filter(team => teamFilter.value === 'all' || team.id === teamFilter.value);
+      const inRange = row => row.day >= firstDay && row.day <= lastDay;
+      const results = selected.map(team => {
+        const metrics = activity.filter(row => row.team === team.id && inRange(row));
+        const history = sends.filter(row => row.team === team.id && row.day <= lastDay);
+        const periodSends = history.filter(inRange);
+        return { team, last: history.at(-1), sent: distinct(periodSends, 'sent'), delivered: distinct(periodSends, 'delivered'),
+          active: distinct(metrics, 'active'), returning: returningPlayers(metrics), app: sum(metrics, 'app'), starts: sum(metrics, 'starts'),
+          finishes: sum(metrics, 'finishes'), timer: sum(metrics, 'timer'), minutes: sum(metrics, 'coach') };
+      });
+      byId('range').textContent = formatDay(firstDay) + ' – ' + formatDay(lastDay) + ' · Pacific time';
+      byId('active').textContent = sum(results, 'active') + ' of ' + sum(selected, 'roster');
+      byId('completed').textContent = sum(results, 'finishes');
+      byId('timer').textContent = sum(results, 'timer') + ' min';
+      byId('outreach-rows').innerHTML = results.map(({team, sent, delivered, last}) => {
+        const count = team.tracked ? '<strong>' + sent + ' of ' + team.roster + '</strong><small>' + delivered + ' confirmed delivered</small>'
+          : '<span class="quiet">No records available</span>';
+        const lastSend = !team.tracked ? 'Unavailable' : last ? formatDay(last.day) + ' · ' + last.time : 'No recorded send';
+        const earlier = last && last.day < firstDay ? '<small>Before selected period</small>' : '';
+        return '<tr><th scope="row">' + team.coach + '<small>' + team.name + '</small></th>'
+          + '<td data-label="Players sent a reminder">' + count + '</td><td data-label="Unavailable for messaging">' + (team.unavailable ?? 'Unknown')
+          + '</td><td data-label="Last sent (PT)">' + lastSend + earlier + '</td></tr>';
+      }).join('');
+      const ranked = results.filter(row => row.team.tracked).sort((a, b) => b.minutes - a.minutes || a.team.coach.localeCompare(b.team.coach));
+      byId('ranking').innerHTML = ranked.map(row => '<li>' + row.team.coach + ' · ' + row.team.name + '<strong>' + row.minutes + ' min</strong></li>').join('');
+      const missing = results.filter(row => !row.team.tracked).map(row => row.team.coach);
+      byId('unmeasured').textContent = missing.length ? missing.join(', ') + ' · Active time unavailable.' : '';
+      byId('team-rows').innerHTML = results.map(row => '<tr><th scope="row">' + row.team.name + '</th>'
+        + '<td data-label="Active players">' + row.active + ' of ' + row.team.roster + '</td><td data-label="Returning players">' + row.returning + '</td><td data-label="Estimated app time">' + row.app + ' min</td>'
+        + '<td data-label="Workout starts">' + row.starts + '</td><td data-label="Completed workouts">' + row.finishes + '</td>'
+        + '<td data-label="Workout timer">' + row.timer + ' min</td></tr>').join('');
+    }
+
+    function applyPreset() {
+      const custom = periodFilter.value === 'custom';
+      byId('dates').hidden = !custom;
+      if (custom) { startInput.focus(); return; }
+      lastDay = latest;
+      const start = new Date(latest + 'T12:00:00Z');
+      start.setUTCDate(start.getUTCDate() - Number(periodFilter.value) + 1);
+      firstDay = start.toISOString().slice(0, 10);
+      startInput.value = firstDay;
+      endInput.value = lastDay;
+      startInput.setCustomValidity('');
+      render();
+    }
+    teamFilter.addEventListener('change', render);
+    periodFilter.addEventListener('change', applyPreset);
+    for (const input of [startInput, endInput]) input.addEventListener('input', () => startInput.setCustomValidity(''));
+    byId('dates').addEventListener('submit', event => {
+      event.preventDefault();
+      startInput.setCustomValidity(startInput.value > endInput.value ? 'Choose a start date on or before the end date.' : '');
+      if (!byId('dates').reportValidity()) return;
+      firstDay = startInput.value;
+      lastDay = endInput.value;
+      render();
+    });
+    applyPreset();
+  </script>
+</body>
+</html>

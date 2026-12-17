@@ -1,0 +1,60 @@
+# Organization leader dashboard
+
+Give a club leader one signed-in place to answer three questions. Which teams are using PoseTek and completing workouts? Which coaches have sent reminders to their players? Who needs help signing in? A Vacaville leader can see Vacaville teams only. The proposed page uses the familiar PoseTek Admin navigation and report controls, with a narrower set of permissions.
+
+[Open the interactive design](previews/organization-leader-dashboard.html) by opening the HTML file in a browser. It uses fictional data and runs locally. The sections below define the intended product, including behavior that the design only illustrates.
+
+## What the leader sees
+
+Show the organization name, an **All teams** filter, and **Last 7 days** on arrival. Let the leader pick a team and any date range within the past year. Use the club reporting calendar (Pacific time for Vacaville), including the current local day. Keep the team and dates as the leader moves between reports. Keep both controls reachable on a phone and by keyboard.
+
+| View | What the leader can do |
+| --- | --- |
+| Overview and teams | Compare team participation and workout volume. Open a team to see its usage, workouts and coaches over the same dates. Include unassigned players in club totals and label them separately. |
+| Usage and workouts | See active and returning players, tracking coverage, estimated active minutes, workout starts and completions, and recorded training minutes. Show estimated workout duration separately. Show counts and roster percentages together so teams of different sizes can be compared. |
+| Coach activity | Compare outreach for each coach and team. See who sent zero reminders in the selected period, when each coach last sent one, and who spent the most active time on the coach page. |
+| Player sign-in help | Look up an eligible player within the club and issue a private recovery link through the existing verified process. Account recovery is the leader’s only change to a member account. |
+
+One-pagers, individual journeys, global organization search, message composition, private notes, and roster or staff administration sit outside this role. The dashboard shows totals and coach names. It does not need message text, phone numbers, recipient lists or player activity histories.
+
+## How to read a coach row
+
+All figures below are illustrative. The first row represents a coach who has already reached every eligible player on a roster of twelve.
+
+| Coach / team | Players sent a reminder | Confirmed delivered | Last sent for this team | Unavailable for messaging |
+| --- | --- | --- | --- | --- |
+| Coach A / U14 | **9 of 12** | 7 of the 9 | Sun, 4:15 PM | 3 |
+| Coach B / U16 | **0 of 14** | 0 | Nov 17, before this period | 2 |
+| Coach C / U12 | Tracking unavailable | — | Unknown | Unknown |
+
+- **Count people.** Count each distinct rostered player covered by a real, provider-reported sent or delivered reminder once per coach and team for the selected dates. A repeat reminder can move the last send time. A batch for nine players can reach nine with one coaching action. A shared guardian number can cover two selected siblings if both appear on that delivery.
+- **Separate sending from delivery.** Draft, queue, schedule and provider acceptance alone do not count. Show distinct players with a confirmed delivery underneath the sent figure. A failure before sending contributes zero. A later delivery failure leaves an evidenced send in the headline. A missing receipt stays unconfirmed. Retry and out-of-order notices must not double count or reverse a known delivery.
+- **Keep the roster visible.** Use the full distinct roster for the period, including players whose households could not receive a reminder. For historical outreach, count a player on each team where membership overlapped the period and attribute a send to the coach and team recorded at dispatch. Count a player only once in a club total. Show each coach separately on a shared team. Keep the same full team denominator for both coaches, including a midseason handover. Label each coach’s assignment dates so a short assignment is visible.
+- **Show when and where coverage exists.** Place a send in the reporting period by its dispatch time once sent status is established. Late confirmation updates delivery for that send. Show the most recent known send on or before the selected end date and label it if it predates the range. Show zero only during verified coverage. Mark pre-launch, missing or partial data with its known dates. A coach with no sends in the range gets a factual label, without an assumed deadline.
+- **Explain the gap.** Mark an uncontacted player unavailable when the household had no eligible route throughout the overlap of the player’s membership and the coach’s assignment in the selected period. If there was no overlap, or eligibility history is incomplete, leave eligibility unknown. A later opt-out blocks future sends and preserves credit for a previously sent reminder, subject to account erasure. The roster count alone cannot distinguish a coach who has more reminders to send from one whose remaining players cannot receive them.
+
+## Coach time, workouts and recovery
+
+**Coach time.** Rank signed-in coaches by estimated active minutes on their coach page during the selected dates. Count time while the page is visible and focused. Pause on blur, tab hide, sign-out, or after two minutes without trusted keyboard, pointer, touch or scroll activity. Resume on return and interaction. Merge overlapping intervals across tabs and devices for the same coach. Attribute time to a team only when that team is known. Credit team-unassigned time to the club only when the club was verified for that session. Exclude time without a verified club context from every leader report. Count a multi-team coach once in the club ranking. Identify rehearsal traffic and shared preview links as ineligible. Tell coaches what the organization leader can see. [Existing web usage clock](../../app/src/lib/insight-usage/clock.ts)
+
+**Team measures.** Lead comparisons with active players out of roster, then show tracking coverage and completed workouts. An active player has activity on at least one local day. A returning player has activity on at least two. Starts and completions use their own event dates. Recorded workout time, estimated workout duration and estimated app usage answer different questions. Label historical usage and workout comparisons with their existing current-roster basis until historical membership is available. [Insights reporting](../../app/src/pages/insights/ExpandedReport.tsx) · [Admin team comparisons](../../app/src/pages/admin/views/AdminActivityReport.tsx)
+
+**Account recovery.** Reuse identity confirmation, leader sign-in within five minutes and the existing 30-minute, single-use player link. The leader shares it privately and the player chooses their own password. Show link issued, shared, password updated and fresh same-account sign-in confirmed as separate states. Staff, coaches, disabled accounts and ambiguous player ownership continue through PoseTek support. Recheck current authority and exact player ownership on issue and redemption. Expired links and removed access must fail safely. [Recovery workspace](../../app/src/components/AccountRecoveryWorkspace.tsx) · [Recovery contract](../releases/PLAYER_ACCOUNT_RECOVERY.md)
+
+## Implementation order
+
+1. **Establish organization leader access in the canonical backend.** Grant a dedicated, organization-bound capability for aggregate reporting and eligible player recovery. Keep existing managers and coaches on their current permissions. Resolve the leader and organization from active membership on every request. Validate team and target membership server-side. Return only the aggregate fields this page needs and the minimum player lookup fields for recovery. Clear cached reports on account or scope changes. Current managers have additional edit powers, so hiding admin controls is insufficient. [Current organization workspace](../../app/src/pages/organization/OrganizationPage.tsx) · [Backend ownership](../features/BACKEND_MIGRATION.md)
+2. **Deliver team reporting and sign-in help.** Add the signed-in leader destination and phone layout to the website. Reuse Insights totals and time controls. Enable the existing recovery workflow for the new capability only after the server enforces its narrower scope. Verify role isolation with two synthetic clubs before enabling the destination. [Scoped reporting contract](../insights/V2_CONTRACT.md)
+3. **Coordinate send evidence with Coach One Pagers.** Consume actual coach reminder outcomes in the backend, with stable coach, organization, team, player beneficiaries, dispatch time and delivery state. Preserve evidence of a send even when a later failure arrives. Exclude tests, previews, recipients suppressed before dispatch and undispatched work from send counts. Existing campaign and delivery work is in review. Website owns presentation and the signed-in coach surface. The canonical backend owns attribution, aggregation and erasure. [Coach workspace #175](https://github.com/posetek/posetek-website/pull/175) · [Reminder backend #207](https://github.com/posetek/posetek-backend/pull/207) · [Provider test #209](https://github.com/posetek/posetek-backend/pull/209)
+4. **Support one year of exact outreach history.** Keep the proposed 90-day lifetime of message copies and detailed receipts. Add a minimal server-only reporting record for up to a year with scoped player references, activity dates and send/delivery evidence. Record historical membership, assignment and eligibility changes needed for denominators. Build distinct counts across the entire selected period. Weekly counts cannot be added to produce unique season reach. Review retention and account erasure with the backend owner, expire reporting data, and record the actual start of coverage for each source. Do not backfill from current rosters, link opens or unverifiable rehearsal sends.
+5. **Measure coach page time and complete the ranking.** Record deduplicated active intervals against the signed-in coach and authorized scope. Use aggregate minutes for the leader response and avoid collecting the contents of coach activity. Check missing, partial and fully measured periods before enabling rankings. Qualify each live data source independently before enabling its panel. The website PR for this plan does not activate messaging, recovery grants or tracking.
+
+## Acceptance before release
+
+| Synthetic check | Expected result |
+| --- | --- |
+| Sign in as a Vacaville leader. Change team or recovery target to another club, then revoke leader membership. | Other-club records and mutations are denied by the server. Revocation removes access to reports and outstanding recovery actions. Existing managers and coaches retain their established behavior. |
+| Send one batch covering nine of twelve players. Confirm seven deliveries, retry a notification, and send a reminder again to one player. | Headline stays 9 of 12. Confirmed delivered stays seven unless another distinct delivery succeeds. Last sent advances on a new evidenced send. |
+| Select a full season containing two weeks where the same players were contacted, a team transfer, and dates before tracking. | Repeated players count once per coach/team. Historical team assignments determine outreach scope. Known and missing date coverage are visible. |
+| Leave a coach tab idle, open another tab, then switch accounts. Compare two differently sized teams on a phone. | Idle and overlapping time do not inflate rankings. Data clears on account change. Both teams show roster denominators, coverage and workout totals. Filters and status text are keyboard accessible. |
+| Issue a player recovery link in the synthetic club. Try an expired link, a staff account and a player transferred before redemption. | Only the eligible player can complete the valid flow. Issuing or copying the link alone never marks the password updated. |
