@@ -24,6 +24,8 @@ import PlayerStats from './stats/PlayerStats';
 import { journeyPlace } from './stats/stats-journey';
 import { useStatsJourney } from './stats/use-stats-journey';
 import AccountSettings from './account/AccountSettings';
+import { PlayerGuardianInfo } from '../../guardian-sms/PlayerGuardianInfo';
+import { usePlayerGuardianInfo } from '../../guardian-sms/usePlayerGuardianInfo';
 import { useAthleteTestReport } from './report';
 import './player.css';
 import { claimBrowserFeedbackInvitation } from './feedback-invitation';
@@ -42,6 +44,7 @@ export default function PlayerExperience({ ctx, initialReps }: { ctx: PortalCont
   const [visited, setVisited] = useState(new Set<PlayerView>([route.view])), [request, setRequest] = useState<Row | null>(null), [refreshError, setRefreshError] = useState('');
   const [feedbackInvitation, setFeedbackInvitation] = useState(false), [accountSettings, setAccountSettings] = useState(false), [guided, setGuided] = useState(false);
   const [feedbackOwner] = useState(() => ({ uid: auth.currentUser?.uid, playerId: ctx.playerId }));
+  const reminderInfo = usePlayerGuardianInfo(ctx.access === 'athlete' ? feedbackOwner.uid : undefined, ctx.playerId || undefined);
   // My workout plan opened from Stats is the Workouts tab's own page shown over Stats, as in the
   // app, so one instance owns every workout in progress.
   const statsPlan = route.view === 'stats' && route.screen === 'plan';
@@ -140,12 +143,13 @@ export default function PlayerExperience({ ctx, initialReps }: { ctx: PortalCont
     onAccountSettings={() => setAccountSettings(true)} onPlayerAction={playerJourney.onClick} onReturnHome={() => go('home')}
     onSignOut={preview ? undefined : () => { playerJourney.signOut(); void auth.signOut(); }}>
       {preview && <p className="player-preview-note">Local preview · sample data · no account changes</p>}
+      {reminderInfo && !reminderInfo.dismissed && !guided && !accountSettings && <PlayerGuardianInfo onDismiss={reminderInfo.dismiss} />}
       {refreshError && <p className="player-error" role="status">Could not refresh your latest results: {refreshError}</p>}
       {visited.has('home') && <div hidden={route.view !== 'home'}><PlayerHome {...tab('home')} /></div>}
       {visited.has('coach') && <div hidden={route.view !== 'coach'}><PlayerHeader title="Coach" /><CoachChat playerId={ctx.playerId!} preview={preview} personalStore={personal} athlete={athlete} active={route.view === 'coach' && !accountSettings}
         technique={{ reps: all, onReplay: rep => go('workouts', { drill: 'shooting', session: rep.sessionFolder || `session${rep.sessionNumber}`, rep: rep.id }) }} onHandoff={r => { setRequest(r); if (r.conversationId) navigate({ pathname: location.pathname, search: personalDraftLink(location.search, r.conversationId) }); else go('workouts'); }} /></div>}
       {(visited.has('workouts') || statsPlan) && <div hidden={!workoutsShown}><PlayerWorkouts {...tab('workouts')} active={workoutsShown && !accountSettings} statsProfile={intakeSnapshot(profile)} request={route.view === 'workouts' ? request : null} onAcknowledge={() => setRequest(null)} onCompleted={completedWorkout} feedbackInvitation={feedbackInvitation} onDismissFeedback={() => setFeedbackInvitation(false)} onGuidedChange={setGuided} /></div>}
       {visited.has('stats') && <div hidden={route.view !== 'stats' || statsPlan}><PlayerStats {...tab('stats')} active={route.view === 'stats' && !statsPlan} profile={profile} dataset={dataset} onStartWorkout={startWorkout} journey={journey} /></div>}
-      {accountSettings && <AccountSettings ctx={playerCtx} onClose={() => setAccountSettings(false)} />}
+      {accountSettings && <AccountSettings ctx={playerCtx} showReminderInfo={!!reminderInfo} onClose={() => setAccountSettings(false)} />}
   </PlayerShell>;
 }

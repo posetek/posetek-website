@@ -47,6 +47,9 @@ import {
   joinOrganization,
   redeemPlayerSignupCode,
 } from "./signup-data";
+import GuardianWorkoutPage from "../guardian-sms/GuardianWorkoutPage";
+import { linkedChildren } from "../guardian-sms/workoutSms";
+import type { LinkedChild } from "../guardian-sms/workoutSms";
 import "./landing.scss";
 import AccountRecoveryRequest from "../../components/AccountRecoveryRequest";
 
@@ -63,6 +66,7 @@ export default function LandingPage() {
     if (signupEntryError) forgetPlayerInvitationLink();
     return initialPlayerInvitationLink();
   });
+  const [guardian, setGuardian] = useState<{ uid: string; roster: LinkedChild[] }>();
   const [signedIn, setSignedIn] = useState(Boolean(auth.currentUser));
   const [authReady, setAuthReady] = useState(false);
   const [invitationCheck, setInvitationCheck] = useState<"checking" | "ready" | "unavailable" | "error" | null>(invitationLink.present ? "checking" : null);
@@ -209,6 +213,7 @@ export default function LandingPage() {
       const nextUid = user?.uid || null;
       if (observedUid.current !== nextUid) {
         observedUid.current = nextUid;
+        setGuardian(undefined);
         setContinueLoading(false);
         setLoginError(""); setLoginSuccess("");
       }
@@ -359,12 +364,25 @@ export default function LandingPage() {
     if (access.kind === "activation") {
       const returnTo = getSafeReturnToUrl();
       if (access.reason === "unlinked" && returnTo && new URL(returnTo).pathname === "/join") { redirectAfterAuth("pending"); return; }
+      // A linked guardian can manage reminder permission only. Never redirect this
+      // sign-in to a child’s account or override staff or report entry.
+      if (access.reason === "unlinked" && !reportEntry.present && !invitationLink.present && !returnTo) {
+        const response = await cloud.httpsCallable("getGuardianWorkoutSms")({}).catch(() => null);
+        if (!isCurrent()) return;
+        if (!response) setLoginError("Couldn’t check parent access. Try Continue again.");
+        const roster = linkedChildren(response?.data);
+        if (roster.length) {
+          setLoginPassword("");
+          setGuardian({ uid: user.uid, roster });
+          return;
+        }
+      }
       setPendingActivation(access.reason !== "staff-inactive");
       setLoginSuccess(access.reason === "admin-unverified"
         ? "You are signed in. Ask a PoseTek administrator for your account activation link, then open it to finish access. No email has been sent."
         : access.reason === "staff-inactive"
           ? "You are signed in, but your staff access is not active. Ask your organization admin to check your assignment."
-          : "You are signed in. Open your staff access link to connect your account. If you expected a player profile, ask your coach to check your account link.");
+          : "You are signed in. Open your staff access link to connect your account. For a player profile, ask your coach to check the account link. Parents can verify their email and link a child in the PoseTek app with a parent invitation code from staff.");
       return;
     }
     if (access.role === "admin") {
@@ -620,6 +638,11 @@ export default function LandingPage() {
   // legacy showModal()/hideModal() toggled body.style.overflow for the overlays
   const modalOpen = signupOpen || forgotOpen || coachOrgOpen;
 
+  if (guardian && signedIn && guardian.uid === auth.currentUser?.uid) {
+    return <GuardianWorkoutPage key={guardian.uid} uid={guardian.uid} roster={guardian.roster}
+      onSignOut={() => void handleSwitchAccount()} signingOut={switchLoading} signOutError={loginError} />;
+  }
+
   return (
     <div className={`pt-landing${modalOpen ? " modal-open" : ""}`}>
       <header className="site-chrome">
@@ -660,7 +683,7 @@ export default function LandingPage() {
                   {reportStats ? "Sign in to open Stats" : "Sign in to PoseTek"}
                 </h2>
                 {invalidReport ? <p className="login-support" role="alert">{invalidReportEntry}</p> :
-                  <p className="login-support">{reportStats ? reportStatsSignIn : "One sign-in for players, coaches and admins."}</p>}
+                  <p className="login-support">{reportStats ? reportStatsSignIn : "One sign-in for players, parents, coaches and admins."}</p>}
                 {/* legacy: hidden by CSS; its click handler (hideModal(loginModal)) is a no-op */}
                 <button className="close-btn" id="closeModal" type="button" tabIndex={-1} aria-hidden="true">
                   &times;

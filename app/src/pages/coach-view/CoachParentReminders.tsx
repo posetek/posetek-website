@@ -6,7 +6,7 @@ import { useForegroundReport } from "../../lib/foreground-report";
 import { allowsMessage, queuedReminder, reviewedRecipients } from "./reminderChecks";
 import { auth } from "../../lib/firebase";
 import { useAccountLoad } from "../admin/lib/useAccountLoad";
-import { dateLabel, usePrivateAction, vacavilleId } from "../coach-reminders/reminders";
+import { dateLabel, usePrivateAction, reminderOrganizations } from "../coach-reminders/reminders";
 import type { Campaign, ParentReply, ReminderAthlete, ReminderPreview } from "../coach-reminders/reminders";
 import "../coach-reminders/reminders.css";
 
@@ -14,8 +14,8 @@ type Props = { organizationId: string; teamId: string; athletes: ReminderAthlete
 type Preview = ReminderPreview & { selected: string[]; draft: string; requestId: string; pilotPlayerId?: string };
 
 export function CoachParentReminders(props: Props) {
-  if (props.organizationId !== vacavilleId) return null;
-  return <ParentReminders key={JSON.stringify([auth.currentUser?.uid, props.teamId, props.audience])} {...props} />;
+  if (!reminderOrganizations.has(props.organizationId)) return null;
+  return <ParentReminders key={JSON.stringify([auth.currentUser?.uid, props.organizationId, props.teamId, props.audience])} {...props} />;
 }
 function ParentReminders({ organizationId, teamId, athletes, audience, access: readiness }: Props) {
   const teamMessage = audience === "all";
@@ -187,7 +187,7 @@ function ParentReminders({ organizationId, teamId, athletes, audience, access: r
                 </p>
               )}
               <blockquote>{ready.message}</blockquote>
-              <p>Replies go to Vacaville Admin.</p>
+              <p>Replies go to {reminderOrganizations.get(organizationId)?.shortName} Admin.</p>
               <button
                 type="button"
                 className="primary-cta"
@@ -227,7 +227,7 @@ function ReminderHistory({ organizationId, teamId, player }: {
     if (!Array.isArray(outbound?.reminders) || !Array.isArray(incoming?.replies)) {
       throw new Error("Message history unavailable.");
     }
-    return { reminders: outbound.reminders, replies: incoming.replies };
+    return { reminders: outbound.reminders, replies: incoming.replies.filter(reply => !reply.staffTest) };
   }, [organizationId, teamId, playerId]);
   const history = useAccountLoad(load);
   return <>
@@ -254,7 +254,7 @@ function ReminderHistory({ organizationId, teamId, player }: {
               </small>
             </article>
           ))}
-          {history.state.data.replies.length > 0 && <h4>Forwarded by Vacaville Admin</h4>}
+          {history.state.data.replies.length > 0 && <h4>Forwarded by {reminderOrganizations.get(organizationId)?.shortName} Admin</h4>}
           {player && !history.state.data.replies.length && <p>No forwarded replies linked to this player.</p>}
           {history.state.data.replies.map((r) => (
             <article key={r.id}>

@@ -6,7 +6,11 @@ import { useReminderAccess } from "./useReminderAccess";
 import { vacavilleId } from "../coach-reminders/reminders";
 
 vi.mock("../../lib/firebase", () => ({ auth: { currentUser: { uid: "test-coach" } } }));
-const mocks = vi.hoisted(() => ({ call: vi.fn(), load: vi.fn((_loader: () => Promise<unknown>) => ({ state: {kind: "loading"}, refresh: vi.fn() })) }));
+const mocks = vi.hoisted(() => ({
+  call: vi.fn(),
+  load: vi.fn((_loader: () => Promise<unknown>): { state: { kind: string; data?: unknown }; refresh: () => void } =>
+    ({ state: { kind: "loading" }, refresh: vi.fn() })),
+}));
 vi.mock("../../lib/organization-data", () => ({ clubCall: mocks.call }));
 vi.mock("../admin/lib/useAccountLoad", () => ({ useAccountLoad: mocks.load }));
 beforeEach(() => { vi.clearAllMocks(); });
@@ -81,7 +85,25 @@ describe("reminders from Athlete Follow Up", () => {
     expect(html).not.toMatch(/Send reminder|unavailable\/internal|Reminder queued/);
   });
 
-  it("keeps the composer unavailable outside the approved club", async () => {
+  it.each(["SpFRNYcw6BjuGPDXKeFT", "cfXVQEf8khdMOTCq1jEC"])(
+    "checks server readiness and history for the exact coach team in %s", async organizationId => {
+      const scope = { organizationId, teamId: "team" };
+      const view = <CoachParentReminders {...scope} athletes={players} audience="all"/>;
+      mocks.load.mockReturnValueOnce({ state: { kind: "ready", data: { sendingEnabled: false } }, refresh: vi.fn() });
+      expect(renderToStaticMarkup(view)).toContain('disabled="">Preview recipients and text');
+      await mocks.load.mock.calls[0][0]();
+      mocks.call.mockResolvedValueOnce({ reminders: [] }).mockResolvedValueOnce({ replies: [{ staffTest: true }] });
+      await expect(mocks.load.mock.calls[1][0]()).resolves.toEqual({ reminders: [], replies: [] });
+      expect(mocks.call.mock.calls).toEqual([
+        ["getCoachReminderReadiness", scope], ["listCoachReminders", scope], ["listCoachParentReplies", scope],
+      ]);
+      mocks.load.mockReturnValueOnce({ state: { kind: "ready", data: { sendingEnabled: true } }, refresh: vi.fn() });
+      expect(renderToStaticMarkup(view)).toContain('<button type="submit">Preview recipients and text');
+      mocks.load.mockReturnValueOnce({ state: { kind: "ready", data: { sendingEnabled: true, pilotPlayerId: "one" } }, refresh: vi.fn() });
+      expect(renderToStaticMarkup(view)).not.toContain("Preview recipients and text");
+    });
+
+  it("keeps the composer unavailable outside the approved clubs", async () => {
     expect(renderToStaticMarkup(<CoachParentReminders organizationId="other" teamId="test"
       athletes={players} audience="all"/>)).toBe("");
     await expect(mocks.load.mock.calls[0][0]()).resolves.toEqual({ sendingEnabled: false });

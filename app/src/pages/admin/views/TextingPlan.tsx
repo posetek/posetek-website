@@ -12,7 +12,7 @@ const examples = [
   { label: "Larger rollout", sent: 1000, received: 200 },
 ];
 
-export function TextingPlan() {
+export function TextingPlan({ club }: { club: string }) {
   const [example, setExample] = useState(1);
   const { sent, received } = examples[example];
   return (
@@ -29,7 +29,7 @@ export function TextingPlan() {
         </div>
         <div>
           <dt>Parent replies</dt>
-          <dd>Vacaville Admin reviews each reply and can forward it to an assigned coach.</dd>
+          <dd>{club} Admin reviews each reply and can forward it to an assigned coach.</dd>
         </div>
       </dl>
       <div className="messaging-estimate">
@@ -71,9 +71,6 @@ export function TextingPlan() {
       <p className="messaging-note">
         Estimates exclude carrier fees and taxes. Long texts can use several segments. Telnyx includes the{" "}
         <a href="https://telnyx.com/pricing/numbers">SMS number add-on</a>.
-      </p>
-      <p className="messaging-note">
-        The staff handset test will check that a reminder arrives and its reply reaches the Vacaville inbox.
       </p>
     </section>
   );
