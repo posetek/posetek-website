@@ -59,6 +59,26 @@
   to = "/coaches/index.html"
   status = 200
 
+[[redirects]]
+  from = "/staff-sms-terms"
+  to = "/staff-sms-terms.html"
+  status = 200
+
+[[redirects]]
+  from = "/staff-sms-terms/"
+  to = "/staff-sms-terms.html"
+  status = 200
+
+[[redirects]]
+  from = "/staff-sms-privacy"
+  to = "/staff-sms-privacy.html"
+  status = 200
+
+[[redirects]]
+  from = "/staff-sms-privacy/"
+  to = "/staff-sms-privacy.html"
+  status = 200
+
 # The public pages are isolated entries. Existing app routes use application.html.
 [[redirects]]
   from = "/coach-join"

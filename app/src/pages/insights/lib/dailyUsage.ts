@@ -80,9 +80,9 @@ export function dailyUsageHistoryMatches(history: DailyUsageHistory | undefined,
   return dates.size === expected;
 }
 
-export function dailyUsageWindow(days: DailyUsageInput[], period: { startDate: string; endDate: string; timeZone?: string }, range: DailyUsageRange, history?: DailyUsageHistory) {
-  const requestedStart = dailyUsageStart(period.endDate, range);
-  const extendedHistory = dailyUsageHistoryMatches(history, period);
+export function dailyUsageWindow(days: DailyUsageInput[], period: { startDate: string; endDate: string; timeZone?: string }, range: DailyUsageRange | "period", history?: DailyUsageHistory) {
+  const requestedStart = range === "period" ? period.startDate : dailyUsageStart(period.endDate, range);
+  const extendedHistory = range !== "period" && dailyUsageHistoryMatches(history, period);
   const availableStart = extendedHistory ? history.startDate : period.startDate;
   const startDate = requestedStart < availableStart ? availableStart : requestedStart;
   const byDate = new Map((extendedHistory ? history.days : days).map(day => [day.date, day]));

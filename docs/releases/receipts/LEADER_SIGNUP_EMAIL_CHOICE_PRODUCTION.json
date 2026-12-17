@@ -1,0 +1,190 @@
+{
+  "scope": "An individually approved private leader signup can start with the invited email or use a new dedicated sign-in address chosen by its recipient.",
+  "source": {
+    "pullRequest": "https://github.com/posetek/posetek-website/pull/227",
+    "head": "217f48b7443dc262ee40b7b0601d1d7c03cf73bb",
+    "merge": "1c3d9b4ff9c3ec1d5785da3b9e08211574fb432b"
+  },
+  "runtime": {
+    "previous": "96d58dc627d276f9117ae1c6b68f87ec9a432145",
+    "branch": "runtime/leader-email-choice-20261209",
+    "head": "5fbd8e1c0f93b1931e8bfa1d9bbdada331c187fe",
+    "sourcePaths": [
+      "app/src/lib/organization-leader-invitations.test.ts",
+      "app/src/lib/organization-leader-invitations.ts",
+      "app/src/pages/organization/LeaderInvitationPage.test.tsx",
+      "app/src/pages/organization/LeaderInvitationPage.tsx"
+    ]
+  },
+  "deployment": {
+    "previous": "6b19f37bc75f30b6c4b8c3b0",
+    "draft": "6b19f980bcd37076a7738189",
+    "id": "6b19fac35cbadff7ac64f747",
+    "publishedAt": "2026-12-10T01:05:08.240Z",
+    "method": "File-digest draft verified before publishing the same artifact over the current provider inventory."
+  },
+  "artifacts": {
+    "providerRecords": 3304,
+    "priorProviderRecords": 3295,
+    "changed": [
+      "/application.html"
+    ],
+    "added": [
+      "/_astro/adminpage.bkcwk_mp.js",
+      "/_astro/adminrecentworkouts.bni4sacq.js",
+      "/_astro/applicationroot.dw1vl6l-.js",
+      "/_astro/coachdetail.bwm97tm8.js",
+      "/_astro/leaderinvitationpage.v3f3fhmf.js",
+      "/_astro/monitoraccounts.d4wfkrcq.js",
+      "/_astro/organization-leader-invitations.cssfpkiz.js",
+      "/_astro/playerdetail.bopjwjbn.js",
+      "/_astro/supportpage.cwc0hlyx.js"
+    ],
+    "removed": 0,
+    "protectedApplicationFiles": 3301,
+    "localRecoveryMappings": 37,
+    "inventorySha256": "386eead495bd46931e41bb2c054983dde2fd6b6c79ab4478a2534cd2714abbdd",
+    "previousInventorySha256": "fa4596bd39f038df268a8dfef4b5f8393954623d3a3d85bf9abf4b754685418f",
+    "applicationSha256": "9e3532de882b5c33137218b71a28f32a91350cd4bfd5a84295b5a948f35c4786",
+    "applicationRoot": "/_astro/ApplicationRoot.Dw1vl6l-.js",
+    "platformConfigSha1": "4bcca06bfbccc5916777df2a1e25d23987f73cc3"
+  },
+  "verification": {
+    "runtimeUnit": {
+      "passed": 140,
+      "files": 10,
+      "typecheckAndAstroBuild": "passed"
+    },
+    "baselineReproduction": {
+      "productionId": "6b19f37bc75f30b6c4b8c3b0",
+      "allLocalFilesHashVerified": 3295,
+      "importedPredecessorFiles": 0,
+      "activeRebuiltAssetsMatched": 186,
+      "preservedPredecessorStylesAndLicenses": [
+        "HomePage.ZVZ5isRi.css",
+        "MANROPE-OFL.d6a309fcfb96.txt",
+        "MONTAGU-SLAB-OFL.9214cd788ebf.txt"
+      ],
+      "oldRoot": "ApplicationRoot.Cfg6v82Z.js"
+    },
+    "draft": {
+      "id": "6b19f980bcd37076a7738189",
+      "verifiedUtc": "2026-12-10T01:00:01.381379+00:00",
+      "inventorySha256": "386eead495bd46931e41bb2c054983dde2fd6b6c79ab4478a2534cd2714abbdd",
+      "routeAndHeaderCount": 19,
+      "servedByteChecks": 10,
+      "applicationSha256": "9e3532de882b5c33137218b71a28f32a91350cd4bfd5a84295b5a948f35c4786",
+      "providerRecords": 3304,
+      "publishedAt": null
+    },
+    "production": {
+      "id": "6b19fac35cbadff7ac64f747",
+      "verifiedUtc": "2026-12-10T01:05:21.318773+00:00",
+      "inventorySha256": "386eead495bd46931e41bb2c054983dde2fd6b6c79ab4478a2534cd2714abbdd",
+      "routeAndHeaderCount": 19,
+      "servedByteChecks": 10,
+      "applicationSha256": "9e3532de882b5c33137218b71a28f32a91350cd4bfd5a84295b5a948f35c4786",
+      "providerRecords": 3304,
+      "publishedAt": "2026-12-10T01:05:08.240Z"
+    },
+    "standardInvitationCoverage": [
+      {
+        "browser": "chromium",
+        "views": [
+          "Admin gate",
+          "invitation with bound email and one password",
+          "signup and verified-mailbox gate",
+          "unverified retry denied with zero claims",
+          "verified confirmation opened club once",
+          "club Overview",
+          "club Coach activity",
+          "team Overview",
+          "team Coach activity"
+        ],
+        "services": "browser-intercepted synthetic account and report; external requests blocked"
+      },
+      {
+        "browser": "webkit",
+        "views": [
+          "Admin gate",
+          "invitation with bound email and one password",
+          "signup and verified-mailbox gate",
+          "unverified retry denied with zero claims",
+          "verified confirmation opened club once",
+          "club Overview",
+          "club Coach activity",
+          "team Overview",
+          "team Coach activity"
+        ],
+        "services": "browser-intercepted synthetic account and report; external requests blocked"
+      }
+    ],
+    "signupCoverage": [
+      {
+        "engine": "Chromium",
+        "address": "prefilled",
+        "oneClaim": true,
+        "verificationEmails": 0,
+        "rejectedReservationBeforeCreation": false
+      },
+      {
+        "engine": "Chromium",
+        "address": "changed",
+        "oneClaim": true,
+        "verificationEmails": 0,
+        "rejectedReservationBeforeCreation": true
+      },
+      {
+        "engine": "WebKit",
+        "address": "prefilled",
+        "oneClaim": true,
+        "verificationEmails": 0,
+        "rejectedReservationBeforeCreation": false
+      },
+      {
+        "engine": "WebKit",
+        "address": "changed",
+        "oneClaim": true,
+        "verificationEmails": 0,
+        "rejectedReservationBeforeCreation": true
+      }
+    ],
+    "backendDependency": {
+      "live": true,
+      "sourcePr": "https://github.com/posetek/posetek-backend/pull/265",
+      "merge": "7f8633cc3a9ec6198b6c8781400f12ef20b41f4b",
+      "head": "c9ec9b2f213df2b2232e59f8ff759a6b2f548ce1",
+      "functions": {
+        "inspectOrganizationLeaderInvitation": {
+          "status": "ACTIVE",
+          "versionId": "3"
+        },
+        "acceptOrganizationLeaderInvitation": {
+          "status": "ACTIVE",
+          "versionId": "3"
+        }
+      },
+      "checkedUtc": "2026-12-10T01:03:15.559043+00:00"
+    },
+    "liveBrowserChecks": "Production web assets with synthetic Auth and reporting calls in Chromium and WebKit. Separate integrated local Firebase tests covered signup and subsequent sign-in.",
+    "integratedSignupChecks": {
+      "website": "217f48b7443dc262ee40b7b0601d1d7c03cf73bb",
+      "backend": "c9ec9b2f213df2b2232e59f8ff759a6b2f548ce1",
+      "passed": [
+        "unchanged",
+        "edited",
+        "retry",
+        "reopened",
+        "reservation",
+        "conflict",
+        "fixed",
+        "ordinary"
+      ],
+      "engines": {
+        "edited": "WebKit at 390x844",
+        "others": "Chromium at 1280x860"
+      },
+      "reservationResult": "A different club\u2019s reserved address was rejected before any Auth signup request or account creation."
+    }
+  }
+}

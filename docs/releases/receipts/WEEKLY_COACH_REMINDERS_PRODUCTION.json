@@ -1,0 +1,194 @@
+{
+  "scope": "Read-only weekly coach outreach in Admin Reminders and organization leader Coach activity. Only the dashboard portions of the source PR are published. Coach scheduling, messaging controls and SMS dispatch are unchanged.",
+  "source": {
+    "pullRequest": "https://github.com/posetek/posetek-website/pull/200",
+    "head": "3467b0fd9f06d84997126252cf4f533257c58d79",
+    "merge": "3eee0821fc6a3c8b4e9fd89c7a096dc1f4ffe47a"
+  },
+  "runtime": {
+    "previous": "5fbd8e1c0f93b1931e8bfa1d9bbdada331c187fe",
+    "branch": "runtime/coach-reminders-20261210",
+    "head": "894388f8041150048352beff501401a95e9c7709",
+    "sourcePaths": [
+      "app/src/pages/admin/lib/adminNavigation.test.ts",
+      "app/src/pages/admin/lib/adminNavigation.ts",
+      "app/src/pages/admin/views/AdminDirectory.test.tsx",
+      "app/src/pages/admin/views/DirectoryWorkspaceControls.tsx",
+      "app/src/pages/admin/views/MonitorAccounts.tsx",
+      "app/src/pages/organization-leader/LeaderActivity.tsx",
+      "app/src/pages/organization-leader/OrganizationLeaderPage.tsx",
+      "app/src/pages/organization-leader/WeeklyReminders.tsx",
+      "app/src/pages/organization-leader/leaderReport.test.tsx",
+      "app/src/pages/organization-leader/useLeaderRead.ts",
+      "app/src/pages/organization-leader/weekly-reminders.scss",
+      "app/src/pages/organization-leader/weeklyReminderReport.test.tsx",
+      "app/src/pages/organization-leader/weeklyReminderReport.ts"
+    ]
+  },
+  "deployment": {
+    "previous": "6b19fac35cbadff7ac64f747",
+    "draft": "6b1b0dbef9bc887030e1b0df",
+    "id": "6b1b0e096c8ba74fbf9346d9",
+    "publishedAt": "2026-12-10T20:39:38.666Z",
+    "method": "File-digest draft verified before publishing the same artifact over the current provider inventory."
+  },
+  "artifacts": {
+    "providerRecords": 3328,
+    "priorProviderRecords": 3304,
+    "changed": [
+      "/application.html"
+    ],
+    "added": [
+      "/_astro/admin-track-notes-styles.cqljf64z.js",
+      "/_astro/adminnavigation.btds4fyw.js",
+      "/_astro/adminpage.cqjmexuz.js",
+      "/_astro/adminrecentworkouts.becifqkw.js",
+      "/_astro/applicationroot.cuf_xwxg.js",
+      "/_astro/athleteportalpage.dfsmh-wz.js",
+      "/_astro/coachdetail.vtlwrcbj.js",
+      "/_astro/inbox.g4ry4bfg.js",
+      "/_astro/insightspage.hrecd3hg.js",
+      "/_astro/leadermotion.bzpfxb9-.js",
+      "/_astro/leadermotion.d8phiotu.css",
+      "/_astro/monitoraccounts.batkksns.js",
+      "/_astro/navigation.drk7t65k.js",
+      "/_astro/organizationleaderentry.cc1kagde.css",
+      "/_astro/organizationleaderentry.dlktyqbj.js",
+      "/_astro/organizationpage.czkslzke.js",
+      "/_astro/personalizedprograms.chhab1vk.js",
+      "/_astro/playerdetail.dw1s6r1r.js",
+      "/_astro/programspage.bxs4dceh.js",
+      "/_astro/reptools.btlq01e1.js",
+      "/_astro/resultvalidation.dvtqojst.js",
+      "/_astro/supportpage.bdjxrhc0.js",
+      "/_astro/useadminnavigation.blbacyvu.js",
+      "/_astro/workouteditor.bxdstvhv.js"
+    ],
+    "removed": 0,
+    "protectedApplicationFiles": 3325,
+    "localRecoveryMappings": 37,
+    "inventorySha256": "355dc3e43331046cac7714456ebcceb323c1e65681f3cf97b088098f4ebebfe6",
+    "previousInventorySha256": "386eead495bd46931e41bb2c054983dde2fd6b6c79ab4478a2534cd2714abbdd",
+    "applicationSha256": "7c1a2b6804205bc1c0c0b0b3ef6733889e4a83b4edd438715280b1d1c714de52",
+    "applicationRoot": "/_astro/ApplicationRoot.CUf_xWXg.js",
+    "platformConfigSha1": "4bcca06bfbccc5916777df2a1e25d23987f73cc3"
+  },
+  "verification": {
+    "runtimeUnit": {
+      "passed": 206,
+      "files": 11,
+      "typecheckAndAstroBuild": "passed"
+    },
+    "baselineReproduction": {
+      "productionId": "6b19fac35cbadff7ac64f747",
+      "allLocalFilesHashVerified": 3304,
+      "importedPredecessorFiles": 0,
+      "activeRebuiltAssetsMatched": 186,
+      "preservedPredecessorStylesAndLicenses": [
+        "HomePage.ZVZ5isRi.css",
+        "MANROPE-OFL.d6a309fcfb96.txt",
+        "MONTAGU-SLAB-OFL.9214cd788ebf.txt"
+      ],
+      "oldRoot": "ApplicationRoot.Dw1vl6l-.js"
+    },
+    "draft": {
+      "id": "6b1b0dbef9bc887030e1b0df",
+      "verifiedUtc": "2026-12-10T20:38:50.278564+00:00",
+      "inventorySha256": "355dc3e43331046cac7714456ebcceb323c1e65681f3cf97b088098f4ebebfe6",
+      "routeAndHeaderCount": 19,
+      "servedByteChecks": 25,
+      "applicationSha256": "7c1a2b6804205bc1c0c0b0b3ef6733889e4a83b4edd438715280b1d1c714de52",
+      "providerRecords": 3328,
+      "publishedAt": null
+    },
+    "production": {
+      "id": "6b1b0e096c8ba74fbf9346d9",
+      "verifiedUtc": "2026-12-10T20:39:49.711782+00:00",
+      "inventorySha256": "355dc3e43331046cac7714456ebcceb323c1e65681f3cf97b088098f4ebebfe6",
+      "routeAndHeaderCount": 19,
+      "servedByteChecks": 25,
+      "applicationSha256": "7c1a2b6804205bc1c0c0b0b3ef6733889e4a83b4edd438715280b1d1c714de52",
+      "providerRecords": 3328,
+      "publishedAt": "2026-12-10T20:39:38.666Z"
+    },
+    "draftBrowser": [
+      {
+        "browser": "chromium",
+        "log": [
+          {
+            "mode": "leader",
+            "width": 1440,
+            "passed": true
+          },
+          {
+            "mode": "admin",
+            "width": 1440,
+            "passed": true
+          }
+        ],
+        "verifiedAssets": 111,
+        "services": "Synthetic authorization and data. Network restricted to static GET/HEAD requests on the tested origin.",
+        "reads": 15
+      },
+      {
+        "browser": "webkit",
+        "log": [
+          {
+            "mode": "leader",
+            "width": 390,
+            "passed": true
+          },
+          {
+            "mode": "admin",
+            "width": 390,
+            "passed": true
+          }
+        ],
+        "verifiedAssets": 111,
+        "services": "Synthetic authorization and data. Network restricted to static GET/HEAD requests on the tested origin.",
+        "reads": 15
+      }
+    ],
+    "productionBrowser": [
+      {
+        "browser": "chromium",
+        "log": [
+          {
+            "mode": "leader",
+            "width": 1440,
+            "passed": true
+          },
+          {
+            "mode": "admin",
+            "width": 1440,
+            "passed": true
+          }
+        ],
+        "verifiedAssets": 111,
+        "services": "Synthetic authorization and data. Network restricted to static GET/HEAD requests on the tested origin.",
+        "reads": 15
+      },
+      {
+        "browser": "webkit",
+        "log": [
+          {
+            "mode": "leader",
+            "width": 390,
+            "passed": true
+          },
+          {
+            "mode": "admin",
+            "width": 390,
+            "passed": true
+          }
+        ],
+        "verifiedAssets": 111,
+        "services": "Synthetic authorization and data. Network restricted to static GET/HEAD requests on the tested origin.",
+        "reads": 15
+      }
+    ],
+    "reportingBackendLive": true,
+    "browserChecks": "Chromium desktop and WebKit phone used the published assets with synthetic authorization and reports. Both surfaces passed coverage states, separate staff tests, message pagination and week changes. Leader filtering and Overview separation also passed.",
+    "preservationGuard": "The guarded production build verified all 3,325 protected files. The prior inventory retains every path and all 37 local recovery mappings."
+  }
+}

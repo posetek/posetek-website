@@ -1,16 +1,33 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import type { WorkspaceReportView } from "../lib/adminNavigation";
 import { AGE_BANDS, DIVISIONS, USAGE_FEATURES, ageLabel, divisionLabel } from "../../insights/lib/expandedQuery";
 import type { ExpandedRequest } from "../../insights/lib/expandedQuery";
 import { FEATURE_LABELS, TESTING_LABELS, WORKOUT_LABELS, USAGE_LABELS } from "../../insights/lib/expanded";
 
-type View = "list" | WorkspaceReportView | "one-pagers" | "journey";
-export function DirectoryWorkspaceTabs({ active, listLabel, onePagers = false, journey = false, onChange }: { active: View; listLabel: string; onePagers?: boolean; journey?: boolean; onChange(view: View): void }) {
+type View = "list" | WorkspaceReportView | "one-pagers" | "journey" | "reminders";
+export function DirectoryWorkspaceTabs({ active, listLabel, onePagers = false, journey = false, reminders = false, onChange }: { active: View; listLabel: string; onePagers?: boolean; journey?: boolean; reminders?: boolean; onChange(view: View): void }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const views: [View, string][] = [["list", listLabel], ["overview", "Overview"], ["testing", "Testing"], ["workouts", "Workouts"], ["usage", "Usage"]];
   if (onePagers) views.push(["one-pagers", "One-pager tracking"]);
   if (journey) views.push(["journey", "Journey"]);
+  if (reminders) views.push(["reminders", "Reminders"]);
+  // Reveal a directly linked tab inside the horizontal strip without moving the page.
+  const activeIndex = views.findIndex(([view]) => view === active);
+  useEffect(() => {
+    const tab = refs.current[activeIndex], strip = tab?.parentElement;
+    if (!strip || !tab) return;
+    const reveal = () => {
+      const bounds = strip.getBoundingClientRect(), selected = tab.getBoundingClientRect();
+      if (selected.right > bounds.right) strip.scrollLeft += Math.ceil(selected.right - bounds.right);
+      else if (selected.left < bounds.left) strip.scrollLeft -= Math.ceil(bounds.left - selected.left);
+    };
+    reveal();
+    const observer = new ResizeObserver(reveal);
+    observer.observe(strip);
+    for (const button of strip.children) observer.observe(button);
+    return () => observer.disconnect();
+  }, [activeIndex]);
   return <div className="workspace-report-tabs directory-workspace-tabs" role="tablist" aria-label="Directory and reporting views">{views.map(([view, label], index) => <button type="button" key={view}
     ref={node => { refs.current[index] = node; }} id={`workspace-report-tab-${view}`} role="tab" aria-selected={active === view}
     aria-controls={`workspace-report-panel-${view}`} tabIndex={active === view ? 0 : -1} onClick={() => onChange(view)} onKeyDown={event => {

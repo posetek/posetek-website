@@ -4,10 +4,10 @@
 // selects, and each tab names its panel (`{idPrefix}-tab-{id}` controls
 // `{idPrefix}-panel-{id}`). The page renders the matching `role="tabpanel"`s.
 
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 
 export default function AdminTabs<T extends string>({ tabs, active, onChange, label, idPrefix, className }: {
-  tabs: readonly (readonly [T, string])[];
+  tabs: readonly (readonly [T, ReactNode])[];
   active: T;
   onChange(tab: T): void;
   label: string;

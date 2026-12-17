@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { playerDuration, playerStationTimings, timingAverage } from "../lib/playerStationTiming";
 import type { PlayerRotationTiming } from "../lib/playerStationTiming";
-import { time } from "../lib/teamProcessing";
+import { STATION_COLORS, time } from "../lib/teamProcessing";
 import type { TeamSession } from "../lib/teamProcessing";
-const COLORS=["#7eddaf","#86b9f7","#edbf78"];
 
 export default function PlayerStationTimings({session}:{session:TeamSession}) {
   const players=playerStationTimings(session),average=timingAverage(players.map(p=>p.totalMs));
@@ -32,7 +31,7 @@ export function PlayerStationTimeline({players,session}:{players:PlayerRotationT
     <div className="team-section-heading"><div><h3>Time by player and station</h3><p className="dp-muted">{clock?"Actual recorded intervals on a shared Pacific clock.":"Station durations stacked from zero for each player; gaps between stations are excluded."}</p></div>
       <div className="team-tabs" role="group" aria-label="Player timeline display"><button aria-pressed={!clock} onClick={()=>setClock(false)}>Station durations</button><button aria-pressed={clock} onClick={()=>setClock(true)}>Session timeline</button></div>
     </div>
-    <div className="team-legend">{session.stations.map((st,i)=><span key={st.id}><i style={{background:COLORS[i]}}/>Station {st.order} · {st.label}</span>)}</div>
+    <div className="team-legend">{session.stations.map((st,i)=><span key={st.id}><i style={{background:STATION_COLORS[i]}}/>Station {st.order} · {st.label}</span>)}</div>
     <div className="team-chart"><svg viewBox={`0 0 1040 ${height}`} role="img" aria-label={`Time by player and station. ${players.length} player rows. ${clock?"Shared session clock":"Stacked station durations"}.`}>
       {[0,.25,.5,.75,1].map(f=><g key={f}><line className="team-grid" x1={left+f*width} x2={left+f*width} y1="32" y2={height-40}/><text x={left+f*width} y={height-16} textAnchor={f===0?"start":f===1?"end":"middle"}>{clock?time(start+f*(end-start)):`${(f*(end-start)/60000).toFixed(1)} min`}</text></g>)}
       {players.map((player,i)=>{let cumulative=0;const y=42+i*72;return <g key={player.playerId} className="team-player-chart-row"><text className="team-player-chart-name" x="8" y={y+19}><title>{player.name}</title>{player.name.length>23?`${player.name.slice(0,22)}…`:player.name}</text><text x="8" y={y+38}>{player.timedStations} / {player.stations.length} timed</text>
@@ -40,7 +39,7 @@ export function PlayerStationTimeline({players,session}:{players:PlayerRotationT
         {player.stations.map((st,j)=>{if(st.elapsedMs===null)return null;const at=clock?st.startedAt!:cumulative;cumulative+=st.elapsedMs;
           const w=st.elapsedMs/(end-start)*width,barY=clock?y+j*14:y,barHeight=clock?12:38;
           const title=`${player.name} · Station ${st.order} · ${st.label} · ${playerDuration(st.elapsedMs)} · ${time(st.startedAt)} to ${time(st.endedAt)}`;
-          return <g key={st.stationId} tabIndex={0} role="img" aria-label={title} className="team-station-interval"><title>{title}</title><rect x={x(at)} y={barY} width={Math.max(1,w)} height={barHeight} rx={clock?2:4} fill={COLORS[j]} fillOpacity=".86"/>{!clock&&w>105&&<text className="team-bar-label" x={x(at)+8} y={y+24}>S{st.order} · {playerDuration(st.elapsedMs)}</text>}</g>;
+          return <g key={st.stationId} tabIndex={0} role="img" aria-label={title} className="team-station-interval"><title>{title}</title><rect x={x(at)} y={barY} width={Math.max(1,w)} height={barHeight} rx={clock?2:4} fill={STATION_COLORS[j]} fillOpacity=".86"/>{!clock&&w>105&&<text className="team-bar-label" x={x(at)+8} y={y+24}>S{st.order} · {playerDuration(st.elapsedMs)}</text>}</g>;
         })}
         {player.timedStations===0&&<text x={left+12} y={y+23}>No completed station timing yet</text>}
       </g>;})}

@@ -1,0 +1,64 @@
+{
+  "scope": "Signed-in coach report and named staff activation return on the existing PoseTek website",
+  "source": {
+    "pullRequest": "https://github.com/posetek/posetek-website/pull/198",
+    "head": "b7075e96842d43404ac9360631516801fb1af4f3",
+    "mainMerge": "65f9037e1f9c7ec7a1c127a5e6e596f000df9414",
+    "headCI": "https://github.com/posetek/posetek-website/actions/runs/47019841290",
+    "mainCI": "https://github.com/posetek/posetek-website/actions/runs/47020726259",
+    "runtimeBase": "5d6afaa6793c88a95f372b6a626292cd8aa5dd32",
+    "runtimeBranch": "runtime/james-logan-coach-20261202",
+    "runtimeHead": "1f5ade8234144583585284b8f140d39c760f1d33"
+  },
+  "deployment": {
+    "site": "https://posetek.net",
+    "predecessor": "6b0a72c5ef66d82681227a7b",
+    "verifiedDraft": "6b10d4ea75a045188a148c37",
+    "production": "6b10d4ea75a045188a148c37",
+    "publishedAtUtc": "2026-12-03T03:04:39.298Z"
+  },
+  "artifact": {
+    "priorProviderRecords": 3044,
+    "providerRecords": 3073,
+    "inventorySha256": "67eb6f09b1f8b5f3b82054ca66e183d781ebcd3591e06610866f4579a1edc607",
+    "artifactSha256": "caf213e6b50d91c79c27461bb32d2e8edff4ac4cdebff9e599b24404658c14db",
+    "applicationSha256": "8778cbfe54d351a47c1df03bf6ad3a99f62ea26dce6e706ec91bde1a6f3c7e8b",
+    "changedPriorFiles": [
+      "/application.html"
+    ],
+    "configSha1": "696de7c78bf08055ee4eeba3acd0da89a24f9cab",
+    "addedHashedAssets": 29,
+    "preservedProviderRecords": 3043,
+    "protectedFiles": 3070,
+    "localRecoveryMappings": 37,
+    "digestDefinition": "Provider SHA-256 covers sorted lowercase NFC paths, a tab, file SHA-1, a tab, decimal size and LF. Artifact SHA-256 covers sorted served paths, a tab, size, a tab, file SHA-256 and LF."
+  },
+  "qualification": {
+    "hostedBrowsers": [
+      "chromium",
+      "webkit"
+    ],
+    "hostedRoutes": [
+      "/coach-report",
+      "/kickai.html",
+      "/join",
+      "/organization",
+      "/insights",
+      "/coach-join",
+      "/signin",
+      "/application.html",
+      "/coaches/",
+      "/",
+      "/feedback",
+      "/report/"
+    ],
+    "hostedChecks": "Signed-out grant gate, returning sign-in URL, named activation form, mobile layout and unchanged security headers.",
+    "syntheticRuntimeChecks": "Both browser engines exercised the scoped login and activation return, both permitted teams, private notes, schedule dates, completion states and hold/revocation. Firebase transport was simulated in these checks.",
+    "servingRuntimeUnitTests": {
+      "passed": 2677,
+      "preexistingFailures": 3,
+      "scope": "AdminReportingCards expectations for incomplete weekly comparisons, identical to the prior serving runtime in test name, expected and actual outputs."
+    },
+    "productionAccountActivity": "Hosted browser verification used signed-out sessions."
+  }
+}

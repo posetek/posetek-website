@@ -1,0 +1,330 @@
+[
+  {
+    "name": "unrounded below threshold",
+    "athlete": {},
+    "cell": "senior|unspecified",
+    "reps": [
+      {
+        "id": "r0",
+        "repType": "shooting",
+        "velocity": 33.5245912056,
+        "resultStatus": {
+          "qualified": true
+        }
+      },
+      {
+        "id": "r1",
+        "repType": "jump",
+        "jumpHeight": 0.45715428,
+        "resultStatus": {
+          "qualified": true
+        }
+      },
+      {
+        "id": "r2",
+        "repType": "broadJump",
+        "broadJumpDistance": 1.82861712,
+        "resultStatus": {
+          "qualified": true
+        }
+      },
+      {
+        "id": "r3",
+        "repType": "sprint",
+        "totalTime": 1.84018401840184,
+        "resultStatus": {
+          "qualified": true
+        }
+      },
+      {
+        "id": "r4",
+        "repType": "changeOfDirection",
+        "totalTime": 4.6804680468046795,
+        "resultStatus": {
+          "qualified": true
+        }
+      },
+      {
+        "id": "r5",
+        "repType": "dribbling",
+        "totalTime": 6.04060406040604,
+        "resultStatus": {
+          "qualified": true
+        }
+      }
+    ],
+    "axes": {
+      "striking": 99.99,
+      "power": 99.99,
+      "speed": 99.99,
+      "agility": 99.99,
+      "ballControl": 99.99
+    },
+    "overall": 99.99
+  },
+  {
+    "name": "exact threshold",
+    "athlete": {},
+    "cell": "senior|unspecified",
+    "reps": [
+      {
+        "id": "r0",
+        "repType": "shooting",
+        "velocity": 33.527944,
+        "resultStatus": {
+          "qualified": true
+        }
+      },
+      {
+        "id": "r1",
+        "repType": "jump",
+        "jumpHeight": 0.4572,
+        "resultStatus": {
+          "qualified": true
+        }
+      },
+      {
+        "id": "r2",
+        "repType": "broadJump",
+        "broadJumpDistance": 1.8288,
+        "resultStatus": {
+          "qualified": true
+        }
+      },
+      {
+        "id": "r3",
+        "repType": "sprint",
+        "totalTime": 1.84,
+        "resultStatus": {
+          "qualified": true
+        }
+      },
+      {
+        "id": "r4",
+        "repType": "changeOfDirection",
+        "totalTime": 4.68,
+        "resultStatus": {
+          "qualified": true
+        }
+      },
+      {
+        "id": "r5",
+        "repType": "dribbling",
+        "totalTime": 6.04,
+        "resultStatus": {
+          "qualified": true
+        }
+      }
+    ],
+    "axes": {
+      "striking": 100,
+      "power": 100,
+      "speed": 100,
+      "agility": 100,
+      "ballControl": 100
+    },
+    "overall": 100.0
+  },
+  {
+    "name": "above radar ceiling",
+    "athlete": {
+      "age": 14,
+      "gender": "female"
+    },
+    "cell": "u14|female",
+    "reps": [
+      {
+        "id": "r0",
+        "repType": "shooting",
+        "velocity": 36.0332672,
+        "resultStatus": {
+          "qualified": true
+        }
+      },
+      {
+        "id": "r1",
+        "repType": "jump",
+        "jumpHeight": 0.49136359999999996,
+        "resultStatus": {
+          "qualified": true
+        }
+      },
+      {
+        "id": "r2",
+        "repType": "broadJump",
+        "broadJumpDistance": 1.9654543999999998,
+        "resultStatus": {
+          "qualified": true
+        }
+      },
+      {
+        "id": "r3",
+        "repType": "sprint",
+        "totalTime": 1.7120685714285715,
+        "resultStatus": {
+          "qualified": true
+        }
+      },
+      {
+        "id": "r4",
+        "repType": "changeOfDirection",
+        "totalTime": 4.354608571428572,
+        "resultStatus": {
+          "qualified": true
+        }
+      },
+      {
+        "id": "r5",
+        "repType": "dribbling",
+        "totalTime": 5.620050714285714,
+        "resultStatus": {
+          "qualified": true
+        }
+      }
+    ],
+    "axes": {
+      "striking": 140.0,
+      "power": 140.0,
+      "speed": 140.0,
+      "agility": 140.0,
+      "ballControl": 140.0
+    },
+    "overall": 140.0
+  },
+  {
+    "name": "matching course retention",
+    "athlete": {
+      "age": 16,
+      "gender": "boy"
+    },
+    "cell": "u16|male",
+    "reps": [
+      {
+        "id": "r0",
+        "repType": "shooting",
+        "velocity": 35.7036944,
+        "resultStatus": {
+          "qualified": true
+        }
+      },
+      {
+        "id": "r1",
+        "repType": "jump",
+        "jumpHeight": 0.4868699,
+        "resultStatus": {
+          "qualified": true
+        }
+      },
+      {
+        "id": "r2",
+        "repType": "broadJump",
+        "broadJumpDistance": 1.9474774000000001,
+        "resultStatus": {
+          "qualified": true
+        }
+      },
+      {
+        "id": "r3",
+        "repType": "sprint",
+        "totalTime": 1.7278718181818182,
+        "resultStatus": {
+          "qualified": true
+        }
+      },
+      {
+        "id": "r4",
+        "repType": "changeOfDirection",
+        "totalTime": 4.3948054545454545,
+        "resultStatus": {
+          "qualified": true
+        },
+        "markerDistance": 9.5
+      },
+      {
+        "id": "r5",
+        "repType": "dribbling",
+        "totalTime": 5.671928181818181,
+        "resultStatus": {
+          "qualified": true
+        },
+        "markerDistance": 10
+      }
+    ],
+    "axes": {
+      "striking": 110.00000000000001,
+      "power": 110.00000000000001,
+      "speed": 110.00000000000001,
+      "agility": 110.00000000000001,
+      "ballControl": 105.04635829309932
+    },
+    "overall": 109.00927165861988
+  },
+  {
+    "name": "outside matching tolerance",
+    "athlete": {
+      "age": 18,
+      "gender": "girl"
+    },
+    "cell": "u18|female",
+    "reps": [
+      {
+        "id": "r0",
+        "repType": "shooting",
+        "velocity": 33.490849700000005,
+        "resultStatus": {
+          "qualified": true
+        }
+      },
+      {
+        "id": "r1",
+        "repType": "jump",
+        "jumpHeight": 0.45669470000000006,
+        "resultStatus": {
+          "qualified": true
+        }
+      },
+      {
+        "id": "r2",
+        "repType": "broadJump",
+        "broadJumpDistance": 1.8267766,
+        "resultStatus": {
+          "qualified": true
+        }
+      },
+      {
+        "id": "r3",
+        "repType": "sprint",
+        "totalTime": 1.8420381818181817,
+        "resultStatus": {
+          "qualified": true
+        }
+      },
+      {
+        "id": "r4",
+        "repType": "changeOfDirection",
+        "totalTime": 4.685183636363636,
+        "resultStatus": {
+          "qualified": true
+        },
+        "markerDistance": 9.49
+      },
+      {
+        "id": "r5",
+        "repType": "dribbling",
+        "totalTime": 6.04669,
+        "resultStatus": {
+          "qualified": true
+        },
+        "markerDistance": 10
+      }
+    ],
+    "axes": {
+      "striking": 110.00000000000001,
+      "power": 110.00000000000001,
+      "speed": 110.00000000000001,
+      "agility": 110.00000000000001,
+      "ballControl": 110.00000000000001
+    },
+    "overall": 110.00000000000003
+  }
+]

@@ -1,0 +1,248 @@
+{
+  "scope": "The organization leader dashboard opens on a per-team calendar (month on wide screens, week on phones) with a box for asking PoseTek to change the schedule, and lists Schedule first and Overview second. PoseTek Admin replaces Schedule requests with an Inbox that holds coach requests and leader notes together, where staff claim, release and complete each one, and marks requests that arrived since this staff member last looked.",
+  "authorization": {
+    "owner": "Nolan",
+    "date": "2026-12-08",
+    "instructions": [
+      "go ahead and merge. then we will need to publish the new website (if github won't auto-update it).",
+      "the calendar page should be the first thing he lands on with the overview second. Please build this into appropriate PR and get it merged/released with the rest of it."
+    ]
+  },
+  "source": {
+    "website": [
+      {
+        "pullRequest": "https://github.com/posetek/posetek-website/pull/219",
+        "title": "Admin: one Inbox for coach and director requests",
+        "reviewedHead": "9b8b335966338c5902273f14de40f38c8b25f15f",
+        "merge": "5ec88d606422e7098a886cabb495b1a5270b0e0e",
+        "mergedAt": "2026-12-09T01:59:45Z"
+      },
+      {
+        "pullRequest": "https://github.com/posetek/posetek-website/pull/220",
+        "title": "Organization leader: per-team calendar with a change-request box",
+        "reviewedHead": "516139d466eb08672634da45b996341656508421",
+        "merge": "80d70c2f1ced6e3d71925448039d518d3aae3b0a",
+        "mergedAt": "2026-12-09T01:59:58Z"
+      },
+      {
+        "pullRequest": "https://github.com/posetek/posetek-website/pull/221",
+        "title": "Organization leader: open on the calendar, Overview second",
+        "reviewedHead": "de78abb327feba96ba194f6358a7564924782cba",
+        "merge": "74660e14632a5041fc5e8a9212f2da153b043e2e",
+        "mergedAt": "2026-12-09T02:32:06Z"
+      }
+    ],
+    "base": "a3faff74ecd499491294dc485ab85a817b7b61c1",
+    "backend": {
+      "pullRequest": "https://github.com/posetek/posetek-backend/pull/258",
+      "merge": "112499f1ea14b1955e88c87d1bac7cfb97bea444",
+      "releasedFirst": [
+        {
+          "package": "coach-schedule-requests",
+          "deployedUtc": "2026-12-09T02:36:21Z to 02:37:47Z",
+          "functions": 9
+        },
+        {
+          "package": "organization-leader (dashboard reads)",
+          "deployedUtc": "2026-12-09T02:40:00Z to 02:41:08Z",
+          "functions": 4
+        }
+      ],
+      "receipt": "posetek-backend release/receipts/support-inbox-and-leader-workouts-20261208.json"
+    }
+  },
+  "runtime": {
+    "previous": "4f15f92487357a05df4b72948b5b4bb4b8ee15a2",
+    "branch": "runtime/team-calendar-inbox-20261208",
+    "head": "ff95d7715bb8f9b89402a63015a4c9e2ebbe7e31",
+    "commits": [
+      "8408fc7c per-team leader calendar and change-request box",
+      "53f6572c Admin Inbox",
+      "9eef5306 Inbox new-request indicator",
+      "ff95d771 calendar-first leader landing"
+    ],
+    "changedPaths": 52,
+    "productPaths": 38,
+    "translation": "The serving runtime has no Academy referrals or Ball striking sessions tool, so its Admin navigation lists twelve tools, the Inbox replaces Schedule requests only, and the count badge covers the Inbox alone. The Admin workspace stylesheet was taken from main at a3faff74 for the badge rule the runtime lacked. Every other runtime route and reporting definition is carried forward unchanged."
+  },
+  "deployment": {
+    "previous": "6b174258ea45bded5a6f8a25",
+    "draft": "6b18bff42a5954857726f9c2",
+    "id": "6b18bff42a5954857726f9c2",
+    "publishedAt": "2026-12-09T02:52:10.976Z",
+    "method": "File-digest draft over the published inventory, with the application entry replaced and the new application chunks added, promoted after verification. No Netlify build ran."
+  },
+  "artifacts": {
+    "providerRecords": 3283,
+    "previousProviderRecords": 3233,
+    "protectedApplicationFiles": 3280,
+    "localRecoveryMappings": 37,
+    "removed": 0,
+    "changed": [
+      "/application.html"
+    ],
+    "added": [
+      "/_astro/account-entry.afb1crjw.js",
+      "/_astro/accounts.ow_mrul0.js",
+      "/_astro/admin-directory-lightning.dmpnfgqc.js",
+      "/_astro/admin-track-notes-styles.cq3nec3x.css",
+      "/_astro/admin-track-notes-styles.cufz2pqp.js",
+      "/_astro/adminnavigation.b594koed.js",
+      "/_astro/adminpage.ub9l0ilv.js",
+      "/_astro/adminrecentworkouts.corfa2j5.js",
+      "/_astro/admintabs.bsbasv3k.js",
+      "/_astro/adminworkspaceicon.dw6ykkl7.js",
+      "/_astro/aiincidents.7vtaf1bg.js",
+      "/_astro/analysisworkspace.byu4ee43.js",
+      "/_astro/applicationroot.c376ur24.js",
+      "/_astro/athleteportalpage.dat301we.js",
+      "/_astro/authenticatedorganizationheader.w6_rzciz.js",
+      "/_astro/breakdownchart.m-z--bib.js",
+      "/_astro/coachaccountreport.brrc60r6.js",
+      "/_astro/coachaccountreport.zgyx3ha5.css",
+      "/_astro/coachdetail.cwn4w_cq.js",
+      "/_astro/coachenrollmentpage.bb_3wy2b.js",
+      "/_astro/drillform.buwfkfkt.js",
+      "/_astro/expanded.d5szrddh.js",
+      "/_astro/expandedreport.bha3q60e.js",
+      "/_astro/feedpage.bajw3ghw.js",
+      "/_astro/inbox.dofvbr8l.js",
+      "/_astro/inbox.ekjqv6vc.css",
+      "/_astro/insightspage.di8vnomc.js",
+      "/_astro/landingpage.crn9crin.js",
+      "/_astro/leaderinvitationpage.prb7rgyk.js",
+      "/_astro/leadermotion.brvxxqq3.js",
+      "/_astro/monitoraccounts.djd6qxfo.js",
+      "/_astro/navigation.b03aohhd.js",
+      "/_astro/navigation.cftwoppp.js",
+      "/_astro/organization-leader-path.4mrthfgw.js",
+      "/_astro/organizationheader.cuexdgpz.js",
+      "/_astro/organizationleaderentry.cziyrdb6.css",
+      "/_astro/organizationleaderentry.dqfhxgrc.js",
+      "/_astro/organizationpage.dxaqigac.js",
+      "/_astro/personalizedprograms.dz2g37xa.js",
+      "/_astro/plannerscope.bue6arqg.js",
+      "/_astro/playerdetail.clgwcg6y.js",
+      "/_astro/programspage.n4wlhgdn.js",
+      "/_astro/reptools.b8m4h2sr.js",
+      "/_astro/resultvalidation.djv8s35n.js",
+      "/_astro/schedulechangerequest.bqt-ttuc.js",
+      "/_astro/schedulechangerequest.dja7quma.css",
+      "/_astro/staffinvitepage.cb96zem0.js",
+      "/_astro/supportpage.bdv8lobp.js",
+      "/_astro/useadminnavigation.bd0eikjc.js",
+      "/_astro/workouteditor.4rukgs67.js"
+    ],
+    "uploadedAndHashConfirmed": 51,
+    "applicationSha1": "3b7e4c8e9e738a97b4eb31f4ebb996f91e2e35da",
+    "applicationSha256": "16cfb1d7fc819878e053978359f65ceec12a78387706a559ccbff419e93c35cf",
+    "applicationBytes": 16721,
+    "applicationRoot": "/_astro/ApplicationRoot.C376uR24.js",
+    "baselineSha256": "a6887f3e7601adf029858de86d1cbd4a20644ea6b89c08df0a9c12dc55f57aec",
+    "platformConfigSha1": "4bcca06bfbccc5916777df2a1e25d23987f73cc3",
+    "buildReproduction": "An unmodified build of the previous runtime head matched the published deploy on 203 of 206 application assets. The three differences were the application root and two page chunks, whose file names the previous release had rewritten; the entry also differed by its island identifier and the two font-licence links, which this release re-adds after the build."
+  },
+  "verification": {
+    "browsers": [
+      "chromium",
+      "webkit"
+    ],
+    "draftAgainstPublished": {
+      "checkedAtUtc": "2026-12-09T02:45:00.693Z",
+      "preservedFilesChecked": 3231,
+      "exactToInventory": 3178,
+      "matchedPublishedServing": 53,
+      "fileFailures": 0,
+      "routesCompared": 39,
+      "statusOrHeaderDifferences": 0,
+      "routesWithChangedBody": 22,
+      "changedBodyExplanation": "Each changed body is the application entry."
+    },
+    "production": {
+      "providerInventory": "3,283 records with none missing, extra or mismatched against the draft request.",
+      "newFilesServedExact": 51,
+      "applicationEntryServedOn": [
+        "/application.html",
+        "/admin/inbox",
+        "/admin/schedule-requests",
+        "/organization/leader",
+        "/insights",
+        "/privacy"
+      ],
+      "unchangedPublicPages": [
+        "/",
+        "/coaches/",
+        "/coach-join",
+        "/feedback"
+      ],
+      "recheckedUtc": "2026-12-09T18:20Z",
+      "recheck": "Netlify still reports this deploy as published and posetek.net serves the same application entry."
+    },
+    "hostedGuestQualification": {
+      "routes": [
+        "/",
+        "/admin/accounts",
+        "/admin/inbox",
+        "/admin/schedule-requests",
+        "/coach-report",
+        "/coaches/",
+        "/insights",
+        "/organization/leader",
+        "/organization/leader?view=overview",
+        "/privacy",
+        "/signin",
+        "/support"
+      ],
+      "draft": {
+        "scenarios": 24,
+        "status200AndRendered": 24,
+        "failedRequests": 0
+      },
+      "production": {
+        "scenarios": 24,
+        "status200AndRendered": 24,
+        "failedRequests": 0
+      },
+      "messagesAlsoPresentBeforeRelease": [
+        "WebKit /privacy reports the cross-origin frame message for the sign-in helper frame.",
+        "/signin reports two Content Security Policy messages for a web font and a background photo."
+      ],
+      "hostedScope": "Public pages and signed-out access gates on the draft and on posetek.net. Signed-in behaviour was covered by local synthetic accounts only."
+    },
+    "runtimeTests": {
+      "files": 254,
+      "passing": 2872,
+      "typecheck": "pass",
+      "lint": "0 errors",
+      "preExistingFailures": [
+        "src/pages/admin/views/AdminReportingCards.test.tsx > participation and usage cards > keeps a part week honest when coverage is partial or a value is missing",
+        "src/pages/admin/views/AdminReportingCards.test.tsx > participation and usage cards > makes partial coverage visible and does not compare snapshots with incomplete coverage",
+        "src/pages/admin/views/AdminReportingCards.test.tsx > participation and usage cards > shows the whole previous week and no change arrow for a part week"
+      ],
+      "comparison": "The three named assertions match the previous serving runtime receipt."
+    },
+    "syntheticRuntimeBrowserChecks": {
+      "source": "ff95d7715bb8f9b89402a63015a4c9e2ebbe7e31",
+      "services": "Local Firebase emulators with invented accounts and an invented club. No request reached production.",
+      "results": [
+        "Leader landing and tab order: 13 of 13 checks",
+        "Leader calendar, change request, Admin Inbox claim, release and complete: full run passed",
+        "Inbox new-request indicator (navigation badge, tab title, New tags): 16 of 16 checks"
+      ]
+    },
+    "sourceChecksPassed": {
+      "hosted": "Pull requests 219, 220 and 221 each passed policy, dependencies, unit, server, build and ci.",
+      "local": "The last branch ran 290 test files and 3,312 tests, lint, script tests 162 of 162, both builds, static checks, the smoke run 8 of 8, link checks 22 of 22 and the Python ci tests.",
+      "backend": "Hosted checks did not start on the backend repository (billing). The local lanes are recorded in the backend receipt."
+    }
+  },
+  "notVerified": [
+    "No signed-in request was made on posetek.net. A real leader loading the calendar and sending a note, and real staff claiming and completing it in the Inbox, remain to be confirmed by the owner.",
+    "The new-request marker is remembered per browser, so a staff member sees requests as new once on each browser they use."
+  ],
+  "rollback": {
+    "website": "Restore deploy 6b174258ea45bded5a6f8a25 with the Netlify restoreSiteDeploy call for site b1ccf990-286c-4367-bb67-ca0d9ea2a020. No file was removed, so the previous entry and its chunks remain in the inventory.",
+    "backend": "The previous website does not call the five new functions and ignores the workouts field. Function rollback versions are in the backend receipt."
+  },
+  "previousDeployId": "6b174258ea45bded5a6f8a25"
+}

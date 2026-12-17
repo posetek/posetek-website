@@ -1,0 +1,105 @@
+{
+  "scope": "Organization leaders see Coach page time under Coach activity for the whole club and for a selected team. Overview continues to show player participation and coach outreach.",
+  "source": {
+    "pullRequest": "https://github.com/posetek/posetek-website/pull/223",
+    "head": "69bd37e67b6f93b883de40d1d1cfafe6ae2239a8",
+    "merge": "36246e332d81f8b519825df50da71627dfb1b603"
+  },
+  "runtime": {
+    "previous": "ff95d7715bb8f9b89402a63015a4c9e2ebbe7e31",
+    "branch": "runtime/leader-coach-time-20261209",
+    "head": "19cdd2f321406c2952e68ad27218fa7a069a6674",
+    "sourcePath": "app/src/pages/organization-leader/OrganizationLeaderPage.tsx"
+  },
+  "deployment": {
+    "previous": "6b18bff42a5954857726f9c2",
+    "draft": "6b19f0653aa6370941150a40",
+    "id": "6b19f17f470e0514b6483a10",
+    "publishedAt": "2026-12-10T00:25:36.519Z",
+    "method": "File-digest draft verified before publishing the same artifact over the current provider inventory."
+  },
+  "artifacts": {
+    "providerRecords": 3286,
+    "priorProviderRecords": 3283,
+    "changed": [
+      "/application.html"
+    ],
+    "added": [
+      "/_astro/applicationroot.2uqgd3yn.js",
+      "/_astro/organizationleaderentry.cjnj-lwj.js",
+      "/_astro/supportpage.ge4xdcf8.js"
+    ],
+    "removed": 0,
+    "protectedApplicationFiles": 3283,
+    "localRecoveryMappings": 37,
+    "inventorySha256": "d16102ce6cb5ceb933fdc3fbc484e65ba33e5b9f76317b95a32a586ce0ce275d",
+    "previousInventorySha256": "8f7f1ddbffb55808d759112566662dcd878af161b033790bcd06b781df1d507f",
+    "applicationSha256": "2cc0b385dd4f0d19912d51826bf5e1a308054141429fddf0fea04d16834fa63e",
+    "applicationRoot": "/_astro/ApplicationRoot.2uqgd3Yn.js",
+    "platformConfigSha1": "4bcca06bfbccc5916777df2a1e25d23987f73cc3"
+  },
+  "verification": {
+    "runtimeTests": "125 organization leader tests passed across eight files. TypeScript and Astro built the serving runtime successfully.",
+    "reproduction": {
+      "productionId": "6b18bff42a5954857726f9c2",
+      "allLocalFilesHashVerified": 3283,
+      "importedPredecessorFiles": 0,
+      "activeRebuiltAssetsMatched": 186,
+      "preservedPredecessorStylesAndLicenses": [
+        "HomePage.ZVZ5isRi.css",
+        "MANROPE-OFL.d6a309fcfb96.txt",
+        "MONTAGU-SLAB-OFL.9214cd788ebf.txt"
+      ],
+      "oldRoot": "ApplicationRoot.C376uR24.js"
+    },
+    "draft": {
+      "id": "6b19f0653aa6370941150a40",
+      "verifiedUtc": "2026-12-10T00:21:26.901103+00:00",
+      "inventorySha256": "d16102ce6cb5ceb933fdc3fbc484e65ba33e5b9f76317b95a32a586ce0ce275d",
+      "routeAndHeaderCount": 19,
+      "servedByteChecks": 4,
+      "applicationSha256": "2cc0b385dd4f0d19912d51826bf5e1a308054141429fddf0fea04d16834fa63e",
+      "providerRecords": 3286,
+      "publishedAt": null
+    },
+    "production": {
+      "id": "6b19f17f470e0514b6483a10",
+      "verifiedUtc": "2026-12-10T00:25:47.015280+00:00",
+      "inventorySha256": "d16102ce6cb5ceb933fdc3fbc484e65ba33e5b9f76317b95a32a586ce0ce275d",
+      "routeAndHeaderCount": 19,
+      "servedByteChecks": 4,
+      "applicationSha256": "2cc0b385dd4f0d19912d51826bf5e1a308054141429fddf0fea04d16834fa63e",
+      "providerRecords": 3286,
+      "publishedAt": "2026-12-10T00:25:36.519Z"
+    },
+    "browserCoverage": [
+      {
+        "browser": "chromium",
+        "views": [
+          "Admin gate",
+          "invitation with bound email and one password",
+          "leader sign-in",
+          "club Overview",
+          "club Coach activity",
+          "team Overview",
+          "team Coach activity"
+        ],
+        "services": "browser-intercepted synthetic account and report; external requests blocked"
+      },
+      {
+        "browser": "webkit",
+        "views": [
+          "Admin gate",
+          "invitation with bound email and one password",
+          "leader sign-in",
+          "club Overview",
+          "club Coach activity",
+          "team Overview",
+          "team Coach activity"
+        ],
+        "services": "browser-intercepted synthetic account and report; external requests blocked"
+      }
+    ],
+    "hostedChecks": "Chromium desktop and WebKit phone exercised the same guest, invitation, sign-in and club/team report views on the draft and production with external services intercepted. No private organization or account mutation was required."
+  }
+}

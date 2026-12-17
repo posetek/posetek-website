@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { MouseEvent, ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import WeeklyReminders from "../../organization-leader/WeeklyReminders";
+import { adminLeaderDashboardPath, ORGANIZATION_LEADER_PATH } from "../../../lib/organization-leader-path";
 import { loadPlayer, PLAYER_INDEX_LIMIT, resolvePlayerAge } from "../lib/accounts";
 import type { CoachRow, OrganizationRow, PlayerRow } from "../lib/accounts";
 import { hasClubIdentity, legacyCoachGroups, staffName } from "../lib/accountHierarchy";
@@ -10,7 +12,7 @@ import type { AccountLoad } from "../lib/useAccountLoad";
 import { directorySession } from "../lib/directoryRetention";
 import { directoryCoachPath, directoryPage, directoryPlayers, directorySource, unassignedDirectoryPlayers } from "../lib/adminDirectory";
 import type { DirectoryRoster, DirectorySource } from "../lib/adminDirectory";
-import { adminDirectoryPath, adminPlayerPath, directoryLevelOf, directoryWorkspacePaneOf, parseAdminDirectoryState, selectDirectoryScope, supportsOnePagerTracking, withWorkspaceReport, workspaceReportRequest, workspaceReportSearch } from "../lib/adminNavigation";
+import { adminDirectoryPath, adminPlayerPath, directoryLevelOf, directoryWorkspacePaneOf, parseAdminDirectoryState, selectDirectoryScope, supportsOnePagerTracking, supportsReminders, withWorkspaceReport, workspaceReportRequest, workspaceReportSearch } from "../lib/adminNavigation";
 import type { AdminDirectoryState } from "../lib/adminNavigation";
 import PlayerRosterRow, { AccountAvatar } from "./PlayerRosterRow";
 import SignupStatus from "./SignupStatus";
@@ -24,6 +26,7 @@ import { setWorkspaceMetricsScope, useWorkspaceMetrics } from "../lib/workspaceM
 import { WorkspaceAttention, WorkspaceMetricCells, WorkspaceReportControls, WorkspaceReportDetails, WorkspaceScopeHeader } from "./WorkspaceReporting";
 import type { WorkspaceMetricState, WorkspacePlayerMetric } from "./WorkspaceReporting";
 import DirectoryNavigator, { OrganizationDirectory, TeamDirectory } from "./DirectoryNavigator";
+import LeaderInvitationDialog from "./LeaderInvitationDialog";
 import { DirectoryFilters, DirectoryPlayerFilters, DirectoryWorkspaceTabs } from "./DirectoryWorkspaceControls";
 import AdminActivityReport from "./AdminActivityReport";
 import OnePagerTracking from "./OnePagerTracking";
@@ -37,7 +40,7 @@ const tabs = [["players", "Players"], ["staff", "Staff"], ["teams", "Manage team
 type ChooseDirectory = (patch: Partial<AdminDirectoryState>, replace?: boolean) => void;
 
 /** Lookup and management are deliberately separate mounts from organization browsing. */
-export default function MonitorAccounts({ source = directorySource }: { source?: DirectorySource }) {
+export default function MonitorAccounts({ source = directorySource, preview = false }: { source?: DirectorySource; preview?: boolean }) {
   const session = directorySession(source);
   const { state: organizations, refresh } = useAccountLoad(source.organizations, session.organizations());
   const [query, setQuery] = useSearchParams();
@@ -62,6 +65,7 @@ export default function MonitorAccounts({ source = directorySource }: { source?:
     <section className="admin-heading directory-heading">
       <h1>People &amp; organizations</h1>
       <div className="admin-heading-actions">
+        {selected && !preview && <LeaderDashboardLinks key={selected.id} organization={selected} />}
         {organizationIndex && <button type="button" className="primary-cta" onClick={() => navigateScope({ directoryLevel: "people" })}><Icon name="search" />Find a player</button>}
         <button type="button" className="quiet-button directory-refresh" aria-label="Refresh organizations" onClick={refresh}><Icon name="refresh" /><span>Refresh</span></button>
       </div>
@@ -83,6 +87,34 @@ export default function MonitorAccounts({ source = directorySource }: { source?:
     </DirectoryFrame>}
       {tabs.filter(([id]) => id !== state.directoryTab).map(([id]) => <section key={id} id={`directory-panel-${id}`} role="tabpanel" aria-labelledby={`directory-tab-${id}`} hidden />)}
   </div>;
+}
+
+function LeaderDashboardLinks({ organization }: { organization: OrganizationRow }) {
+  const [copyResult, setCopyResult] = useState<"copied" | "manual" | null>(null);
+  const [inviting, setInviting] = useState(false);
+  async function copyLink() {
+    const url = new URL(ORGANIZATION_LEADER_PATH, window.location.origin);
+    try {
+      await navigator.clipboard.writeText(url.href);
+      setCopyResult("copied");
+    } catch {
+      setCopyResult("manual");
+    }
+  }
+  return <>
+    <button type="button" className="primary-cta" onClick={() => setInviting(true)}>Invite leader</button>
+    {inviting && <LeaderInvitationDialog organization={organization} onClose={() => setInviting(false)} />}
+    <Link className="quiet-button" to={adminLeaderDashboardPath(organization.id)} aria-label={`Open leader dashboard for ${organization.name}`}>
+      <Icon name="space_dashboard" />Open leader dashboard
+    </Link>
+    <button type="button" className="quiet-button" onClick={copyLink}>Copy leader sign-in link</button>
+    {copyResult && <div className="directory-leader-link-status" role="status">
+      {copyResult === "copied" ? "Leader sign-in link copied." : <label>
+        Copy the leader sign-in link
+        <input type="url" readOnly value={new URL(ORGANIZATION_LEADER_PATH, window.location.origin).href} onFocus={event => event.currentTarget.select()} />
+      </label>}
+    </div>}
+  </>;
 }
 
 function DirectoryFrame({ navigator, state, children }: { navigator: ReactNode; state: AdminDirectoryState; children: ReactNode }) {
@@ -201,13 +233,15 @@ export function PlayerReporting({ state, choose, scope, canonicalOrganizationIds
   // The Stats page journey: every selected organization, all of it or the selected team.
   const journeyOrganization = scope?.kind === "organization" || scope?.kind === "team" ? scope.organizationId : undefined;
   const showJourney = Boolean(journeyOrganization);
-  const pane = (!showOnePagers && requestedPane === "one-pagers") || (!showJourney && requestedPane === "journey") ? "list" : requestedPane;
+  const showReminders = showJourney && !legacy && supportsReminders(state);
+  const pane = (!showReminders && requestedPane === "reminders") || (!showOnePagers && requestedPane === "one-pagers") || (!showJourney && requestedPane === "journey") ? "list" : requestedPane;
   const onePagers = pane === "one-pagers";
   const journey = pane === "journey";
+  const reminders = pane === "reminders";
   const activityView = pane === "report" && view !== "testing";
   const visible = directoryPage(accountRows || [], state.page).rows;
   const playerIds = pane === "report" || !showPeople || attention ? undefined : supportedWorkspacePlayerIds(visible, scope, canonicalOrganizationIds);
-  const metrics = useWorkspaceMetrics({ retain: true, scope, search: workspaceReportSearch(state), playerIds, enabled, readEnabled: directoryReady && !onePagers && !journey,
+  const metrics = useWorkspaceMetrics({ retain: true, scope, search: workspaceReportSearch(state), playerIds, enabled, readEnabled: directoryReady && !onePagers && !journey && !reminders,
     adminReporting: !legacy && (pane === "report" || !showPeople && Boolean(state.orgId)),
     includeUsageCohorts: !legacy && pane === "report" && view === "usage" && Boolean(journeyOrganization),
     includeLastFeatureEvidence: !legacy && pane === "report" && view === "usage",
@@ -228,7 +262,7 @@ export function PlayerReporting({ state, choose, scope, canonicalOrganizationIds
     if (filterChanged && patch.view) focusReview.current = true;
     choose(next);
   };
-  const queueKey = !onePagers && !journey && showPeople && attention && scope?.kind === "global" && report ? JSON.stringify(report.players.slice(0, 20).map(player => ({ id: player.id, organizationId: player.organizationId, teamId: player.teamId }))) : "[]";
+  const queueKey = !onePagers && !journey && !reminders && showPeople && attention && scope?.kind === "global" && report ? JSON.stringify(report.players.slice(0, 20).map(player => ({ id: player.id, organizationId: player.organizationId, teamId: player.teamId }))) : "[]";
   const queueLoader = useCallback(async () => {
     const expected = JSON.parse(queueKey) as Pick<ExpandedPlayer, "id" | "organizationId" | "teamId">[];
     const profiles = await Promise.all(expected.map(player => loadPlayer(player.id)));
@@ -243,7 +277,7 @@ export function PlayerReporting({ state, choose, scope, canonicalOrganizationIds
   }) || [];
   const metricRows: WorkspacePlayerMetric[] = attention ? report?.players.map(player => ({ playerId: player.id, status: "included", player })) || [] : report?.rosterMetrics || [];
   const metricState = { ...metrics, legacy };
-  const activeView = journey ? "journey" : onePagers ? "one-pagers" : pane === "report" ? view : "list";
+  const activeView = pane === "report" ? view : pane;
   const journeyTeams = (roster?.context?.teams || []).filter(team => team.organizationId === journeyOrganization).map(team => ({ id: team.id, name: team.name }));
   const firstPage = () => choose({ reportCursor: undefined, reportPage: undefined });
   const nextPage = () => { if (report?.pagination.nextCursor) choose({ reportCursor: report.pagination.nextCursor, reportPage: request.page + 1 }); };
@@ -270,10 +304,12 @@ export function PlayerReporting({ state, choose, scope, canonicalOrganizationIds
       </DirectoryFilters>;
   return <>
     <WorkspaceScopeHeader {...metricState} data={displayReport} accountCount={accountCount} accountScopeIsSubset={state.directoryLookup === "unassigned"} scopeLabel={scopeLabel} request={request} breadcrumb={scopeControl} action={filtersInHeader ? filters : undefined}>
-      <DirectoryWorkspaceTabs active={activeView} onePagers={showOnePagers} journey={showJourney} listLabel={showPeople ? "People" : state.orgId ? "Teams" : "Organizations"} onChange={selected => choose({ reportCursor: undefined, reportPage: undefined, reportAdminSort: undefined, reportAdminFollowUp: undefined,
-        ...(selected === "list" || selected === "one-pagers" || selected === "journey" ? { directoryPane: selected } : { directoryPane: "report" as const, reportView: selected, reportMode: "directory" as const }) })} />
+      <DirectoryWorkspaceTabs active={activeView} onePagers={showOnePagers} journey={showJourney} reminders={showReminders} listLabel={showPeople ? "People" : state.orgId ? "Teams" : "Organizations"} onChange={selected => choose({ reportCursor: undefined, reportPage: undefined, reportAdminSort: undefined, reportAdminFollowUp: undefined,
+        ...(selected === "list" || selected === "one-pagers" || selected === "journey" || selected === "reminders" ? { directoryPane: selected } : { directoryPane: "report" as const, reportView: selected, reportMode: "directory" as const }) })} />
     </WorkspaceScopeHeader>
-    {journey && journeyOrganization ? <PlayerJourneys state={state} choose={choose} organizationId={journeyOrganization} teamId={scope?.kind === "team" ? scope.teamId : undefined} unassigned={state.directoryLookup === "unassigned"}
+    {reminders && journeyOrganization ? <section id="workspace-report-panel-reminders" role="tabpanel" aria-labelledby="workspace-report-tab-reminders">
+      {directoryReady && <WeeklyReminders adminPreview organizationId={journeyOrganization} teamId={scope?.kind === "team" ? scope.teamId : null}/>}
+    </section> : journey && journeyOrganization ? <PlayerJourneys state={state} choose={choose} organizationId={journeyOrganization} teamId={scope?.kind === "team" ? scope.teamId : undefined} unassigned={state.directoryLookup === "unassigned"}
       teams={journeyTeams} roster={(roster?.players || []).map(player => ({ id: player.id, teamId: player.teamId || null }))} />
     : onePagers && onePagerOrganization ? <OnePagerTracking organizationId={onePagerOrganization} cohortId={state.onePagerCohort} onCohortChange={onePagerCohort => choose({ onePagerCohort })} /> : <>
     {(!filtersInHeader || showPlayerSearch) && <div className="directory-view-toolbar"><div className="directory-list-search">{showPlayerSearch ? toolbar : null}</div>
@@ -323,7 +359,7 @@ export function PlayerReporting({ state, choose, scope, canonicalOrganizationIds
       </>}
     </section>}
     </>}
-    {["list", "overview", "testing", "workouts", "usage", ...(showOnePagers ? ["one-pagers"] : []), ...(showJourney ? ["journey"] : [])].filter(id => id !== activeView).map(id => <section key={id} id={`workspace-report-panel-${id}`} role="tabpanel" aria-labelledby={`workspace-report-tab-${id}`} hidden />)}
+    {["list", "overview", "testing", "workouts", "usage", ...(showOnePagers ? ["one-pagers"] : []), ...(showJourney ? ["journey"] : []), ...(showReminders ? ["reminders"] : [])].filter(id => id !== activeView).map(id => <section key={id} id={`workspace-report-panel-${id}`} role="tabpanel" aria-labelledby={`workspace-report-tab-${id}`} hidden />)}
   </>;
 }
 

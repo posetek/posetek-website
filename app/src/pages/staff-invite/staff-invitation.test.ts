@@ -17,7 +17,7 @@ function dependencies() {
 describe("staff activation contract", () => {
   it("confirms the returned organization and role using authoritative current membership", async () => {
     const deps = dependencies();
-    await expect(claimStaffInvitation(" " + code + " ", deps)).resolves.toEqual({ kind: "claimed", organization });
+    await expect(claimStaffInvitation(" " + code + " ", deps)).resolves.toEqual({ kind: "claimed", organization, role: member.role });
     expect(deps.redeem).toHaveBeenCalledExactlyOnceWith(code);
     expect(deps.context).toHaveBeenCalledExactlyOnceWith(organization.id);
   });

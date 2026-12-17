@@ -8,12 +8,13 @@ import "../admin/admin-surfaces.scss";
 import "../../styles/admin-theme.scss";
 import "../admin/admin-dashboard.scss";
 import "../admin/admin-lightning-surfaces.scss";
+import "../admin/admin-track-notes-styles";
 
 /** Render only after the Insights service has established the admin role. */
 export default function AdminInsightsLayout({ uid, email, preview = false, onSignOut, children }: {
   uid: string; email?: string; preview?: boolean; onSignOut: () => void; children: ReactNode;
 }) {
-  return <AdminWorkspace ready uid={uid} email={email} preview={preview} onSignOut={onSignOut} insights>{children}</AdminWorkspace>;
+  return <AdminWorkspace trackNotes ready uid={uid} email={email} preview={preview} onSignOut={onSignOut} insights>{children}</AdminWorkspace>;
 }
 
 const shortcuts = [

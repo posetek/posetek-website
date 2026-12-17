@@ -4,6 +4,7 @@ import { adminWorkspaceContext, findAdminTools } from "./adminWorkspace";
 describe("admin workspace navigation", () => {
   it("finds tools from ordinary task words without pretending to search athlete records", () => {
     expect(findAdminTools("players").map(tool => tool.path)).toContain("/admin/accounts");
+    expect(findAdminTools("leader dashboard").map(tool => tool.path)).toEqual(["/admin/accounts"]);
     expect(findAdminTools("workout drafts").map(tool => tool.path)).toEqual(["/admin/programs"]);
     expect(findAdminTools("ACCOUNT recovery").map(tool => tool.path)).toEqual(["/admin/access"]);
     expect(findAdminTools("person-who-is-not-in-the-tool-directory")).toEqual([]);

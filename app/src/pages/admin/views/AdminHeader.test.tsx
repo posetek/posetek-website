@@ -6,6 +6,13 @@ import AdminHeader from "./AdminHeader";
 import AdminWorkspace from "./AdminWorkspace";
 import { AdminReportHeading } from "../../insights/AdminInsightsLayout";
 describe("single admin workspace header", () => {
+  it("shows the referral review badge only when players need a decision", () => {
+    const render = (count?: number) => renderToStaticMarkup(<MemoryRouter><AdminWorkspace ready referralReviewCount={count} onSignOut={() => {}}>Content</AdminWorkspace></MemoryRouter>);
+    expect(render(4)).toContain('aria-label="4 players need review"');
+    expect(render(1)).toContain('aria-label="1 player needs review"');
+    expect(render(0)).not.toContain('admin-workspace__review-count');
+    expect(render()).not.toContain('admin-workspace__review-count');
+  });
   it("has one People & organizations destination and an Overview entry to Insights", () => {
     const html = renderToStaticMarkup(<MemoryRouter initialEntries={["/admin/accounts?orgId=club&reportView=usage"]}>
       <AdminHeader ready uid="fixture-admin" email="fixture@posetek.test" onSignOut={() => {}} />

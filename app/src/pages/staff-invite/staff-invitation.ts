@@ -35,7 +35,7 @@ export interface StaffClaimDependencies {
   redeem(code: string): Promise<{ organizationId: string; role: string }>;
   context(organizationId?: string): Promise<StaffContext>;
 }
-export type StaffClaimResult = { kind: "claimed"; organization: { id: string; name: string } }
+export type StaffClaimResult = { kind: "claimed"; role: "coach" | "manager"; organization: { id: string; name: string } }
   | { kind: "existing"; organization: { id: string; name: string }; message: string };
 
 /** A rejected/lost acknowledgement never becomes claimed-success based on unrelated membership. */
@@ -52,8 +52,9 @@ export async function claimStaffInvitation(code: string, deps: StaffClaimDepende
     const context = await deps.context(result.organizationId);
     current();
     const organization = activeStaffOrganization(context);
-    if (!organization || organization.id !== result.organizationId || context.role !== result.role) throw new Error("Membership could not be confirmed.");
-    return { kind: "claimed", organization };
+    if (!organization || organization.id !== result.organizationId || context.role !== result.role ||
+        (context.role !== "coach" && context.role !== "manager")) throw new Error("Membership could not be confirmed.");
+    return { kind: "claimed", organization, role: context.role };
   } catch (failure) {
     current();
     let existing: StaffContext | null = null;

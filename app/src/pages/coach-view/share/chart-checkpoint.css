@@ -1,0 +1,68 @@
+/* Follow the ruler to each observed result. Only these decorative marks are
+   replaced on a series change, so labels, focus and scroll positions persist. */
+.track-notes.tn-coach-reader .cr-standing-track {
+  height: .85rem;
+  margin-inline: .25rem;
+  background:
+    linear-gradient(var(--tn-rule), var(--tn-rule)) center / 100% 1px no-repeat,
+    repeating-linear-gradient(to right, var(--tn-rule) 0 1px, transparent 1px 25%)
+      left calc(50% + 2px) / 100% 5px no-repeat;
+}
+.track-notes.tn-coach-reader .cr-standing-track i { position: relative; background: none; }
+.track-notes.tn-coach-reader :is(.cr-age-bar, .cv-column-fill:has(.cr-checkpoint)) {
+  background: var(--tn-tint);
+  box-shadow: inset 0 0 0 1px var(--tn-rule-strong);
+}
+.track-notes.tn-coach-reader .cr-age-plot { --cr-plot-headroom: 1.9rem; }
+.track-notes.tn-coach-reader :is(.cr-age-value, .cv-column-fill b) { bottom: calc(100% + .3rem); }
+.track-notes.tn-coach-reader .cr-checkpoint {
+  --cr-trace-duration: calc(720ms * var(--cr-chart-fraction));
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.track-notes.tn-coach-reader .cr-checkpoint::before,
+.track-notes.tn-coach-reader .cr-checkpoint::after { content: ""; position: absolute; }
+.track-notes.tn-coach-reader .cr-checkpoint::before { background: var(--tn-green); }
+.track-notes.tn-coach-reader .cr-checkpoint::after {
+  box-sizing: border-box;
+  width: .55rem;
+  height: .55rem;
+  border: 2px solid var(--tn-forest);
+  border-radius: 50%;
+  background: var(--tn-lime);
+}
+.track-notes.tn-coach-reader .cr-standing-track .cr-checkpoint::before {
+  inset-inline: 0;
+  top: calc(50% - 1.5px);
+  height: 3px;
+  transform-origin: left;
+}
+.track-notes.tn-coach-reader .cr-standing-track .cr-checkpoint:dir(rtl)::before { transform-origin: right; }
+.track-notes.tn-coach-reader .cr-standing-track .cr-checkpoint::after { inset-inline-end: -.275rem; top: calc(50% - .275rem); }
+.track-notes.tn-coach-reader :is(.cr-age-bar, .cv-column-fill) .cr-checkpoint::before { inset: 0; transform-origin: bottom; }
+.track-notes.tn-coach-reader :is(.cr-age-bar, .cv-column-fill) .cr-checkpoint::after { left: calc(50% - .275rem); top: -.275rem; }
+.track-notes.tn-coach-reader .cv-column-fill .cr-checkpoint::before { background: var(--band, var(--tn-green)); }
+@media (prefers-reduced-motion: no-preference) {
+  .track-notes.tn-coach-reader .cr-standing-track .cr-checkpoint::before {
+    animation: cr-checkpoint-trace-x var(--cr-trace-duration) linear backwards;
+  }
+  .track-notes.tn-coach-reader :is(.cr-age-bar, .cv-column-fill) .cr-checkpoint::before {
+    animation: cr-checkpoint-trace-y var(--cr-trace-duration) linear backwards;
+  }
+  .track-notes.tn-coach-reader .cr-checkpoint::after {
+    animation: cr-checkpoint-stamp 160ms ease-out var(--cr-trace-duration) backwards;
+  }
+  @keyframes cr-checkpoint-trace-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes cr-checkpoint-trace-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+  @keyframes cr-checkpoint-stamp { from { transform: scale(.55); opacity: .3; } to { transform: scale(1); opacity: 1; } }
+}
+@media (forced-colors: active) {
+  .track-notes.tn-coach-reader .cr-checkpoint::before,
+  .track-notes.tn-coach-reader .cv-column-fill .cr-checkpoint::before { forced-color-adjust: none; background: Highlight; }
+  .track-notes.tn-coach-reader .cr-checkpoint::after {
+    forced-color-adjust: none;
+    border-color: CanvasText;
+    background: Canvas;
+  }
+}

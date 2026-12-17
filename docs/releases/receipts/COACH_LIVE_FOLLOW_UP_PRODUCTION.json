@@ -1,0 +1,100 @@
+{
+  "scope": "Signed-in Athlete Follow Up refreshes on opening the selected team and approximately once a minute while visible.",
+  "source": {
+    "website": "https://github.com/posetek/posetek-website/pull/212",
+    "websiteMerge": "f0ff9cbc55df21b9df12df4709402896e675eaba",
+    "backend": "https://github.com/posetek/posetek-backend/pull/247",
+    "backendMerge": "5c25f78f3cf0314f5d7e6ce024dab03895c60f35"
+  },
+  "runtime": {
+    "previous": "779d2b756c863803f9683176027e807e2f70ffe6",
+    "head": "c5540a0aa2dfa7ca807be79d03829aa891381b17",
+    "branch": "runtime/coach-live-follow-up-20261206"
+  },
+  "deployment": {
+    "previous": "6b15c5ba5d2e135d7a4f9c1f",
+    "draft": "6b15fb469a5b4fc2b85dc14a",
+    "id": "6b15fd381da87a58a68b2864",
+    "publishedAt": "2026-12-07T00:26:34.127Z"
+  },
+  "artifacts": {
+    "providerRecords": 3117,
+    "protectedFiles": 3114,
+    "localRecoveryMappings": 37,
+    "changed": [
+      "/application.html"
+    ],
+    "added": [
+      "/_astro/ApplicationRoot.68608785559a.js",
+      "/_astro/CoachAccountReport.CE_44Jy6.js",
+      "/_astro/SupportPage.68608785559a.js",
+      "/_astro/workout-duration.DSezMBDV.js"
+    ],
+    "coachAsset": "CoachAccountReport.CE_44Jy6.js",
+    "inventorySha256": "aaea272c6b7d0aa2030144e8f5618a4a7610c89985fab278db8f400da9b96bad",
+    "applicationSha256": "f3f517c58e9ac4aeceac3d4a3009077ec0e0b2250903a69858e8f4ba595e6a38",
+    "platformConfigSha1": "4bcca06bfbccc5916777df2a1e25d23987f73cc3"
+  },
+  "verification": {
+    "browsers": [
+      "chromium",
+      "webkit"
+    ],
+    "productionRoutes": [
+      "/admin/schedule-requests",
+      "/coach-report",
+      "/kickai.html",
+      "/join",
+      "/organization",
+      "/insights",
+      "/coach-join",
+      "/signin",
+      "/application.html",
+      "/coaches/",
+      "/",
+      "/feedback",
+      "/report/",
+      "/staff-sms-privacy",
+      "/staff-sms-terms"
+    ],
+    "backendFunctions": {
+      "schemaVersion": 1,
+      "backendPullRequest": "https://github.com/posetek/posetek-backend/pull/247",
+      "backendMerge": "5c25f78f3cf0314f5d7e6ce024dab03895c60f35",
+      "checkedAtUtc": "2026-12-07T00:27:42Z",
+      "region": "us-central1",
+      "functions": [
+        {
+          "name": "getCoachReportTeams",
+          "version": "2",
+          "status": "ACTIVE",
+          "liveSourceMatchedManifest": true,
+          "liveUnauthenticatedResponse": "401 UNAUTHENTICATED",
+          "invokerPolicyVerified": true
+        },
+        {
+          "name": "getCoachTeamFollowUp",
+          "version": "1",
+          "status": "ACTIVE",
+          "liveSourceMatchedManifest": true,
+          "liveUnauthenticatedResponse": "401 UNAUTHENTICATED",
+          "invokerPolicyVerified": true
+        }
+      ],
+      "unchangedOtherFunctionsInRegion": 178,
+      "packageManifestSha256": "0e8917f3c3a7c7789c009ec782a675b768830e0917599a9fe1b2dfd15d03945d",
+      "packagedEmulator": "Verified an authenticated synthetic coach, a new sign-in, an in-progress timer, a completed workout, a team hold, and cross-team access controls.",
+      "productionSources": {
+        "eligibleRostersCompared": 4,
+        "matchedPlayerRows": 70,
+        "checkedAtUtc": "2026-12-07T00:26:17.700Z",
+        "method": "Read-only operator comparison of the serving activity module and independent source audit. No athlete, coach or invitation was modified."
+      },
+      "hostedAuthenticatedCoachSessionTested": false,
+      "newCodeLiveDataScope": "Signed-in authorized teams with existing workspace access and an approved roster. Offline shares publish snapshots."
+    },
+    "qualification": "Synthetic signed-in changes on desktop Chromium and phone WebKit, Firebase emulator activity transitions, hosted route/asset checks, and a four-team read-only comparison. No coach invitation was consumed.",
+    "websiteMainWorkflow": "https://github.com/posetek/posetek-website/actions/runs/47721480164",
+    "backendChecks": "GitHub billing prevented hosted CI from starting. Qualification used local Functions and rules tests, scoped emulator tests and independent review of the PR revisions."
+  }
+}

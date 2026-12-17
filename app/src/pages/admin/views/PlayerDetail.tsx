@@ -43,6 +43,7 @@ import { parseWorkoutFocus, workoutFocusQuery } from "../lib/workoutNotification
 import AdminResults from "./AdminResults";
 import PlayerAiIncidents from "./PlayerAiIncidents";
 import PlayerSummary from "./PlayerSummary";
+import D1ReferralCard from "./D1ReferralCard";
 import { PlayerHierarchyBreadcrumbs } from "./AdminBreadcrumbs";
 import { PlayerWorkoutHistoryContent } from "./PlayerWorkoutHistory";
 import "../player-detail.scss";
@@ -129,8 +130,8 @@ export function PlayerDetailContent({ player, panel, onProfileSaved, children, s
         {children ?? <>
           {panel === 'results' && <AdminResults embedded athlete={athlete} />}
           {panel === 'workouts' && <PlayerWorkoutsPanel player={player} revision={reportRevision} reportBusy={summaryBusy} onEvidence={setWorkoutEvidence} onRefresh={refreshActivity} />}
-          {panel === 'profile' && <PlayerProfilePanel player={player} onSaved={onProfileSaved}
-            savedPhones={savedPhones} onPhonesSaved={changes => setSavedPhones(previous => ({ ...previous, ...changes }))} />}
+          {panel === 'profile' && <><D1ReferralCard key={player.id} playerId={player.id} /><PlayerProfilePanel player={player} onSaved={onProfileSaved}
+            savedPhones={savedPhones} onPhonesSaved={changes => setSavedPhones(previous => ({ ...previous, ...changes }))} /></>}
           {panel === 'ai-incidents' && <PlayerAiIncidents playerId={player.id} />}
         </>}
       </div>

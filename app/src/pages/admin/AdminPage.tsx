@@ -11,7 +11,7 @@ import { Suspense, lazy } from "react";
 import type { ReactNode } from "react";
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { auth } from "../../lib/firebase";
-import { legacyAdminWorkspacePath, legacyOrganizationsPath } from "./lib/adminNavigation";
+import { inboxRedirectPath, legacyAdminWorkspacePath, legacyOrganizationsPath } from "./lib/adminNavigation";
 import { useAdminScrollRestoration } from "./lib/useAdminNavigation";
 import { useAdminSession } from "./lib/session";
 import type { AdminSession } from "./lib/session";
@@ -22,12 +22,14 @@ import "../../styles/admin-theme.scss";
 import "./admin-dashboard.scss";
 import AdminWorkspace from "./views/AdminWorkspace";
 import "./admin-lightning-surfaces.scss";
+import "./admin-track-notes-styles";
 import AdminBreadcrumbs, { isPlayerDetailRoute } from "./views/AdminBreadcrumbs";
 
 const DrillLibrary = lazy(() => import("./views/DrillLibrary"));
 const DrillDetail = lazy(() => import("./views/DrillDetail"));
 const DrillForm = lazy(() => import("./views/DrillForm"));
 const MonitorAccounts = lazy(() => import("./views/MonitorAccounts"));
+const AdminMessaging = lazy(() => import("./views/AdminMessaging"));
 const CoachDetail = lazy(() => import("./views/CoachDetail"));
 const PlayerDetail = lazy(() => import("./views/PlayerDetail"));
 const WorkoutEditor = lazy(() => import("./views/WorkoutEditor"));
@@ -44,8 +46,10 @@ const PhonePerformance = lazy(() => import("./views/PhonePerformance"));
 const DevicePerformance = lazy(() => import("./views/DevicePerformance"));
 const DevicePerformanceDetail = lazy(() => import("./views/DevicePerformanceDetail"));
 const UserIssues = lazy(() => import("./views/UserIssues"));
+const Inbox = lazy(() => import("./views/Inbox"));
 const AppFeedback = lazy(() => import("./views/AppFeedback"));
 const BallStrikingSessions = lazy(() => import("./views/BallStrikingSessions"));
+const D1ReferralWorkspace = lazy(() => import("./views/D1ReferralWorkspace"));
 
 export default function AdminPage() {
   const location = useLocation();
@@ -125,7 +129,8 @@ function AdminConsole({ session, preview = false }: { session: AdminSession; pre
           <Route path="drills/:drillId" element={<DrillDetail />} />
           <Route path="drills/:drillId/edit" element={<DrillForm mode="edit" />} />
           <Route path="organizations" element={<Navigate to={legacyOrganizationsPath(location.search)} replace />} />
-          <Route path="accounts" element={<MonitorAccounts />} />
+          <Route path="accounts" element={<MonitorAccounts preview={preview} />} />
+          <Route path="messaging" element={<AdminMessaging preview={preview} />} />
           <Route path="access" element={<AccountAccess preview={preview} />} />
           <Route path="accounts/coach/:coachId" element={<CoachDetail />} />
           <Route path="accounts/player/:playerId" element={<PlayerDetail preview={preview} />} />
@@ -145,7 +150,10 @@ function AdminConsole({ session, preview = false }: { session: AdminSession; pre
           <Route path="device-performance/advanced/:installId" element={<DevicePerformanceDetail preview={preview} />} />
           <Route path="device-performance/:installId" element={<PhonePerformance preview={preview} />} />
           <Route path="user-issues" element={<UserIssues preview={preview} />} />
+          <Route path="inbox" element={<Inbox preview={preview} uid={uid} />} />
+          <Route path="schedule-requests" element={<Navigate to={inboxRedirectPath(location.search)} replace />} />
           <Route path="feedback" element={<AppFeedback preview={preview} />} />
+          <Route path="academy-referrals/*" element={<D1ReferralWorkspace preview={preview} />} />
           <Route path="programs/personalized" element={<PlannerRedirect />} />
           <Route
             path="accounts/player/:playerId/plan/:planId/workout/:workoutId"
@@ -168,7 +176,7 @@ function AdminConsole({ session, preview = false }: { session: AdminSession; pre
   }
 
   return (
-    <AdminWorkspace ready={session.kind === "ready"} preview={preview} uid={uid}
+    <AdminWorkspace trackNotes ready={session.kind === "ready"} preview={preview} uid={uid}
       email={session.kind === "ready" ? session.identity.email : undefined} onSignOut={() => void signOut()}>
       {session.kind === "ready" && !isPlayerDetailRoute(location.pathname) && <AdminBreadcrumbs />}{body}
     </AdminWorkspace>

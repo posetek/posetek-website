@@ -29,7 +29,7 @@ export default function WorkspacePreview() {
   const [user, setUser] = useState(auth.currentUser);
   useEffect(() => auth.onAuthStateChanged(setUser), []);
   if (!user) return <main><h1>Signed out of the local preview</h1><a href="/admin/accounts">Reopen the workspace</a></main>;
-  const shell = children => <AdminWorkspace ready uid={user.uid} email={user.email} preview onSignOut={() => window.__adminActivity.setAccount(null)}>{children}</AdminWorkspace>;
+  const shell = children => <AdminWorkspace trackNotes ready uid={user.uid} email={user.email} preview onSignOut={() => window.__adminActivity.setAccount(null)}>{children}</AdminWorkspace>;
   return <Routes>
     <Route path="/admin" element={<Navigate to={legacyAdminWorkspacePath(location.search)} state={location.state} replace />} />
     <Route path="/admin/accounts" element={shell(<Directory uid={user.uid} />)} />

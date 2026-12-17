@@ -28,4 +28,11 @@ describe("public sign-in help", () => {
     expect(html).toContain("Help players in Sample club"); expect(html).toContain("Sample Player");
     expect(html).not.toContain("Choose an organization"); expect(html).not.toContain("targetUID");
   });
+  it("requires an explicit club for a leader and explains eligibility at player selection", () => {
+    expect(renderToStaticMarkup(<AccountRecoveryWorkspace role="leader" preview/>)).toBe("");
+    const html = renderToStaticMarkup(<AccountRecoveryWorkspace role="leader" organizationId="club" players={[{ id: "p", firstName: "Sample", lastName: "Player" }]} preview/>);
+    expect(html).toContain("Select a player with a linked account");
+    expect(html).toContain("PoseTek checks their eligibility");
+    expect(html).not.toContain("Choose an organization");
+  });
 });

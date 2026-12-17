@@ -9,6 +9,7 @@ import { accountContext, accountQuery } from "../admin/lib/accountHierarchy";
 import { organizationPlayerPath } from "../athlete-portal/lib/navigation";
 import { insightsLink } from "../insights/lib/navigation";
 import OrganizationHeader from "./OrganizationHeader";
+import { ManagerReplyInbox } from "../coach-reminders/ReminderAdmin";
 import SignupStatus from "../admin/views/SignupStatus";
 import AccessLinkCard from "../../components/AccessLinkCard";
 import AccountRecoveryWorkspace from "../../components/AccountRecoveryWorkspace";
@@ -205,6 +206,7 @@ export default function OrganizationPage({ admin = false }: { admin?: boolean })
     </section>}
     {issued && (issued.player ? <section className="club-card club-code" aria-live="polite"><h2>Player invitation ready</h2><p>{issued.email}</p><SignupStatus playerId={issued.playerId} playerName={issued.email} variant="club" reloadKey={invitationVersion} /><p>Share the signup link with this player. It connects their new account to this existing profile.</p><button className="quiet-button" onClick={() => setIssued(null)}>Done</button></section>
       : <AccessLinkCard link={issued} organizationName={issued.organizationName} onCopy={kind => void copyAccessLink(issued, kind)} onDismiss={() => setIssued(null)} />)}
+    {context && <ManagerReplyInbox context={context} />}
     {context?.organization && context.role !== "player" && <>
       <section className="club-card"><div className="club-section-title"><h2>Teams</h2><span>{context.teams.length} teams · {context.players.length} players</span></div>
         {context.teams.length ? <div className="club-team-grid">{context.teams.map(entry => <button key={entry.id} type="button" className={`club-team${teamId === entry.id ? " selected" : ""}`} aria-pressed={teamId === entry.id} onClick={() => setTeamId(entry.id)}><strong>{entry.name}</strong><span>{context.players.filter(player => player.organizationId === organizationId && player.teamId === entry.id).length} players{manager ? ` · ${context.staff.filter(member => member.role === "coach" && member.status === "active" && member.teamIds.includes(entry.id)).length} linked coaches` : ""}</span></button>)}</div> : <p>No teams have been created yet.</p>}

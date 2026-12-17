@@ -3,7 +3,8 @@ import Chart from "chart.js/auto";
 import type { ExpandedInsights, QualifiedProgress } from "./lib/expanded";
 import { shortDate } from "./lib/expanded";
 import { drillLabel } from "./lib/insights";
-import { CHART_AXIS, CHART_THEME } from "./chartTheme";
+import { CHART_THEME } from "./chartTheme";
+import { useChartSurface } from "./chartAppearance";
 import { AboutNumbers } from "./BreakdownChart";
 
 export function progressDisplay(series: Pick<QualifiedProgress, "drill" | "unit">) {
@@ -15,6 +16,8 @@ export function progressDisplay(series: Pick<QualifiedProgress, "drill" | "unit"
 
 function ProgressMetric({ series, denominator }: { series: QualifiedProgress; denominator: number }) {
   const canvas = useRef<HTMLCanvasElement>(null), id = useId();
+  const { axis, lineColor } = useChartSurface();
+  const ink = lineColor(CHART_THEME.accent);
   const display = progressDisplay(series), title = drillLabel(series.drill);
   const labels = useMemo(() => series.weeks.map(week => shortDate(week.weekStart)), [series.weeks]);
   const values = useMemo(() => series.weeks.map(week => week.best === null ? null : Number((week.best * display.factor).toFixed(display.digits))), [series.weeks, display.factor, display.digits]);
@@ -22,17 +25,17 @@ function ProgressMetric({ series, denominator }: { series: QualifiedProgress; de
   useEffect(() => {
     if (!canvas.current || !hasResults) return;
     const chart = new Chart(canvas.current, {
-      type: "line", data: { labels, datasets: [{ label: "Best qualified result", data: values, spanGaps: true, tension: 0, borderColor: CHART_THEME.accent, borderWidth: 2, pointRadius: 4, pointBackgroundColor: CHART_THEME.accent, pointBorderColor: CHART_THEME.surface, pointBorderWidth: 2 }] },
+      type: "line", data: { labels, datasets: [{ label: "Best qualified result", data: values, spanGaps: true, tension: 0, borderColor: ink, borderWidth: 2, pointRadius: 4, pointBackgroundColor: ink, pointBorderColor: CHART_THEME.surface, pointBorderWidth: 2 }] },
       options: { maintainAspectRatio: false, animation: false,
         plugins: { legend: { display: false }, tooltip: { callbacks: {
           label: item => `Best: ${item.formattedValue} ${display.unit}`,
           afterLabel: item => `${series.weeks[item.dataIndex].samples} qualifying results · ${series.weeks[item.dataIndex].players} of ${denominator} players`,
         } } },
-        scales: { x: { ...CHART_AXIS, ticks: { ...CHART_AXIS.ticks, maxRotation: 0, maxTicksLimit: 6 }, grid: { display: false } }, y: { ...CHART_AXIS, title: { display: true, text: display.unit, color: CHART_THEME.text } } },
+        scales: { x: { ...axis, ticks: { ...axis.ticks, maxRotation: 0, maxTicksLimit: 6 }, grid: { display: false } }, y: { ...axis, title: { display: true, text: display.unit, color: axis.ticks.color } } },
       },
     });
     return () => chart.destroy();
-  }, [labels, values, hasResults, series.weeks, display.unit, denominator]);
+  }, [labels, values, hasResults, series.weeks, display.unit, denominator, axis, ink]);
   return <section className="insights-metric" aria-labelledby={id}>
     <div className="insights-section-title"><h3 id={id}>{title}</h3><span>{display.unit} · {series.lowerIsBetter ? "lower is better" : "higher is better"}</span></div>
     <p className="insights-note">{series.samples.toLocaleString()} qualifying results · {series.players.toLocaleString()} of {denominator.toLocaleString()} matching players contributed in this period.</p>

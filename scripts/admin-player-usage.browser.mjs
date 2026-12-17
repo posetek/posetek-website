@@ -246,6 +246,8 @@ try {
       const tabs = page.getByRole('tablist', { name: 'Directory and reporting views' });
       await tabs.getByRole('tab', { name: 'Usage', exact: true }).focus();
       await page.keyboard.press('End');
+      assert(await tabs.getByRole('tab', { name: 'Reminders', exact: true }).evaluate(node => node === document.activeElement));
+      await page.keyboard.press('ArrowLeft');
       assert(await tabs.getByRole('tab', { name: 'Journey', exact: true }).evaluate(node => node === document.activeElement));
       await page.goto(base + '&directoryPane=report&reportView=usage');
       await weekly.getByRole('table', { name: 'Weekly participation players' }).waitFor();

@@ -297,6 +297,37 @@ for (const [engine, driver] of [['chromium', chromium], ['webkit', webkit]]) {
       });
     }
 
+    for (const motion of ['no-preference', 'reduce']) {
+      await check(browser, engine, 390, `data ink obeys ${motion} and stays settled on revisit`, async page => {
+        await page.emulateMedia({ reducedMotion: motion });
+        await page.addInitScript(() => {
+          window.adminInkStarts = [];
+          document.addEventListener('animationstart', event => {
+            if (event.animationName !== 'admin-data-checkpoint' || !event.target.matches('.activity-stat-value')) return;
+            window.adminInkStarts.push(event.target.textContent);
+            // Hold the real CSS entrance so both engines exercise a live OS preference change.
+            document.getAnimations().filter(animation => animation.animationName === event.animationName).forEach(animation => animation.pause());
+          });
+        });
+        await page.goto(url(initialPath));
+        const values = page.locator('[data-measured="true"] .activity-stat-value');
+        await values.first().waitFor();
+        await values.first().scrollIntoViewIfNeeded();
+        assert.deepEqual(await values.allTextContents(), ['0', '0', '0', '0', '0', '0 min'], 'Empty measured cohort keeps its six true zero values.');
+        if (motion === 'no-preference') {
+          await page.waitForFunction(() => window.adminInkStarts.length === 6);
+          await page.emulateMedia({ reducedMotion: 'reduce' });
+        }
+        await page.waitForFunction(() => !document.querySelector('[data-admin-data-opening="metrics"]'));
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+        await view(page, 'Workouts');
+        await view(page, 'Overview');
+        await values.first().scrollIntoViewIfNeeded();
+        await frames(page);
+        assert.equal(await page.evaluate(() => window.adminInkStarts.length), motion === 'reduce' ? 0 : 6);
+        assert.deepEqual(await values.allTextContents(), ['0', '0', '0', '0', '0', '0 min']);
+      }, { reportMode: 'empty' });
+    }
     await check(browser, engine, 390, 'retry preserves scope and unknown remains unavailable', async page => {
       await page.goto(url(initialPath));
       await page.getByRole('alert').filter({ hasText: 'Synthetic activity read unavailable.' }).waitFor({ timeout: 20_000 });

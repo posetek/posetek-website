@@ -1,11 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { adminAccountResetPath, adminDirectoryPath, adminPlayerPath, adminPlayerReturn, adminPlannerPath, adminPlayerLinkFromReport, adminToolKey, adminToolPath, legacyOrganizationsPath, legacyAdminWorkspacePath, parseAdminDirectoryState, supportsAdminScope, validatedAdminReturn, workspaceReportSearch, workspaceReportRequest, withWorkspaceReport, directoryLevelOf, selectDirectoryScope } from "./adminNavigation";
+import { inboxRedirectPath, adminAccountResetPath,adminDirectoryPath, adminPlayerPath, adminPlayerReturn, adminPlannerPath, adminPlayerLinkFromReport, adminToolKey, adminToolPath, legacyOrganizationsPath, legacyAdminWorkspacePath, parseAdminDirectoryState, supportsAdminScope, validatedAdminReturn, workspaceReportSearch, workspaceReportRequest, withWorkspaceReport, directoryLevelOf, selectDirectoryScope } from "./adminNavigation";
 import { accountDestination } from "../../landing/account-entry";
 import { directoryWorkspacePaneOf } from "./adminNavigation";
 
 describe("list-first directory presentation", () => {
   it.each([["", "list"], ["?reportView=testing", "report"], ["?reportView=testing&reportMode=attention", "list"], ["?directoryPane=list&reportView=testing", "list"], ["?directoryPane=report", "report"], ["?directoryPane=invalid", "list"]])("restores the intended view for %s", (search, pane) => {
     expect(directoryWorkspacePaneOf(parseAdminDirectoryState(search))).toBe(pane);
+  });
+  it("keeps reminders at club and team scope, including on reload", () => {
+    for (const scope of ["orgId=club", "orgId=club&teamId=team"]) {
+      const query = "?" + scope + "&directoryPane=reminders";
+      const state = parseAdminDirectoryState(query);
+      expect(directoryWorkspacePaneOf(state)).toBe("reminders");
+      expect(parseAdminDirectoryState(adminDirectoryPath(state).split("?")[1])).toEqual(state);
+      expect(legacyAdminWorkspacePath(query)).toContain("directoryPane=reminders");
+    }
+    for (const scope of ["", "teamId=team", "orgId=club&directoryTab=staff", "orgId=club&directoryLookup=unassigned"]) {
+      expect(directoryWorkspacePaneOf(parseAdminDirectoryState("?" + scope + "&directoryPane=reminders"))).toBe("list");
+    }
   });
   it("retains a chosen pane through reload, player and planner returns", () => {
     const state = parseAdminDirectoryState("?orgId=club&teamId=team&directoryPane=list&reportView=testing&search=Ana&page=2");
@@ -133,6 +145,15 @@ describe("tool-specific queries", () => {
     expect(adminAccountResetPath("/admin/accounts/player/ana/results/sprint")).toBe("/admin/accounts");
     expect(adminAccountResetPath("/admin/device-performance/team-sessions/private-event")).toBe("/admin/device-performance");
     expect(adminAccountResetPath("/admin/programs")).toBe("/admin/programs");
+    expect(adminAccountResetPath("/admin/inbox")).toBe("/admin/inbox");
+  });
+  it("opens the Inbox from the former Schedule requests address, keeping only the sample preview", () => {
+    expect(adminToolKey("/admin/inbox")).toBe("inbox");
+    expect(inboxRedirectPath("")).toBe("/admin/inbox");
+    expect(inboxRedirectPath("?preview=1")).toBe("/admin/inbox?preview=1");
+    expect(inboxRedirectPath("?orgId=club&preview=1")).toBe("/admin/inbox?preview=1");
+    expect(inboxRedirectPath("?preview=0")).toBe("/admin/inbox");
+    expect(adminToolPath("/admin/inbox", "/admin/accounts", "?orgId=club&teamId=team&preview=1")).toBe("/admin/inbox?preview=1");
   });
 });
 

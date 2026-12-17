@@ -23,14 +23,17 @@ try {
       const usage = tabs.getByRole('tab', { name: 'Usage', exact: true });
       const journey = tabs.getByRole('tab', { name: 'Journey', exact: true });
       await usage.waitFor();
-      // Last in the row, after One-pager tracking where that is shown.
-      assert.deepEqual((await tabs.getByRole('tab').allTextContents()).slice(-3), ['Usage', 'One-pager tracking', 'Journey']);
+      const reminders = tabs.getByRole('tab', { name: 'Reminders', exact: true });
+      assert.deepEqual((await tabs.getByRole('tab').allTextContents()).slice(-4), ['Usage', 'One-pager tracking', 'Journey', 'Reminders']);
       await usage.focus();
       await page.keyboard.press('End');
-      assert(await journey.evaluate(node => node === document.activeElement));
+      assert(await reminders.evaluate(node => node === document.activeElement));
       await page.keyboard.press('ArrowRight');
       assert(await tabs.getByRole('tab').first().evaluate(node => node === document.activeElement));
       await page.keyboard.press('ArrowLeft');
+      assert(await reminders.evaluate(node => node === document.activeElement));
+      await page.keyboard.press('ArrowLeft');
+      assert(await journey.evaluate(node => node === document.activeElement));
       await page.keyboard.press('Enter');
       const panel = page.getByRole('tabpanel', { name: 'Journey' });
       await panel.getByText('5 players · 7 visits', { exact: true }).waitFor();
@@ -113,7 +116,7 @@ try {
       await panel.getByText('2 players · 3 visits', { exact: true }).waitFor();
       assert.equal(await panel.getByRole('table', { name: 'Players' }).getByRole('columnheader', { name: 'Team', exact: true }).count(), 0);
       // Without One-pager tracking (a team is selected), Journey follows Usage.
-      assert.deepEqual((await tabs.getByRole('tab').allTextContents()).slice(-2), ['Usage', 'Journey']);
+      assert.deepEqual((await tabs.getByRole('tab').allTextContents()).slice(-3), ['Usage', 'Journey', 'Reminders']);
       await page.goto(url('orgId=northfield&directoryPane=journey'));
       await panel.getByText('5 players · 7 visits', { exact: true }).waitFor();
       assert.equal(await panel.getByRole('table', { name: 'Players' }).getByRole('columnheader', { name: 'Team', exact: true }).count(), 1);
@@ -130,7 +133,7 @@ try {
       const reportTabs = reports.getByRole('tablist', { name: 'Directory and reporting views' });
       const reportPanel = reports.getByRole('tabpanel', { name: 'Journey' });
       await reportPanel.getByText('2 players · 2 visits', { exact: true }).waitFor();
-      assert.deepEqual((await reportTabs.getByRole('tab').allTextContents()).slice(-3), ['Usage', 'One-pager tracking', 'Journey']);
+      assert.deepEqual((await reportTabs.getByRole('tab').allTextContents()).slice(-4), ['Usage', 'One-pager tracking', 'Journey', 'Reminders']);
       const fromOnePager = reportPanel.getByRole('region', { name: 'From the one-pager' });
       await fromOnePager.waitFor();
       assert.deepEqual(await fromOnePager.locator('li').allTextContents(), ['Reports sent 33', 'Opened 3', 'Landed on Stats after opening 2', 'Clicked a button 1']);

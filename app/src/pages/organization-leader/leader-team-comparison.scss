@@ -1,0 +1,33 @@
+.pt-organization-leader .leader-team-comparison {
+  .insights-section-title { margin-bottom: 0; }
+  > p { margin: .3rem 0 .75rem; color: var(--tn-muted); font-size: .8rem; }
+  .leader-team-plot {
+    max-height: 24rem;
+    overflow: auto;
+    scrollbar-color: var(--tn-rule-strong) var(--tn-tint);
+  }
+  table {
+    width: 100%;
+    table-layout: fixed;
+    border-spacing: 0;
+    color: var(--tn-ink);
+    font-size: .82rem;
+    font-variant-numeric: tabular-nums;
+    text-align: left;
+  }
+  th, td { padding: .5rem clamp(.28rem, 1vw, .8rem); border-bottom: 1px solid var(--tn-rule); overflow-wrap: anywhere; }
+  th:first-child { width: 46%; }
+  tbody th { font-weight: 600; }
+  thead th {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    color: var(--tn-muted);
+    background: var(--tn-tint);
+    font-size: .76rem;
+  }
+  td { font-weight: 700; }
+  .leader-count-track { display: block; height: .35rem; margin-top: .2rem; background: var(--tn-tint); }
+  [data-leader-bar] { display: block; height: 100%; background: var(--tn-green); }
+  td:last-child [data-leader-bar] { background: #91ae74; box-shadow: inset 0 0 0 1px #607d4a; }
+}

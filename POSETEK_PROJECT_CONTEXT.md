@@ -1,3 +1,89 @@
+## Guardian workout reminder guide — December 16, 2026
+
+Production 6b2321f937173223268ff1a4 adds five public files under [team reminders](https://posetek.net/team-reminders/) for Vacaville United Soccer Club, Fremont Rush and James Logan High School. All previous bytes and the staff runtime are unchanged. The protected baseline contains 3,424 files with 48 recovery mappings. This release does not enable enrollment or dispatch. [Production receipt](docs/releases/receipts/TEAM_REMINDER_MATERIALS_PRODUCTION.json)
+
+## Isolated staff reminder test — December 16, 2026
+
+Production `6b22ff9bd26d73f1ebe5e292` adds a separate staff test for an authorized Admin. Staff replies stay in the Admin inbox. The test uses a server-issued permit and gives no additional family access. The serving runtime is `runtime/coach-staff-test-20261216` at `805947b`. The protected baseline contains 3,419 files with 43 local recovery mappings. [Production receipt](docs/releases/receipts/ISOLATED_STAFF_REMINDER_PRODUCTION.json)
+
+## Admin parent inbox — December 16, 2026
+
+Production `6b22fc58a5a9158ca623652a` adds the Vacaville parent inbox under Admin Messaging and retains the single-player controls from the preceding coach release. The server controls sending eligibility. The serving runtime is `runtime/admin-guardian-inbox-20261216` at `5db022f`. The protected baseline contains 3,373 files with 43 local recovery mappings. [Production receipt](docs/releases/receipts/ADMIN_PARENT_INBOX_PRODUCTION.json)
+
+## Signed-in reminder pilot — December 16, 2026
+
+Production `6b22fa7f0b343c7d67ce6e33` limits restricted coach reminders to one authorized player. The server controls sending eligibility. The serving runtime is `runtime/coach-sms-pilot-20261216` at `76b1184`. The protected baseline contains 3,347 files with 43 local recovery mappings. [Production receipt](docs/releases/receipts/COACH_REMINDER_PILOT_PRODUCTION.json)
+
+## Guardian workout reminder materials — December 11, 2026
+
+Production `6b1c57e98ed2b89d590d1e7a` serves the blank Vacaville guardian permission form and its SMS terms and privacy policy at [/guardian-sms/](https://posetek.net/guardian-sms/). It adds six static resources. The protected baseline contains 3,344 files with 43 local recovery mappings. [Production receipt](docs/releases/receipts/GUARDIAN_SMS_MATERIALS_PRODUCTION.json)
+
+## Every planned session on the leader calendar — December 11, 2026
+
+Production `6b1c2aefacd039ad52aafcaf` shows every planned session of a confirmed team program on the organization leader calendar, planned or delivered, and reads delivered players as a share of the team ("4 of 15 players"). It was built from the serving runtime `runtime/calendar-planned-20261211` (the previous runtime plus #232), not from main. Schedule version 4 of the backend reader was released first. The protected inventory contains 3,338 application files and 37 local recovery mappings. [Production receipt](docs/releases/receipts/LEADER_CALENDAR_ALL_PLANNED_PRODUCTION.json)
+
+## Signed-in coach reminder staging — December 10, 2026
+
+Production `6b1b27557f4f5cebf8d623a0` adds a reminder composer in Athlete Follow Up for signed-in Vacaville coaches. The server keeps family texting paused. No dispatch worker or sender credentials were activated. Staff testing remains separate. The protected inventory contains 3,335 application files and 37 local recovery mappings. [Production receipt](docs/releases/receipts/SIGNED_IN_COACH_REMINDERS_STAGED.json)
+
+## Weekly coach reminders — December 10, 2026
+
+Production `6b1b0e096c8ba74fbf9346d9` adds weekly reminders under Admin Accounts and Coach activity in the organization leader dashboard. The report separates staff tests from family outreach. The coach page and SMS sending controls remain unchanged. The protected inventory contains 3,325 application files and 37 local recovery mappings. [Production receipt](docs/releases/receipts/WEEKLY_COACH_REMINDERS_PRODUCTION.json)
+
+## Organization leader signup email choice — December 9, 2026
+
+Production `6b19fac35cbadff7ac64f747` allows a recipient to keep the prefilled email or choose a new dedicated email during an individually approved private signup. The chosen address is used for future sign-in to the assigned club. The protected inventory contains 3,301 application files and 37 local recovery mappings. [Production receipt](docs/releases/receipts/LEADER_SIGNUP_EMAIL_CHOICE_PRODUCTION.json)
+
+## Private organization leader signup links — December 9, 2026
+
+Production `6b19f37bc75f30b6c4b8c3b0` lets PoseTek Admin create private signup links for an organization leader. Each shared link is bound to its invited email and requires verification before the leader can open the club. The protected inventory contains 3,292 application files and 37 local recovery mappings. [Production receipt](docs/releases/receipts/LEADER_PRIVATE_SIGNUP_LINK_PRODUCTION.json)
+
+## Organization leader coach page time — December 9, 2026
+
+Production `6b19f17f470e0514b6483a10` shows Coach page time under Coach activity for both club and team views. The protected inventory contains 3,283 application files and 37 local recovery mappings. [Production receipt](docs/releases/receipts/LEADER_COACH_TIME_PRODUCTION.json)
+
+## Team calendar, change requests and Admin Inbox — December 8, 2026
+
+Production `6b18bff42a5954857726f9c2` serves both parts. Organization leaders land on a calendar for one team at a time: a month on wide screens and a week on phones, with team training and PoseTek sessions in different colours and each session opening its workouts. A box above the calendar sends PoseTek a note asking for a schedule change. Overview is the second tab.
+
+PoseTek Admin has an Inbox in place of Schedule requests. It lists coach schedule requests and leader notes together. Staff claim a request, release it or mark it complete, and the Inbox tab shows how many arrived since they last looked. That marker is kept per browser. Leaders receive workout content only for shared, unedited team builds; an individual or athlete-edited workout appears as “Individual session” with no content. [Production receipt](docs/releases/receipts/TEAM_CALENDAR_AND_INBOX_PRODUCTION.json)
+
+## PoseTek Admin Track Notes — December 7, 2026
+
+Production `6b174258ea45bded5a6f8a25` serves the green-and-white Track Notes design on the deployed Admin tools and the administrator’s Club overview. The protected inventory contains 3,230 application files and 37 local recovery mappings. [Production receipt](docs/releases/receipts/ADMIN_TRACK_NOTES_PRODUCTION.json) [Local preview instructions](app/scripts/admin-activity-fixtures/README.md)
+
+## Coach schedule requests and texting availability
+
+Signed-in coaches can ask PoseTek staff to review a schedule change. Staff review these requests in the Admin Inbox, which replaced Schedule requests on December 8. Team texting displays a coming-soon notice on coach reports. [Release receipt](docs/releases/receipts/COACH_SCHEDULE_REQUESTS_AND_TEXTING_STATUS_PRODUCTION.json)
+
+## Organization leader active players — December 6, 2026
+
+Production `6b160d3857f3251696dd7009` serves the expandable Active players list and readable report tabs at `/organization/leader`. The list follows the selected team and reporting period. The protected inventory contains 3,206 application files and 37 local recovery mappings. [Production receipt](docs/releases/receipts/ORGANIZATION_LEADER_ACTIVE_PLAYERS_PRODUCTION.json)
+
+## Organization leader dashboard — December 6, 2026
+
+Organization leaders sign in at `/organization/leader` to view their organization. The Schedule tab became the per-team calendar and the landing tab on December 8. PoseTek Admin provides a read-only organization preview. New-owner email invitations are pending mail setup and qualification. [Production receipt](docs/releases/receipts/ORGANIZATION_LEADER_DASHBOARD_PRODUCTION.json)
+
+## Signed-in coach follow-up — December 6, 2026
+
+[Production receipt](docs/releases/receipts/COACH_LIVE_FOLLOW_UP_PRODUCTION.json) for deployment `6b15fd381da87a58a68b2864`. Athlete Follow Up reads current sign-in, completion and timer evidence for the coach’s authorized roster. The signed-in page checks every minute while open. Testing and offline reports retain their publication snapshots.
+
+## Coach report opening and staff SMS policies — December 6, 2026
+
+The signed-in report opens Team Results first in production. The [staff SMS terms](https://posetek.net/staff-sms-terms) and [staff SMS privacy policy](https://posetek.net/staff-sms-privacy) are public. [Production receipt](docs/releases/receipts/COACH_RESULTS_AND_STAFF_SMS_POLICIES_PRODUCTION.json)
+
+After a team report loads, Team Results opens first. Closing it returns focus to the Team Results card on the report home. Coaches Input opens from its own card. The signed-in and standalone readers share this navigation.
+
+## Signed-in James Logan coach report — December 2, 2026
+
+The signed-in reader checks the coach’s current team grants before opening Schedule, Team Results, Coaches Input or Athlete Follow Up. The school rollout and its read-only metadata check are documented in [the coach schedule runbook](ops/club-organization/COACH_SCHEDULE_ROLLOUT.md). The named activation flow opens the verified school’s available team reports. The public synthetic demo has a separate release. [Website production receipt](docs/releases/receipts/SIGNED_IN_COACH_REPORT_PRODUCTION.json)
+
+## Coach Schedule demo — December 2, 2026
+
+The [public coach demo](https://posetek-coach-demo-839600313930.us-east1.run.app/) runs on its own origin. Schedule shows the selected team's week and expands a session to show the assigned players and their completion status. The two sample rosters and their assignments come from the demo generator.
+
+From `app/`, run `node scripts/build-coach-demo.mjs <empty-output-directory>` to build the single-file demo. The static [demo host](app/scripts/coach-demo-host/) serves that file and blocks outgoing app connections. For release, verify the generated page matches the reviewed artifact, test a tagged Cloud Run revision on desktop and phone, then promote the verified revision on the existing demo service.
+
 ## Players and Coaches website — November 27, 2026
 
 The public Players page follows a recorded sprint into a sample player’s development pathway and Figure-8 workout. The Coaches page follows a recorded dribble into a sample team report with six tests. Coaches can compare the squad with club age groups, open a player’s assigned drill, review logged workout minutes and compare retests. [Players](https://posetek.net/) · [Coaches](https://posetek.net/coaches/) · [Workout-time dashboard](https://posetek.net/coaches/#workout-time)
@@ -67,6 +153,10 @@ No source push, merge, production promotion, family send or native build is incl
 example draft requires exact artifact review and hosted acceptance before the user tests it.
 
 # PoseTek website project context
+
+## Staff SMS pilot policies — December 6, 2026 source candidate
+
+The public routes `/staff-sms-terms` and `/staff-sms-privacy` render the previously approved [staff pilot terms and SMS privacy wording](https://github.com/posetek/posetek-website/blob/f3648d6e3b4538aac026521f1604a28192d75928/docs/staff-sms/program.md) as standalone HTML. Both cover the single-reminder adult staff pilot. Verify both routes on the published site after the scoped website release and before using them in a carrier filing.
 
 ## App Store privacy policy — local candidate, November 19, 2026
 

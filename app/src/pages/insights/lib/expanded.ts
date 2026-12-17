@@ -133,7 +133,7 @@ export function weeklySeries<T extends { date: string }>(days: T[], fields: (key
   }
   return { labels: [...weeks.keys()].map(shortDate), values: fields.map((_, index) => [...weeks.values()].map(row => row[index])) };
 }
-export function platformSlices(usage: ExpandedInsights["usage"]) {
+export function platformSlices(usage: Pick<ExpandedInsights["usage"], "webMinutes" | "iosMinutes" | "overlapMinutes">) {
   return [{ key: "web", label: "Website only", value: Math.max(0, usage.webMinutes - usage.overlapMinutes) }, { key: "ios", label: "iOS app only", value: Math.max(0, usage.iosMinutes - usage.overlapMinutes) }, { key: "both", label: "Both at once", value: Math.max(0, usage.overlapMinutes) }];
 }
 export function expandedFailureMessage(error: unknown) {

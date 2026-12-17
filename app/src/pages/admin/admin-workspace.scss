@@ -42,6 +42,7 @@
     padding: 20px 12px 24px; background: var(--workspace-forest); color: #e5eee8;
     color-scheme: dark; scrollbar-width: thin; scrollbar-color: #527461 transparent;
   }
+  .admin-workspace__rail .admin-workspace__review-count { margin-left: auto; flex-shrink: 0; min-width: 24px; padding: 2px 6px; border-radius: 6px; background: #fff5d6; color: #76530c; font-size: 12px; font-weight: 600; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
   .admin-workspace__rail-intro { display: none; }
   .admin-workspace__nav-group + .admin-workspace__nav-group { margin-top: 16px; }
   .admin-workspace__nav-group h2 {
@@ -129,7 +130,8 @@
       // The close button needs to receive focus as soon as the drawer opens.
       transition-property: transform;
     }
-    .admin-workspace__rail-intro {
+    .admin-workspace__rail .admin-workspace__review-count { margin-left: auto; flex-shrink: 0; min-width: 24px; padding: 2px 6px; border-radius: 6px; background: #fff5d6; color: #76530c; font-size: 12px; font-weight: 600; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
+  .admin-workspace__rail-intro {
       display: flex; align-items: center; justify-content: space-between; gap: 16px;
       margin: 0 0 16px; padding: 0 0 8px 12px; border-bottom: 1px solid #355748;
     }

@@ -1,0 +1,181 @@
+{
+  "scope": "Expandable and searchable active player names under Overview → Players, and readable dashboard tabs for organization leaders and the read-only Admin preview.",
+  "source": {
+    "website": "https://github.com/posetek/posetek-website/pull/215",
+    "websiteMerge": "7d2ba7cafc6044b1825aa832a241a107e1c780de",
+    "backend": "https://github.com/posetek/posetek-backend/pull/251",
+    "backendMerge": "a6c7733ce651b822ffee0db98f6cebfeeeb6efd9"
+  },
+  "runtime": {
+    "previous": "646039f4efc32ad81c62ab5b2df3adfb35eb3753",
+    "branch": "runtime/leader-active-20261206",
+    "head": "a23f96e6946d76bd5bdcc7e419570ae54e78a56c"
+  },
+  "deployment": {
+    "previous": "6b1600bb836de17e7738fb51",
+    "draft": "6b160cab2801bdbcfc28cce3",
+    "id": "6b160d3857f3251696dd7009",
+    "publishedAt": "2026-12-07T01:34:49.425Z"
+  },
+  "artifacts": {
+    "providerRecords": 3209,
+    "protectedApplicationFiles": 3206,
+    "localRecoveryMappings": 37,
+    "changed": [
+      "/application.html"
+    ],
+    "added": [
+      "/_astro/ApplicationRoot.75397d14bd8d.js",
+      "/_astro/OrganizationLeaderEntry.CmTyFBvo.js",
+      "/_astro/OrganizationLeaderEntry.DmlTK2fz.css",
+      "/_astro/SupportPage.75397d14bd8d.js"
+    ],
+    "inventorySha256": "a86cab255f0171539e689a592fef51fb295e9c5b457168ffcc45263f486c7b8d",
+    "applicationSha256": "e4ee0c2330363c2856d0f7be644299d4ba067cd90be923fe1940b8a5b58b6255",
+    "platformConfigSha1": "4bcca06bfbccc5916777df2a1e25d23987f73cc3",
+    "dependencyChanges": {
+      "ApplicationRoot.fff454f8fb10.js": "ApplicationRoot.75397d14bd8d.js",
+      "OrganizationLeaderEntry.OfMdrS2h.js": "OrganizationLeaderEntry.CmTyFBvo.js",
+      "OrganizationLeaderEntry.iaE-kovh.css": "OrganizationLeaderEntry.DmlTK2fz.css",
+      "SupportPage.fff454f8fb10.js": "SupportPage.75397d14bd8d.js"
+    }
+  },
+  "backendRelease": {
+    "function": "getOrganizationLeaderReport",
+    "version": 2,
+    "state": "ACTIVE",
+    "runtime": "45a8cdc97f17bb285a03108970d90f97907a69cd",
+    "sourceSha256": "8c4b6257ab2a6249ba1d9455f5a4f91543e4dc59bf2d46a8ab822a9ffb4d8d42"
+  },
+  "verification": {
+    "browsers": [
+      "chromium",
+      "webkit"
+    ],
+    "routes": [
+      "/organization/leader",
+      "/organization/leader/invite",
+      "/organization/leader?view=schedule&week=2026-12-14",
+      "/admin/accounts",
+      "/admin/schedule-requests",
+      "/coach-report",
+      "/kickai.html",
+      "/join",
+      "/organization",
+      "/insights",
+      "/coach-join",
+      "/signin",
+      "/application.html",
+      "/coaches/",
+      "/",
+      "/feedback",
+      "/report/",
+      "/staff-sms-privacy",
+      "/staff-sms-terms"
+    ],
+    "responsePoliciesCompared": [
+      "/",
+      "/admin/accounts",
+      "/admin/schedule-requests",
+      "/coach-join",
+      "/coach-report",
+      "/coaches/",
+      "/feedback",
+      "/join",
+      "/kickai.html",
+      "/organization/leader",
+      "/organization/leader/invite",
+      "/report/",
+      "/signin"
+    ],
+    "syntheticSessions": [
+      {
+        "label": "chromium-1280",
+        "width": 1280,
+        "log": [
+          {
+            "role": "owner",
+            "localSearchAndPagingRequests": 0,
+            "activePreview": 3,
+            "expandedPage": 25,
+            "org": 36,
+            "allTime": 60,
+            "team": 12,
+            "missing": true,
+            "empty": true,
+            "legacy": true
+          },
+          {
+            "role": "admin",
+            "localSearchAndPagingRequests": 0,
+            "activePreview": 3,
+            "expandedPage": 25,
+            "org": 36,
+            "allTime": 60,
+            "team": 12,
+            "missing": true,
+            "empty": true,
+            "legacy": true
+          }
+        ]
+      },
+      {
+        "label": "webkit-390",
+        "width": 390,
+        "log": [
+          {
+            "role": "owner",
+            "localSearchAndPagingRequests": 0,
+            "activePreview": 3,
+            "expandedPage": 25,
+            "org": 36,
+            "allTime": 60,
+            "team": 12,
+            "missing": true,
+            "empty": true,
+            "legacy": true
+          },
+          {
+            "role": "admin",
+            "localSearchAndPagingRequests": 0,
+            "activePreview": 3,
+            "expandedPage": 25,
+            "org": 36,
+            "allTime": 60,
+            "team": 12,
+            "missing": true,
+            "empty": true,
+            "legacy": true
+          }
+        ]
+      }
+    ],
+    "tabContrast": [
+      {
+        "browser": "chromium",
+        "states": 48,
+        "minimumRatio": 6.14
+      },
+      {
+        "browser": "webkit",
+        "states": 48,
+        "minimumRatio": 6.14
+      }
+    ],
+    "lateResponses": "In Chromium and WebKit, reports finishing after a team change could not restore the previous team’s player names.",
+    "sourceChecks": "All six website PR checks and 3,202 website tests passed.",
+    "runtimeChecks": {
+      "leaderSuitePassed": 47,
+      "fullSuitePassed": 2763,
+      "preExistingFailures": [
+        "src/pages/admin/views/AdminReportingCards.test.tsx > participation and usage cards > keeps a part week honest when coverage is partial or a value is missing",
+        "src/pages/admin/views/AdminReportingCards.test.tsx > participation and usage cards > makes partial coverage visible and does not compare snapshots with incomplete coverage",
+        "src/pages/admin/views/AdminReportingCards.test.tsx > participation and usage cards > shows the whole previous week and no change arrow for a part week"
+      ],
+      "comparison": "The three Admin reporting-card assertions also failed in the immediately preceding serving runtime."
+    }
+  },
+  "onboarding": "The Vacaville owner did not have an active leader grant at release. The signed-in owner and read-only Admin UI were exercised with synthetic profiles. New-owner invitation delivery is tracked separately.",
+  "ownerUrl": "https://posetek.net/organization/leader",
+  "previousDeployId": "6b1600bb836de17e7738fb51"
+}

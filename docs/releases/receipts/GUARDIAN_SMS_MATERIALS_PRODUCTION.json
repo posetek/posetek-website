@@ -1,0 +1,85 @@
+{
+  "scope": "Public guardian text permission for Vacaville workouts.",
+  "source": {
+    "pullRequest": "https://github.com/posetek/posetek-website/pull/234",
+    "reviewedHead": "aa11996ce2abdc2aad8c329d022e1478644e07e0",
+    "merge": "670c8d62e2c5e4ad425458ba0070362864edaf51"
+  },
+  "deployment": {
+    "previous": "6b1c2aefacd039ad52aafcaf",
+    "draft": "6b1c57e98ed2b89d590d1e7a",
+    "id": "6b1c57e98ed2b89d590d1e7a",
+    "publishedAt": "2026-12-11T20:12:43.942Z",
+    "method": "Six static assets added to the current inventory. The verified draft was promoted."
+  },
+  "assets": {
+    "previous": 3341,
+    "published": 3347,
+    "added": [
+      "/guardian-sms/index.html",
+      "/guardian-sms/terms/index.html",
+      "/guardian-sms/privacy/index.html",
+      "/guardian-sms/style.css",
+      "/guardian-sms/consent.pdf",
+      "/guardian-sms/consent.png"
+    ],
+    "changed": [],
+    "removed": [],
+    "protected": 3344,
+    "recoveryMappings": 43,
+    "platformConfigSha1": "4bcca06bfbccc5916777df2a1e25d23987f73cc3"
+  },
+  "verification": {
+    "verifiedUtc": "2026-12-11T20:14:41.378200+00:00",
+    "inventorySha256": "e4f4fd82c62410b6c913922739acbf447170ce122389a2d760266a45c4232e56",
+    "previousInventorySha256": "bde9f82bb67803f54b0a394719cadb38f5f706945748e5bb78a4c7424ab59ba9",
+    "protectedRoutes": 18,
+    "assetsAndCleanRoutes": {
+      "/guardian-sms/index.html": {
+        "sha256": "5388d797a29b9227ed342a41883b4d8f7f9b16e6212b7eaf1a026bb439e468d9",
+        "bytes": 3024,
+        "type": "text/html"
+      },
+      "/guardian-sms/terms/index.html": {
+        "sha256": "3ad4c48d3a7dc5f55c73782279ecfbf3de2ad57b2581eccbf2f4ff4006f9cb05",
+        "bytes": 2353,
+        "type": "text/html"
+      },
+      "/guardian-sms/privacy/index.html": {
+        "sha256": "a1b596cc3c6dcf4a6896c5481d0f19c31de1c6b3af955ea2ce4b554cbdda067b",
+        "bytes": 2363,
+        "type": "text/html"
+      },
+      "/guardian-sms/style.css": {
+        "sha256": "a3f2a58d3af383a4a96ac9b8429e8cd92b6c4716d01539378247681b45e5aed9",
+        "bytes": 2735,
+        "type": "text/css"
+      },
+      "/guardian-sms/consent.pdf": {
+        "sha256": "3c017fd528b4bc1b79b4d7d88e0c4dda17825cf687ebf1d4bed6a7abf35e539b",
+        "bytes": 152669,
+        "type": "application/pdf"
+      },
+      "/guardian-sms/consent.png": {
+        "sha256": "810ced653f759024e2773774566d0a16abc232b1901a9fbb4a16000686d2ccbd",
+        "bytes": 123020,
+        "type": "image/png"
+      },
+      "/guardian-sms/": {
+        "sha256": "5388d797a29b9227ed342a41883b4d8f7f9b16e6212b7eaf1a026bb439e468d9",
+        "bytes": 3024,
+        "type": "text/html"
+      },
+      "/guardian-sms/terms/": {
+        "sha256": "3ad4c48d3a7dc5f55c73782279ecfbf3de2ad57b2581eccbf2f4ff4006f9cb05",
+        "bytes": 2353,
+        "type": "text/html"
+      },
+      "/guardian-sms/privacy/": {
+        "sha256": "a1b596cc3c6dcf4a6896c5481d0f19c31de1c6b3af955ea2ce4b554cbdda067b",
+        "bytes": 2363,
+        "type": "text/html"
+      }
+    }
+  }
+}

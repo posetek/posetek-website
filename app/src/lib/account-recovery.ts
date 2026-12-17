@@ -33,7 +33,7 @@ export function recoveryError(error: unknown): string {
 export function recoveryStatus(status: string): string {
   return ({ new: "New request", in_review: "Identity review", link_ready: "Link created · awaiting sharing", link_shared: "Link shared · awaiting password update", reset_completed: "Password updated · sign-in not confirmed", confirmed: "Sign-in confirmed", needs_review: "Needs PoseTek review", closed: "Closed", expired: "Recovery link expired", revoked: "Recovery link revoked", processing: "Password update being checked" } as Record<string, string>)[status] || "Needs review";
 }
-export function canManagePlayerRecovery(role: string | undefined): boolean { return role === "admin" || role === "manager"; }
+export function canManagePlayerRecovery(role: string | undefined): boolean { return role === "admin" || role === "manager" || role === "leader"; }
 export interface RecoverySelection { uid: string | null; organizationId: string; playerId: string; revision: number }
 /** Every late response must still belong to the same account, selection and operation lifetime. */
 export function recoverySelectionIsCurrent(expected: RecoverySelection, actual: RecoverySelection): boolean {

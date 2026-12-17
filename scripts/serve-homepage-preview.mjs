@@ -27,6 +27,9 @@ return createServer(async (req, res) => {
     } else if (pathname === '/coaches' || pathname === '/coaches/' || pathname === '/coaches/index.html') {
       root = marketingRoot;
       filePath = '/coaches/index.html';
+    } else if (/^\/staff-sms-(terms|privacy)(?:\.html|\/)?$/.test(pathname)) {
+      root = marketingRoot;
+      filePath = pathname.replace(/(?:\.html|\/)?$/, '.html');
     } else if (pathname.startsWith('/marketing/assets/')) {
       root = marketingRoot;
       filePath = resolve(marketingRoot) === resolve(referenceRoot) ? pathname : pathname.slice('/marketing'.length);

@@ -164,6 +164,8 @@ const RETURN_TO_ALLOWED_PATHS = new Set([
   "/admin/access",
   "/admin/user-issues",
   "/admin/feedback",
+  "/admin/schedule-requests",
+  "/admin/inbox",
   "/feedback",
   "/feedback/",
   "/feedback.html",
@@ -175,6 +177,8 @@ const RETURN_TO_ALLOWED_PATHS = new Set([
   "/drills/dribbling",
   "/join",
   "/organization",
+  "/organization/leader",
+  "/coach-report",
   "/programs",
   "/insights",
 ]);

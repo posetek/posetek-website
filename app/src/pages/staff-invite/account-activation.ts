@@ -84,7 +84,8 @@ export async function activateManagedAccount<U extends ActivationUser>(link: Acc
   if (link.status !== "ready") throw new Error("Sign in to check this account. Ask PoseTek if access is still unavailable.");
   const setsPassword = link.accountMode === "new" || link.purpose === "account_recovery";
   if (setsPassword ? !password || password.length < 8 || password.length > 128 : password !== undefined) throw new Error(setsPassword ? "Choose a password between 8 and 128 characters." : "Sign in with your existing password to activate this account.");
-  if (!setsPassword && deps.currentUser()?.uid !== link.targetUID) throw new Error("Sign in with the account named on this access link.");
+  const currentUser = deps.currentUser();
+  if (currentUser ? currentUser.uid !== link.targetUID : !setsPassword) throw new Error("Sign in with the account named on this access link.");
   let recovered = false;
   try {
     const result = await deps.complete(code, password);

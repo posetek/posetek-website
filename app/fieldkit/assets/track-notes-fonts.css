@@ -1,0 +1,21 @@
+@font-face {
+  font-family: "Manrope";
+  src: url("./manrope-600.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400 650;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Manrope";
+  src: url("./manrope-800.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 700 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Montagu Slab";
+  src: url("./montagu-slab-700.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 700 900;
+  font-display: swap;
+}

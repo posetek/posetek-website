@@ -31,7 +31,7 @@ describe("staff access link privacy", () => {
 
 function setup(email = "coach@example.test", verified = true) {
   const user: AccessUser & { sendEmailVerification: ReturnType<typeof vi.fn> } = { uid: "user", reload: vi.fn(async () => {}), getIdTokenResult: vi.fn(async () => ({ claims: { email, email_verified: verified } })), sendEmailVerification: vi.fn() };
-  const deps = { isCurrent: vi.fn(() => true), context: vi.fn<AccessDependencies["context"]>(async () => ({ role: "none", organization: null })), coach: vi.fn<AccessDependencies["coach"]>(async () => null), player: vi.fn<AccessDependencies["player"]>(async () => null) };
+  const deps = { leader: vi.fn<AccessDependencies["leader"]>(async () => ({ role: "none" })), isCurrent: vi.fn(() => true), context: vi.fn<AccessDependencies["context"]>(async () => ({ role: "none", organization: null })), coach: vi.fn<AccessDependencies["coach"]>(async () => null), player: vi.fn<AccessDependencies["player"]>(async () => null) };
   return { user, deps };
 }
 describe("fresh account entry authority", () => {
@@ -80,6 +80,21 @@ describe("fresh account entry authority", () => {
     if (step === "coach") deps.coach.mockImplementation(async () => { current = false; return null; });
     if (step === "player") deps.player.mockImplementation(async () => { current = false; return null; });
     await expect(resolveAccountAccess(user, deps)).rejects.toThrow("sign-in changed");
+  });
+  it("opens a dedicated leader grant without probing legacy player or coach profiles", async () => {
+    const { user, deps } = setup();
+    deps.leader.mockResolvedValue({ role: "leader", organizationId: "club", organizationName: "Club" });
+    expect(await resolveAccountAccess(user, deps)).toEqual({ kind: "active", role: "leader", organizationId: "club", organizationName: "Club" });
+    expect(deps.coach).not.toHaveBeenCalled();
+  });
+  it("keeps established identity routes available when leader lookup is offline and retries unlinked accounts", async () => {
+    const { user, deps } = setup();
+    deps.leader.mockRejectedValue(new Error("leader lookup unavailable"));
+    deps.coach.mockResolvedValueOnce({ data: () => ({}) });
+    expect(await resolveAccountAccess(user, deps)).toEqual({ kind: "active", role: "independent" });
+    deps.player.mockResolvedValueOnce({ id: "p1" });
+    expect(await resolveAccountAccess(user, deps)).toEqual({ kind: "active", role: "player", playerId: "p1" });
+    await expect(resolveAccountAccess(user, deps)).rejects.toThrow("leader lookup unavailable");
   });
   it("requires same UID and current exact role/org after an activation", () => {
     const link = { targetUID: "user", purpose: "staff_activation" as const, role: "coach" as const, organizationId: "club" };

@@ -1,0 +1,104 @@
+{
+  "scope": "Team-scoped coach schedule change requests, PoseTek staff review, stable coach team switching and unavailable family texting controls",
+  "sources": [
+    {
+      "pr": "https://github.com/posetek/posetek-website/pull/204",
+      "head": "da08ae822dc9006d750585db4287d6e2fc04edfa",
+      "headCI": "https://github.com/posetek/posetek-website/actions/runs/47238116081",
+      "merge": "bb072b18d85732e3446760dc73bc06649bf920a1",
+      "combinedMainRunsAtPromotion": [
+        {
+          "conclusion": "",
+          "headSha": "bb072b18d85732e3446760dc73bc06649bf920a1",
+          "status": "in_progress",
+          "url": "https://github.com/posetek/posetek-website/actions/runs/47241297412"
+        },
+        {
+          "conclusion": "cancelled",
+          "headSha": "bb072b18d85732e3446760dc73bc06649bf920a1",
+          "status": "completed",
+          "url": "https://github.com/posetek/posetek-website/actions/runs/47240024216"
+        }
+      ]
+    },
+    {
+      "pr": "https://github.com/posetek/posetek-website/pull/205",
+      "head": "fa703b03adf8793b8097cac475fd2bb80c36b64f",
+      "headCI": "https://github.com/posetek/posetek-website/actions/runs/47238545568",
+      "merge": "411e8fff96c8b24f4f1afb2da0ea1c701e00e66d",
+      "combinedMainRunsAtPromotion": [
+        {
+          "conclusion": "",
+          "headSha": "bb072b18d85732e3446760dc73bc06649bf920a1",
+          "status": "in_progress",
+          "url": "https://github.com/posetek/posetek-website/actions/runs/47241297412"
+        },
+        {
+          "conclusion": "cancelled",
+          "headSha": "bb072b18d85732e3446760dc73bc06649bf920a1",
+          "status": "completed",
+          "url": "https://github.com/posetek/posetek-website/actions/runs/47240024216"
+        }
+      ]
+    }
+  ],
+  "scheduleBackend": {
+    "source": "https://github.com/posetek/posetek-backend/pull/239",
+    "mainMerge": "f451fe462a2b3854739b0e806375271d2e18b8c5"
+  },
+  "runtime": {
+    "previous": "1f5ade8234144583585284b8f140d39c760f1d33",
+    "head": "ca42345c3d004b8ee8b8dad7ca750aaf78352a0c",
+    "branch": "runtime/coach-schedule-texting-status-20261203"
+  },
+  "deployment": {
+    "previous": "6b10d4ea75a045188a148c37",
+    "id": "6b120c9ad3a27e27546c5bc1",
+    "publishedAt": "2026-12-04T01:20:37.818Z"
+  },
+  "artifacts": {
+    "inventorySha256": "c94684eb8fe0e60f55a8d6431033f6f5f4d94edfb924764f285a7f9bfe2a28ee",
+    "artifactSha256": "821bbd2fb33e7cff0b7f4059b49277a54ee8e2cf3f5b7a9c574b89ea66b56eac",
+    "applicationSha256": "3797d2efd07191f38ab42ea3f0928c812f5e2b0042cebc3fdb5d0c53ab1e9d34",
+    "priorProviderRecords": 3073,
+    "providerRecords": 3105,
+    "changedPriorFiles": [
+      "/application.html"
+    ],
+    "retained": 3072,
+    "configSha1": "696de7c78bf08055ee4eeba3acd0da89a24f9cab",
+    "addedHashedAssets": 32,
+    "protectedFiles": 3102,
+    "localRecoveryMappings": 37
+  },
+  "qualification": {
+    "hostedBrowsers": [
+      "chromium",
+      "webkit"
+    ],
+    "hostedRoutes": [
+      "/admin/schedule-requests",
+      "/coach-report",
+      "/kickai.html",
+      "/join",
+      "/organization",
+      "/insights",
+      "/coach-join",
+      "/signin",
+      "/application.html",
+      "/coaches/",
+      "/",
+      "/feedback",
+      "/report/"
+    ],
+    "syntheticAccountChecks": "Desktop Chromium and phone WebKit verified both team tabs, disabled family texting with no reminder calls, selected-team feedback receipt and retry, all four stable dialogs including delayed and denied team-report reads, and manual staff review and readback.",
+    "combinedMainSuitePassed": 3169,
+    "standalonePackagingAndBrowserChecks": 10,
+    "servingRuntimeSuite": {
+      "passed": 2681,
+      "priorKnownFailures": 3,
+      "suite": "AdminReportingCards weekly coverage expectations identical to prior serving runtime"
+    },
+    "livePageChecks": "Signed-out page checks only. The synthetic coach demo is deployed separately."
+  }
+}
