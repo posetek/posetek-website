@@ -25,6 +25,15 @@ outside the approved change. The latest production receipt below identifies the 
 also use the current published deploy to carry forward the app and sign-in
 entry. Keep `[skip netlify]` on every source and receipt merge.
 
+## Player invitation app download — December 17, 2026
+
+Production `6b243fbb843b06d5315c5b66` offers the [PoseTek iPhone app](https://apps.apple.com/app/id6744976472)
+or web access after [personal player-code signup](docs/features/PLAYER_INVITATION_LINKS.md)
+or a player password sign-in from a code. Ordinary sign-in and restored sessions
+are unchanged. Preserve the isolated sign-in entry, all seven dependencies and
+the existing application runtime `17a28e02`. The protected baseline contains
+3,462 files and 49 local recovery mappings. [Production receipt](docs/releases/receipts/PLAYER_APP_DOWNLOAD_PRODUCTION.json)
+
 ## Parent phone verification examples — December 16, 2026
 
 Production `6b23361217d13705f1a6cfbd` updates the [team reminders guide](https://posetek.net/team-reminders/), terms and privacy pages and adds a static blank example for carrier review. The private phone flow remains inactive. The previous application and sign-in runtime are unchanged. The protected baseline contains 3,460 files with 49 local recovery mappings. [Production receipt](docs/releases/receipts/GUARDIAN_VERIFICATION_MATERIALS_PRODUCTION.json)

@@ -1,7 +1,7 @@
 {
-  "deploymentId": "6b23361217d13705f1a6cfbd",
+  "deploymentId": "6b243fbb843b06d5315c5b66",
   "sourceCommit": null,
-  "url": "https://6b23361217d13705f1a6cfbd--posetek.netlify.app",
+  "url": "https://6b243fbb843b06d5315c5b66--posetek.netlify.app",
   "applicationPath": "/application.html",
   "platformConfig": {
     "path": "/netlify.toml",
@@ -7971,6 +7971,11 @@
       "size": 88075
     },
     {
+      "path": "/_astro/playersigninroot.cimriemu.css",
+      "sha": "ba32b2909072ba4478979d8d9b9f4b9fc382060a",
+      "size": 39431
+    },
+    {
       "path": "/_astro/playersigninroot.d8q9pgrj.css",
       "sha": "efc2a2eb9d81e3ebe6ad0cb39f4d57a280ae38dc",
       "size": 38780
@@ -7979,6 +7984,11 @@
       "path": "/_astro/playersigninroot.dewpsdup.js",
       "sha": "9413ebd8d528c3a5a4274071d2bc9db7f03394e5",
       "size": 97761
+    },
+    {
+      "path": "/_astro/playersigninroot.dtzdozmm.js",
+      "sha": "585e97cf844df5a17ddbfdd0159f8953ac46594c",
+      "size": 99788
     },
     {
       "path": "/_astro/playerstationtiming.bs1u1cti.js",
@@ -16542,7 +16552,7 @@
     },
     {
       "path": "/player-signin.html",
-      "sha": "81fa10271024a6cec59223d8b78f6ecec72dee1a",
+      "sha": "5a4e48a6edc93c014c7a099cdc4ad792ca366157",
       "size": 6604
     },
     {

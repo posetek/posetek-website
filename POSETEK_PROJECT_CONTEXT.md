@@ -1,11 +1,11 @@
-## Player invitation app download — December 17, 2026 (source only)
+## Player invitation app download — December 17, 2026
 
-After a personal player code is redeemed or a player signs in with a password
-from an invitation, the [signup flow](docs/features/PLAYER_INVITATION_LINKS.md)
-offers the [iPhone app](https://apps.apple.com/app/id6744976472) and a web
-continuation. Ordinary sign-in and restored sessions keep their destinations.
-The isolated sign-in entry needs a separate reviewed release. The existing
-private report reader and its TestFlight links remain unchanged.
+Production `6b243fbb843b06d5315c5b66` offers the [PoseTek iPhone app](https://apps.apple.com/app/id6744976472)
+or web access after [personal player-code signup](docs/features/PLAYER_INVITATION_LINKS.md)
+or a player password sign-in from a code. Ordinary sign-in and restored sessions
+are unchanged. Preserve the isolated sign-in entry, all seven dependencies and
+the existing application runtime `17a28e02`. The protected baseline contains
+3,462 files and 49 local recovery mappings. [Production receipt](docs/releases/receipts/PLAYER_APP_DOWNLOAD_PRODUCTION.json)
 
 ## Parent phone verification examples — December 16, 2026
 

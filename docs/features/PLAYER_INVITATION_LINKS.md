@@ -50,7 +50,7 @@ for a retry in the same open page; it is not deleted blindly. Account switches
 are checked before claiming and before navigation. No existing signed-in account
 is silently replaced or given a second athlete profile.
 
-## App download after signup (source only, December 17, 2026)
+## App download after signup (live December 17, 2026)
 
 The download choice follows successful personal-code signup, including manual
 entry, or a resolved player's password sign-in after typing or opening a code. Existing
@@ -66,12 +66,11 @@ access keep their current behavior.
   destination. The choice has no timer. A changed account or new invitation
   clears the pending destination. Only new accounts see the verification reminder.
 
-Release the isolated `/signin` document and its complete asset set, including
-the lazy QR script, using the [serving sign-in source and shell](../releases/receipts/GUARDIAN_ENROLLMENT_PRODUCTION.json)
-as the starting point. Verify against the current published inventory before
-promotion. Preserve the application, separate report reader, guardian flow and
-routing. Roll back by restoring the verified predecessor. No personal codes
-need to be reissued.
+The [production release](../releases/receipts/PLAYER_APP_DOWNLOAD_PRODUCTION.json)
+keeps the original sign-in document and updates its script and stylesheet.
+Preserve all seven dependencies, including the existing QR script. No personal
+codes need to be reissued. When many players share one network, stagger signups.
+Prefilled invitations can check a code both on opening the link and on submission.
 
 ## Service and privacy boundary
 
