@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { readFileSync } from "node:fs";
 import FeedPage, { ActivityCard, SharingSettings } from "./FeedPage";
-import { createSocialApi } from "./api";
+import { createSocialApi, ownerStillHasFeedAccess } from "./api";
 import { socialCallableNames } from "./contracts";
 import type { SocialActivity, SocialRequests, SocialResponses, SocialCallableName } from "./contracts";
 import { accessRevoked, completedVideoReview, moderationActions, commentCountText, formatMeasurement, initials, mergeActivities, openReportAge } from "./model";
@@ -369,6 +369,22 @@ describe("moderation decisions", () => {
       { played: ranges() }, { played: ranges([8, 10]) }, { played: ranges([0, 8]) },
       { played: ranges([0, 1], [9, 10]) },
     ]) expect(completedVideoReview({ ...video, ...invalid }, false)).toBe(false);
+  });
+
+  it("limits owner preview denials to one card only after confirming the same active viewer", async () => {
+    const denied = { code: "functions/permission-denied" };
+    const invoke = vi.fn().mockResolvedValueOnce({ data: { uid: "user-1", enabled: true } })
+      .mockResolvedValueOnce({ data: { uid: "user-1", enabled: false } })
+      .mockResolvedValueOnce({ data: { uid: "other", enabled: true } })
+      .mockRejectedValueOnce(new Error("Offline"));
+    const api = createSocialApi({ httpsCallable: () => invoke });
+    const check = (error: unknown) => ownerStillHasFeedAccess(error, "user-1", "club", api);
+    expect(await check({ code: "functions/unauthenticated" })).toBe(false);
+    expect(await check({ code: "functions/failed-precondition" })).toBe(false);
+    expect(invoke).not.toHaveBeenCalled();
+    expect(await check(denied)).toBe(true);
+    expect(invoke).toHaveBeenCalledExactlyOnceWith({ organizationId: "club" });
+    for (let i = 0; i < 3; i++) expect(await check(denied)).toBe(false);
   });
 
   it("keeps stale review errors local and still clears data on lost access", () => {

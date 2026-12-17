@@ -2,7 +2,7 @@
 import * as React from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { auth } from "../../lib/firebase";
-import { callSocial } from "./api";
+import { callSocial, ownerStillHasFeedAccess } from "./api";
 import { accessRevoked, completedVideoReview, moderationActions, formatMeasurement, mergeActivities, initials, formatDate, commentCountText, openReportAge } from "./model";
 import PlayerShell, { playerTabPath } from "../athlete-portal/player/PlayerShell";
 import { communityPanel, communityPanelPath, communityPersonPath } from "./navigation";
@@ -286,11 +286,11 @@ function CommunityView({ embedded = false, organizationId: workspaceOrganization
     location.pathname
   ]); /* oxlint-enable react/set-state-in-effect */
   /* oxlint-enable react-hooks/exhaustive-deps */
-  const onAccessError = React.useCallback(error => {
+  const onAccessError = React.useCallback((error, deniedActivityId) => {
     if (!accessRevoked(error)) return;
     ++feedRequest.current;
-    setActivities([]);
-    setCursor(null);
+    setActivities(current => deniedActivityId ? current.filter(card => card.id !== deniedActivityId) : []);
+    if (!deniedActivityId) setCursor(null);
     setLoading(false);
     setError(error.message);
   }, []);
@@ -725,7 +725,10 @@ function ActivityCard({ activity, shareWorkouts = false, sharingRevision, organi
         await e();
       }
       catch (e) {
-        handleError(e, operation);
+        if (operation === "review" && accessRevoked(e, operation) && mounted.current) {
+          const active = await ownerStillHasFeedAccess(e, activity.authorUid, organizationId);
+          if (mounted.current && auth.currentUser?.uid === viewerUid) onAccessError?.(e, active ? activity.id : undefined);
+        } else handleError(e, operation);
       }
       finally {
         if (mounted.current) {

@@ -1,3 +1,4 @@
+import { errorStatus } from "./model";
 import { auth, cloud } from "../../lib/firebase";
 import type { SocialApi, SocialCallableName, SocialRequests, SocialResponses } from "./contracts";
 
@@ -44,3 +45,14 @@ export function createSocialApi(transport: SocialTransport): SocialApi {
 }
 
 export const callSocial = createSocialApi(cloud);
+
+// An owner can lose a single recording during moderation while retaining feed access.
+export async function ownerStillHasFeedAccess(error: unknown, uid: string, organizationId?: string, api = callSocial): Promise<boolean> {
+  if (errorStatus(error) !== "PERMISSION_DENIED" || !uid || auth.currentUser?.uid !== uid) return false;
+  try {
+    const context = await api("getSocialContext", { organizationId });
+    return context.uid === uid && context.enabled === true && auth.currentUser?.uid === uid;
+  } catch {
+    return false;
+  }
+}
