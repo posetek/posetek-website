@@ -25,6 +25,10 @@ outside the approved change. The latest production receipt below identifies the 
 also use the current published deploy to carry forward the app and sign-in
 entry. Keep `[skip netlify]` on every source and receipt merge.
 
+## Parent phone verification examples — December 16, 2026
+
+Production `6b23361217d13705f1a6cfbd` updates the [team reminders guide](https://posetek.net/team-reminders/), terms and privacy pages and adds a static blank example for carrier review. The private phone flow remains inactive. The previous application and sign-in runtime are unchanged. The protected baseline contains 3,460 files with 49 local recovery mappings. [Production receipt](docs/releases/receipts/GUARDIAN_VERIFICATION_MATERIALS_PRODUCTION.json)
+
 ## Guardian workout reminder enrollment — December 16, 2026
 
 Production `6b232ec5368ef76f4a97fa04` adds optional reminder requests for verified, linked guardian accounts at [sign-in](https://posetek.net/signin). Admin can check parent access for one selected player and see pending requests. Coach sending controls and the isolated staff test remain unchanged. Preserve both the application runtime `runtime/guardian-enroll-20261216` at `17a28e02` and the isolated sign-in entry. The protected baseline contains 3,459 files with 48 local recovery mappings. [Production receipt](docs/releases/receipts/GUARDIAN_ENROLLMENT_PRODUCTION.json)

@@ -9,10 +9,8 @@ import { SMS_PUBLIC_FILES, mergeStaticFiles, sha1 } from "./astro-assets.mjs";
 const source = fileURLToPath(new URL("../app/astro/public/", import.meta.url));
 const guide = "/team-reminders/";
 const pages = [guide, guide + "terms/", guide + "privacy/"];
-const assets = [...pages.map(path => path + "index.html"), guide + "style.css", guide + "consent.png"];
-// During static review the new materials are separate from the pinned, serving
-// documents. Move them into app/astro/public/team-reminders with the receipt.
-const materials = fileURLToPath(new URL("../deployment/guardian-verification-materials/", import.meta.url));
+const assets = [...pages.map(path => path + "index.html"), guide + "style.css", guide + "consent.png", guide + "parent-verification.png"];
+const materials = join(source, guide);
 const page = path => readFile(join(materials, path.slice(guide.length), "index.html"), "utf8");
 
 test("each guardian page identifies the program, sender and support without collecting personal data", async () => {

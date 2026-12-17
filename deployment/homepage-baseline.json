@@ -1,7 +1,7 @@
 {
-  "deploymentId": "6b232ec5368ef76f4a97fa04",
+  "deploymentId": "6b23361217d13705f1a6cfbd",
   "sourceCommit": null,
-  "url": "https://6b232ec5368ef76f4a97fa04--posetek.netlify.app",
+  "url": "https://6b23361217d13705f1a6cfbd--posetek.netlify.app",
   "applicationPath": "/application.html",
   "platformConfig": {
     "path": "/netlify.toml",
@@ -17310,14 +17310,20 @@
     },
     {
       "path": "/team-reminders/index.html",
-      "sha": "27d74f66a3dc0b93abfac57b1786ffd7df850d4d",
-      "size": 4542,
+      "sha": "1683a99e8db6855093d9d963a31f4c8b545f7044",
+      "size": 8117,
       "localPath": "app/astro/public/team-reminders/index.html"
     },
     {
+      "path": "/team-reminders/parent-verification.png",
+      "sha": "6bacf43cc82e4c65c41aabe9f83dced26d775ed7",
+      "size": 133667,
+      "localPath": "app/astro/public/team-reminders/parent-verification.png"
+    },
+    {
       "path": "/team-reminders/privacy/index.html",
-      "sha": "c68fcb35cf3ef6d102260a1f843fe0e0f61c2736",
-      "size": 2884,
+      "sha": "707a55eb3d2a76586930f62ea727eacc88706c14",
+      "size": 3401,
       "localPath": "app/astro/public/team-reminders/privacy/index.html"
     },
     {
@@ -17328,8 +17334,8 @@
     },
     {
       "path": "/team-reminders/terms/index.html",
-      "sha": "5aed47db87133cb93dd24aec1b356736a284d428",
-      "size": 3005,
+      "sha": "1dd6466aa85cd68538dcd6cce44933323769fbd4",
+      "size": 3708,
       "localPath": "app/astro/public/team-reminders/terms/index.html"
     },
     {
