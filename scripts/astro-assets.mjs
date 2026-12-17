@@ -63,7 +63,7 @@ export const SMS_PUBLIC_FILES = [
   "/guardian-sms/index.html", "/guardian-sms/terms/index.html", "/guardian-sms/privacy/index.html",
   "/guardian-sms/style.css", "/guardian-sms/consent.pdf", "/guardian-sms/consent.png",
   "/team-reminders/index.html", "/team-reminders/terms/index.html", "/team-reminders/privacy/index.html",
-  "/team-reminders/style.css", "/team-reminders/consent.png",
+  "/team-reminders/style.css", "/team-reminders/consent.png", "/team-reminders/parent-verification.png",
 ];
 
 // Stable public paths may be added or preserved byte for byte by an ordinary release.

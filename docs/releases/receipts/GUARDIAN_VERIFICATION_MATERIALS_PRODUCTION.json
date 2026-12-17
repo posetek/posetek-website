@@ -1,0 +1,50 @@
+{
+  "scope": "Blank public examples of parent phone verification alongside the linked guardian process at Vacaville United Soccer Club, Fremont Rush and James Logan High School. No activation, accounts, permission changes or messages.",
+  "source": {
+    "pullRequest": "https://github.com/posetek/posetek-website/pull/245",
+    "head": "3e1c16818bf39b1b4feac9c3976ab06289c964e8",
+    "merge": "fe824343f1b47522eaed6aa0bdc549b48df48381"
+  },
+  "deployment": {
+    "previous": "6b232ec5368ef76f4a97fa04",
+    "draft": "6b23361217d13705f1a6cfbd",
+    "id": "6b23361217d13705f1a6cfbd",
+    "publishedAt": "2026-12-17T01:11:56.254Z",
+    "method": "Verified public materials draft promoted unchanged."
+  },
+  "artifacts": {
+    "providerRecords": 3463,
+    "priorProviderRecords": 3462,
+    "added": [
+      "/team-reminders/parent-verification.png"
+    ],
+    "removed": [],
+    "changed": [
+      "/team-reminders/index.html",
+      "/team-reminders/terms/index.html",
+      "/team-reminders/privacy/index.html"
+    ],
+    "protectedFiles": 3460,
+    "localRecoveryMappings": 49,
+    "platformConfigSha1": "4bcca06bfbccc5916777df2a1e25d23987f73cc3",
+    "sha256": {
+      "/team-reminders/index.html": "479d906f41d9953c8a6610b28ebcab28c5e2ea185759e8bd8f95d7a849d4a560",
+      "/team-reminders/parent-verification.png": "1d7b09b6057b51526a909ae189bab6554fbf8ba4dd8b85300e4ccfd7bb29b237",
+      "/team-reminders/privacy/index.html": "879484dfa648ca83702ef462fcb2f3d3e7cf34c7bac8c4465636994de433885e",
+      "/team-reminders/terms/index.html": "0fed5b55f9425e4f8127251d7fc2198c30f4778d2f9c0574e4337892645fa327"
+    },
+    "inventorySha256": "9200a66996feef85173c79a51b49e3eee06db7e8280def2c48115916569f40a9",
+    "previousInventorySha256": "d959404f9a3120d40c1f0d1284c0176b1e0bf52e79282f4955cfa7560bbdcd50"
+  },
+  "verification": {
+    "verifiedUtc": "2026-12-17T01:12:02.410357+00:00",
+    "hosts": [
+      "https://posetek.net",
+      "https://posetek.netlify.app"
+    ],
+    "httpChecksPerHost": 37,
+    "previousRoutesAndHeaders": 36,
+    "tests": "Verified the deployed file inventory, current application, sign-in, staff routes, headers and both public examples. All 3,459 unrelated records were preserved.",
+    "limits": "Static example only. No live verification, login or messaging."
+  }
+}
