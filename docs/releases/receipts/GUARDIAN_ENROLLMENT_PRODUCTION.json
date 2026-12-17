@@ -1,0 +1,98 @@
+{
+  "scope": "Optional parent and legal guardian requests on the sign-in page. Admin can review eligibility for an individual parent code and see pending requests. Coach sending controls are unchanged. No invitations or texts were sent in this release.",
+  "source": {
+    "pullRequests": [
+      {
+        "url": "https://github.com/posetek/posetek-website/pull/240",
+        "head": "6517f74134b69a803d671b37dc1ed354fef313e8",
+        "merge": "234c7b6bc457976a2c32099f86822f3b6ab4fd6f"
+      },
+      {
+        "url": "https://github.com/posetek/posetek-website/pull/243",
+        "head": "d6cb8543f2221ab570cfe0839e96be58b7174429",
+        "merge": "3cf71b52d0848b09ecd1058d2bd9c8cd8f852d90"
+      }
+    ],
+    "runtimeBase": "805947b4cf124c935d39b6bf407f4cb836aba609",
+    "runtime": "17a28e02715ec29f5b30fb6c9eb61af981eaa7d6",
+    "branch": "runtime/guardian-enroll-20261216",
+    "playerSignIn": {
+      "base": "c657e986a168bb9cea8af24e6553a68b7b007951",
+      "landingSource": "7f83e28c8856e0335a0f898b7cee97288b07fb98",
+      "guardianSource": "d6cb8543f2221ab570cfe0839e96be58b7174429",
+      "build": "Use the isolated Astro player-signin entry at landingSource with user-issues.ts from base. The six prior bundled files matched the protected production hashes. Apply LandingPage.tsx, guardian-sms and the account load helper from guardianSource. Preserve the original HTML shell and update only its hashed JS and CSS references."
+    }
+  },
+  "deployment": {
+    "previous": "6b2321f937173223268ff1a4",
+    "draft": "6b232ec5368ef76f4a97fa04",
+    "id": "6b232ec5368ef76f4a97fa04",
+    "publishedAt": "2026-12-17T00:44:30.328Z",
+    "method": "Verified static draft promoted unchanged. Both existing entry documents retain their original shells and reference the new hashed assets."
+  },
+  "artifacts": {
+    "providerRecords": 3462,
+    "priorProviderRecords": 3427,
+    "added": [
+      "/_astro/adminmessaging.bwwrndvp.css",
+      "/_astro/adminmessaging.pyyjfsaq.js",
+      "/_astro/adminpage.c5prv3kz.js",
+      "/_astro/adminrecentworkouts.bn-nhiqb.js",
+      "/_astro/analysisworkspace.dolunrrk.js",
+      "/_astro/applicationroot.bw8wpix-.js",
+      "/_astro/athleteportalpage.cm06ufpl.js",
+      "/_astro/catalog.qla0oawt.js",
+      "/_astro/coachaccountreport.bxtzluqw.js",
+      "/_astro/coachdetail.dlesad7f.js",
+      "/_astro/data.dfwxojzh.js",
+      "/_astro/drilldashboard.cq27v40o.js",
+      "/_astro/drilldetail.dip5vqxv.js",
+      "/_astro/drillform.dwanzbwd.js",
+      "/_astro/drilllibrary.dvholyel.js",
+      "/_astro/drillsharepage.bhzjhbsv.js",
+      "/_astro/identity.br_afwsp.js",
+      "/_astro/insightspage.ssrrocyp.js",
+      "/_astro/landingpage.crdr9tta.js",
+      "/_astro/loaders.avs9g6dl.js",
+      "/_astro/monitoraccounts.c2oqxo2g.js",
+      "/_astro/niallstafftest.odmkhwme.js",
+      "/_astro/personalizedprograms.fxmbnoy9.js",
+      "/_astro/plannerscope.cxtgnqp4.js",
+      "/_astro/playerdetail.d6mbwrzo.js",
+      "/_astro/playersigninroot.d8q9pgrj.css",
+      "/_astro/playersigninroot.dewpsdup.js",
+      "/_astro/programspage.c61_w690.js",
+      "/_astro/reminders.cekz__sv.js",
+      "/_astro/reptools.h6wsgwam.js",
+      "/_astro/reptoolsdata.blpolvmo.js",
+      "/_astro/results.dmveceo3.js",
+      "/_astro/resultvalidation.ccqpzwff.js",
+      "/_astro/supportpage.27fzsl_q.js",
+      "/_astro/workouteditor.bbktk_xe.js"
+    ],
+    "removed": [],
+    "changed": [
+      "/application.html",
+      "/player-signin.html"
+    ],
+    "protectedFiles": 3459,
+    "localRecoveryMappings": 48,
+    "platformConfigSha1": "4bcca06bfbccc5916777df2a1e25d23987f73cc3",
+    "applicationSha256": "71484c29ca8c26c82c2e05b9f63fbc3986ec37896964d8e08e9c5f416aaef7f9",
+    "playerSignInSha256": "1f5dfdb2dff380d1e3f87ceda58e4592686b293b33338ee99d6a2e3351400255",
+    "inventorySha256": "d959404f9a3120d40c1f0d1284c0176b1e0bf52e79282f4955cfa7560bbdcd50",
+    "previousInventorySha256": "8014d021d2c5620b6658ee389b0c2fe04c9a8aeca7e4c3bff03e4826100be700"
+  },
+  "verification": {
+    "verifiedUtc": "2026-12-17T00:45:20.083706+00:00",
+    "hosts": [
+      "https://posetek.net",
+      "https://posetek.netlify.app"
+    ],
+    "httpChecksPerHost": 71,
+    "previousRoutesAndHeaders": 36,
+    "newAssetHashes": 35,
+    "tests": "The source branch passed 3,437 tests. The isolated sign-in build passed 123 focused tests and type checking. The serving application runtime passed 2,988 tests. Its three AdminReportingCards failures also occurred on the unchanged predecessor.",
+    "limits": "No real account sign-in, guardian linkage or SMS dispatch was exercised."
+  }
+}
