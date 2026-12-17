@@ -70,6 +70,21 @@ describe("organization admin messaging", () => {
     expect(renderToStaticMarkup(<ManagerReplyInbox context={{ ...scope, role: "manager" }} />)).toContain("Parent inbox");
   });
 
+  it("shows phone-only evidence while keeping both approval routes closed", () => {
+    const phoneVerification = { guardianName: "Example Parent", relationship: "legalGuardian" as const,
+      consentedAt: 1772208894123, disclosureVersion: "guardian-phone-sms-v1", evidenceRef: "guardian-phone/" + "f".repeat(64) };
+    const scope = { organizationId: vacavilleId, teamId: "blue", playerId: "sample" };
+    const route = { state: "unreviewed" as const, phoneVerification, enrollmentOnly: true, pendingReview: true };
+    for (const model of [route, { ...route, pendingReview: false }, { ...route, enrollmentOnly: false },
+      { ...route, phoneVerification: { ...phoneVerification, disclosureVersion: "other" } }]) {
+      mocks.load.mockReturnValueOnce(ready(model));
+      const html = renderToStaticMarkup(<ConsentForm {...scope} role="admin" />);
+      expect(html.includes("Example Parent")).toBe(model === route);
+      if (model === route) expect(html).toMatch(/Legal guardian.*guardian-phone\/f{64}.*guardian-phone-sms-v1/);
+      expect(html).not.toMatch(/Approve guardian request|Record verified opt-in|Guardian account/);
+    }
+  });
+
   it("binds digital review to the current guardian and preserves the exact consent instant", async () => {
     const pendingRequest = { guardianName: "Test Parent", guardianUid: "parent", consentedAt: 1772208894123,
       disclosureVersion: "guardian-workout-sms-v1", evidenceRef: "guardian-sms/fixture" };

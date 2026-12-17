@@ -17,6 +17,13 @@ type Route = {
   digitalRequired?: boolean;
   enrollmentOnly?: boolean;
   pendingReview?: boolean;
+  phoneVerification?: {
+    guardianName: string;
+    relationship: "parent" | "legalGuardian";
+    consentedAt: number;
+    disclosureVersion: string;
+    evidenceRef: string;
+  };
   pendingRequest?: {
     guardianUid: string;
     guardianName: string;
@@ -31,9 +38,19 @@ type Route = {
   guardianUid?: string;
   consentedAt?: number;
 };
+// Phone control is evidence for review only. Never treat it as a linked guardian.
+export function phoneReview(route: Route) {
+  const phone = route.phoneVerification;
+  if (!route.enrollmentOnly || !route.pendingReview || !phone
+    || !phone.guardianName?.trim() || !["parent", "legalGuardian"].includes(phone.relationship)
+    || !Number.isSafeInteger(phone.consentedAt) || phone.consentedAt <= 0
+    || phone.disclosureVersion !== "guardian-phone-sms-v1" || !/^guardian-phone\/[a-f0-9]{64}$/.test(phone.evidenceRef)) return null;
+  return phone;
+}
+
 export function reviewableRequest(route: Route) {
   const request = route.pendingRequest;
-  if (route.enrollmentOnly || route.state !== "unreviewed" || !request || !route.linkedGuardianUids?.includes(request.guardianUid)
+  if (route.enrollmentOnly || route.phoneVerification || route.state !== "unreviewed" || !request || !route.linkedGuardianUids?.includes(request.guardianUid)
     || !request.guardianName?.trim() || !Number.isSafeInteger(request.consentedAt) || request.consentedAt <= 0
     || request.disclosureVersion !== disclosureVersion || !request.evidenceRef?.startsWith("guardian-sms/")) return null;
   return request;
@@ -41,7 +58,7 @@ export function reviewableRequest(route: Route) {
 
 // Older servers omit the flag. Only the original Vacaville program accepts paper records.
 export function canRecordPaper(route: Route, organizationId: string) {
-  return organizationId === vacavilleId && !route.enrollmentOnly && !route.digitalRequired && !route.pendingRequest;
+  return organizationId === vacavilleId && !route.enrollmentOnly && !route.phoneVerification && !route.digitalRequired && !route.pendingRequest;
 }
 
 export function permissionChange(route: Route, form: FormData, organizationId: string): Record<string, unknown> | null {

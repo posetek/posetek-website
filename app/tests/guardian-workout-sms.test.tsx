@@ -37,7 +37,7 @@ describe("guardian reminders", () => {
   });
 
   it("informs a player without asking for permission and scopes local dismissal per account and player", async () => {
-    const html = renderToStaticMarkup(<PlayerGuardianInfo onDismiss={() => {}} />);
+    const html = renderToStaticMarkup(<PlayerGuardianInfo notice={{ setup: { status: "linkedHelp" }, dismissed: false, dismiss: vi.fn(), choose: vi.fn() }} />);
     expect(html).toContain("parent invitation code");
     expect(html).not.toMatch(/<form|<input|Request reminders/);
     const key = await playerNoticeKey("first-account", "first-child");
