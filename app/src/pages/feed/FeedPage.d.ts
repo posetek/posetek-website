@@ -7,6 +7,7 @@ export interface ActivityCardProps {
   sharingRevision?: string | null;
   organizationId?: string;
   preview: boolean;
+  onAccessError?(error: unknown): void;
   onChange(activity: SocialActivity): void;
   onPerson(playerId: string): void;
 }

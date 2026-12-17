@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { callSocial } from '../../../feed/api';
-import { commentCountText, formatDate, initials, mergeActivities } from '../../../feed/model';
+import { commentCountText, errorStatus, formatDate, initials, mergeActivities } from '../../../feed/model';
 import type { SocialComment, TimeCursor } from '../../../feed/contracts';
 import {
   BENCHMARK_REFERENCE, COPY, EMPTY_MESSAGE, audienceLabel, barFractions, benchmarkRating, chartLabel, displayMetrics,
-  errorMessage, errorStatus, formatNumber, outdoorPaths, shownBars, subtitleText, visibilityCandidate,
+  errorMessage, formatNumber, outdoorPaths, shownBars, subtitleText, visibilityCandidate,
 } from './home-feed';
 import type { HomeActivity, HomeFeed, MediaLoad } from './home-feed';
 import { useCloseOnHistoryNavigation } from '../PlayerShell';
@@ -227,14 +227,14 @@ function Sheet({ title, onClose, closeLabel, children, className = '' }: { title
 const COMMENT_LIMIT = 1000, COMMENT_THROTTLE_MS = 2000;
 
 /** `SocialCommentsView` and `SocialCommentsModel`: 30 a page, Delete where allowed, a 1000-character composer and the server's 2 s throttle. */
-function CommentsSheet({ activityId, sample, onChanged, onClose }: { activityId: string; sample: boolean; onChanged: () => Promise<void>; onClose: () => void }) {
+function CommentsSheet({ activityId, sample, onChanged, onClose, onAccessError }: { onAccessError: HomeFeed["onAccessError"]; activityId: string; sample: boolean; onChanged: () => Promise<void>; onClose: () => void }) {
   const [comments, setComments] = useState<SocialComment[]>([]);
   const [cursor, setCursor] = useState<TimeCursor | null>(null);
-  const [loaded, setLoaded] = useState(sample), [loading, setLoading] = useState(false), [busy, setBusy] = useState(false);
+  const [loaded, setLoaded] = useState(sample), [loading, setLoading] = useState(!sample), [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null), [draft, setDraft] = useState(''), [coolingDown, setCoolingDown] = useState(false);
   const pending = useRef<{ id: string; text: string } | null>(null);
   const alive = useRef(true);
-  useEffect(() => () => { alive.current = false; }, []);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const page = useCallback(async (from: TimeCursor | null) => {
     const result = await callSocial('getSocialComments', { id: activityId, cursor: from });
     if (!alive.current) return;
@@ -242,14 +242,13 @@ function CommentsSheet({ activityId, sample, onChanged, onClose }: { activityId:
   }, [activityId]);
   const read = useCallback(async (from: TimeCursor | null) => {
     if (sample) return;
-    setLoading(true); setError(null);
-    try { await page(from); } catch (e) { if (alive.current) setError(errorMessage(e)); }
+    try { await page(from); } catch (e) { if (alive.current) { onAccessError(e); setError(errorMessage(e)); } }
     if (alive.current) setLoading(false);
-  }, [page, sample]);
+  }, [page, sample, onAccessError]);
   useEffect(() => { void read(null); }, [read]);
   const cooldown = () => { setCoolingDown(true); setTimeout(() => { if (alive.current) setCoolingDown(false); }, COMMENT_THROTTLE_MS); };
   const afterChange = async () => {
-    try { await page(null); } catch (e) { if (alive.current) setError(errorMessage(e)); }
+    try { await page(null); } catch (e) { if (alive.current) { onAccessError(e); setError(errorMessage(e)); } }
     await onChanged();
   };
   const canSend = !busy && !!draft.trim() && !coolingDown;
@@ -263,6 +262,7 @@ function CommentsSheet({ activityId, sample, onChanged, onClose }: { activityId:
     try { await callSocial('saveSocialComment', { id: activityId, commentId, text }); }
     catch (e) {
       if (!alive.current) return;
+      onAccessError(e);
       if (errorStatus(e) === 'RESOURCE_EXHAUSTED') cooldown();
       setError(errorMessage(e)); setBusy(false); return;
     }
@@ -275,7 +275,7 @@ function CommentsSheet({ activityId, sample, onChanged, onClose }: { activityId:
     if (!comment.canDelete || busy) return;
     setBusy(true); setError(null);
     try { await callSocial('saveSocialComment', { id: activityId, commentId: comment.id, remove: true }); await afterChange(); }
-    catch (e) { if (alive.current) setError(errorMessage(e)); }
+    catch (e) { if (alive.current) { onAccessError(e); setError(errorMessage(e)); } }
     if (alive.current) setBusy(false);
   };
   return <Sheet title="Comments" closeLabel="Close" onClose={onClose}>
@@ -286,7 +286,7 @@ function CommentsSheet({ activityId, sample, onChanged, onClose }: { activityId:
         <p>{comment.text}</p>
         <span className="home-caption">{formatDate(comment.createdAt)}</span>
       </div>)}
-      {cursor && <button type="button" className="home-text-button home-more" disabled={loading || busy} onClick={() => void read(cursor)}>{COPY.moreComments}</button>}
+      {cursor && <button type="button" className="home-text-button home-more" disabled={loading || busy} onClick={() => { setLoading(true); setError(null); void read(cursor); }}>{COPY.moreComments}</button>}
     </div>
     {error && <p className="home-card-error" role="alert">{error}</p>}
     <form className="home-composer" onSubmit={event => { event.preventDefault(); void post(); }}>
@@ -339,8 +339,9 @@ export function FeedList({ feed, active, sample }: { feed: HomeFeed; active: boo
     document.addEventListener('visibilitychange', changed);
     return () => document.removeEventListener('visibilitychange', changed);
   }, []);
-  const previewsEnabled = active && foreground && sheet === null;
   const videoIds = feed.activities.filter(activity => activity.canViewVideo && !activity.outdoorGraphic?.length).map(activity => activity.id);
+  if (sheet?.kind === 'media' && !videoIds.includes(sheet.id)) setSheet(null);
+  const previewsEnabled = active && foreground && sheet === null;
   const playback = usePreviewPlayback(videoIds, previewsEnabled, feed.loadMedia);
   const watch = async (activity: HomeActivity) => {
     if (watching.has(activity.id)) return;
@@ -365,7 +366,7 @@ export function FeedList({ feed, active, sample }: { feed: HomeFeed; active: boo
     {empty && <EmptyState />}
     {feed.cursor && <button type="button" className="home-load-more" disabled={feed.loadingFeed} onClick={feed.loadMore}>{COPY.loadMore}</button>}
     {caughtUp && <p className="home-caught-up">{COPY.caughtUp}</p>}
-    {sheet?.kind === 'comments' && <CommentsSheet activityId={sheet.id} sample={sample} onChanged={() => feed.refreshActivity(sheet.id)} onClose={() => setSheet(null)} />}
+    {sheet?.kind === 'comments' && <CommentsSheet onAccessError={feed.onAccessError} activityId={sheet.id} sample={sample} onChanged={() => feed.refreshActivity(sheet.id)} onClose={() => setSheet(null)} />}
     {sheet?.kind === 'media' && <MediaSheet title={sheet.title} url={sheet.url} reload={() => feed.loadMedia(sheet.id, true)} onClose={() => setSheet(null)} />}
   </>;
 }

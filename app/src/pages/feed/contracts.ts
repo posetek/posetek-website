@@ -112,7 +112,8 @@ export interface SocialRequests {
   getSocialComments: ActivityRequest & { cursor?: TimeCursor | null };
   getSocialPeople: SocialViewer & { cursor?: string | null; playerId?: string };
   getSocialMedia: ActivityRequest & { repId?: string } & (
-    { action?: never } | { action: "submitForReview"; expectedUid: string }
+    { action?: never } | { action: "previewForReview"; expectedUid: string } |
+    { action: "submitForReview"; expectedUid: string; repId: string; previewToken: string; expiresAt: number }
   );
   getSocialAdminDirectory: { organizationId?: string };
   setSocialKudos: ActivityRequest & { liked: boolean };
@@ -143,7 +144,7 @@ export interface SocialResponses {
   getSocialActivity: SocialActivity;
   getSocialComments: { items: SocialComment[]; cursor: TimeCursor | null };
   getSocialPeople: { people: SocialPerson[]; cursor: string | null };
-  getSocialMedia: { url: string | null; expiresAt: number | null; status?: never } |
+  getSocialMedia: { url: string | null; expiresAt: number | null; status?: never; repId?: string; previewToken?: string } |
     { status: "pending" | "approved" | "rejected"; url?: never; expiresAt?: never };
   getSocialAdminDirectory: SocialAdminDirectory;
   setSocialKudos: MutationResult;

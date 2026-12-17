@@ -55,7 +55,7 @@ export default function PlayerHome({ ctx, preview, active, athlete, report, pers
       <div className="home-section-heading">
         <h2>Organization activity</h2>
         {organizationName && <p>{organizationName}</p>}
-        {enabled && (ctx.access === 'athlete' || preview) &&
+        {(ctx.access === 'athlete' || (preview && enabled)) &&
           <Link to={preview ? '/feed?preview=1&panel=settings' : '/feed?panel=settings'}>Community sharing settings</Link>}
       </div>
       {enabled ? phase.kind === 'idle' || phase.kind === 'loading' ? <LoadingState />

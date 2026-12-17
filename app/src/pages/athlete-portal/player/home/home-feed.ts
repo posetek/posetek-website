@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { callSocial } from '../../../feed/api';
-import { mergeActivities } from '../../../feed/model';
+import { accessRevoked, errorStatus, mergeActivities } from '../../../feed/model';
 import type { SocialActivity, SocialContext, SocialMetric, TimeCursor } from '../../../feed/contracts';
 
 /**
@@ -42,10 +42,6 @@ export const EMPTY_MESSAGE = 'Finished workouts and measured sessions will appea
 
 // MARK: - Errors
 
-export function errorStatus(error: unknown): string {
-  const code = String((error as { code?: unknown } | null)?.code ?? '').split('/').at(-1) || '';
-  return code.toUpperCase().replace(/-/g, '_');
-}
 export function errorMessage(error: unknown): string {
   const message = (error as { message?: unknown } | null)?.message;
   return typeof message === 'string' && message ? message : String(error);
@@ -147,6 +143,7 @@ export type HomeFeed = {
   feedError: string | null;
   busy: Set<string>;
   cardErrors: Record<string, string>;
+  onAccessError: (error: unknown) => void;
   reload: () => void;
   retryFeed: () => void;
   loadMore: () => void;
@@ -171,13 +168,25 @@ export function useHomeFeed({ enabled, active, identity, sample: initial }: { en
   const [busy, setBusy] = useState<Set<string>>(new Set());
   const [cardErrors, setCardErrors] = useState<Record<string, string>>({});
   const contextGeneration = useRef(0), feedGeneration = useRef(0);
-  const phaseRef = useRef(phase); phaseRef.current = phase;
+  const phaseRef = useRef(phase);
   const failedCursor = useRef<TimeCursor | null>(null);
   const activated = useRef<string | null>(null);
   const media = useRef(new Map<string, Media>());
   const mediaRequests = useRef(new Map<string, { token: object; promise: Promise<MediaLoad> }>());
-  const activitiesRef = useRef(activities); activitiesRef.current = activities;
-  const busyRef = useRef(busy); busyRef.current = busy;
+
+  const clearFeed = useCallback(() => {
+    ++feedGeneration.current;
+    setContext(null); setActivities([]); setCursor(null); setLoadingFeed(false); setFeedError(null);
+    setBusy(new Set()); setCardErrors({}); failedCursor.current = null; media.current.clear(); mediaRequests.current.clear();
+  }, []);
+
+  const onAccessError = useCallback((error: unknown) => {
+    if (!accessRevoked(error)) return;
+    ++contextGeneration.current;
+    clearFeed();
+    phaseRef.current = phaseForError(error);
+    setPhase(phaseRef.current);
+  }, [clearFeed]);
 
   const loadFeed = useCallback(async (requestCursor: TimeCursor | null) => {
     if (sample || phaseRef.current.kind !== 'ready') return;
@@ -190,18 +199,17 @@ export function useHomeFeed({ enabled, active, identity, sample: initial }: { en
       setCursor(page.cursor);
     } catch (error) {
       if (generation !== feedGeneration.current) return;
+      if (accessRevoked(error)) { onAccessError(error); return; }
       setFeedError(errorMessage(error)); failedCursor.current = requestCursor;
     }
     setLoadingFeed(false);
-  }, [sample]);
+  }, [sample, onAccessError]);
 
   const reload = useCallback(async () => {
     if (sample) return;
     const generation = ++contextGeneration.current;
-    ++feedGeneration.current;
-    setContext(null); setActivities([]); setCursor(null); setLoadingFeed(false); setFeedError(null);
-    setBusy(new Set()); setCardErrors({}); failedCursor.current = null; media.current.clear(); mediaRequests.current.clear();
-    setPhase({ kind: 'loading' }); phaseRef.current = { kind: 'loading' };
+    clearFeed();
+    phaseRef.current = { kind: 'loading' }; setPhase(phaseRef.current);
     let loaded: SocialContext;
     try { loaded = await callSocial('getSocialContext', {}); }
     catch (error) {
@@ -209,17 +217,30 @@ export function useHomeFeed({ enabled, active, identity, sample: initial }: { en
       return;
     }
     if (generation !== contextGeneration.current) return;
-    setContext(loaded); setPhase({ kind: 'ready' }); phaseRef.current = { kind: 'ready' };
+    // The backend also returns a context for withdrawing consent while suspended.
+    if (!loaded.enabled) {
+      setPhase({ kind: 'gated', message: 'Community access is paused. You can still turn off sharing in your settings.' });
+      return;
+    }
+    phaseRef.current = { kind: 'ready' }; setContext(loaded); setPhase(phaseRef.current);
     await loadFeed(null);
-  }, [loadFeed, sample]);
+  }, [clearFeed, loadFeed, sample]);
 
   useEffect(() => {
-    if (sample || !enabled || !active || activated.current === identity) return;
+    if (sample) return;
+    if (!enabled && activated.current !== null) {
+      activated.current = null;
+      ++contextGeneration.current;
+      clearFeed();
+      phaseRef.current = { kind: 'idle' }; setPhase(phaseRef.current);
+      return;
+    }
+    if (!enabled || !active || activated.current === identity) return;
     activated.current = identity;
     void reload();
-  }, [enabled, active, identity, reload, sample]);
+  }, [enabled, active, identity, reload, sample, clearFeed]);
   // A request that answers after Home has gone away is ignored.
-  useEffect(() => () => { ++contextGeneration.current; ++feedGeneration.current; }, []);
+  useEffect(() => () => { activated.current = null; ++contextGeneration.current; ++feedGeneration.current; }, []);
 
   const replace = (id: string, change: (activity: HomeActivity) => HomeActivity) =>
     setActivities(old => old.map(activity => activity.id === id ? change(activity) : activity));
@@ -229,13 +250,15 @@ export function useHomeFeed({ enabled, active, identity, sample: initial }: { en
     const generation = contextGeneration.current;
     try {
       const fresh = await callSocial('getSocialActivity', { id });
-      if (generation === contextGeneration.current) replace(id, () => fresh as HomeActivity);
-    } catch { /* a failed refresh keeps the card as it is */ }
-  }, [sample]);
+      if (generation !== contextGeneration.current) return;
+      if (!fresh.canViewVideo) { media.current.delete(id); mediaRequests.current.delete(id); }
+      replace(id, () => fresh as HomeActivity);
+    } catch (error) { if (generation === contextGeneration.current) onAccessError(error); }
+  }, [sample, onAccessError]);
 
   const toggleKudos = useCallback((id: string) => {
-    const before = activitiesRef.current.find(activity => activity.id === id);
-    if (!before || busyRef.current.has(id)) return;
+    const before = activities.find(activity => activity.id === id);
+    if (!before || busy.has(id)) return;
     const liked = !before.liked, kudos = Math.max(0, before.kudos + (liked ? 1 : -1));
     replace(id, activity => ({ ...activity, liked, kudos }));
     // The local preview never writes: the change stays on this page.
@@ -249,10 +272,11 @@ export function useHomeFeed({ enabled, active, identity, sample: initial }: { en
       await refreshActivity(id); done();
     }, error => {
       if (generation !== contextGeneration.current) return;
+      if (accessRevoked(error)) { onAccessError(error); return; }
       replace(id, current => current.liked === liked && current.kudos === kudos ? { ...current, liked: before.liked, kudos: before.kudos } : current);
       setCardErrors(old => ({ ...old, [id]: errorMessage(error) })); done();
     });
-  }, [refreshActivity, sample]);
+  }, [activities, busy, refreshActivity, sample, onAccessError]);
 
   const loadMedia = useCallback((id: string, forceRefresh: boolean): Promise<MediaLoad> => {
     if (forceRefresh) { media.current.delete(id); mediaRequests.current.delete(id); }
@@ -268,14 +292,17 @@ export function useHomeFeed({ enabled, active, identity, sample: initial }: { en
       if (!link.url) { media.current.delete(id); return { kind: 'noVideo' }; }
       if (link.expiresAt) media.current.set(id, { url: link.url, expiresAt: link.expiresAt });
       return { kind: 'playable', url: link.url };
-    }, (error): MediaLoad => errorStatus(error) === 'DEADLINE_EXCEEDED' ? { kind: 'failed', message: COPY.videoLoadFailed } : { kind: 'failed', message: errorMessage(error) })
+    }, (error): MediaLoad => {
+      if (generation === contextGeneration.current && mediaRequests.current.get(id)?.token === token) onAccessError(error);
+      return { kind: 'failed', message: errorStatus(error) === 'DEADLINE_EXCEEDED' ? COPY.videoLoadFailed : errorMessage(error) };
+    })
       .finally(() => { if (mediaRequests.current.get(id)?.token === token) mediaRequests.current.delete(id); });
     mediaRequests.current.set(id, { token, promise });
     return promise;
-  }, [sample]);
+  }, [sample, onAccessError]);
 
   return {
-    phase, context, activities, cursor, loadingFeed, feedError, busy, cardErrors,
+    onAccessError, phase, context, activities, cursor, loadingFeed, feedError, busy, cardErrors,
     reload: () => { void reload(); },
     retryFeed: () => { void loadFeed(failedCursor.current); },
     loadMore: () => { if (cursor && !loadingFeed) void loadFeed(cursor); },

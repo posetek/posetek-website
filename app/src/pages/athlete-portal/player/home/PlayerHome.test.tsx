@@ -48,6 +48,10 @@ describe('Home (AthleteWorkspaceHome)', () => {
     expect(html).toContain('Sprint · Jump');
     expect(html).not.toContain('Summit Demo FC');
   });
+  it('keeps the withdrawal path available for an athlete when feed access has not been enabled', () => {
+    expect(render('', { access: 'athlete' })).toContain('href="/feed?panel=settings"');
+    expect(render('', { access: 'coach' })).not.toContain('Community sharing settings');
+  });
   it('shows each feed state in the app’s words', () => {
     expect(render('&homePreview=feed-settings-error')).toContain('Organization activity settings could not be loaded.');
     expect(render('&homePreview=feed-settings-loading')).toContain('Loading organization settings');

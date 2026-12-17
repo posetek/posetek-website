@@ -3,7 +3,7 @@ import * as React from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { auth } from "../../lib/firebase";
 import { callSocial } from "./api";
-import { formatMeasurement, mergeActivities, initials, formatDate, commentCountText, openReportAge } from "./model";
+import { accessRevoked, formatMeasurement, mergeActivities, initials, formatDate, commentCountText, openReportAge } from "./model";
 import PlayerShell, { playerTabPath } from "../athlete-portal/player/PlayerShell";
 import { communityPanel, communityPanelPath, communityPersonPath } from "./navigation";
 import { coachWorkspacePath } from "../../lib/coach-navigation";
@@ -178,7 +178,14 @@ function Icon({ name }) {
     {name}
   </span>;
 }
-function FeedPage({ embedded = false, organizationId: workspaceOrganizationId, onNavigatePlayer } = {}) {
+function FeedPage(props) {
+  const query = new URLSearchParams(useLocation().search);
+  // Switching viewer or entering a sample must unmount the previous viewer's data and controls.
+  const scope = [query.get("preview"), query.get("viewAsPlayerId"), props.organizationId || query.get("organizationId")];
+  return <CommunityView key={JSON.stringify(scope)} {...props} />;
+}
+
+function CommunityView({ embedded = false, organizationId: workspaceOrganizationId, onNavigatePlayer }) {
   let location = useLocation();
   let navigate = useNavigate();
   let query = new URLSearchParams(location.search);
@@ -279,6 +286,14 @@ function FeedPage({ embedded = false, organizationId: workspaceOrganizationId, o
     location.pathname
   ]); /* oxlint-enable react/set-state-in-effect */
   /* oxlint-enable react-hooks/exhaustive-deps */
+  const onAccessError = React.useCallback(error => {
+    if (!accessRevoked(error)) return;
+    ++feedRequest.current;
+    setActivities([]);
+    setCursor(null);
+    setLoading(false);
+    setError(error.message);
+  }, []);
   let loadFeed = React.useCallback(async (e = null) => {
     if (preview) {
       setActivities(sampleActivities.filter(e => scope !== `mine` || e.mine));
@@ -308,7 +323,8 @@ function FeedPage({ embedded = false, organizationId: workspaceOrganizationId, o
     }
     catch (e) {
       if (t === feedRequest.current) {
-        setError(e.message);
+        if (accessRevoked(e)) onAccessError(e);
+        else setError(e.message);
       }
     }
     finally {
@@ -321,12 +337,13 @@ function FeedPage({ embedded = false, organizationId: workspaceOrganizationId, o
     preview,
     organizationId,
     activityId,
-    viewAsPlayerId
+    viewAsPlayerId,
+    onAccessError
   ]);
   /* oxlint-disable react/set-state-in-effect -- Preserve deployed state resets before loading a different viewer, audience, or directory. */
   /* oxlint-disable react-hooks/exhaustive-deps -- These refs are request counters, not DOM nodes; cleanup must invalidate their latest values. */
   React.useEffect(() => {
-    if (context && context.enabled !== false) {
+    if (panel === "feed" && context && context.enabled !== false) {
       setActivities([]);
       setCursor(null);
       loadFeed();
@@ -334,7 +351,7 @@ function FeedPage({ embedded = false, organizationId: workspaceOrganizationId, o
     return () => {
       ++feedRequest.current;
     };
-  }, [context, loadFeed]); /* oxlint-enable react/set-state-in-effect */
+  }, [context, loadFeed, panel]); /* oxlint-enable react/set-state-in-effect */
   /* oxlint-enable react-hooks/exhaustive-deps */
   let feedUrl = location.pathname + (location.search || ``);
   let athleteUrl = e => athletePreview ? feedUrl : playerTabPath(e, location.search, location.pathname);
@@ -526,7 +543,7 @@ function FeedPage({ embedded = false, organizationId: workspaceOrganizationId, o
               </button>)}
             </nav>
             <div className={`social-feed`} aria-busy={loading}>
-              {activities.map(e => <ActivityCard activity={e} shareWorkouts={context.preferences.shareWorkouts === true} sharingRevision={context.sharingRevision} organizationId={organizationId} preview={preview} onChange={e => setActivities(t => t.map(t => t.id === e.id ? e : t))} onPerson={e => {
+              {activities.map(e => <ActivityCard onAccessError={onAccessError} activity={e} shareWorkouts={context.preferences.shareWorkouts === true} sharingRevision={context.sharingRevision} organizationId={organizationId} preview={preview} onChange={e => setActivities(t => t.map(t => t.id === e.id ? e : t))} onPerson={e => {
                 if (embedded && onNavigatePlayer) onNavigatePlayer(e);
                 else navigate(communityPersonPath(location.pathname, location.search, e));
               }} key={`${context.uid}:${e.id}`} />)}
@@ -607,7 +624,73 @@ function FeedPage({ embedded = false, organizationId: workspaceOrganizationId, o
     window.scrollTo({ top: 0 });
   }}>{content}</PlayerShell> : content;
 }
-function ActivityCard({ activity, shareWorkouts = false, sharingRevision, organizationId, preview, onChange, onPerson }) {
+function useReviewVideo(media, setMedia) {
+  const videoRef = React.useRef(null);
+  React.useEffect(() => {
+    const video = videoRef.current;
+    if (!media || !video) return;
+    video.src = media.url;
+    const clear = () => setMedia(current => current === media ? null : current);
+    const onVisibility = () => { if (document.hidden || Date.now() >= media.expiresAt) clear(); };
+    const timer = window.setTimeout(clear, Math.min(5 * 60 * 1000, Math.max(0, media.expiresAt - Date.now())));
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+    };
+  }, [media, setMedia]);
+
+  return videoRef;
+}
+
+function OwnerVideoReview({ activity, organizationId, busy, runAction, onPreview, onNotice }) {
+  const [media, setMedia] = React.useState(null);
+  const [played, setPlayed] = React.useState(false);
+  const videoRef = useReviewVideo(media, setMedia);
+  const request = { id: activity.id, expectedUid: activity.authorUid, organizationId };
+
+  async function preview() {
+    onPreview();
+    onNotice("");
+    setPlayed(false);
+    const result = await callSocial("getSocialMedia", { ...request, action: "previewForReview" });
+    if (!result.url || !result.repId || !result.previewToken || !Number.isSafeInteger(result.expiresAt) || result.expiresAt <= Date.now()) {
+      throw new Error("This recording is unavailable. Reload and try again.");
+    }
+    if (!document.hidden) setMedia(result);
+  }
+
+  async function submit() {
+    if (!media || !played) return;
+    const { repId, expiresAt, previewToken } = media;
+    setMedia(null);
+    if (expiresAt <= Date.now()) throw new Error("Open a fresh preview before submitting.");
+    const result = await callSocial("getSocialMedia", { ...request, action: "submitForReview", repId, expiresAt, previewToken });
+    const messages = {
+      pending: "Video awaiting review. Your Community audience cannot watch it yet.",
+      approved: "This video is approved for your current sharing audience.",
+      rejected: "This video was declined and is private in Community.",
+    };
+    if (!Object.hasOwn(messages, result?.status)) throw new Error("The server did not confirm the video review request.");
+    onNotice(messages[result.status]);
+  }
+
+  return <>
+    <p>Play this saved rep before submitting it to let a PoseTek moderator watch it. Your Community audience can watch only after approval, while your video sharing is on.</p>
+    {!media ? <button type="button" disabled={busy} onClick={() => void runAction(preview)}>Preview video for review</button> : <>
+      <video className="social-video" ref={videoRef} controls playsInline preload="metadata"
+        onTimeUpdate={event => { if (event.currentTarget.played.length > 0) setPlayed(true); }}
+        onError={() => { setMedia(null); onNotice("Playback failed. Open a fresh preview."); }} />
+      <button type="button" disabled={busy || !played} onClick={() => void runAction(submit)}>Submit video for review</button>
+      <button type="button" disabled={busy} onClick={() => setMedia(null)}>Cancel</button>
+    </>}
+  </>;
+}
+
+function ActivityCard({ activity, shareWorkouts = false, sharingRevision, organizationId, preview, onChange, onPerson, onAccessError }) {
   const location = useLocation();
   let viewAsPlayerId = new URLSearchParams(location.search).get(`viewAsPlayerId`) || void 0;
   const outdoor = !!(activity.outdoorActivity || activity.outdoorAudience);
@@ -625,6 +708,11 @@ function ActivityCard({ activity, shareWorkouts = false, sharingRevision, organi
       mounted.current = false;
     };
   }, []);
+  const handleError = error => {
+    if (!mounted.current) return;
+    if (accessRevoked(error)) onAccessError?.(error);
+    else setError(error.message);
+  };
   let runAction = async (e) => {
     if (!busy) {
       if (preview || viewAsPlayerId) {
@@ -637,9 +725,7 @@ function ActivityCard({ activity, shareWorkouts = false, sharingRevision, organi
         await e();
       }
       catch (e) {
-        if (mounted.current) {
-          setError(e.message);
-        }
+        handleError(e);
       }
       finally {
         if (mounted.current) {
@@ -655,6 +741,7 @@ function ActivityCard({ activity, shareWorkouts = false, sharingRevision, organi
       viewAsPlayerId: viewAsPlayerId
     });
     if (mounted.current && auth.currentUser?.uid === viewerUid) {
+      if (!n.canViewVideo) setVideoUrl("");
       onChange(n);
     }
   };
@@ -706,7 +793,7 @@ function ActivityCard({ activity, shareWorkouts = false, sharingRevision, organi
         {` · 100 = reference median for this metric`}
       </span>
     </div>}
-    {videoUrl ? <video className={`social-video`} src={videoUrl} controls={true} playsInline={true} preload={`metadata`} onError={() => {
+    {activity.canViewVideo && videoUrl ? <video className={`social-video`} src={videoUrl} controls={true} playsInline={true} preload={`metadata`} onError={() => {
       setVideoUrl(``);
       setVideoNotice(`Video link expired or unavailable. Tap Watch saved rep to retry.`);
     }} /> : activity.chart.length > 0 ? <div className={`social-chart`} role={`img`} aria-label={`Last ${activity.chart.length} rep results: ${activity.chart.map(e => e.toFixed(1)).join(`, `)}`}>
@@ -753,7 +840,7 @@ function ActivityCard({ activity, shareWorkouts = false, sharingRevision, organi
             setVideoUrl(n.url || ``);
             setVideoNotice(n.url ? `` : `No saved video is available for this rep.`);
           }
-        })().catch(e => setError(e.message)).finally(() => setBusy(false));
+        })().catch(handleError).finally(() => setBusy(false));
       }
     }}>
       <Icon name={`play_circle`} />
@@ -803,23 +890,9 @@ function ActivityCard({ activity, shareWorkouts = false, sharingRevision, organi
         {`Activity options`}
       </summary>
       {activity.mine && <>
-        {activity.canSubmitVideoForReview === true && !preview && !viewAsPlayerId && <>
-          <p>Submit this saved rep to let a PoseTek moderator watch it. Your Community audience can watch only after approval, while your video sharing is on.</p>
-          <button type="button" disabled={busy} onClick={() => void runAction(async () => {
-            if (!viewerUid || viewerUid !== activity.authorUid || viewerUid !== auth.currentUser?.uid) {
-              throw new Error("Your account changed. Reload before submitting this video.");
-            }
-            const result = await callSocial("getSocialMedia", { id: activity.id, action: "submitForReview", expectedUid: viewerUid, organizationId });
-            if (!mounted.current || auth.currentUser?.uid !== viewerUid) return;
-            const messages = {
-              pending: "Video awaiting review. Your Community audience cannot watch it yet.",
-              approved: "This video is approved for your current sharing audience.",
-              rejected: "This video was declined and is private in Community.",
-            };
-            if (!Object.hasOwn(messages, result?.status)) throw new Error("The server did not confirm the video review request.");
-            setNotice(messages[result.status]);
-          })}>Submit video for review</button>
-        </>}
+        {activity.canSubmitVideoForReview === true && activity.authorUid && !preview && !viewAsPlayerId &&
+          <OwnerVideoReview key={activity.authorUid} activity={activity} organizationId={organizationId}
+            busy={busy} runAction={runAction} onPreview={() => setVideoUrl("")} onNotice={setNotice} />}
         <label>
           {`Audience`}
           <select disabled={busy || !!viewAsPlayerId || (!outdoor && !shareWorkouts)} value={activity.audience} onChange={n => void runAction(async () => {
@@ -856,9 +929,9 @@ function ActivityCard({ activity, shareWorkouts = false, sharingRevision, organi
       </>}
       {activity.mine ? <button type="button" onClick={() => setCommentsOpen(true)}>
         Report a comment on this activity
-      </button> : <ReportForm activityId={activity.id} organizationId={organizationId} readOnly={preview || !!viewAsPlayerId} />}
+      </button> : <ReportForm onAccessError={onAccessError} activityId={activity.id} organizationId={organizationId} readOnly={preview || !!viewAsPlayerId} />}
     </details>
-    {commentsOpen && <Comments activity={activity} preview={preview} organizationId={organizationId} onChanged={refreshActivity} />}
+    {commentsOpen && <Comments onAccessError={onAccessError} activity={activity} preview={preview} organizationId={organizationId} onChanged={refreshActivity} />}
     {notice && <p className={`social-notice`} role={`status`}>
       {notice}
     </p>}
@@ -867,7 +940,7 @@ function ActivityCard({ activity, shareWorkouts = false, sharingRevision, organi
     </p>}
   </article>;
 }
-function ReportForm({ activityId, commentId, organizationId, readOnly }) {
+function ReportForm({ activityId, commentId, organizationId, readOnly, onAccessError }) {
   const [reason, setReason] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const [notice, setNotice] = React.useState("");
@@ -890,7 +963,8 @@ function ReportForm({ activityId, commentId, organizationId, readOnly }) {
       setReason("");
       setNotice("Report sent to PoseTek.");
     } catch (error) {
-      setError(error.message);
+      if (accessRevoked(error)) onAccessError?.(error);
+      else setError(error.message);
     } finally {
       setBusy(false);
     }
@@ -910,7 +984,7 @@ function ReportForm({ activityId, commentId, organizationId, readOnly }) {
     {error && <p role="alert">{error}</p>}
   </form>;
 }
-function Comments({ activity, organizationId, preview, onChanged }) {
+function Comments({ activity, organizationId, preview, onChanged, onAccessError }) {
   let viewAsPlayerId = new URLSearchParams(useLocation().search).get(`viewAsPlayerId`) || void 0;
   let [comments, setComments] = React.useState([]);
   let [cursor, setCursor] = React.useState(null);
@@ -919,6 +993,11 @@ function Comments({ activity, organizationId, preview, onChanged }) {
   let [busy, setBusy] = React.useState(false);
   let pendingCommentId = React.useRef(``);
   let mounted = React.useRef(true);
+  const handleError = React.useCallback(error => {
+    if (!mounted.current) return;
+    if (accessRevoked(error)) onAccessError?.(error);
+    else setError(error.message);
+  }, [onAccessError]);
   let loadComments = React.useCallback(async (r = null) => {
     if (preview)
       return;
@@ -940,15 +1019,11 @@ function Comments({ activity, organizationId, preview, onChanged }) {
   ]);
   React.useEffect(() => {
     mounted.current = true;
-    loadComments().catch(e => {
-      if (mounted.current) {
-        setError(e.message);
-      }
-    });
+    loadComments().catch(handleError);
     return () => {
       mounted.current = false;
     };
-  }, [loadComments]);
+  }, [loadComments, handleError]);
   let saveComment = async (e) => {
     setBusy(true);
     setError(``);
@@ -958,9 +1033,7 @@ function Comments({ activity, organizationId, preview, onChanged }) {
       await onChanged();
     }
     catch (e) {
-      if (mounted.current) {
-        setError(e.message);
-      }
+      handleError(e);
     }
     finally {
       if (mounted.current) {
@@ -981,7 +1054,7 @@ function Comments({ activity, organizationId, preview, onChanged }) {
       </small>
       {n.uid !== auth.currentUser?.uid && <details>
         <summary>Report comment</summary>
-        <ReportForm activityId={activity.id} commentId={n.id} organizationId={organizationId} readOnly={preview || !!viewAsPlayerId} />
+        <ReportForm onAccessError={onAccessError} activityId={activity.id} commentId={n.id} organizationId={organizationId} readOnly={preview || !!viewAsPlayerId} />
       </details>}
       {n.canDelete && <button disabled={busy || !!viewAsPlayerId} onClick={() => void saveComment(async () => {
         await callSocial(`saveSocialComment`, {
@@ -995,7 +1068,7 @@ function Comments({ activity, organizationId, preview, onChanged }) {
         {`Delete`}
       </button>}
     </div>)}
-    {cursor && <button disabled={busy} onClick={() => void loadComments(cursor).catch(e => setError(e.message))}>
+    {cursor && <button disabled={busy} onClick={() => void loadComments(cursor).catch(handleError)}>
       {`More comments`}
     </button>}
     {!comments.length && <p>
@@ -1254,7 +1327,7 @@ function SharingSettings({ context, organizationId, preview, onSave }) {
           <input type="checkbox" disabled={!preferences.shareWorkouts || (withdrawalOnly && !context.preferences.videos)} checked={preferences.shareWorkouts && preferences.videos} onChange={e => setPreferences({ ...preferences, videos: e.target.checked })} />
           Share saved rep videos with the same audience
         </label>
-        <p>To share a recording, open its Activity options and select Submit video for review. A PoseTek moderator can watch the recording you submit. Your audience can watch only the version the moderator approves. If you replace it, submit the new recording for review.</p>
+        <p>To share a recording, open its Activity options, select Preview video for review, play the recording and select Submit video for review. A PoseTek moderator can watch the recording you submit. Your audience can watch only the version the moderator approves. If you replace it, submit the new recording for review.</p>
         <p>You can withdraw either choice here. Once saved, turning off workout sharing hides those activities from other feed viewers. Turning off video sharing stops new playback links for other viewers. A link already issued can play for up to five minutes.</p>
         <button className="social-primary" disabled={withdrawalOnly &&
           preferences.shareWorkouts === context.preferences.shareWorkouts && preferences.videos === context.preferences.videos}>Save preferences</button>
@@ -1284,10 +1357,19 @@ function Moderation({ organizationId }) {
   const [busy, setBusy] = React.useState(false);
   const [media, setMedia] = React.useState(null);
   const [watchedToken, setWatchedToken] = React.useState(null);
-  const videoRef = React.useRef(null);
+  const videoRef = useReviewVideo(media, setMedia);
   const request = React.useRef(0);
   const videoQueue = queue === "videos";
 
+  const showError = React.useCallback(error => {
+    if (accessRevoked(error)) {
+      setReports([]);
+      setCursor(null);
+      setLoaded(false);
+      setMedia(null);
+    }
+    setError(error.message);
+  }, []);
   const loadReports = React.useCallback(async (after) => {
     const generation = ++request.current;
     try {
@@ -1307,26 +1389,9 @@ function Moderation({ organizationId }) {
   }, [organizationId, viewAsPlayerId, queue, videoQueue]);
 
   React.useEffect(() => {
-    loadReports().catch(error => setError(error.message));
+    loadReports().catch(showError);
     return () => { request.current += 1; };
-  }, [loadReports]);
-
-  React.useEffect(() => {
-    const video = videoRef.current;
-    if (!media || !video) return;
-    video.src = media.url;
-    const clear = () => setMedia(current => current === media ? null : current);
-    const onVisibility = () => { if (document.hidden || Date.now() >= media.expiresAt) clear(); };
-    const timer = window.setTimeout(clear, Math.min(5 * 60 * 1000, Math.max(0, media.expiresAt - Date.now())));
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener("visibilitychange", onVisibility);
-      video.pause();
-      video.removeAttribute("src");
-      video.load();
-    };
-  }, [media]);
+  }, [loadReports, showError]);
 
   async function act(report, action) {
     if (busy || viewAsPlayerId) return;
@@ -1353,7 +1418,7 @@ function Moderation({ organizationId }) {
         await loadReports();
       }
     } catch (error) {
-      setError(error.message);
+      showError(error);
     } finally {
       setBusy(false);
     }
@@ -1370,7 +1435,7 @@ function Moderation({ organizationId }) {
     </label>
     <button type="button" disabled={busy} onClick={async () => {
       setBusy(true); setError(""); setMedia(null); setWatchedToken(null);
-      try { await loadReports(); } catch (error) { setError(error.message); } finally { setBusy(false); }
+      try { await loadReports(); } catch (error) { showError(error); } finally { setBusy(false); }
     }}>Refresh queue</button>
     {queue === "open" && <p>Address threats of serious harm immediately. Check every page for open reports and the support mailbox for concerns sent to the <Link to="/support">published support address</Link>.</p>}
     {videoQueue && <p>Watch each submitted recording before deciding. Decline footage with harassment, threats, sexual content, graphic violence or a privacy violation.</p>}
@@ -1383,7 +1448,7 @@ function Moderation({ organizationId }) {
         {report.createdAt > 0 && <p>Submitted <time dateTime={new Date(report.createdAt).toISOString()}>{formatDate(report.createdAt)}</time></p>}
         <button type="button" disabled={reviewerDisabled} onClick={() => act(report, "previewVideo")}>Preview submitted video</button>
         {media?.id === report.id && <>
-          <video ref={videoRef} controls playsInline preload="none" onEnded={() => setWatchedToken(media.reviewToken)}
+          <video ref={videoRef} controls playsInline preload="none" onEnded={event => { if (event.currentTarget.played.length > 0) setWatchedToken(media.reviewToken); }}
             onError={() => { setWatchedToken(null); setError("Playback failed. Open a fresh preview or decline this recording."); }} />
           <button type="button" disabled={reviewerDisabled || watchedToken !== media.reviewToken}
             onClick={() => act(report, "approveVideo")}>Approve video for sharing</button>
@@ -1426,7 +1491,7 @@ function Moderation({ organizationId }) {
     {loaded && !reports.length && <p>{videoQueue ? "No videos awaiting review on this page." : queue === "resolved" ? "No resolved reports." : "No open reports."}</p>}
     {cursor && <button type="button" disabled={busy} onClick={async () => {
       setBusy(true);
-      try { await loadReports(cursor); } catch (error) { setError(error.message); } finally { setBusy(false); }
+      try { await loadReports(cursor); } catch (error) { showError(error); } finally { setBusy(false); }
     }}>{videoQueue ? "Load more submissions" : "Load more reports"}</button>}
   </section>;
 }

@@ -6,13 +6,13 @@ import FeedPage, { ActivityCard, SharingSettings } from "./FeedPage";
 import { createSocialApi } from "./api";
 import { socialCallableNames } from "./contracts";
 import type { SocialActivity, SocialRequests, SocialResponses, SocialCallableName } from "./contracts";
-import { commentCountText, formatMeasurement, initials, mergeActivities, openReportAge } from "./model";
+import { accessRevoked, commentCountText, formatMeasurement, initials, mergeActivities, openReportAge } from "./model";
 import { communityPanel, communityPanelPath, communityPersonPath } from "./navigation";
 import { PLAYER_TABS, communityPath, playerTabPath } from "../athlete-portal/player/PlayerShell";
 
 // No test connects to Firebase, reads an account, or performs a network write.
 vi.mock("../../lib/firebase", () => ({
-  auth: { currentUser: null, onAuthStateChanged: vi.fn(), signOut: vi.fn() },
+  auth: { currentUser: { uid: "user-1" }, onAuthStateChanged: vi.fn(), signOut: vi.fn() },
   cloud: { httpsCallable: vi.fn(() => { throw new Error("Unexpected Firebase call in offline test"); }) },
 }));
 
@@ -183,7 +183,8 @@ describe("feed offline rendering", () => {
     const html = renderToStaticMarkup(<MemoryRouter initialEntries={["/feed" + search]}>
       <ActivityCard activity={{ ...activity, mine, canSubmitVideoForReview: eligible }} preview={preview} onChange={() => {}} onPerson={() => {}} />
     </MemoryRouter>);
-    expect(html.includes("Submit video for review")).toBe(show);
+    expect(html.includes("Preview video for review")).toBe(show);
+    expect(html).not.toContain("Submit video for review");
     expect(html.includes("let a PoseTek moderator watch it")).toBe(show);
   });
   it("marks reports at the three-day response target and handles unknown receipt times", () => {
@@ -224,7 +225,11 @@ describe('Community route context', () => {
 });
 
 describe("social callable transport", () => {
-  it("preserves names, payloads, pagination cursors and unwrapped responses", async () => {
+  const safetyVersion = "social-safety-v1";
+  const check = { checkSocialSafety: true };
+  const capability = { data: { uid: "user-1", safetyVersion } };
+
+  it("preserves read payloads and guards writes and moderation with the same contract as mobile", async () => {
     const requests = {
       getSocialContext: { organizationId: "club-1" },
       getSocialFeed: { scope: "friends", cursor: { time: 1234, id: "last" } },
@@ -241,16 +246,21 @@ describe("social callable transport", () => {
       reportSocialActivity: { id: "activity-1", commentId: "comment-3", reason: "Please review", submissionId: "00000000-0000-4000-8000-000000000003" },
       moderateSocialActivity: { id: "activity-1", hidden: true },
     } satisfies SocialRequests;
-    const payload = { ok: true };
-    const invoke = vi.fn(async () => ({ data: payload }));
+    const payload = { ok: true, safetyVersion };
+    const invoke = vi.fn(async (data: unknown) =>
+      (data as typeof check).checkSocialSafety ? capability : { data: payload });
     const httpsCallable = vi.fn(() => invoke);
     const api = createSocialApi({ httpsCallable });
     for (const name of socialCallableNames) {
       expect(await api(name, requests[name])).toBe(payload);
       expect(httpsCallable).toHaveBeenLastCalledWith(name);
-      expect(invoke).toHaveBeenLastCalledWith(requests[name]);
+      if (name.startsWith("get")) expect(invoke).toHaveBeenLastCalledWith(requests[name]);
+      else {
+        expect(httpsCallable.mock.calls.at(-2)).toEqual(["getSocialContext"]);
+        expect(invoke.mock.calls.slice(-2)).toEqual([[check], [{ safetyVersion, expectedUid: "user-1", request: requests[name] }]]);
+      }
     }
-    expect(httpsCallable).toHaveBeenCalledTimes(14);
+    expect(httpsCallable).toHaveBeenCalledTimes(21);
   });
 
   it("rejects every mutation for athlete previews before contacting the backend", async () => {
@@ -271,35 +281,44 @@ describe("social callable transport", () => {
     expect(httpsCallable).not.toHaveBeenCalled();
   });
 
-  it("sends report-level moderation actions without allowing athlete preview writes", async () => {
-    const invoke = vi.fn(async () => ({ data: { ok: true } }));
+  it.each([{}, { uid: "user-1" }, { safetyVersion, uid: "another" }])("withholds the report on a stale capability or wrong account %o", async data => {
+    const invoke = vi.fn(async () => ({ data }));
     const api = createSocialApi({ httpsCallable: () => invoke });
-    const dismiss = { reportId: "report-1", action: "dismiss" } as const;
-    await expect(api("moderateSocialActivity", { ...dismiss, viewAsPlayerId: "athlete" })).rejects.toThrow("read-only");
-    await api("moderateSocialActivity", dismiss);
-    expect(invoke).toHaveBeenCalledExactlyOnceWith(dismiss);
-  });
-  it("requires the owner's account for a video submission and keeps reviewers out of athlete preview", async () => {
-    const invoke = vi.fn(async () => ({ data: { status: "pending" } }));
-    const api = createSocialApi({ httpsCallable: () => invoke });
-    const submit = { id: activity.id, action: "submitForReview", expectedUid: "owner" } as const;
-    await expect(api("getSocialMedia", { ...submit, viewAsPlayerId: "athlete" })).rejects.toThrow("read-only");
-    const approve = { reviewId: "id", reviewToken: "exact-object", action: "approveVideo" } as const;
-    await expect(api("moderateSocialActivity", { ...approve, viewAsPlayerId: "athlete" })).rejects.toThrow("read-only");
-    expect(invoke).not.toHaveBeenCalled();
-    await expect(api("getSocialMedia", submit)).resolves.toEqual({ status: "pending" });
-    await api("moderateSocialActivity", approve);
-    expect(invoke.mock.calls).toEqual([[submit], [approve]]);
+    await expect(api("reportSocialActivity", { id: "post", commentId: "comment", reason: "Report" })).rejects.toThrow("unavailable");
+    expect(invoke).toHaveBeenCalledExactlyOnceWith(check);
   });
 
-  it("keeps preview reads and moderation listing available to server authorization", async () => {
+  it.each([{ ok: true }, { ok: false, safetyVersion }])("does not confirm a missing or legacy acknowledgement %o", async data => {
+    const invoke = vi.fn().mockResolvedValueOnce(capability).mockResolvedValueOnce({ data });
+    const api = createSocialApi({ httpsCallable: () => invoke });
+    await expect(api("reportSocialActivity", { id: "post", commentId: "comment", reason: "Report" })).rejects.toThrow("did not confirm");
+  });
+
+  it("binds video submissions to the owner and preview, and blocks athlete preview access to moderation", async () => {
+    const proof = { repId: "rep", expiresAt: 1000, previewToken: "exact-object" };
+    const invoke = vi.fn().mockResolvedValueOnce(capability)
+      .mockResolvedValueOnce({ data: { ...proof, url: "https://example.test/clip", safetyVersion } })
+      .mockResolvedValueOnce(capability).mockResolvedValueOnce({ data: { status: "pending", safetyVersion } });
+    const api = createSocialApi({ httpsCallable: () => invoke });
+    const preview = { id: activity.id, action: "previewForReview", expectedUid: "user-1" } as const;
+    const submit = { ...preview, action: "submitForReview", ...proof } as const;
+    await expect(api("getSocialMedia", { ...preview, expectedUid: "another" })).rejects.toThrow("account changed");
+    await expect(api("getSocialMedia", { ...submit, viewAsPlayerId: "athlete" })).rejects.toThrow("read-only");
+    await expect(api("getSocialMedia", { ...preview, viewAsPlayerId: "athlete" })).rejects.toThrow("read-only");
+    await expect(api("moderateSocialActivity", { viewAsPlayerId: "athlete" })).rejects.toThrow("read-only");
+    expect(invoke).not.toHaveBeenCalled();
+    await expect(api("getSocialMedia", preview)).resolves.toMatchObject(proof);
+    await expect(api("getSocialMedia", submit)).resolves.toMatchObject({ status: "pending" });
+    expect(invoke.mock.calls).toEqual([[check], [{ safetyVersion, expectedUid: "user-1", request: preview }], [check], [{ safetyVersion, expectedUid: "user-1", request: submit }]]);
+  });
+
+  it("keeps preview reads available to server authorization", async () => {
     const result: SocialResponses["getSocialActivity"] = activity;
     const invoke = vi.fn(async () => ({ data: result }));
-    const httpsCallable = vi.fn(() => invoke);
-    const api = createSocialApi({ httpsCallable });
-    expect(await api("getSocialActivity", { id: activity.id, viewAsPlayerId: "player-1" })).toBe(result);
-    await api("moderateSocialActivity", { viewAsPlayerId: "player-1" });
-    expect(httpsCallable).toHaveBeenCalledTimes(2);
+    const api = createSocialApi({ httpsCallable: () => invoke });
+    const request = { id: activity.id, viewAsPlayerId: "player-1" };
+    expect(await api("getSocialActivity", request)).toBe(result);
+    expect(invoke).toHaveBeenCalledExactlyOnceWith(request);
   });
 
   it("propagates permission and availability failures to the UI", async () => {
@@ -319,6 +338,15 @@ describe("social callable transport", () => {
 });
 
 describe("feed presentation and pagination", () => {
+  it("clears cards on denied access but keeps drafts on retryable failures", () => {
+    for (const code of ["functions/permission-denied", "unauthenticated", "FAILED_PRECONDITION"]) {
+      expect(accessRevoked({ code })).toBe(true);
+    }
+    for (const code of ["functions/unavailable", "deadline-exceeded", "aborted", "resource-exhausted"]) {
+      expect(accessRevoked({ code })).toBe(false);
+    }
+  });
+
   it("preserves integer counts and measurement-specific precision", () => {
     expect(formatMeasurement(12, "")).toBe("12");
     expect(formatMeasurement(58.46, "mph")).toBe("58.5 mph");
