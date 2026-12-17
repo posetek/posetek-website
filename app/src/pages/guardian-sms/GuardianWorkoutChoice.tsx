@@ -29,7 +29,7 @@ export function GuardianWorkoutChoice({ child, view, busy, onChange }: Props) {
       <p role="status">{paused
         ? "Texts are paused. You can still withdraw permission for this player."
         : pending
-          ? "Your request is pending. PoseTek staff will check your guardian account and phone number before enabling texts."
+          ? "Your request is pending. PoseTek staff will check your guardian account and phone number. Texts can start only when your team’s reminder service is available."
           : "You’ve given permission for workout reminders."}</p>
       {!paused && view.last4 && /^\d{4}$/.test(view.last4) && <p>Mobile ending in {view.last4}</p>}
       <button type="button" disabled={busy} onClick={() => onChange("withdraw")}>
@@ -60,7 +60,7 @@ export function GuardianWorkoutChoice({ child, view, busy, onChange }: Props) {
     }}>
     <p className="gw-club">{view.organizationName}</p>
     <h2>{child.firstName} · {view.teamName}</h2>
-    <p>Optional texts for parents and legal guardians. PoseTek staff review your request before texts can start.</p>
+    <p>Workout texts are optional for parents and legal guardians. You can request them now. Texts can start only after staff review and once your team’s reminder service is available.</p>
     <fieldset disabled={busy}>
       <label>Your full name
         <input name="guardianName" required maxLength={100} autoComplete="off" />

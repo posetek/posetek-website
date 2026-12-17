@@ -319,6 +319,10 @@ export function ConsentForm({ organizationId, teamId, playerId, role }: Permissi
         SMS permission: <strong>{state.data.state}</strong>
         {state.data.last4 && " · phone ending " + state.data.last4}
       </p>
+      {state.data.enrollmentOnly && <p role="status">
+        {state.data.pendingReview === true && "Guardian request received. "}
+        Enrollment is open. Approval and team texts are unavailable.
+      </p>}
       {request && <fieldset>
         <legend>Guardian request awaiting review</legend>
         <strong>{request.guardianName}</strong>

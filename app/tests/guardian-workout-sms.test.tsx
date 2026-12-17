@@ -49,6 +49,8 @@ describe("guardian reminders", () => {
 
   it("shows optional terms, separate empty choices and blank contact fields", () => {
     const html = render();
+    expect(html).toContain("only after staff review and once your team’s reminder service is available");
+    expect(render({ ...view, status: "pending" })).toContain("only when your team’s reminder service is available");
     expect(html).toContain(view.disclosure);
     expect(html).toContain(view.termsUrl);
     expect(html).toContain(view.privacyUrl);
