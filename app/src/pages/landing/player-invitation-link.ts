@@ -3,6 +3,11 @@
 export type PlayerInvitationLink = { present: boolean; code: string };
 let captured: PlayerInvitationLink = { present: false, code: "" };
 
+// Format only. The admission service decides whether a code can be redeemed.
+export function hasPlayerCodeFormat(code: string): boolean {
+  return /^[A-Za-z0-9-]{6,64}$/.test(code);
+}
+
 export function readPlayerInvitationLink(href: string): { invitation: PlayerInvitationLink; cleanUrl: string } {
   const url = new URL(href);
   const fragment = new URLSearchParams(url.hash.slice(1));
@@ -10,7 +15,7 @@ export function readPlayerInvitationLink(href: string): { invitation: PlayerInvi
   const present = values.length > 0 && ["/signin", "/kickai.html"].includes(url.pathname);
   if (!present) return { invitation: { present: false, code: "" }, cleanUrl: url.href };
   const normalized = values.map(value => value.trim());
-  const code = normalized.every(value => value === normalized[0]) && /^[A-Za-z0-9-]{6,64}$/.test(normalized[0]) ? normalized[0] : "";
+  const code = normalized.every(value => value === normalized[0]) && hasPlayerCodeFormat(normalized[0]) ? normalized[0] : "";
   url.searchParams.delete("playerCode");
   fragment.delete("playerCode");
   url.hash = fragment.toString();
@@ -21,7 +26,7 @@ export function capturePlayerInvitationLink(browser: Pick<Window, "location" | "
   const boot = browser as typeof browser & { __posetekPlayerInvitation?: PlayerInvitationLink };
   if (boot.__posetekPlayerInvitation) {
     const value = boot.__posetekPlayerInvitation;
-    captured = { present: value.present === true, code: /^[A-Za-z0-9-]{6,64}$/.test(value.code) ? value.code : "" };
+    captured = { present: value.present === true, code: hasPlayerCodeFormat(value.code) ? value.code : "" };
     delete boot.__posetekPlayerInvitation;
   }
   const result = readPlayerInvitationLink(browser.location.href);
@@ -60,7 +65,7 @@ export async function createInvitedPlayer<U extends SignupUser>(
     if (playerId) return playerId;
   } else if (steps.currentUser()) throw new Error("You are already signed in. Sign out before creating another account.");
   const code = input.code.trim();
-  if (!/^[A-Za-z0-9-]{6,64}$/.test(code) || !await steps.validate(code)) throw new Error(unavailablePlayerInvitation);
+  if (!hasPlayerCodeFormat(code) || !await steps.validate(code)) throw new Error(unavailablePlayerInvitation);
   // Auth may have changed while the read-only preflight was pending.
   if (pending ? steps.currentUser()?.uid !== pending.uid : steps.currentUser()) throw new Error("Your sign-in changed. Sign out before creating another account.");
   let created: U | null = pending || null;

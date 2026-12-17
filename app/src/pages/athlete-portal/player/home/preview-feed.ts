@@ -10,7 +10,7 @@ import type { FeedPhase, HomeActivity } from './home-feed';
 export const PREVIEW_CONTEXT: SocialContext = {
   uid: 'sample', playerId: 'preview-player', name: 'Avery Demo', organizationId: 'sample', organizationName: 'Summit Demo FC',
   teamId: 'sample-team', teamName: 'U17 Boys', staff: false, admin: false, enabled: true,
-  preferences: { audience: 'organization', automatic: true, videos: true },
+  preferences: { audience: 'organization', automatic: true, videos: false, shareWorkouts: false }, sharingRevision: null,
 };
 
 const base = {
