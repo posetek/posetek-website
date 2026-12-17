@@ -1,9 +1,9 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { clubCall } from "../../lib/organization-data";
 import { teamReminderDraft, followUpMembers, type FollowUpAudience } from "./share/FollowUpComposer";
 import type { ReminderAccess } from "./useReminderAccess";
 import { useForegroundReport } from "../../lib/foreground-report";
-import { allowsMessage, queuedReminder, reviewedRecipients } from "./reminderChecks";
+import { allowsMessage, PREVIEW_WINDOW, currentReminderPreview, queuedReminder, reviewedRecipients } from "./reminderChecks";
 import { auth } from "../../lib/firebase";
 import { useAccountLoad } from "../admin/lib/useAccountLoad";
 import { dateLabel, usePrivateAction, reminderOrganizations } from "../coach-reminders/reminders";
@@ -11,7 +11,7 @@ import type { Campaign, ParentReply, ReminderAthlete, ReminderPreview } from "..
 import "../coach-reminders/reminders.css";
 
 type Props = { organizationId: string; teamId: string; athletes: ReminderAthlete[]; audience: FollowUpAudience; access: ReminderAccess };
-type Preview = ReminderPreview & { selected: string[]; draft: string; requestId: string; pilotPlayerId?: string };
+type Preview = ReminderPreview & { requestedAt: number; selected: string[]; draft: string; requestId: string; pilotPlayerId?: string };
 
 export function CoachParentReminders(props: Props) {
   if (!reminderOrganizations.has(props.organizationId)) return null;
@@ -52,6 +52,15 @@ function ParentReminders({ organizationId, teamId, athletes, audience, access: r
     playerIds.every((id) => preview.selected.includes(id))
       ? preview
       : null;
+  function expirePreview() {
+    setPreview(null);
+    setNotice("This preview expired. Check the recipients and text again before sending.");
+  }
+  useEffect(() => {
+    if (!preview || busy) return;
+    const timer = setTimeout(expirePreview, Math.max(0, preview.requestedAt + PREVIEW_WINDOW - Date.now()));
+    return () => clearTimeout(timer);
+  }, [preview, busy]);
   function changeSelection(ids: string[]) {
     setPreview(null);
     setNotice("");
@@ -66,17 +75,21 @@ function ParentReminders({ organizationId, teamId, athletes, audience, access: r
     setNotice("");
     setPreview(null);
     void run(
-      () => clubCall<ReminderPreview>("previewCoachReminder", { organizationId, teamId, playerIds, body: draft }),
-      (data) => {
+      async () => ({
+        requestedAt: Date.now(),
+        data: await clubCall<ReminderPreview>("previewCoachReminder", { organizationId, teamId, playerIds, body: draft }),
+      }),
+      ({ data, requestedAt }) => {
         if (!reviewedRecipients(data, playerIds, draft)) {
           throw new Error("Could not confirm the recipient list. Preview the reminder again.");
         }
-        setPreview({ ...data, draft, selected: playerIds, requestId, pilotPlayerId });
+        setPreview({ ...data, draft, selected: playerIds, requestId, pilotPlayerId, requestedAt });
       },
     );
   }
   function send() {
     if (!sendingEnabled || !ready || !ready.eligibleHouseholds) return;
+    if (!currentReminderPreview(ready.requestedAt)) return expirePreview();
     const { requestId, previewToken, draft, selected: ids } = ready;
     void run(
       () => clubCall("submitCoachReminder", { organizationId, teamId, playerIds: ids, body: draft, requestId, previewToken }),
@@ -100,7 +113,7 @@ function ParentReminders({ organizationId, teamId, athletes, audience, access: r
     });
   }
   return (
-    <section className="coach-reminders" aria-label="Parent reminders">
+    <section className="coach-reminders ph-no-capture" data-clarity-mask="true" aria-label="Parent reminders">
       <div className="reminder-readiness">
         <p role="status">{readiness.state.kind === "loading" ? "Checking family text availability…"
           : readiness.state.kind === "error" ? "Texting is unavailable right now. You can still write a draft."
@@ -153,6 +166,7 @@ function ParentReminders({ organizationId, teamId, athletes, audience, access: r
                 value={body}
                 onChange={(e) => {
                   setPreview(null);
+                  setNotice("");
                   setBody(e.target.value);
                 }}
               />

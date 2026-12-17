@@ -45,6 +45,12 @@
           <span id="disclosure">I am this player’s parent or legal guardian and this is my mobile number. I agree to receive recurring SMS from PoseTek Inc. about team workouts and supplementary training at my coach’s request. Message frequency varies. Message and data rates may apply. Reply STOP to opt out or HELP for help. Consent is optional and is not a condition of purchase.</span></label>
         <label class="choice"><input type="checkbox" name="privacyAcknowledged" required>I have read the SMS privacy notice.</label>
       </fieldset>
+      <fieldset id="withdraw" hidden>
+        <legend tabindex="-1">3. Manage workout reminders</legend>
+        <label class="choice"><input name="confirmWithdrawal" type="checkbox" required>
+          Withdraw my request and stop workout reminders for this player on this team.</label>
+        <p>Choose Skip to keep your current settings. Reply STOP to a PoseTek text to stop all reminders to this number.</p>
+      </fieldset>
       <p id="error" role="alert"></p>
       <div class="actions"><button type="button" id="skip">Skip</button><button type="submit">Continue</button></div>
     </form>

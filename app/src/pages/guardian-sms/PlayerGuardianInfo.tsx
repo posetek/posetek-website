@@ -33,7 +33,9 @@ function ParentCode({ link, close }: { link: Link; close: () => void }) {
 
 export function PlayerGuardianInfo({ notice, settings = false }: { notice: PlayerNotice; settings?: boolean }) {
   const { setup } = notice;
-  const [link, setLink] = useState<Link>();
+  const manage = setup.status === "pending" || setup.status === "approved";
+  const [handoff, setLink] = useState<(Link & { scopeToken: string })>();
+  const link = "scopeToken" in setup && handoff?.scopeToken === setup.scopeToken ? handoff : undefined;
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   useEffect(() => {
@@ -43,8 +45,14 @@ export function PlayerGuardianInfo({ notice, settings = false }: { notice: Playe
       clear();
       setMessage("That link expired. You can create another one.");
     }, Math.max(0, link.expiresAt - Date.now()));
+    const hide = () => { if (document.visibilityState !== "visible") clear(); };
+    document.addEventListener("visibilitychange", hide);
     window.addEventListener("pagehide", clear);
-    return () => { clearTimeout(timer); window.removeEventListener("pagehide", clear); };
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", hide);
+      window.removeEventListener("pagehide", clear);
+    };
   }, [link]);
 
   async function choose(action: "create" | "skip") {
@@ -55,7 +63,7 @@ export function PlayerGuardianInfo({ notice, settings = false }: { notice: Playe
       const next = await notice.choose(action);
       if (action === "create") {
         if (!next) throw new Error("Unavailable");
-        setLink(next);
+        if (document.visibilityState === "visible") setLink(next);
       }
     } catch {
       if (action === "skip") notice.dismiss();
@@ -65,7 +73,7 @@ export function PlayerGuardianInfo({ notice, settings = false }: { notice: Playe
     }
   }
 
-  return <aside className="v4-card player-guardian" data-clarity-mask="true">
+  return <aside className="v4-card player-guardian ph-no-capture" data-clarity-mask="true">
     <h2>Workout reminders for parents</h2>
     {setup.status === "linkedHelp" && <>
       <p>Only a parent or legal guardian can choose text reminders. Ask PoseTek staff for a parent invitation code. Your parent can link your profile in the app, verify their email and sign in at posetek.net/signin with their own account.</p>
@@ -73,14 +81,17 @@ export function PlayerGuardianInfo({ notice, settings = false }: { notice: Playe
     </>}
     {setup.status === "pending" && <p>Your parent’s request is awaiting staff review.</p>}
     {setup.status === "approved" && <p>Your parent’s reminder request is approved.</p>}
+    {manage && <p>Your parent can reply STOP to a reminder or contact team staff to withdraw.</p>}
     {setup.status === "needsReview" && <p>Ask team staff to check your parent’s contact information.</p>}
     {"scopeToken" in setup && <>
       <p>{setup.organizationName} · {setup.teamName} · Parent phone ending in {setup.last4}</p>
       {link ? <ParentCode link={link} close={() => { setLink(undefined); if (!settings) notice.dismiss(); }} /> : <>
-        <p>Only your parent or legal guardian can choose optional workout texts. Their private link expires in 15 minutes. Creating it sends no text and gives no access to player records.</p>
+        <p>{manage
+          ? "Your parent can scan a private code and verify their number to withdraw this request."
+          : "Only your parent or legal guardian can choose optional workout texts."} The link expires in 15 minutes. Creating it sends no text and gives no access to player records.</p>
         <div className="pg-actions">
-          <button type="button" disabled={busy} onClick={() => void choose("create")}>Show parent QR code</button>
-          {!settings && <button type="button" className="text-button" disabled={busy}
+          <button type="button" disabled={busy} onClick={() => void choose("create")}>{manage ? "Manage parent reminders" : "Show parent QR code"}</button>
+          {!settings && !manage && <button type="button" className="text-button" disabled={busy}
             onClick={() => void choose("skip")}>Skip for now</button>}
         </div>
         <p>{settings ? "Creating a new link replaces your previous one." : "You can return to this in Account settings."}</p>

@@ -31,7 +31,15 @@ it("offers an explicit player handoff on return and after skipping, never a cons
 
 it("drops unknown fields and rejects invalid scopes, numbers and setup states", () => {
   expect(setupFrom({ ...setup, token: "hidden", mobile: "hidden" })).toEqual(setup);
-  expect(setupFrom({ ...setup, status: "pending" })).toEqual({ status: "pending" });
+  for (const status of ["pending", "approved"] as const) {
+    expect(setupFrom({ status })).toEqual({ status });
+    const manage = setupFrom({ ...setup, status });
+    expect(manage).toEqual({ ...setup, status });
+    const html = notice(manage!, true);
+    expect(html).toContain("Manage parent reminders");
+    expect(html).not.toContain("Skip for now");
+    expect(html).toContain("STOP");
+  }
   for (const change of [{ scopeToken: "X" }, { last4: "12345" }, { teamName: "" }, { status: "unavailable" }])
     expect(setupFrom({ ...setup, ...change })).toBeUndefined();
 });

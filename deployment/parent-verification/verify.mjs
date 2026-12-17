@@ -4,7 +4,7 @@ const origin = "https://posetek.net";
 const version = "guardian-phone-sms-v1";
 const key = value => typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
 const unavailable = "This link is unavailable. Please ask the player to open a new link or contact team staff.";
-const steps = { sendCode: "Send code", verifyCode: "Verify code", request: "Request reminders" };
+const steps = { sendCode: "Send code", verifyCode: "Verify code", request: "Request reminders", withdraw: "Withdraw reminders" };
 
 export function takeToken(win) {
   const { origin: host, pathname, hash, search } = win.location;
@@ -27,7 +27,7 @@ export async function post(data, signal) {
 // The token, verification challenge and proof live only for this page visit.
 // A second click cannot trigger a parallel request or advance an earlier step.
 export function flow(token, disclosure, call = post) {
-  let step = "open", challenge, proof, active;
+  let step = "open", challenge, proof, active, manageOnly = false;
   function close() {
     step = "closed";
     token = challenge = proof = undefined;
@@ -45,6 +45,9 @@ export function flow(token, disclosure, call = post) {
     } else if (action === "verifyCode") {
       if (!/^\d{6}$/.test(input.code || "")) throw new Error("Check code");
       Object.assign(data, { challenge, code: input.code });
+    } else if (action === "withdraw") {
+      if (!manageOnly || input.confirmWithdrawal !== "on") throw new Error("Confirm withdrawal");
+      data.proof = proof;
     } else if (action === "request") {
       const guardianName = input.guardianName?.trim();
       if (!guardianName || guardianName.length > 100 || !["parent", "legalGuardian"].includes(input.relationship)
@@ -61,6 +64,8 @@ export function flow(token, disclosure, call = post) {
         && result.disclosure === disclosure && result.termsUrl === origin + "/team-reminders/terms/"
         && result.privacyUrl === origin + "/team-reminders/privacy/"
         && result.organizationName?.trim() && result.teamName?.trim()) {
+        if (result.manageOnly !== undefined && typeof result.manageOnly !== "boolean") throw new Error("Unavailable");
+        manageOnly = result.manageOnly === true;
         step = "sendCode";
         return { step, team: result.organizationName + " · " + result.teamName };
       }
@@ -70,8 +75,9 @@ export function flow(token, disclosure, call = post) {
       } else if (action === "verifyCode" && result?.status === "verified" && key(result.proof)) {
         proof = result.proof;
         challenge = undefined;
-        step = "request";
-      } else if (action === "request" && result?.status === "pending") {
+        step = manageOnly ? "withdraw" : "request";
+      } else if ((action === "request" && result?.status === "pending")
+        || (action === "withdraw" && result?.status === "revoked")) {
         close();
       } else throw new Error("Unavailable");
       return { step };
@@ -106,7 +112,7 @@ function start() {
     el("notice").textContent = message;
   }
   window.addEventListener("pagehide", () => finish(unavailable), { once: true });
-  el("skip").addEventListener("click", () => finish("No reminders requested. You can close this page."));
+  el("skip").addEventListener("click", () => finish("No changes made. You can close this page."));
   async function advance(event) {
     event?.preventDefault();
     if (busy || step === "closed") return;
@@ -118,7 +124,7 @@ function start() {
     try {
       const next = await session.submit(input);
       if (next.step === "closed") {
-        finish("Request received. Staff will review it before reminders can start. You can close this page.");
+        finish(step === "withdraw" ? "Reminders withdrawn. You can close this page." : "Request received. Staff will review it before reminders can start. You can close this page.");
         return;
       }
       if (next.team) el("team").textContent = next.team;

@@ -113,3 +113,21 @@ test("the callable receives only a POST envelope without credentials, referrer, 
   assert.deepEqual(await post(data), open);
   assert.equal(fetch.mock.callCount(), 1);
 });
+
+test("a management link verifies the number again and cannot be used to grant consent", async () => {
+  const calls = [];
+  const session = flow(token, disclosure, async data => {
+    calls.push(data);
+    return ({ open: { ...open, manageOnly: true }, sendCode: { status: "codeSent", challenge },
+      verifyCode: { status: "verified", proof }, withdraw: { status: "revoked" } })[data.action];
+  });
+  await session.submit();
+  await assert.rejects(session.submit(request));
+  await session.submit(phone);
+  assert.deepEqual(await session.submit({ code: "012345" }), { step: "withdraw" });
+  await assert.rejects(session.submit(request));
+  assert.equal(calls.length, 3);
+  assert.deepEqual(await session.submit({ confirmWithdrawal: "on", ...request }), { step: "closed" });
+  assert.deepEqual(calls[3], { token, action: "withdraw", proof });
+  await assert.rejects(session.submit({ confirmWithdrawal: "on" }));
+});

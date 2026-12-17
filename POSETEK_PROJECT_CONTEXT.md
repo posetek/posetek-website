@@ -1,3 +1,7 @@
+## Player handoff for workout texts — December 17, 2026, pending release
+
+The [parent verification candidate](docs/releases/PARENT_PHONE_VERIFICATION.md) lets eligible players share a temporary link with a parent. It adds staff review of the exact phone request and verified withdrawal. The backend separately controls enrollment, verification spending, review and sending. Preserve the published application, player sign-in, public examples and existing holds until an authorized scoped rollout.
+
 ## Player invitation app download — December 17, 2026
 
 Production `6b243fbb843b06d5315c5b66` offers the [PoseTek iPhone app](https://apps.apple.com/app/id6744976472)

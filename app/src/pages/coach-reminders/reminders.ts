@@ -12,6 +12,7 @@ export const reminderOrganizations: ReadonlyMap<string, { name: string; shortNam
 ]);
 
 type Route = {
+  revision?: string | null;
   playerId?: string;
   canInviteGuardian?: boolean;
   digitalRequired?: boolean;
@@ -41,11 +42,19 @@ type Route = {
 // Phone control is evidence for review only. Never treat it as a linked guardian.
 export function phoneReview(route: Route) {
   const phone = route.phoneVerification;
-  if (!route.enrollmentOnly || !route.pendingReview || !phone
+  if ((!route.enrollmentOnly && !reviewablePhone(route)) || !route.pendingReview || !phone
     || !phone.guardianName?.trim() || !["parent", "legalGuardian"].includes(phone.relationship)
     || !Number.isSafeInteger(phone.consentedAt) || phone.consentedAt <= 0
     || phone.disclosureVersion !== "guardian-phone-sms-v1" || !/^guardian-phone\/[a-f0-9]{64}$/.test(phone.evidenceRef)) return null;
   return phone;
+}
+
+// A server-side revision pins the exact request to the reviewed roster entry.
+// Earlier servers expose phone evidence during enrollment without permitting review.
+export function reviewablePhone(route: Route) {
+  return !route.enrollmentOnly && route.pendingReview === true && route.state === "unreviewed"
+    && !!route.last4 && !route.pendingRequest && !route.guardianUid
+    && typeof route.revision === "string" && route.phoneVerification?.evidenceRef === "guardian-phone/" + route.revision;
 }
 
 export function reviewableRequest(route: Route) {
@@ -63,11 +72,19 @@ export function canRecordPaper(route: Route, organizationId: string) {
 
 export function permissionChange(route: Route, form: FormData, organizationId: string): Record<string, unknown> | null {
   const choice = form.get("choice");
-  if (choice === "held" || choice === "revoked") return { state: choice };
+  const revision = route.revision === undefined ? {} : { expectedRevision: route.revision };
+  if (choice === "held" || choice === "revoked") return { state: choice, ...revision };
   const expectedLast4 = form.get("suffix");
   if (typeof expectedLast4 !== "string" || !/^[0-9]{4}$/.test(expectedLast4) || expectedLast4 !== route.last4
     || form.get("guardianVerified") !== "on" || form.get("consentVerified") !== "on" || form.get("holdsReviewed") !== "on") return null;
-  const approval = { state: "approved", expectedLast4, guardianVerified: true, consentVerified: true, holdsReviewed: true };
+  const approval = { state: "approved", ...revision, expectedLast4, guardianVerified: true, consentVerified: true, holdsReviewed: true };
+  if (choice === "phone") {
+    const request = phoneReview(route);
+    if (!request || !reviewablePhone(route)) return null;
+    return { ...approval, unlinkedGuardian: true, relationship: request.relationship,
+      guardianLabel: request.guardianName, consentedAt: request.consentedAt,
+      evidenceRef: request.evidenceRef, digitalEvidenceRef: request.evidenceRef };
+  }
   if (choice === "digital") {
     const request = reviewableRequest(route);
     if (!request) return null;
@@ -80,7 +97,7 @@ export function permissionChange(route: Route, form: FormData, organizationId: s
   const evidenceRef = String(form.get("reference") || "").trim();
   const guardianLabel = String(form.get("guardian") || "").trim();
   const consentedAt = new Date(String(form.get("date") || "")).getTime();
-  if (!guardianLabel || !evidenceRef || evidenceRef.startsWith("guardian-sms/") || !Number.isFinite(consentedAt)) return null;
+  if (!guardianLabel || !evidenceRef || /^(?:guardian-sms|guardian-phone)\//.test(evidenceRef) || !Number.isFinite(consentedAt)) return null;
   return { ...approval, evidenceRef, guardianLabel, consentedAt,
     ...(guardianUid && guardianUid !== "unlinked" ? { guardianUid } : { unlinkedGuardian: true }) };
 }
