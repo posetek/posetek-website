@@ -4,7 +4,7 @@ import { clubCall } from "../../lib/organization-data";
 import type { ClubContext } from "../../lib/organization-data";
 import { useAccountLoad } from "../admin/lib/useAccountLoad";
 import { staffName } from "../admin/lib/accountHierarchy";
-import { dateLabel, guardianPermissionRoute, permissionChange, reviewableRequest, reminderOrganizations, usePrivateAction, vacavilleId } from "./reminders";
+import { canRecordPaper, dateLabel, guardianPermissionRoute, permissionChange, reviewableRequest, reminderOrganizations, usePrivateAction, vacavilleId } from "./reminders";
 import type { ParentReply, PermissionScope } from "./reminders";
 import { canInviteParent } from "./parentInvitation";
 import { ParentAccount } from "./ParentAccount";
@@ -268,7 +268,7 @@ function ClubPermissions({ context }: { context: InboxContext }) {
   );
 }
 
-function ConsentForm({ organizationId, teamId, playerId, role }: PermissionScope & { role: ClubContext["role"] }) {
+export function ConsentForm({ organizationId, teamId, playerId, role }: PermissionScope & { role: ClubContext["role"] }) {
   const route = useMemo(
     () => guardianPermissionRoute({ organizationId, teamId, playerId }),
     [organizationId, teamId, playerId],
@@ -289,6 +289,7 @@ function ConsentForm({ organizationId, teamId, playerId, role }: PermissionScope
     );
   if (state.kind === "loading") return <p role="status">Checking guardian contact…</p>;
   const request = reviewableRequest(state.data);
+  const paperAllowed = canRecordPaper(state.data, organizationId);
   return <>
     {!choice && state.data.last4 && canInviteParent(role, state.data, playerId) && (
       <AdminDisclosure title="Parent account">
@@ -298,7 +299,7 @@ function ConsentForm({ organizationId, teamId, playerId, role }: PermissionScope
     <form className="ph-no-capture" data-clarity-mask="true" autoComplete="off"
       onSubmit={(e) => {
         e.preventDefault();
-        const data = permissionChange(state.data, new FormData(e.currentTarget));
+        const data = permissionChange(state.data, new FormData(e.currentTarget), organizationId);
         if (!data) {
           setValidation("Check the consent record, four digits and all three confirmations.");
           return;
@@ -340,12 +341,12 @@ function ConsentForm({ organizationId, teamId, playerId, role }: PermissionScope
         >
           <option value="">Choose a change</option>
           {request && <option value="digital">Approve guardian request after review</option>}
-          {!state.data.pendingRequest && <option value="approved">Record verified opt-in</option>}
+          {paperAllowed && <option value="approved">Record verified opt-in</option>}
           <option value="held">Hold reminders</option>
           <option value="revoked">Revoke permission</option>
         </select>
       </label>
-      {(choice === "approved" || (choice === "digital" && request)) && (
+      {((choice === "approved" && paperAllowed) || (choice === "digital" && request)) && (
         <fieldset disabled={busy} key={request?.evidenceRef || choice}>
           <legend>Guardian’s consent for team reminders</legend>
           {choice === "approved" && <>

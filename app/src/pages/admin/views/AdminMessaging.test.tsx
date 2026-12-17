@@ -15,7 +15,7 @@ vi.mock("../../../lib/organization-data", () => ({ clubCall: mocks.clubCall, get
 vi.mock("../lib/useAccountLoad", () => ({ useAccountLoad: mocks.load }));
 
 import AdminMessaging from "./AdminMessaging";
-import { GuardianConsent, ManagerReplyInbox, ReplyInbox } from "../../coach-reminders/ReminderAdmin";
+import { ConsentForm, GuardianConsent, ManagerReplyInbox, ReplyInbox } from "../../coach-reminders/ReminderAdmin";
 import { guardianPermissionRoute, permissionChange, reviewableRequest, vacavilleId } from "../../coach-reminders/reminders";
 
 const org = { id: vacavilleId, name: "Vacaville United", schemaVersion: 2 };
@@ -73,42 +73,58 @@ describe("organization admin messaging", () => {
   it("binds digital review to the current guardian and preserves the exact consent instant", async () => {
     const pendingRequest = { guardianName: "Test Parent", guardianUid: "parent", consentedAt: 1772208894123,
       disclosureVersion: "guardian-workout-sms-v1", evidenceRef: "guardian-sms/fixture" };
-    const route = { state: "unreviewed" as const, pendingRequest, linkedGuardianUids: ["parent"], last4: "0101" };
+    const route = { state: "unreviewed" as const, digitalRequired: true, pendingRequest, linkedGuardianUids: ["parent"], last4: "0101" };
+    const scope = { organizationId: vacavilleId, teamId: "blue", playerId: "sample" };
+    mocks.load.mockReturnValueOnce(ready(route));
+    const html = renderToStaticMarkup(<ConsentForm {...scope} role="admin" />);
+    expect(html).toContain("Approve guardian request after review");
+    expect(html).not.toContain("Record verified opt-in");
     const form = new FormData();
     form.set("choice", "digital");
     form.set("suffix", "0101");
     expect(reviewableRequest(route)).toEqual(pendingRequest);
     for (const name of ["guardianVerified", "consentVerified", "holdsReviewed"]) {
-      expect(permissionChange(route, form)).toBeNull();
+      expect(permissionChange(route, form, vacavilleId)).toBeNull();
       form.set(name, "on");
     }
     form.set("guardianUid", "forged");
     form.set("date", "2026-01-01");
-    const approved = permissionChange(route, form);
+    const approved = permissionChange(route, form, vacavilleId);
     expect(approved).toEqual({ state: "approved", expectedLast4: "0101", guardianUid: "parent",
       guardianLabel: "Test Parent", consentedAt: 1772208894123, evidenceRef: "guardian-sms/fixture",
       digitalEvidenceRef: "guardian-sms/fixture", guardianVerified: true, consentVerified: true, holdsReviewed: true });
-    expect(permissionChange({ ...route, state: "held" }, form)).toBeNull();
-    expect(permissionChange({ ...route, last4: "0102" }, form)).toBeNull();
-    expect(permissionChange({ ...route, linkedGuardianUids: ["someone-else"] }, form)).toBeNull();
-    expect(permissionChange({ ...route, pendingRequest: undefined }, form)).toBeNull();
-    const scope = { organizationId: vacavilleId, teamId: "blue", playerId: "sample" };
+    expect(permissionChange({ ...route, state: "held" }, form, vacavilleId)).toBeNull();
+    expect(permissionChange({ ...route, last4: "0102" }, form, vacavilleId)).toBeNull();
+    expect(permissionChange({ ...route, linkedGuardianUids: ["someone-else"] }, form, vacavilleId)).toBeNull();
+    expect(permissionChange({ ...route, pendingRequest: undefined }, form, vacavilleId)).toBeNull();
     await guardianPermissionRoute(scope).save(approved!);
     expect(mocks.clubCall).toHaveBeenCalledWith("setParentReminderRoute", { ...scope, ...approved });
   });
 
-  it("keeps manually verified permission separate from a digital request", () => {
+  it.each([
+    { organizationId: vacavilleId, digitalRequired: undefined, manual: true },
+    { organizationId: vacavilleId, digitalRequired: true, manual: false },
+    { organizationId: "SpFRNYcw6BjuGPDXKeFT", digitalRequired: undefined, manual: false },
+    { organizationId: "cfXVQEf8khdMOTCq1jEC", digitalRequired: undefined, manual: false },
+  ])("limits manual approval to legacy Vacaville ($organizationId, digitalRequired=$digitalRequired)", ({ organizationId, digitalRequired, manual }) => {
     const form = new FormData();
     for (const [key, value] of Object.entries({ choice: "approved", guardian: "Parent", date: "2026-01-01T10:45",
       reference: "form-01", suffix: "0101", guardianVerified: "on", consentVerified: "on", holdsReviewed: "on" })) form.set(key, value);
-    const route = { state: "unreviewed" as const, last4: "0101" };
-    expect(permissionChange(route, form)).toMatchObject({ guardianLabel: "Parent", evidenceRef: "form-01", unlinkedGuardian: true });
+    const route = { state: "unreviewed" as const, last4: "0101", digitalRequired };
+    mocks.load.mockReturnValueOnce(ready(route));
+    const html = renderToStaticMarkup(<ConsentForm organizationId={organizationId} teamId="blue" playerId="sample" role="admin" />);
+    expect(html.includes("Record verified opt-in")).toBe(manual);
+    expect(html).toContain("Hold reminders");
+    expect(html).toContain("Revoke permission");
+    const change = permissionChange(route, form, organizationId);
+    if (manual) expect(change).toMatchObject({ guardianLabel: "Parent", evidenceRef: "form-01", unlinkedGuardian: true });
+    else expect(change).toBeNull();
     form.set("reference", "guardian-sms/fixture");
-    expect(permissionChange(route, form)).toBeNull();
+    expect(permissionChange(route, form, organizationId)).toBeNull();
     form.set("choice", "held");
-    expect(permissionChange(route, form)).toEqual({ state: "held" });
+    expect(permissionChange(route, form, organizationId)).toEqual({ state: "held" });
     form.set("choice", "revoked");
-    expect(permissionChange(route, form)).toEqual({ state: "revoked" });
+    expect(permissionChange(route, form, organizationId)).toEqual({ state: "revoked" });
   });
 
   it("binds permission reads and changes to the team reviewed by the administrator", async () => {

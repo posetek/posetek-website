@@ -14,6 +14,7 @@ export const reminderOrganizations: ReadonlyMap<string, { name: string; shortNam
 type Route = {
   playerId?: string;
   canInviteGuardian?: boolean;
+  digitalRequired?: boolean;
   pendingRequest?: {
     guardianUid: string;
     guardianName: string;
@@ -36,7 +37,12 @@ export function reviewableRequest(route: Route) {
   return request;
 }
 
-export function permissionChange(route: Route, form: FormData): Record<string, unknown> | null {
+// Older servers omit the flag. Only the original Vacaville program accepts paper records.
+export function canRecordPaper(route: Route, organizationId: string) {
+  return organizationId === vacavilleId && !route.digitalRequired && !route.pendingRequest;
+}
+
+export function permissionChange(route: Route, form: FormData, organizationId: string): Record<string, unknown> | null {
   const choice = form.get("choice");
   if (choice === "held" || choice === "revoked") return { state: choice };
   const expectedLast4 = form.get("suffix");
@@ -50,7 +56,7 @@ export function permissionChange(route: Route, form: FormData): Record<string, u
     return { ...approval, guardianUid: request.guardianUid, guardianLabel: request.guardianName,
       consentedAt: request.consentedAt, evidenceRef: request.evidenceRef, digitalEvidenceRef: request.evidenceRef };
   }
-  if (choice !== "approved" || route.pendingRequest) return null;
+  if (choice !== "approved" || !canRecordPaper(route, organizationId)) return null;
   const guardianUid = form.get("guardianUid");
   const evidenceRef = String(form.get("reference") || "").trim();
   const guardianLabel = String(form.get("guardian") || "").trim();
