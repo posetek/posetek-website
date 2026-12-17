@@ -70,6 +70,57 @@ describe("organization admin messaging", () => {
     expect(renderToStaticMarkup(<ManagerReplyInbox context={{ ...scope, role: "manager" }} />)).toContain("Parent inbox");
   });
 
+  it("shows phone-only evidence while keeping both approval routes closed", () => {
+    const phoneVerification = { guardianName: "Example Parent", relationship: "legalGuardian" as const,
+      consentedAt: 1772208894123, disclosureVersion: "guardian-phone-sms-v1", evidenceRef: "guardian-phone/" + "f".repeat(64) };
+    const scope = { organizationId: vacavilleId, teamId: "blue", playerId: "sample" };
+    const route = { state: "unreviewed" as const, phoneVerification, enrollmentOnly: true, pendingReview: true };
+    for (const model of [route, { ...route, pendingReview: false }, { ...route, enrollmentOnly: false },
+      { ...route, phoneVerification: { ...phoneVerification, disclosureVersion: "other" } }]) {
+      mocks.load.mockReturnValueOnce(ready(model));
+      const html = renderToStaticMarkup(<ConsentForm {...scope} role="admin" />);
+      expect(html.includes("Example Parent")).toBe(model === route);
+      if (model === route) expect(html).toMatch(/Legal guardian.*guardian-phone\/f{64}.*guardian-phone-sms-v1/);
+      expect(html).not.toMatch(/Approve guardian request|Record verified opt-in|Guardian account/);
+    }
+  });
+
+  it("approves only the exact reviewed phone request and protects holds against stale changes", () => {
+    const phoneVerification = { guardianName: "Example Parent", relationship: "parent" as const,
+      consentedAt: 1772208894123, disclosureVersion: "guardian-phone-sms-v1", evidenceRef: "guardian-phone/" + "b".repeat(64) };
+    const scope = { organizationId: vacavilleId, teamId: "blue", playerId: "sample" };
+    const route = { state: "unreviewed" as const, phoneVerification,
+      revision: "b".repeat(64), pendingReview: true, last4: "0101" };
+    mocks.load.mockReturnValueOnce(ready(route));
+    const html = renderToStaticMarkup(<ConsentForm {...scope} role="admin" />);
+    expect(html).toContain("Approve verified phone request");
+    expect(html).toContain("Example Parent");
+    expect(html).not.toMatch(/Record verified opt-in|Guardian account/);
+    const form = new FormData();
+    form.set("choice", "phone");
+    form.set("suffix", route.last4);
+    form.set("guardianUid", "forged");
+    form.set("guardian", "forged");
+    for (const name of ["guardianVerified", "consentVerified", "holdsReviewed"]) {
+      expect(permissionChange(route, form, vacavilleId)).toBeNull();
+      form.set(name, "on");
+    }
+    for (const patch of [{ revision: undefined }, { revision: "f".repeat(64) }, { last4: "9999" }, { enrollmentOnly: true },
+      { pendingReview: false }, { state: "held" as const }, { state: "revoked" as const }, { phoneVerification: undefined },
+      { phoneVerification: { ...phoneVerification, evidenceRef: "guardian-sms/forged" } },
+      { phoneVerification: { ...phoneVerification, disclosureVersion: "other" } }])
+      expect(permissionChange({ ...route, ...patch }, form, vacavilleId)).toBeNull();
+    expect(permissionChange(route, form, vacavilleId)).toEqual({ state: "approved", expectedRevision: route.revision,
+      expectedLast4: "0101", guardianLabel: phoneVerification.guardianName, unlinkedGuardian: true, relationship: "parent",
+      consentedAt: phoneVerification.consentedAt, evidenceRef: phoneVerification.evidenceRef, digitalEvidenceRef: phoneVerification.evidenceRef,
+      guardianVerified: true, consentVerified: true, holdsReviewed: true });
+    for (const state of ["held", "revoked"]) {
+      form.set("choice", state);
+      expect(permissionChange(route, form, vacavilleId)).toEqual({ state, expectedRevision: route.revision });
+      expect(permissionChange({ ...route, revision: null }, form, vacavilleId)).toEqual({ state, expectedRevision: null });
+    }
+  });
+
   it("binds digital review to the current guardian and preserves the exact consent instant", async () => {
     const pendingRequest = { guardianName: "Test Parent", guardianUid: "parent", consentedAt: 1772208894123,
       disclosureVersion: "guardian-workout-sms-v1", evidenceRef: "guardian-sms/fixture" };
@@ -132,6 +183,8 @@ describe("organization admin messaging", () => {
     if (manual) expect(change).toMatchObject({ guardianLabel: "Parent", evidenceRef: "form-01", unlinkedGuardian: true });
     else expect(change).toBeNull();
     form.set("reference", "guardian-sms/fixture");
+    expect(permissionChange(route, form, organizationId)).toBeNull();
+    form.set("reference", "guardian-phone/" + "c".repeat(64));
     expect(permissionChange(route, form, organizationId)).toBeNull();
     form.set("choice", "held");
     expect(permissionChange(route, form, organizationId)).toEqual({ state: "held" });

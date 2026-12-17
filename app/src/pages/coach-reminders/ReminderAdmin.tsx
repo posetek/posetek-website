@@ -4,7 +4,7 @@ import { clubCall } from "../../lib/organization-data";
 import type { ClubContext } from "../../lib/organization-data";
 import { useAccountLoad } from "../admin/lib/useAccountLoad";
 import { staffName } from "../admin/lib/accountHierarchy";
-import { canRecordPaper, dateLabel, guardianPermissionRoute, permissionChange, reviewableRequest, reminderOrganizations, usePrivateAction, vacavilleId } from "./reminders";
+import { canRecordPaper, dateLabel, guardianPermissionRoute, permissionChange, phoneReview, reviewablePhone, reviewableRequest, reminderOrganizations, usePrivateAction, vacavilleId } from "./reminders";
 import type { ParentReply, PermissionScope } from "./reminders";
 import { canInviteParent } from "./parentInvitation";
 import { ParentAccount } from "./ParentAccount";
@@ -289,6 +289,8 @@ export function ConsentForm({ organizationId, teamId, playerId, role }: Permissi
     );
   if (state.kind === "loading") return <p role="status">Checking guardian contact…</p>;
   const request = reviewableRequest(state.data);
+  const phone = phoneReview(state.data);
+  const phoneAllowed = phone && reviewablePhone(state.data);
   const paperAllowed = canRecordPaper(state.data, organizationId);
   return <>
     {!choice && state.data.last4 && canInviteParent(role, state.data, playerId) && (
@@ -323,6 +325,13 @@ export function ConsentForm({ organizationId, teamId, playerId, role }: Permissi
         {state.data.pendingReview === true && "Guardian request received. "}
         Enrollment is open. Approval and team texts are unavailable.
       </p>}
+      {phone && <fieldset>
+        <legend>Parent phone verified · review pending</legend>
+        <strong>{phone.guardianName}</strong>
+        <span>{phone.relationship === "parent" ? "Parent" : "Legal guardian"} · {dateLabel(phone.consentedAt)}</span>
+        <small>Consent record {phone.evidenceRef} · {phone.disclosureVersion}</small>
+        <small>Confirm the family relationship with team staff. No player account access was granted.</small>
+      </fieldset>}
       {request && <fieldset>
         <legend>Guardian request awaiting review</legend>
         <strong>{request.guardianName}</strong>
@@ -344,14 +353,15 @@ export function ConsentForm({ organizationId, teamId, playerId, role }: Permissi
           }}
         >
           <option value="">Choose a change</option>
+          {phoneAllowed && <option value="phone">Approve verified phone request</option>}
           {request && <option value="digital">Approve guardian request after review</option>}
           {paperAllowed && <option value="approved">Record verified opt-in</option>}
           <option value="held">Hold reminders</option>
           <option value="revoked">Revoke permission</option>
         </select>
       </label>
-      {((choice === "approved" && paperAllowed) || (choice === "digital" && request)) && (
-        <fieldset disabled={busy} key={request?.evidenceRef || choice}>
+      {((choice === "approved" && paperAllowed) || (choice === "digital" && request) || (choice === "phone" && phoneAllowed)) && (
+        <fieldset disabled={busy} key={phone?.evidenceRef || request?.evidenceRef || choice}>
           <legend>Guardian’s consent for team reminders</legend>
           {choice === "approved" && <>
             <label>
@@ -401,7 +411,12 @@ export function ConsentForm({ organizationId, teamId, playerId, role }: Permissi
         </button>
       )}
       {notice && <p role="status">{notice}</p>}
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{error} <button type="button" disabled={busy} onClick={() => {
+        setChoice("");
+        setValidation("");
+        setNotice("");
+        refresh();
+      }}>Reload permission</button></p>}
     </form>
   </>;
 }

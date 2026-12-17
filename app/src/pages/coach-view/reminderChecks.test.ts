@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { queuedReminder, reviewedRecipients } from "./reminderChecks";
+import { currentReminderPreview, queuedReminder, reviewedRecipients } from "./reminderChecks";
 
 const draft = "Please do your supplementary work.";
 const group = { playerIds: ["p1", "p2"] };
@@ -18,6 +18,13 @@ describe("coach reminder receipts", () => {
     { households: [{ playerIds: ["p1", "other"] }] }, { households: [{ playerIds: ["p1", "p1"] }] },
   ])("rejects an incomplete or mismatched preview %#", patch => {
     expect(reviewedRecipients({ ...preview, ...patch }, players, draft)).toBe(false);
+  });
+  it("requires a new preview after ten minutes, including after resuming a suspended tab", () => {
+    expect(currentReminderPreview(1000, 999)).toBe(false);
+    expect(currentReminderPreview(1000, 1000)).toBe(true);
+    expect(currentReminderPreview(1000, 600999)).toBe(true);
+    expect(currentReminderPreview(1000, 601000)).toBe(false);
+    expect(currentReminderPreview(1000, 700000)).toBe(false);
   });
   it("requires the queue receipt and never infers delivery", () => {
     const campaignId = "b".repeat(64);

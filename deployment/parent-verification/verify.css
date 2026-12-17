@@ -1,0 +1,21 @@
+* { box-sizing: border-box; }
+body { margin: 0; color: #12362b; background: #f3f6f2; font: 1rem/1.5 system-ui, sans-serif; }
+main { margin: clamp(1rem, 4vw, 3rem) auto; max-width: min(37rem, 94%); padding: clamp(1rem, 4vw, 2rem); border: 1px solid #c9d9d1; border-radius: 1rem; background: white; overflow-wrap: anywhere; }
+.brand { letter-spacing: .1em; }
+h1 { margin: .6rem 0; font: 700 clamp(1.75rem, 6vw, 2.25rem)/1.12 Georgia, serif; }
+#team, footer { color: #46665a; }
+footer { border-top: 1px solid #c9d9d1; padding-top: 1rem; margin-top: 1.25rem; }
+fieldset, legend { margin: 0; padding: 0; border: none; min-width: 0; }
+legend { font-weight: 700; font-size: 1.2rem; }
+fieldset fieldset { margin-top: 1rem; }
+fieldset fieldset legend, label { font-weight: 600; font-size: 1rem; }
+input, button { font: inherit; border: 1px solid #76968a; color: inherit; background: white; border-radius: .6rem; display: block; width: 100%; min-height: 44px; padding: .6rem .75rem; margin-top: .3rem; }
+.choice { display: grid; grid-template-columns: auto 1fr; gap: .8rem; font-weight: 400; padding: .5rem 0; }
+.choice input { width: 1.35rem; height: 1.35rem; min-height: 0; margin: .1rem 0; accent-color: #134433; }
+.actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+button { cursor: pointer; width: auto; font-weight: 650; }
+button[type=submit] { background: #134433; color: white; flex: auto; }
+button:disabled { cursor: wait; opacity: .7; }
+a { color: #15523f; text-underline-offset: .15rem; }
+:focus-visible { outline: 3px solid #2a7a63; outline-offset: 3px; }
+#error { color: #8b2a1b; }

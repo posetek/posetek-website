@@ -6,11 +6,12 @@ import AISharingControl from '../AISharingControl';
 import PlayerAgeField from '../PlayerAgeField';
 import { useCloseOnHistoryNavigation } from '../PlayerShell';
 import { PlayerGuardianInfo } from '../../../guardian-sms/PlayerGuardianInfo';
+import type { PlayerNotice } from '../../../guardian-sms/usePlayerGuardianInfo';
 import './account.css';
 
 type Props = {
   ctx: PortalContext;
-  showReminderInfo?: boolean;
+  reminderInfo?: PlayerNotice | null;
   onClose: () => void;
   /** The signed-in account's email; defaults to Firebase Auth's current user. */
   email?: string | null;
@@ -23,7 +24,7 @@ type Props = {
  * "Release of Liability" (no web copy) and in-page account deletion (the site links to the
  * support answer instead). The age row is website-only and has no place in the app.
  */
-export default function AccountSettings({ ctx, onClose, showReminderInfo, email = auth.currentUser?.email ?? null }: Props) {
+export default function AccountSettings({ ctx, onClose, reminderInfo, email = auth.currentUser?.email ?? null }: Props) {
   const [page, setPage] = useState<'root' | 'aiSharing'>('root');
   const done = useRef<HTMLButtonElement>(null), back = useRef<HTMLButtonElement>(null);
   const preview = ctx.access === 'preview', own = ctx.access === 'athlete' || preview;
@@ -51,7 +52,7 @@ export default function AccountSettings({ ctx, onClose, showReminderInfo, email 
           <button type="button" className="account-row account-link" onClick={() => setPage('aiSharing')}>AI sharing<span className="material-symbols-outlined" aria-hidden="true">chevron_right</span></button>
           <a className="account-row account-link" href="/support#delete-account">Delete account<span className="material-symbols-outlined" aria-hidden="true">chevron_right</span></a>
         </div>
-        {ctx.access === 'athlete' && showReminderInfo && <PlayerGuardianInfo />}
+        {ctx.access === 'athlete' && reminderInfo && <PlayerGuardianInfo key={ctx.playerId} notice={reminderInfo} settings />}
         <div className="account-list">
           <a className="account-row account-external" href="/privacy">Privacy policy</a>
           <a className="account-row account-external" href="/support">Support</a>
