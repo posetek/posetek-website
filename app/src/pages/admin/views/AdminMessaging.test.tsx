@@ -83,12 +83,23 @@ describe("organization admin messaging", () => {
     form.set("choice", "digital");
     form.set("suffix", "0101");
     expect(reviewableRequest(route)).toEqual(pendingRequest);
+    const enrollment = { ...route, enrollmentOnly: true };
+    for (const pendingReview of [true, false]) {
+      mocks.load.mockReturnValueOnce(ready({ ...enrollment, pendingRequest: undefined, pendingReview }));
+      const notice = renderToStaticMarkup(<ConsentForm {...scope} role="admin" />);
+      expect(notice.includes("Guardian request received.")).toBe(pendingReview);
+      expect(notice).toContain("Approval and team texts are unavailable.");
+      expect(notice).not.toMatch(/Approve guardian request|Record verified opt-in|No request/i);
+      expect(notice).toContain("Hold reminders");
+      expect(notice).toContain("Revoke permission");
+    }
     for (const name of ["guardianVerified", "consentVerified", "holdsReviewed"]) {
       expect(permissionChange(route, form, vacavilleId)).toBeNull();
       form.set(name, "on");
     }
     form.set("guardianUid", "forged");
     form.set("date", "2026-01-01");
+    expect(permissionChange(enrollment, form, vacavilleId)).toBeNull();
     const approved = permissionChange(route, form, vacavilleId);
     expect(approved).toEqual({ state: "approved", expectedLast4: "0101", guardianUid: "parent",
       guardianLabel: "Test Parent", consentedAt: 1772208894123, evidenceRef: "guardian-sms/fixture",
@@ -116,6 +127,7 @@ describe("organization admin messaging", () => {
     expect(html.includes("Record verified opt-in")).toBe(manual);
     expect(html).toContain("Hold reminders");
     expect(html).toContain("Revoke permission");
+    expect(permissionChange({ ...route, enrollmentOnly: true }, form, organizationId)).toBeNull();
     const change = permissionChange(route, form, organizationId);
     if (manual) expect(change).toMatchObject({ guardianLabel: "Parent", evidenceRef: "form-01", unlinkedGuardian: true });
     else expect(change).toBeNull();

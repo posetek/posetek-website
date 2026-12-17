@@ -30,7 +30,8 @@ describe("one selected player’s parent code", () => {
     const html = renderToStaticMarkup(<ParentAccount scope={selection} last4="0101" />);
     expect(html).toContain("Get parent code");
     expect(html).toContain("No text is sent");
-    expect(html).not.toMatch(/checked|PAR-|href=/);
+    expect(html).toContain("I checked all identity, contact and outreach holds and confirmed none apply.");
+    expect(html).not.toMatch(/<input[^>]*checked|PAR-|href=/);
     expect(html).toMatch(/disabled="">Get parent code/);
     expect(canInviteParent("admin", permission, "child")).toBe(true);
     expect(canInviteParent("manager", permission, "child")).toBe(false);

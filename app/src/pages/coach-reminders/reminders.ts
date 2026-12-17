@@ -15,6 +15,8 @@ type Route = {
   playerId?: string;
   canInviteGuardian?: boolean;
   digitalRequired?: boolean;
+  enrollmentOnly?: boolean;
+  pendingReview?: boolean;
   pendingRequest?: {
     guardianUid: string;
     guardianName: string;
@@ -31,7 +33,7 @@ type Route = {
 };
 export function reviewableRequest(route: Route) {
   const request = route.pendingRequest;
-  if (route.state !== "unreviewed" || !request || !route.linkedGuardianUids?.includes(request.guardianUid)
+  if (route.enrollmentOnly || route.state !== "unreviewed" || !request || !route.linkedGuardianUids?.includes(request.guardianUid)
     || !request.guardianName?.trim() || !Number.isSafeInteger(request.consentedAt) || request.consentedAt <= 0
     || request.disclosureVersion !== disclosureVersion || !request.evidenceRef?.startsWith("guardian-sms/")) return null;
   return request;
@@ -39,7 +41,7 @@ export function reviewableRequest(route: Route) {
 
 // Older servers omit the flag. Only the original Vacaville program accepts paper records.
 export function canRecordPaper(route: Route, organizationId: string) {
-  return organizationId === vacavilleId && !route.digitalRequired && !route.pendingRequest;
+  return organizationId === vacavilleId && !route.enrollmentOnly && !route.digitalRequired && !route.pendingRequest;
 }
 
 export function permissionChange(route: Route, form: FormData, organizationId: string): Record<string, unknown> | null {
