@@ -4,6 +4,8 @@ import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { dirname, resolve, join, basename } from 'node:path';
 import { tmpdir } from 'node:os';
 import { once } from 'node:events';
+import { STATIC_PUBLIC_FILES } from './astro-assets.mjs';
+import { fileURLToPath } from 'node:url';
 import { createHomepagePreviewServer } from './serve-homepage-preview.mjs';
 
 test('marketing preview keeps coaches routes separate and serves seekable drill media', async () => {
@@ -68,5 +70,26 @@ test('marketing preview keeps coaches routes separate and serves seekable drill 
     assert.equal(dirname(directory), resolve(tmpdir()));
     assert.ok(basename(directory).startsWith('posetek-marketing-preview-'));
     await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('Stripe returns serve one static page with a fixed manual link into PoseTek', async t => {
+  assert.ok(STATIC_PUBLIC_FILES.includes('/billing/return/index.html'));
+  const marketingRoot = fileURLToPath(new URL('../app/astro/public/', import.meta.url));
+  const server = createHomepagePreviewServer({ marketingRoot });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => server.close());
+  const base = 'http://127.0.0.1:' + server.address().port;
+  for (const path of ['/billing/return/', '/billing/return?status=cancel', '/billing/return/index.html?session_id=untrusted']) {
+    const response = await fetch(base + path, { redirect: 'error' });
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('content-type'), /^text\/html/);
+    const html = await response.text();
+    assert.deepEqual([...html.matchAll(/<a\s+href="([^"]+)"/g)].map(m => m[1]), ['posetek://billing/return']);
+    assert.match(html, />Open PoseTek<\/a>/);
+    assert.match(html, /Account settings.*PoseTek Premium.*Refresh access/);
+    assert.match(html, /name="referrer" content="no-referrer"/);
+    assert.doesNotMatch(html, /<script|<form|<iframe|http-equiv="refresh"|\son\w+=|untrusted|session_id|status=cancel/i);
   }
 });

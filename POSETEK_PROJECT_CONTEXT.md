@@ -1,3 +1,11 @@
+## Stripe Checkout return — local review
+
+The [static return page](app/astro/public/billing/return/index.html) handles both checkout outcomes.
+After web release, configure both Stripe Checkout return URLs as https://posetek.net/billing/return/
+without a session ID or other parameters. The page opens `posetek://billing/return` only when
+the player taps **Open PoseTek**. The app checks access with the backend. This change is local
+and does not update Stripe or deploy the website.
+
 ## Parent phone verification examples — December 16, 2026
 
 Production `6b23361217d13705f1a6cfbd` updates the [team reminders guide](https://posetek.net/team-reminders/), terms and privacy pages and adds a static blank example for carrier review. The private phone flow remains inactive. The previous application and sign-in runtime are unchanged. The protected baseline contains 3,460 files with 49 local recovery mappings. [Production receipt](docs/releases/receipts/GUARDIAN_VERIFICATION_MATERIALS_PRODUCTION.json)

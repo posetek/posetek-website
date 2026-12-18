@@ -66,6 +66,8 @@ export const SMS_PUBLIC_FILES = [
   "/team-reminders/style.css", "/team-reminders/consent.png", "/team-reminders/parent-verification.png",
 ];
 
+export const STATIC_PUBLIC_FILES = [...SMS_PUBLIC_FILES, "/billing/return/index.html"];
+
 // Stable public paths may be added or preserved byte for byte by an ordinary release.
 export async function mergeStaticFiles(source, output, protectedFiles, paths, label) {
   const pinned = new Map(protectedFiles.map(file => [file.path.toLowerCase(), file]));

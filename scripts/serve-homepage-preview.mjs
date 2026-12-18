@@ -30,6 +30,9 @@ return createServer(async (req, res) => {
     } else if (/^\/staff-sms-(terms|privacy)(?:\.html|\/)?$/.test(pathname)) {
       root = marketingRoot;
       filePath = pathname.replace(/(?:\.html|\/)?$/, '.html');
+    } else if (/^\/billing\/return(?:\/index\.html|\/)?$/.test(pathname)) {
+      root = marketingRoot;
+      filePath = '/billing/return/index.html';
     } else if (pathname.startsWith('/marketing/assets/')) {
       root = marketingRoot;
       filePath = resolve(marketingRoot) === resolve(referenceRoot) ? pathname : pathname.slice('/marketing'.length);
