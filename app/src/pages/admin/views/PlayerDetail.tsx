@@ -38,6 +38,7 @@ import { adminPlannerPath, adminPlayerPath, adminPlayerReturn } from "../lib/adm
 import { PLAYER_DETAIL_PANELS, loadPlayerProfileData, loadPlayerWorkoutsData, playerDetailPanel } from "../lib/playerDetailData";
 import type { PlayerDetailPanel, PlayerProfileData, PlayerWorkoutsData } from "../lib/playerDetailData";
 import { useAccountLoad } from "../lib/useAccountLoad";
+import MgaCampBaseline from "./MgaCampBaseline";
 import { ADMIN_RETURN_STATE } from '../lib/useAdminNavigation';
 import { parseWorkoutFocus, workoutFocusQuery } from "../lib/workoutNotifications";
 import AdminResults from "./AdminResults";
@@ -125,6 +126,7 @@ export function PlayerDetailContent({ player, panel, onProfileSaved, children, s
       </section>
       <PlayerDetailTabs playerId={player.id} selected={panel} />
       </div>
+      {!children && panel !== 'ai-incidents' && <MgaCampBaseline player={player} />}
       {summary ?? <PlayerSummary player={player} refreshKey={reportRevision} workoutEvidence={panel === 'workouts' ? workoutEvidence : null} onBusy={setSummaryBusy} onRefresh={panel === 'workouts' ? undefined : refreshActivity} foreground={panel !== 'workouts'} />}
       <div role="tabpanel" id={`admin-player-panel-${panel}`} aria-labelledby={`admin-player-tab-${panel}`} tabIndex={0} className="admin-player-panel">
         {children ?? <>
