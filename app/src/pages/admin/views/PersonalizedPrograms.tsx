@@ -24,6 +24,7 @@ import TrainingReadinessPanel from "./TrainingReadinessPanel";
 import { emptyTrainingContext, trainingContextIssues, type TrainingContext } from "../lib/wholeBodyTraining";
 import TrainingLoadInstructions from "../../../components/TrainingLoadInstructions";
 import { validatedAdminReturn } from "../lib/adminNavigation";
+import MgaCampBaseline from "./MgaCampBaseline";
 import { ADMIN_RETURN_STATE } from "../lib/useAdminNavigation";
 
 const label = (value: string) => value.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, c => c.toUpperCase());
@@ -312,6 +313,9 @@ function Planner({ role = "admin", playerId = "", only = false, initialWeeks, in
           </div>;
         })}</div>}
         <p className="personalized-meta">Measured tests, optional estimates and selected goals remain separate. A missing test is an evidence gap, never a zero score.</p>
+        {role === "admin" && accessReady && !loading && athlete && visible.includes(athlete)
+          && navigationContext?.requestedOrgId === orgId && navigationContext.orgId === athlete.organizationId
+          && <MgaCampBaseline player={athlete} planner />}
         {useEstimates && focusedEstimates.map(entry => <ProvisionalEstimateNote key={entry.id} estimate={entry} planning />)}
         {athlete && role === "admin" && <TrainingReadinessPanel key={athlete.id} playerId={athlete.id} playerName={athlete.name} />}
         {athlete && <div className="personalized-preflight"><h3>Proposed priorities · {athlete.name}</h3>

@@ -1,0 +1,29 @@
+.pt-admin .mga-camp-baseline {
+  margin-block: 16px;
+  padding: 16px 20px;
+  background: var(--tn-paper);
+  border: 1px solid var(--tn-rule);
+  border-top: 3px solid var(--tn-green);
+  color: var(--tn-muted);
+  font: 500 .82rem/1.45 var(--tn-font);
+  overflow-wrap: anywhere;
+
+  .mga-camp-caption {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    align-items: baseline;
+    justify-content: space-between;
+    strong { font: 700 1.06rem/1.35 var(--tn-display); color: var(--tn-forest); }
+  }
+  dl {
+    margin: 12px 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+    gap: 2px;
+    > div { padding: 10px 14px; background: var(--tn-tint); }
+  }
+  dt { font-weight: 700; }
+  dd { margin: 2px 0 0; color: var(--tn-green); font-size: 1.45rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  small { font-size: .8rem; }
+}
