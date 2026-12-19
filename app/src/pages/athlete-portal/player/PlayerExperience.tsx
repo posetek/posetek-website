@@ -143,13 +143,13 @@ export default function PlayerExperience({ ctx, initialReps }: { ctx: PortalCont
     onAccountSettings={() => setAccountSettings(true)} onPlayerAction={playerJourney.onClick} onReturnHome={() => go('home')}
     onSignOut={preview ? undefined : () => { playerJourney.signOut(); void auth.signOut(); }}>
       {preview && <p className="player-preview-note">Local preview · sample data · no account changes</p>}
-      {reminderInfo && !reminderInfo.dismissed && !guided && !accountSettings && <PlayerGuardianInfo onDismiss={reminderInfo.dismiss} />}
+      {reminderInfo && !reminderInfo.dismissed && !guided && !accountSettings && <PlayerGuardianInfo key={ctx.playerId} notice={reminderInfo} />}
       {refreshError && <p className="player-error" role="status">Could not refresh your latest results: {refreshError}</p>}
       {visited.has('home') && <div hidden={route.view !== 'home'}><PlayerHome {...tab('home')} /></div>}
       {visited.has('coach') && <div hidden={route.view !== 'coach'}><PlayerHeader title="Coach" /><CoachChat playerId={ctx.playerId!} preview={preview} personalStore={personal} athlete={athlete} active={route.view === 'coach' && !accountSettings}
         technique={{ reps: all, onReplay: rep => go('workouts', { drill: 'shooting', session: rep.sessionFolder || `session${rep.sessionNumber}`, rep: rep.id }) }} onHandoff={r => { setRequest(r); if (r.conversationId) navigate({ pathname: location.pathname, search: personalDraftLink(location.search, r.conversationId) }); else go('workouts'); }} /></div>}
       {(visited.has('workouts') || statsPlan) && <div hidden={!workoutsShown}><PlayerWorkouts {...tab('workouts')} active={workoutsShown && !accountSettings} statsProfile={intakeSnapshot(profile)} request={route.view === 'workouts' ? request : null} onAcknowledge={() => setRequest(null)} onCompleted={completedWorkout} feedbackInvitation={feedbackInvitation} onDismissFeedback={() => setFeedbackInvitation(false)} onGuidedChange={setGuided} /></div>}
       {visited.has('stats') && <div hidden={route.view !== 'stats' || statsPlan}><PlayerStats {...tab('stats')} active={route.view === 'stats' && !statsPlan} profile={profile} dataset={dataset} onStartWorkout={startWorkout} journey={journey} /></div>}
-      {accountSettings && <AccountSettings ctx={playerCtx} showReminderInfo={!!reminderInfo} onClose={() => setAccountSettings(false)} />}
+      {accountSettings && <AccountSettings ctx={playerCtx} reminderInfo={reminderInfo} onClose={() => setAccountSettings(false)} />}
   </PlayerShell>;
 }

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://us-central1-kickai-69dd0.cloudfunctions.net/parentReminderVerification; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Workout reminders for parents · PoseTek</title>
+  <script type="module" src="./verify.mjs"></script>
+  <link rel="stylesheet" href="./verify.css">
+</head>
+<body>
+  <main>
+    <strong class="brand">POSETEK</strong>
+    <h1>Workout reminders</h1>
+    <p id="team"></p>
+    <p id="notice" role="status">Checking your private link…</p>
+    <noscript>This link requires JavaScript. You can close this page without signing up.</noscript>
+    <form autocomplete="off" hidden>
+      <fieldset id="sendCode" hidden>
+        <legend tabindex="-1">1. Verify your mobile number</legend>
+        <p>Enter the parent number on file for this team. These texts are optional. This link gives no access to player records.</p>
+        <label>Your U.S. mobile number<input type="tel" name="mobile" maxlength="24" required></label>
+        <p><a href="/team-reminders/terms/" target="_blank" rel="noopener noreferrer">SMS terms</a> · <a href="/team-reminders/privacy/" target="_blank" rel="noopener noreferrer">SMS privacy notice</a></p>
+        <label class="choice"><input type="checkbox" name="codeConsent" required>
+          I am the parent or legal guardian. Send one PoseTek verification code to my mobile number. Message and data rates may apply. This does not sign me up for reminders.</label>
+      </fieldset>
+      <fieldset id="verifyCode" hidden>
+        <legend tabindex="-1">2. Enter your code</legend>
+        <p>Enter the code within five minutes. Keep it private. Verifying your number does not sign you up for reminders.</p>
+        <label>Six-digit code<input type="text" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required></label>
+      </fieldset>
+      <fieldset id="request" hidden>
+        <legend tabindex="-1">3. Choose workout reminders</legend>
+        <p>PoseTek Inc. sends reminders from (833) 420-3070. Your organization’s administrator receives replies and may forward them to your player’s coach. Staff review each request before reminders can start.</p>
+        <label>Your full name<input type="text" name="guardianName" maxlength="100" required></label>
+        <fieldset>
+          <legend>Relationship to player</legend>
+          <label class="choice"><input type="radio" name="relationship" value="parent" required>Parent</label>
+          <label class="choice"><input type="radio" name="relationship" value="legalGuardian" required>Legal guardian</label>
+        </fieldset>
+        <p><a href="/team-reminders/terms/" target="_blank" rel="noopener noreferrer">SMS terms</a> · <a href="/team-reminders/privacy/" target="_blank" rel="noopener noreferrer">SMS privacy notice</a></p>
+        <label class="choice"><input type="checkbox" name="agreed" required>
+          <span id="disclosure">I am this player’s parent or legal guardian and this is my mobile number. I agree to receive recurring SMS from PoseTek Inc. about team workouts and supplementary training at my coach’s request. Message frequency varies. Message and data rates may apply. Reply STOP to opt out or HELP for help. Consent is optional and is not a condition of purchase.</span></label>
+        <label class="choice"><input type="checkbox" name="privacyAcknowledged" required>I have read the SMS privacy notice.</label>
+      </fieldset>
+      <fieldset id="withdraw" hidden>
+        <legend tabindex="-1">3. Manage workout reminders</legend>
+        <label class="choice"><input name="confirmWithdrawal" type="checkbox" required>
+          Withdraw my request and stop workout reminders for this player on this team.</label>
+        <p>Choose Skip to keep your current settings. Reply STOP to a PoseTek text to stop all reminders to this number.</p>
+      </fieldset>
+      <p id="error" role="alert"></p>
+      <div class="actions"><button type="button" id="skip">Skip</button><button type="submit">Continue</button></div>
+    </form>
+    <footer>Reply STOP to opt out or HELP for help. Contact team staff to withdraw a request, correct your number or get help.</footer>
+  </main>
+</body>
+</html>

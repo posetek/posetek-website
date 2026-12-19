@@ -1,0 +1,7 @@
+.player-guardian { display: grid; gap: .8rem; min-width: 0; overflow-wrap: anywhere; }
+.player-guardian :is(p,h2) { margin: 0; line-height: 1.4; }
+.player-guardian h2 { font-size: 1.15rem; }
+.player-guardian canvas { max-width: 100%; height: auto !important; justify-self: center; }
+.player-guardian .pg-actions { display: flex; align-items: center; gap: .5rem 1rem; flex-wrap: wrap; }
+.player-guardian button { min-height: 44px; }
+.player-guardian .pg-actions button:first-child { background: var(--v4-accent, #b8f345); color: #12362b; padding: .6rem .9rem; border-radius: .65rem; font-weight: 650; }

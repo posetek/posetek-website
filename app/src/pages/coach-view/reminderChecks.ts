@@ -22,3 +22,10 @@ export function queuedReminder(response: unknown) {
   const { campaignId, status } = response as Record<string, unknown>;
   return status === "queued" && typeof campaignId === "string" && /^[a-f0-9]{64}$/.test(campaignId);
 }
+
+// Start the clock when requesting the preview, before server issuance.
+export const PREVIEW_WINDOW = 10 * 60_000;
+
+export function currentReminderPreview(requestedAt: number, now = Date.now()) {
+  return now >= requestedAt && now - requestedAt < PREVIEW_WINDOW;
+}
