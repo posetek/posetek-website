@@ -1,0 +1,87 @@
+{
+  "scope": "Show an approved external sprint time and best vertical jump to PoseTek administrators in the matching camp profile and focused planner. A missing jump stays unavailable. No changes to automated priorities, rankings or native clients.",
+  "source": {
+    "pullRequest": "https://github.com/posetek/posetek-website/pull/251",
+    "head": "5ab29b53aa7a252dcd554fa331f49248aa8e8341",
+    "merge": "236cb5eadfd0e2ef35a39943fe5e13ede4ec40b3",
+    "applicationBranch": "runtime/mga-admin-20261219",
+    "applicationRuntime": "b36eea162f33a8eb33843950fd8030335d63490a",
+    "previousApplicationRuntime": "17a28e02715ec29f5b30fb6c9eb61af981eaa7d6",
+    "applicationBuild": "Reproduce the previous runtime using PUBLIC_COACH_FAMILY_TEXTING=enabled and VITE_COACH_REPORT_ACTIVITY=1. Apply only the reviewed Admin diff to that runtime. Preserve the previous HTML shell except for the updated ApplicationRoot script reference.",
+    "playerSignIn": {
+      "base": "c657e986a168bb9cea8af24e6553a68b7b007951",
+      "landingSource": "7f83e28c8856e0335a0f898b7cee97288b07fb98",
+      "guardianSource": "d6cb8543f2221ab570cfe0839e96be58b7174429",
+      "appPromptSource": "082f548a61b3f3196cdc0a93ec2d4f3c48efd21a",
+      "build": "Start with app/ at landingSource, restore app/src/lib/user-issues.ts from base, then overlay LandingPage.tsx, pages/guardian-sms and pages/admin/lib/useAccountLoad.ts from guardianSource. The six rebuilt assets matched the live predecessor. Apply the six app/src/pages/landing changes from PR #249. Build with astro.player-signin.config.mjs and retain the original player-signin.html shell with updated script and stylesheet URLs.",
+      "dependencies": [
+        "/_astro/client.DnWI7lV_.js",
+        "/_astro/react.SIfiwpqq.js",
+        "/_astro/PlayerSignInRoot.DTzDOZmM.js",
+        "/_astro/firebase.BH3dzqhV.js",
+        "/_astro/browser.DKt5-Im2.js",
+        "/_astro/organization-data.msCTh9TS.js",
+        "/_astro/PlayerSignInRoot.CiMRiemU.css"
+      ]
+    },
+    "backend": "getMgaCampBaseline version 1. Separately qualified admin-only callable with independent team and row checks. No change to the athlete report endpoint."
+  },
+  "deployment": {
+    "previous": "6b243fbb843b06d5315c5b66",
+    "draft": "6b26cd31839ae764050d0e8f",
+    "id": "6b26cd31839ae764050d0e8f",
+    "publishedAt": "2026-12-19T18:31:43.935Z",
+    "method": "Promoted the exact verified draft after source CI, advisory review and operator checks.",
+    "rollback": "Check that this release is still current before restoring the previous Netlify deployment. Verify its inventory, application shell and isolated sign-in. Reconcile the protected baseline. The backend operator can separately disable the dedicated Admin display policy."
+  },
+  "artifacts": {
+    "providerRecords": 3474,
+    "priorProviderRecords": 3465,
+    "added": [
+      "/_astro/adminpage.dpjacpyf.js",
+      "/_astro/applicationroot.cdjb8-1g.js",
+      "/_astro/athleteportalpage.drpzyajw.js",
+      "/_astro/mgacampbaseline.cptxm4xq.js",
+      "/_astro/mgacampbaseline.dsmuba8r.css",
+      "/_astro/personalizedprograms.gm8qvrrn.js",
+      "/_astro/playerdetail.dc0qtjjq.js",
+      "/_astro/programspage.cjdc-cpj.js",
+      "/_astro/supportpage.0-8gywgz.js"
+    ],
+    "removed": [],
+    "changed": [
+      "/application.html"
+    ],
+    "protectedFiles": 3471,
+    "preservedLocalMappings": 49,
+    "platformConfigSha1": "4bcca06bfbccc5916777df2a1e25d23987f73cc3",
+    "applicationSha256": "87805b375e0a11920135e5af426a147fb6c47c337224591291f01e3987e9aba2",
+    "playerSignInSha256": "f32b7a0ec275f1af8c60dcb8351712a449b00441b24cd975c855d138da07e5ba",
+    "sha256": {
+      "/_astro/MgaCampBaseline.DSMuba8r.css": "25950dd324c24386fcc3dd86aab8736b0f90b1f89996397bd01b72b6d95098df",
+      "/_astro/ProgramsPage.CJDC-cpj.js": "41be8ec6a2605533013d5cdf2097c9905d8caaf76bca6bc0fc32d6240d122172",
+      "/_astro/PlayerDetail.Dc0qtJjQ.js": "d8778937d83c40ce84d436d8537f19488efb1c0bc926d1db582413f576514da7",
+      "/_astro/AthletePortalPage.DRpzYajW.js": "058b321cc21b06d26903a2e48aad489af136ecf4542b91ff434a88fe442a9b06",
+      "/_astro/ApplicationRoot.CDJb8-1g.js": "ccac6179235e05e1d8265039ec6a3803ee843e003d068550fb7efde9f27187fd",
+      "/_astro/AdminPage.DpJacpYF.js": "b3cb03c0c414fd7825dfe684c5ad54f87c2daaca9e3f7d824ab95c04ddc99dc8",
+      "/_astro/PersonalizedPrograms.gM8qvRrn.js": "6abe6aa861bb8c735802b19985b9c8b9196ef74b3d8dc88c8848bbc980fbaf7e",
+      "/_astro/MgaCampBaseline.CPTXM4xq.js": "ae6aa127ec0eabb6f1104eeba781254ef99c07abda971c93bae596bab6808ce5",
+      "/_astro/SupportPage.0-8gywGz.js": "621d5de8c5b7c83b050be589efa558b3b0452ff2742a0d5d0c156f9738b4c1a0",
+      "/application.html": "87805b375e0a11920135e5af426a147fb6c47c337224591291f01e3987e9aba2"
+    },
+    "inventorySha256": "55b96163fce36809f6b83e4f4167c8bf9c179297c5ffffd5d361373a7050b2cb",
+    "previousInventorySha256": "4e787c36366f577c1f5a6c6d31d355f838f8c6ac5d92ac20df94f3e7ff5c8aa0"
+  },
+  "verification": {
+    "verifiedUtc": "2026-12-19T18:31:50.902363+00:00",
+    "hosts": [
+      "https://posetek.net",
+      "https://posetek.netlify.app"
+    ],
+    "checksPerHost": 48,
+    "draftChecks": 48,
+    "ci": "All six hosted website checks passed. The isolated runtime passed 28 focused tests and TypeScript. The guarded production build verified 3,471 protected files and all 16 preservation tests passed.",
+    "safari": "The unsigned draft required sign-in. Signed-in production Admin profile and focused player views matched every approved source record. Changing players cleared the prior result. A control profile in a separate demo organization had no camp panel.",
+    "limits": "No plan was generated or assigned. Player apps, guardian access and athlete-facing reports were outside this release."
+  }
+}
