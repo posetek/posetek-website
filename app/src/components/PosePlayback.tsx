@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { athleteRect, contentRect, frameAtTime, poseTimeline, visiblePoint, type AthleteFraming, type PosePoint } from "../lib/pose-playback";
+import { athleteRect, contentRect, frameAtTime, pictureSize, poseTimeline, visiblePoint, type AthleteFraming, type PosePoint } from "../lib/pose-playback";
 
 export const edges17 = [[0,1],[0,2],[1,3],[2,4],[5,6],[5,7],[7,9],[6,8],[8,10],[5,11],[6,12],[11,12],[11,13],[13,15],[12,14],[14,16]];
 export const edges33 = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[27,29],[29,31],[24,26],[26,28],[28,30],[30,32]];
@@ -29,6 +29,7 @@ export default function PosePlayback({ frames, focus, metadata, mediaUrl, mediaS
   const [showVideo, setShowVideo] = useState(true);
   const [canZoom, setCanZoom] = useState(true);
   const framing = focus?.framing, following = focus?.following;
+  const size = useMemo(() => pictureSize(metadata), [metadata]);
   const timeline = useMemo(() => poseTimeline(metadata, count), [metadata, count]);
   const timed = timeline.times.length > 0, hasVideo = Boolean(mediaUrl) && !videoError && showVideo;
   const frameRef = useRef(0);
@@ -99,7 +100,7 @@ export default function PosePlayback({ frames, focus, metadata, mediaUrl, mediaS
         if (video) video.style.transform = "";
         return;
       }
-      const base = contentRect(width, height, video?.videoWidth || metadata.videoDisplayWidth || metadata.videoWidth || metadata.imageWidth || metadata.frameWidth, video?.videoHeight || metadata.videoDisplayHeight || metadata.videoHeight || metadata.imageHeight || metadata.frameHeight);
+      const base = contentRect(width, height, video?.videoWidth || size?.width || 16, video?.videoHeight || size?.height || 9);
       const fitted = framing ? athleteRect(width, height, base, framing, frame) : base;
       const zoomAvailable = fitted !== base;
       if (framing && zoomAvailable !== canZoom) setCanZoom(zoomAvailable);
@@ -128,7 +129,7 @@ export default function PosePlayback({ frames, focus, metadata, mediaUrl, mediaS
     videoRef.current?.addEventListener("loadedmetadata", draw);
     const video = videoRef.current;
     return () => { observer.disconnect(); video?.removeEventListener("loadedmetadata", draw); };
-  }, [frame, frames, framing, following, canZoom, metadata, hasVideo, timed, overlay]);
+  }, [frame, frames, framing, following, canZoom, size, hasVideo, timed, overlay]);
 
   return <section className="pose-card" aria-label={title}>
     {focus && canZoom && (!hasVideo || timed) && (

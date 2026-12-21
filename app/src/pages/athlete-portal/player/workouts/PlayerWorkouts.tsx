@@ -46,7 +46,7 @@ export default function PlayerWorkouts({ ctx, route: current, go, back, active, 
   const returnLabel = from === 'report' ? 'Back to drill report' : 'Back to my profile';
   const resultsBack = route.session && !from ? () => go('workouts', { drill: drill.key, replace: true }) : back;
   return <>
-    {test && <section className="player-drills wk-test-page">
+    {test && active && <section className="player-drills wk-test-page">
       <PlayerHeader title={testInfo?.title || drill.label} onBack={resultsBack} backLabel={from && !route.session ? returnLabel : 'Back'} />
       {from && <button type="button" className="wk-back-profile" onClick={() => go('stats', { screen: from === 'report' ? 'report' : null })}><span className="material-symbols-outlined" aria-hidden="true">arrow_back</span>{returnLabel}</button>}
       {route.session

@@ -44,6 +44,24 @@ export function frameAtTime(timeline: Timeline, seconds: number): number {
   while (low < high) { const middle = Math.ceil((low + high) / 2); if (timeline.times[middle] <= seconds) low = middle; else high = middle - 1; }
   return low;
 }
+/**
+ * The picture's size: saved with the rep, else read off an ArUco marker (its pixel position over its
+ * normalized one — the jump stations save no picture size), else the recording's header.
+ */
+export function pictureSize(meta: Record<string, any>, video: { width: number; height: number } | null = null, extraMarkers: any[] = []): { width: number; height: number } | null {
+  const width = finiteNumber(meta.videoDisplayWidth ?? meta.frameWidth ?? meta.videoWidth ?? meta.imageWidth);
+  const height = finiteNumber(meta.videoDisplayHeight ?? meta.frameHeight ?? meta.videoHeight ?? meta.imageHeight);
+  if (width && height && width > 0 && height > 0) return { width, height };
+  for (const raw of [...(Array.isArray(meta.arucoMarkers) ? meta.arucoMarkers : []), ...extraMarkers]) {
+    const pixel = raw?.centerPixel, normal = raw?.centerNormalized;
+    const px = finiteNumber(pixel?.x), py = finiteNumber(pixel?.y), nx = finiteNumber(normal?.x), ny = finiteNumber(normal?.y);
+    if (px === null || py === null || nx === null || ny === null || nx < .05 || ny < .05) continue;
+    const size = { width: Math.round(px / nx), height: Math.round(py / ny) };
+    if (size.width > 100 && size.height > 100 && size.width < 10000 && size.height < 10000) return size;
+  }
+  return video && video.width > 0 && video.height > 0 ? { width: video.width, height: video.height } : null;
+}
+
 export function contentRect(width: number, height: number, sourceWidth: number, sourceHeight: number) {
   if (!(sourceWidth > 0 && sourceHeight > 0)) return { x: 0, y: 0, width, height };
   const scale = Math.min(width / sourceWidth, height / sourceHeight);
@@ -68,13 +86,11 @@ export function athleteFraming(frames: PosePoint[][], tracking?: ReplayTracking 
   const count = tracking?.frames.length ?? frames.length;
   for (let i = 0; i < count; i++) {
     let x0 = 1, x1 = 0, y0 = 1, y1 = 0;
-    const tracked = tracking?.frames[i];
-    if (tracked?.person) {
-      for (const box of [tracked.person, tracked.ball]) {
-        if (!box || box.x >= 1 || box.y >= 1 || box.x + box.w <= 0 || box.y + box.h <= 0) continue;
-        x0 = Math.min(x0, Math.max(0, box.x)); x1 = Math.max(x1, Math.min(1, box.x + box.w));
-        y0 = Math.min(y0, Math.max(0, box.y)); y1 = Math.max(y1, Math.min(1, box.y + box.h));
-      }
+    if (tracking) {
+      const box = tracking.frames[i].person;
+      if (!box) continue;
+      x0 = Math.max(0, box.x); x1 = Math.min(1, box.x + box.w);
+      y0 = Math.max(0, box.y); y1 = Math.min(1, box.y + box.h);
     } else {
       for (const p of frames[i] ?? []) {
         if (!visiblePoint(p)) continue;
@@ -97,6 +113,19 @@ export function athleteFraming(frames: PosePoint[][], tracking?: ReplayTracking 
   }
   if (!path.length) return null;
   while (path.length < count) path.push({ ...path[path.length - 1] });
+
+  // The ball can still be visible during a gap in player tracking. Keep both in the crop
+  // without making the camera follow the ball instead of the player.
+  tracking?.frames.forEach(({ ball }, i) => {
+    if (!ball || ball.x >= 1 || ball.y >= 1 || ball.x + ball.w <= 0 || ball.y + ball.h <= 0) return;
+    const sample = path[i];
+    sample.left = Math.min(sample.left, Math.max(0, ball.x));
+    sample.right = Math.max(sample.right, Math.min(1, ball.x + ball.w));
+    top = Math.min(top, Math.max(0, ball.y));
+    bottom = Math.max(bottom, Math.min(1, ball.y + ball.h));
+    left = Math.min(left, sample.left); right = Math.max(right, sample.right);
+    widest = Math.max(widest, sample.right - sample.left);
+  });
 
   // Smooth forward and backward to reduce stride jitter without trailing the runner.
   for (const step of [1, -1]) {

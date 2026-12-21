@@ -3,12 +3,16 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 vi.mock('../../../../lib/firebase', () => ({ default: {}, auth: { currentUser: { uid: 'auth-player' } }, db: {}, cloud: {}, storage: {} }));
 import PlayerExperience from '../PlayerExperience';
+import PlayerWorkouts from './PlayerWorkouts';
+import { playerRoute } from '../workspace';
 import { previewData } from '../../lib/preview';
 import { HistoryList, SavedLibrary } from './HistoryAndSaved';
 import WorkoutReview from './WorkoutReview';
 import { FreeSessionBanner, HubLinks, PlanInvitationCard, PlanSummaryCard, WorkoutActions } from './WorkoutsRoot';
 import PlayerTraining from '../PlayerTraining';
 import type { HubPage } from './navigation';
+
+const personal = { enabled: false, selectionReady: true, conversationId: null, workouts: [], logs: {}, loaded: true, newConversation: () => {}, openConversation: async () => ({}) } as any;
 
 const render = (query: string) => {
   const data = previewData();
@@ -41,6 +45,21 @@ describe('Workouts pages, in the app’s order and words', () => {
     expect(attempts).not.toMatch(/Player tabs|Back to my profile/);
     expect(render('view=workouts&drill=sprint&from=stats')).toContain('Back to my profile');
   });
+  it('removes the replay when returning to the report while keeping training mounted', () => {
+    const data = previewData();
+    const ctx = { ...data, notify: () => {}, allStatsReps: () => Object.values(data.reps).flat() };
+    const route = playerRoute('?view=workouts&drill=jump&session=session3&rep=jump-1&from=report');
+    const page = (active: boolean) => renderToStaticMarkup(<MemoryRouter>
+      <PlayerWorkouts ctx={ctx} route={route} go={() => {}} back={() => {}} active={active} preview
+        athlete={data.athlete} reps={data.reps} personal={personal} statsProfile={{}} request={null}
+        report={{ report: null, limitedComparison: false, loading: false, error: null, reload: () => {} }}
+        onAcknowledge={() => {}} feedbackInvitation={false} onDismissFeedback={() => {}} />
+    </MemoryRouter>);
+    expect(page(true)).toContain('id="repViewer"');
+    const hidden = page(false);
+    expect(hidden).not.toContain('id="repViewer"');
+    expect(hidden).toContain('Build Workout');
+  });
   it('the training totals that left the hub are not on Stats either', () => {
     const html = render('view=stats');
     for (const gone of ['Training totals', 'Total time', 'Favorite focus']) expect(html).not.toContain(gone);
@@ -63,7 +82,6 @@ describe('Workouts pages, in the app’s order and words', () => {
 });
 
 describe('after a finished workout', () => {
-  const personal = { enabled: false, selectionReady: true, conversationId: null, workouts: [], logs: {}, loaded: true, newConversation: () => {}, openConversation: async () => ({}) } as any;
   const page = (name: HubPage) => {
     const data = previewData();
     const ctx = { ...data, notify: () => {}, allStatsReps: () => Object.values(data.reps).flat() } as any;

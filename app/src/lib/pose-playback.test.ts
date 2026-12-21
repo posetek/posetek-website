@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { athleteFraming, athleteRect, contentRect, frameAtTime, poseFrames, poseTimeline } from "./pose-playback";
+import { athleteFraming, athleteRect, contentRect, frameAtTime, pictureSize, poseFrames, poseTimeline } from "./pose-playback";
 import { parseTracking } from "./replay-tracking";
 import demo from "../pages/home/landing-pose-demo-data.json";
 
@@ -24,6 +24,15 @@ describe("pose coordinate contract", () => {
     expect(poseFrames([[[320, 180]]])[0][0].x).toBeNull();
     expect(poseFrames([[[320, 180]]], { coordinateSpace: "pixels" })[0][0].x).toBeNull();
   });
+  it('reads the size saved with the rep, else off an ArUco marker, else the recording header', () => {
+    expect(pictureSize({ videoDisplayWidth: 1280, videoDisplayHeight: 720 })).toEqual({ width: 1280, height: 720 });
+    // The vertical jump station: an upright 720 × 1280 picture, known only from its marker.
+    const marker = { centerPixel: { x: 416.937950134277, y: 774.086807250977 }, centerNormalized: { x: .579080486297607, y: .604755318164825 } };
+    expect(pictureSize({ arucoMarkers: [marker] })).toEqual({ width: 720, height: 1280 });
+    expect(pictureSize({}, { width: 1920, height: 1080 })).toEqual({ width: 1920, height: 1080 });
+    expect(pictureSize({})).toBeNull();
+  });
+
   it("letterboxes the same content rectangle as object-fit contain", () => {
     expect(contentRect(400, 300, 1920, 1080)).toEqual({ x: 0, y: 37.5, width: 400, height: 225 });
     expect(contentRect(400, 300, 1080, 1920)).toEqual({ x: 115.625, y: 0, width: 168.75, height: 300 });
@@ -69,6 +78,19 @@ describe("individual attempt framing", () => {
     expect(rects[2].x).toBeGreaterThan(rects[3].x);
     expect(rects[3].x + rects[3].width * .94).toBeLessThan(368);
     expect(rects.every(rect => Number.isFinite(rect.x))).toBe(true);
+  });
+
+  it("keeps a dribbling ball in view when the player is briefly lost", () => {
+    const person = { x: .39, y: .50, w: .04, h: .10 };
+    const ball = { x: .50, y: .58, w: .02, h: .02 };
+    const tracking = parseTracking({ frames: [{ person }, { ball }, { person }] });
+    const focus = athleteFraming([], tracking)!;
+    const base = contentRect(368, 221, 1920, 1080);
+    const gap = athleteRect(368, 221, base, focus, 1);
+    expect(gap.width).toBeGreaterThan(base.width);
+    expect(gap.x + gap.width * .41).toBeGreaterThanOrEqual(0);
+    expect(gap.x + gap.width * (ball.x + ball.w)).toBeLessThanOrEqual(368);
+    expect(athleteFraming([], parseTracking({ frames: [{ ball }] }))).toBeNull();
   });
 
   it("retains the full frame when detections are missing or the athlete already fills it", () => {

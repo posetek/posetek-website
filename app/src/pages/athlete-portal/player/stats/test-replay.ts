@@ -3,7 +3,7 @@
 // so switching cards, or coming back to one, loads nothing twice. Cached replays are shared:
 // read-only (alignment and smoothing build new objects).
 
-import { poseFrames } from '../../../../lib/pose-playback';
+import { pictureSize, poseFrames } from '../../../../lib/pose-playback';
 import type { PoseFrame } from '../../../home/pose-demo';
 import { parseTracking } from '../../../../lib/replay-tracking';
 import { storage } from '../../../../lib/firebase';
@@ -17,7 +17,7 @@ import { warmRepFiles } from '../../lib/warm-rep-files';
 import { loadRepReplay } from '../../views/SessionView';
 import type { Row } from '../execution';
 import type { AthleteTestReport } from '../report';
-import { NOMINAL_FPS, buildRepReplay, clipWindow, frameRate, pictureSize } from './rep-sequence';
+import { NOMINAL_FPS, buildRepReplay, clipWindow, frameRate } from './rep-sequence';
 import type { RepFiles, RepReplay } from './rep-sequence';
 import type { AnonymousMedian } from './test-comparison';
 import { METRIC_TESTS, bestRep } from './test-comparison';
