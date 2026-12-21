@@ -20,6 +20,7 @@ import type { StatsJourneyHandle } from './use-stats-journey';
 import './stats.css';
 
 type Props = PlayerTabProps & {
+  reportOnly?: boolean;
   profile: ReturnType<typeof playerProfile>; dataset: Row; timeZone?: string;
   /** "Start a workout now": the workspace opens Workouts with its workout builder up. */
   onStartWorkout?: () => void;
@@ -47,7 +48,7 @@ const NEXT_STEPS = [
  * Deliberately not shown here: the body scan, the streak/session/favorite tiles, and (Nolan,
  * 2026-11-12) the two drills from the plan and the lifetime training totals.
  */
-export default function PlayerStats({ ctx, go, profile, athlete, report, reps, preview, timeZone, onStartWorkout, journey }: Props) {
+export default function PlayerStats({ ctx, go, profile, athlete, report, reps, preview, timeZone, reportOnly = false, onStartWorkout, journey }: Props) {
   const [picked, setPicked] = useState<string | null>(null);
   // Until a card is chosen the player shows the first test that has a result.
   const metrics = report.report?.metrics.filter(metric => METRIC_TESTS[metric.id]) ?? [];
@@ -70,6 +71,16 @@ export default function PlayerStats({ ctx, go, profile, athlete, report, reps, p
     if (preview || !ctx.playerId) return;
     prefetchClubComparison({ access: ctx.access, playerId: ctx.playerId, organizationId: athlete?.organizationId || null, teamId: athlete?.teamId || null, gender: athlete?.gender });
   }, [preview, ctx.access, ctx.playerId, athlete?.organizationId, athlete?.teamId, athlete?.gender]);
+  const results = <StatsReport standalone={reportOnly} report={report} timeZone={timeZone} onOpenTest={openTest}
+      selectedId={selected?.id ?? null}
+      // The sample-data preview has no recordings to replay.
+      detail={selected && report.report && !preview ? <><TestPosePlayer key={selected.id} standalone={reportOnly} metric={selected} report={report.report} reps={reps} athlete={athlete}
+        access={ctx.access} playerId={ctx.playerId} onAllAttempts={() => go('workouts', { drill: METRIC_TESTS[selected.id].drill, from: reportOnly ? 'report' : 'stats' })} />
+        <ClubComparison metric={selected} access={ctx.access} playerId={ctx.playerId} athlete={athlete} reps={reps} /></> : null} />;
+  if (reportOnly) return <div className="stats-page">
+    <PlayerHeader title="Drill report" />
+    {results}
+  </div>;
   return <div className="stats-page">
     <PlayerHeader title="Stats" />
     <div className="stats-identity">
@@ -77,12 +88,7 @@ export default function PlayerStats({ ctx, go, profile, athlete, report, reps, p
       {tested && <p className="stats-caption">{tested}</p>}
     </div>
     <SkillBenchmarks profile={profile} estimates={estimates} />
-    <StatsReport report={report} timeZone={timeZone} onOpenTest={openTest}
-      selectedId={selected?.id ?? null}
-      // The sample-data preview has no recordings to replay.
-      detail={selected && report.report && !preview ? <><TestPosePlayer key={selected.id} metric={selected} report={report.report} reps={reps} athlete={athlete}
-        access={ctx.access} playerId={ctx.playerId} onAllAttempts={() => go('workouts', { drill: METRIC_TESTS[selected.id].drill, from: 'stats' })} />
-        <ClubComparison metric={selected} access={ctx.access} playerId={ctx.playerId} athlete={athlete} reps={reps} /></> : null} />
+    {results}
     <section className="stats-next" aria-labelledby="stats-next-title" ref={journey?.nextRef}>
       <h2 id="stats-next-title" className="stats-section-title">So what do I do with these results?</h2>
       <div className="stats-next-grid">

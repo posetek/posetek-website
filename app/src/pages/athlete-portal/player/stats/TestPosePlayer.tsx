@@ -70,6 +70,8 @@ const STANDING_WORDS = { better: 'better than the team', worse: 'behind the team
 type Props = {
   metric: ReportMetric;
   report: AthleteTestReport;
+  /** In the standalone report the score card already shows both headline figures. */
+  standalone?: boolean;
   reps: Record<string, Row[]>;
   athlete: Row;
   access: Access;
@@ -95,7 +97,7 @@ export default function TestPosePlayer({ reps, ...props }: Props) {
     {...props} rep={rep} />;
 }
 
-function RepDetail({ metric, report, rep, athlete, access, playerId, onAllAttempts }: Omit<Props, 'reps'> & { rep: Row | null }) {
+function RepDetail({ metric, report, rep, athlete, access, playerId, onAllAttempts, standalone }: Omit<Props, 'reps'> & { rep: Row | null }) {
   const test = METRIC_TESTS[metric.id], drill = drillByKey(test?.drill);
   // undefined while loading; null when the rep has nothing to replay.
   const [own, setOwn] = useState<RepReplay | null | undefined>(undefined), [error, setError] = useState(false);
@@ -124,19 +126,25 @@ function RepDetail({ metric, report, rep, athlete, access, playerId, onAllAttemp
   const shadow = useMemo(() => own ? medianReplay(drill, team?.median ?? null) : null, [drill, own, team]);
   const ghost = useMemo<PoseShadow | null>(() => shadowed && own && shadow ? { sequence: alignShadow(own, shadow), frameFor: shadowClock(own, shadow) } : null, [shadowed, own, shadow]);
   const headlineAverage = event && (metric.count ?? 0) >= 5 ? averageText(metric) : null;
-  // The jumps: the same report average as the table's headline row, as a line on the replay.
-  const reference = useMemo(() => own && event && headlineAverage ? teamReference(own, reportAverageMeters(metric), `Team avg ${headlineAverage}`) : null,
+  // The jump reference line uses the average already printed on the score card.
+  const reference = useMemo(() => own && event && headlineAverage ? teamReference(own, reportAverageMeters(metric), standalone ? 'Team avg' : `Team avg ${headlineAverage}`) : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [own, event, headlineAverage, metric.average, metric.count]);
+    [own, event, headlineAverage, metric.average, metric.count, standalone]);
   const hold = useMemo(() => drill.key === 'jump' && own?.peak !== undefined && own?.peak !== null ? { frame: own.peak, ms: PEAK_HOLD_MS } : null, [drill.key, own]);
   const cardValue = valueText(metric);
-  const rows = comparisonRows(metric, rep, own?.metadata ?? {}, team, headlineAverage);
+  const comparison = comparisonRows(metric, rep, own?.metadata ?? {}, team, headlineAverage);
+  // Each drill starts with its headline measurement, followed by any recorded splits.
+  const headline = standalone ? comparison[0] : null;
+  const rows = standalone ? comparison.slice(1) : comparison;
   const compared = rows.some(row => row.average);
   return <section className="stats-pose" aria-label={`${metric.label} replay`} data-metric={metric.id}>
     <div className="stats-pose-head">
       <h3>{metric.label}</h3>
       {ghost && <span className="stats-pose-key"><i className="you" />You<i className="median" />{team?.median?.status === 'estimate' ? 'Team median (estimate)' : 'Team median'}</span>}
     </div>
+    {headline?.difference && <p className="stats-caption stats-pose-difference" data-standing={headline.standing}>
+      <strong>{headline.difference}</strong> vs team average
+    </p>}
     {!rep ? <p className="stats-subheadline">{cardValue ? 'Replay unavailable for this result.' : 'No recorded attempt for this test yet.'}</p>
       : error ? <p className="stats-subheadline">This attempt could not be opened.</p>
         : own === undefined ? <p className="stats-loading" role="status"><span className="stats-spinner" aria-hidden="true" />Loading the replay</p>

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { contentRect, frameAtTime, poseFrames, poseTimeline } from "./pose-playback";
+import { athleteFraming, athleteRect, contentRect, frameAtTime, poseFrames, poseTimeline } from "./pose-playback";
+import { parseTracking } from "./replay-tracking";
+import demo from "../pages/home/landing-pose-demo-data.json";
 
 describe("pose coordinate contract", () => {
   it("uses COCO confidence while retaining MediaPipe depth and legacy coordinates", () => {
@@ -27,6 +29,57 @@ describe("pose coordinate contract", () => {
     expect(contentRect(400, 300, 1080, 1920)).toEqual({ x: 115.625, y: 0, width: 168.75, height: 300 });
   });
 });
+describe("individual attempt framing", () => {
+  for (const sequence of demo.sequences) {
+    it(`fits every ${sequence.key} pose without stretching or zooming mid-rep`, () => {
+      const frames = poseFrames(sequence.frames);
+      const focus = athleteFraming(frames)!;
+      const aspect = sequence.sourceAspectRatio ?? demo.sourceAspectRatio;
+      for (const [width, height] of [[294, 176], [368, 221], [686, 195]]) {
+        const base = contentRect(width, height, aspect, 1);
+        const first = athleteRect(width, height, base, focus, 0);
+        expect(first.width / first.height).toBeCloseTo(aspect);
+        if (sequence.key === "dribbling" || sequence.key === "sprint") expect(first.width / base.width).toBeGreaterThan(3);
+        const fits = frames.every((points, frame) => {
+          const rect = athleteRect(width, height, base, focus, frame);
+          if (rect.width !== first.width || rect.height !== first.height || rect.y !== first.y) return false;
+          return points.every(point => {
+            if (point.x === null || point.y === null) return true;
+            const x = rect.x + point.x * rect.width, y = rect.y + point.y * rect.height;
+            return x >= 0 && x <= width && y >= 0 && y <= height;
+          });
+        });
+        expect(fits).toBe(true);
+      }
+    });
+  }
+
+  it("keeps the person and ball visible across a gap in tracking", () => {
+    const tracking = parseTracking({ frameCount: 5, frames: [
+      { index: 1, person: { x: .1, y: .4, w: .06, h: .14 }, ball: { x: .22, y: .52, w: .03, h: .03 } },
+      { index: 3, person: { x: .88, y: .4, w: .06, h: .14 } },
+    ] });
+    const focus = athleteFraming([], tracking)!;
+    const base = contentRect(368, 221, 1920, 1080);
+    const rects = [0, 1, 2, 3, 4].map(frame => athleteRect(368, 221, base, focus, frame));
+    expect(rects[1].width).toBeGreaterThan(base.width);
+    expect(rects[1].x + rects[1].width * .1).toBeGreaterThan(0);
+    expect(rects[1].x + rects[1].width * .25).toBeLessThan(368);
+    expect(rects[2].x).toBeLessThan(rects[1].x);
+    expect(rects[2].x).toBeGreaterThan(rects[3].x);
+    expect(rects[3].x + rects[3].width * .94).toBeLessThan(368);
+    expect(rects.every(rect => Number.isFinite(rect.x))).toBe(true);
+  });
+
+  it("retains the full frame when detections are missing or the athlete already fills it", () => {
+    expect(athleteFraming([])).toBeNull();
+    expect(athleteFraming(poseFrames([[[.2, .3], [.7, .9, 0, 0]]]))).toBeNull();
+    const focus = athleteFraming(poseFrames([[[.1, 0], [.9, 1]]]))!;
+    const base = contentRect(320, 180, 1920, 1080);
+    expect(athleteRect(320, 180, base, focus, 0)).toEqual(base);
+  });
+});
+
 describe("pose timing contract", () => {
   it.each([30, 60, 120])("uses declared %i fps, never video-duration stretching", fps => {
     const clock = poseTimeline({ framesPerSecond: fps, videoStartTimeSeconds: 2 }, fps + 1);

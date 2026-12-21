@@ -32,6 +32,15 @@ describe('Workouts pages, in the app’s order and words', () => {
     expect(order(html, ['<h1>Tests</h1>', 'Shooting', 'Dribbling', 'Vertical Jump', 'Broad Jump', 'Sprint', 'Shuttle'])).toBe(true);
     expect(html).toContain('aria-label="Shooting, Measure your striking"'); expect(html).not.toContain('MY WORKOUT PLAN');
   });
+  it('omits workspace tabs from the standalone report and returns to it from attempts', () => {
+    const report = render('view=stats&screen=report');
+    expect(report).toContain('<h1>Drill report</h1>');
+    expect(report).not.toMatch(/Player tabs|Skill benchmarks|stats-next|stats-how/);
+    const attempts = render('view=workouts&drill=sprint&from=report');
+    expect(attempts).toContain('Back to drill report');
+    expect(attempts).not.toMatch(/Player tabs|Back to my profile/);
+    expect(render('view=workouts&drill=sprint&from=stats')).toContain('Back to my profile');
+  });
   it('the training totals that left the hub are not on Stats either', () => {
     const html = render('view=stats');
     for (const gone of ['Training totals', 'Total time', 'Favorite focus']) expect(html).not.toContain(gone);

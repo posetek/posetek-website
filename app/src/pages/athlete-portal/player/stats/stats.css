@@ -1,6 +1,22 @@
 /* Stats (the app's V4 StatsView / V4ProfileStatsView / AthleteTestReportSection). One column with
    16 px between sections, as the app's VStack(spacing: 16). */
 .pt-player {
+  /* The app links straight to the drill report, without the workspace dock. */
+  .player-main.drill-report-main { padding-block: max(16px, env(safe-area-inset-top)) max(32px, env(safe-area-inset-bottom)); }
+  .drill-report-main .stats-report-heading > p { margin: 0; }
+  .drill-report-main .stats-score-grid { grid-template-columns: repeat(auto-fit, minmax(min(46%, 158px), 1fr)); }
+  .drill-report-main .stats-findings { grid-template-columns: 1fr; }
+  .drill-report-main .stats-pose-difference { margin-top: -8px; font-size: 14px; }
+  .stats-pose-difference[data-standing="better"] strong { color: var(--v4-accent); }
+  .stats-pose-difference[data-standing="worse"] strong { color: #ffb35c; }
+  @media (max-width: 400px) {
+    .drill-report-main .stats-score-card, .drill-report-main .stats-pose { padding: 10px; }
+    .drill-report-main .stats-splits { column-gap: 6px; }
+    .drill-report-main .stats-splits.compared { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .drill-report-main .stats-splits.compared [role="rowheader"] { grid-column: 1 / -1; }
+    .drill-report-main .stats-splits.compared [role="columnheader"]:first-child { position: absolute; }
+    .drill-report-main .stats-splits.compared > div > :nth-child(2) { text-align: left; }
+  }
   .stats-page { display: grid; gap: 16px; min-width: 0; }
   .stats-page > * { min-width: 0; margin: 0; }
   .stats-page > .v4-header { margin-bottom: -8px; }

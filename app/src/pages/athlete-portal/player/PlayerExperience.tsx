@@ -49,6 +49,7 @@ export default function PlayerExperience({ ctx, initialReps }: { ctx: PortalCont
   // app, so one instance owns every workout in progress.
   const statsPlan = route.view === 'stats' && route.screen === 'plan';
   const workoutsShown = route.view === 'workouts' || statsPlan;
+  const reportOnly = (ctx.access === 'athlete' || preview) && (route.screen === 'report' || route.from === 'report');
   const feedbackContext = useRef({ workoutsShown, playerId: ctx.playerId, access: ctx.access });
   feedbackContext.current = { workoutsShown, playerId: ctx.playerId, access: ctx.access };
   // The workspace pages behind this one in the browser's history, oldest first. The in-app Back
@@ -123,9 +124,11 @@ export default function PlayerExperience({ ctx, initialReps }: { ctx: PortalCont
   const startWorkout = () => { setRequest({ destination: BUILD_WORKOUT }); go('workouts'); };
   const back = () => {
     const previous = trail.current[trail.current.length - 2];
-    // A test opened from a Stats score card goes back to Stats, the page it was opened from.
-    if (previous && (previous.view === route.view || (route.fromStats && previous.view === 'stats'))) navigate(-1);
-    else if (route.fromStats) go('stats', { replace: true });
+    // Pop back to attempts when possible. A direct link to one rep has no attempts entry yet.
+    if (route.from && route.session && previous?.view !== 'workouts') {
+      go('workouts', { drill: route.drill, from: route.from, replace: true });
+    } else if (previous && (previous.view === route.view || (route.from && previous.view === 'stats'))) navigate(-1);
+    else if (route.from) go('stats', { screen: route.from === 'report' ? 'report' : null, replace: true });
     else go(route.view, { replace: true });
   };
   useEffect(() => {
@@ -139,17 +142,17 @@ export default function PlayerExperience({ ctx, initialReps }: { ctx: PortalCont
   }, [location.key, navigationType, route.view]);
   // A sheet over the workspace pauses the tab under it, as the app's `isActive` does.
   const tab = (view: PlayerView): PlayerTabProps => ({ ctx: playerCtx, route, go, back, active: route.view === view && !accountSettings, preview, athlete, reps, personal, report });
-  return <PlayerShell activeView={route.view} search={location.search} pathname={location.pathname} initials={playerInitials(athlete?.name)} onNavigate={view => { journey.tabs(); go(view as PlayerView); }} hideDock={guided && workoutsShown}
+  return <PlayerShell activeView={route.view} search={location.search} pathname={location.pathname} initials={playerInitials(athlete?.name)} onNavigate={view => { journey.tabs(); go(view as PlayerView); }} hideDock={reportOnly || (guided && workoutsShown)} mainClassName={reportOnly ? 'drill-report-main' : ''}
     onAccountSettings={() => setAccountSettings(true)} onPlayerAction={playerJourney.onClick} onReturnHome={() => go('home')}
     onSignOut={preview ? undefined : () => { playerJourney.signOut(); void auth.signOut(); }}>
       {preview && <p className="player-preview-note">Local preview · sample data · no account changes</p>}
-      {reminderInfo && !reminderInfo.dismissed && !guided && !accountSettings && <PlayerGuardianInfo onDismiss={reminderInfo.dismiss} />}
+      {!reportOnly && reminderInfo && !reminderInfo.dismissed && !guided && !accountSettings && <PlayerGuardianInfo onDismiss={reminderInfo.dismiss} />}
       {refreshError && <p className="player-error" role="status">Could not refresh your latest results: {refreshError}</p>}
       {visited.has('home') && <div hidden={route.view !== 'home'}><PlayerHome {...tab('home')} /></div>}
       {visited.has('coach') && <div hidden={route.view !== 'coach'}><PlayerHeader title="Coach" /><CoachChat playerId={ctx.playerId!} preview={preview} personalStore={personal} athlete={athlete} active={route.view === 'coach' && !accountSettings}
         technique={{ reps: all, onReplay: rep => go('workouts', { drill: 'shooting', session: rep.sessionFolder || `session${rep.sessionNumber}`, rep: rep.id }) }} onHandoff={r => { setRequest(r); if (r.conversationId) navigate({ pathname: location.pathname, search: personalDraftLink(location.search, r.conversationId) }); else go('workouts'); }} /></div>}
       {(visited.has('workouts') || statsPlan) && <div hidden={!workoutsShown}><PlayerWorkouts {...tab('workouts')} active={workoutsShown && !accountSettings} statsProfile={intakeSnapshot(profile)} request={route.view === 'workouts' ? request : null} onAcknowledge={() => setRequest(null)} onCompleted={completedWorkout} feedbackInvitation={feedbackInvitation} onDismissFeedback={() => setFeedbackInvitation(false)} onGuidedChange={setGuided} /></div>}
-      {visited.has('stats') && <div hidden={route.view !== 'stats' || statsPlan}><PlayerStats {...tab('stats')} active={route.view === 'stats' && !statsPlan} profile={profile} dataset={dataset} onStartWorkout={startWorkout} journey={journey} /></div>}
+      {visited.has('stats') && <div hidden={route.view !== 'stats' || statsPlan}><PlayerStats {...tab('stats')} reportOnly={reportOnly} active={route.view === 'stats' && !statsPlan} profile={profile} dataset={dataset} onStartWorkout={startWorkout} journey={journey} /></div>}
       {accountSettings && <AccountSettings ctx={playerCtx} showReminderInfo={!!reminderInfo} onClose={() => setAccountSettings(false)} />}
   </PlayerShell>;
 }
