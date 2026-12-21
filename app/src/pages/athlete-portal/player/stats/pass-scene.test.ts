@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parsePass, passFrame } from './pass-scene';
+import { hipGap, parsePass, parseTrial, passFrame } from './pass-scene';
 
 const row = {
   id: 2, drill: 'Pass', stats: { zoneSeconds: 1.83226, speed: 9.34948 },
@@ -38,5 +38,54 @@ describe('Technique Lab sample pass', () => {
       .toMatchObject({ time: '—', speed: '0.00 m/s', track: null });
     expect(parsePass(JSON.stringify({ ...row, id: 3 }))).toBeNull();
     expect(parsePass(JSON.stringify({ rep: 2, drill: 'Pass', value: .99 }))).toBeNull();
+  });
+});
+
+describe('Trial pass comparison', () => {
+  const trial = (rep: number, anchor: number, gateX: number) => ({
+    rep, ref: 2, drill: 'Pass', anchor, duration: 4.104583, gateX, cross: [gateX, 4, .11],
+    value: rep === 3 ? .81805 : .98558, speed: rep === 3 ? 14.8439 : 15.74288,
+    pose: Array.from({ length: 49 }, (_, i) => [
+      anchor + (i - 24) / 60, Array.from({ length: 17 }, (_, k) => [rep === 3 ? .25 : .5, k, 1]), 0,
+    ]),
+    points: [[anchor, 0, gateX, 2, .11, 0], [anchor + .05, 0, gateX, 3, .11, 1]],
+  });
+  const a = trial(3, 1.74229, -1.17), b = trial(2, 1.80885, .88);
+  const compare = (r = a, ref = b) => parseTrial(JSON.stringify(r), JSON.stringify(ref))!;
+
+  it('synchronizes on entry and mirrors only the D1 track, including anatomical sides', () => {
+    const rep = compare(), d1 = rep.reference!, frame = rep.track!.audit;
+    expect(rep.time).toBe('0.82 s');
+    expect(rep.track!.times[frame]).toBe(a.anchor);
+    expect(rep.track!.times.at(-1)).toBe(a.duration);
+    expect(d1.side).toBe('Right');
+    expect(d1.track.gate).toEqual([-.88,4,.11]);
+    const ghost = passFrame(d1.track, frame);
+    expect(ghost.joints![1]).toEqual([-.5,2,1]);
+    expect(ghost.position).toEqual([-.88,2,.11]);
+    expect(passFrame(d1.track, frame + 1).position![1]).toBeCloseTo(2 + 1/3);
+    expect(hipGap(passFrame(rep.track!, frame).joints, ghost.joints)).toBeCloseTo(.75);
+    expect(d1.mean).toBeCloseTo(.75);
+    expect(compare(a, { ...b, gateX: 0 }).reference?.mirrored).toBe(false);
+    expect(compare(a, { ...b, gateX: -1 }).reference?.mirrored).toBe(false);
+  });
+
+  it('withholds unsupported frames, short means and comparisons across sessions', () => {
+    const rep = compare(a, { ...b, pose: b.pose.slice(0, 4), points: [b.points[0], [b.anchor+.05,1,1,4,0,0]] });
+    const d1 = rep.reference!;
+    expect(d1.mean).toBeNull();
+    expect(passFrame(d1.track, rep.track!.audit).joints).toBeNull();
+    expect(passFrame({ ...d1.track, times: [a.anchor + .025] }, 0).position).toBeNull();
+    expect(parseTrial(JSON.stringify(a), JSON.stringify(row))?.reference).toBeUndefined();
+    expect(parseTrial(JSON.stringify(row), JSON.stringify(b))).toBeNull();
+  });
+
+  it('derives estimated splits only from an unambiguous original impact', () => {
+    const impact = [.21,0,[0,0,.11],'paired','possible impact',1,0];
+    const original = (ball: unknown[]) => parsePass(JSON.stringify({ ...row, cross: { ...row.cross, t: .56 }, ball }))!;
+    expect(original([impact]).metrics.flight).toBeCloseTo(.35);
+    expect(original([impact]).metrics.control).toBeCloseTo(1.48226);
+    expect(original([impact, impact]).metrics.control).toBeUndefined();
+    expect(original([]).metrics.flight).toBeUndefined();
   });
 });

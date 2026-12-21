@@ -1,37 +1,69 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { advanceFrame, frameDelta } from '../../../home/pose-demo';
 import { ReplayControls } from './TestPosePlayer';
-import { drawPass, follow, parsePass, type PassTrack } from './pass-scene';
+import { drawPass, follow, hipGap, parsePass, parseTrial, passFrame, value, type PassSampleData, type PassTrack } from './pass-scene';
 import './pass-sample.css';
 
-// Local preview only. Copy tools/stats-handoff/samples/pair-02.json from mobile to app/pair-02.json.local.
-const files = import.meta.glob<string>('/pair-02.json.local', { query: '?raw', import: 'default', eager: true });
-const sample = parsePass(files['/pair-02.json.local'] ?? '');
+// Local preview only. Copy samples/pair-02 and ghost/samples/rep-02,rep-03 from mobile into app as *.json.local.
+const files = import.meta.glob<string>(['/pair-02.json.local', '/rep-02.json.local', '/rep-03.json.local'],
+  { query: '?raw', import: 'default', eager: true });
+const samples = [
+  parseTrial(files['/rep-03.json.local'] ?? '', files['/rep-02.json.local'] ?? ''),
+  parsePass(files['/pair-02.json.local'] ?? ''),
+].filter((rep): rep is PassSampleData => rep !== null);
 
 export default function PassSample() {
-  const [open, setOpen] = useState(false);
-  if (!sample) return null;
-  const { time, speed, side, clearance, track } = sample;
+  const [open, setOpen] = useState<PassSampleData | null>(null);
+  if (!samples.length) return null;
   return <section className="stats-pose pass-sample" aria-label="Technique Lab sample">
-    <button type="button" className="pass-summary" aria-expanded={open} onClick={() => setOpen(!open)}>
-      <span><small>Technique Lab · Sample</small><strong>Passing · Rep 2</strong></span>
-      <span><small>Box to gate</small><strong>{time}</strong></span>
+    <strong className="pass-title">Technique Lab · Passing samples</strong>
+    {samples.map(rep => <button type="button" key={rep.title} className="pass-summary"
+      aria-expanded={open === rep} onClick={() => setOpen(open === rep ? null : rep)}>
+      <span><strong>{rep.title}</strong><small>{rep.reference ? 'Estimate vs D1 pass 2' : 'Box to gate'}</small></span>
+      <strong>{rep.time}</strong>
       <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
         <circle cx="16" cy="16" r="15" fill="currentColor" />
-        <path d={open ? 'M9 18l7-7 7 7-2 2-5-5-5 5z' : 'M12 9v14l11-7z'} fill="#0e2a1d" />
+        <path d={open === rep ? 'M9 18l7-7 7 7-2 2-5-5-5 5z' : 'M12 9v14l11-7z'} fill="#0e2a1d" />
       </svg>
-    </button>
-    {open && <>
-      {track ? <PassPlayer track={track} /> : <p className="stats-subheadline">Replay unavailable for this result.</p>}
-      <div className="pass-metrics">
-        <span>Ball speed <strong>{speed}</strong></span>
-        <span>{side} clearance <strong>{clearance}</strong></span>
-      </div>
-    </>}
+    </button>)}
+    {open && (open.track ? <PassPlayer key={open.title} rep={open} track={open.track} /> :
+      <><p className="stats-subheadline">Replay unavailable for this result.</p><Metrics rep={open} /></>)}
   </section>;
 }
 
-function PassPlayer({ track }: { track: PassTrack }) {
+function Metrics({ rep, d1, gap }: { rep: PassSampleData; d1?: PassSampleData['reference']; gap?: number | null }) {
+  function metric(name: string, key: keyof PassSampleData['metrics'], unit: string) {
+    const a = rep.metrics[key], b = d1?.metrics[key];
+    const delta = a != null && b != null && Number.isFinite(a) && Number.isFinite(b) ? a - b : null;
+    const signed = delta == null ? '—' : (Math.abs(delta) < .005 ? '' : delta < 0 ? '−' : '+') + value(Math.abs(delta), unit);
+    return <tr><th scope="row">{name}</th><td>{value(a, unit)}</td>
+      {d1 && <><td>{value(b, unit)}</td><td>{signed}</td></>}</tr>;
+  }
+  return <div className="pass-metrics">
+    <table aria-label="Passing measurements">
+      <thead><tr><th>{rep.manual ? 'Trial estimates' : 'Passing'}</th><th>{rep.manual ? 'Pass 3' : 'Pass 2'}</th>
+        {d1 && <><th>D1</th><th>Diff</th></>}</tr></thead>
+      <tbody>
+        {metric('Box → gate', 'time', 's')}
+        {metric('Entry → strike', 'control', 's')}
+        {metric('Strike → gate', 'flight', 's')}
+        {metric('Ball speed', 'speed', 'm/s')}
+        {metric('Clearance', 'clearance', 'm')}
+        <tr><th scope="row">Gate · through</th><td>{rep.side}</td>{d1 && <><td>{d1.side}</td><td>—</td></>}</tr>
+        {rep.manual && <tr><th scope="row">Touch → release (s)</th><td>{rep.manual}</td>
+          {d1 && <><td>{d1.manual}</td><td>—</td></>}</tr>}
+      </tbody>
+    </table>
+    {d1 && <div className="pass-hips"><span>Hip gap <b>{value(gap, 'm')}</b></span>
+      <span>Mean ±0.4 s <b>{value(d1.mean, 'm')}</b></span></div>}
+    <small>{d1 && 'D1 is the best eligible shortlisted pass. '}{rep.manual ? 'First touch to release was reviewed manually.' :
+      'Strike splits are estimated. First touch was not reviewed.'}</small>
+  </div>;
+}
+
+function PassPlayer({ rep, track }: { rep: PassSampleData; track: PassTrack }) {
+  const [showGhost, setShowGhost] = useState(true);
+  const d1 = showGhost ? rep.reference : undefined;
   const canvas = useRef<HTMLCanvasElement>(null);
   const [frame, setFrame] = useState(track.audit), [playing, setPlaying] = useState(false);
   const [size, setSize] = useState<DOMRectReadOnly>();
@@ -63,34 +95,43 @@ function PassPlayer({ track }: { track: PassTrack }) {
     return () => observer.disconnect();
   }, []);
   useLayoutEffect(() => {
-    drawPass(canvas.current!, track, frame, camera);
-  }, [track, frame, camera, size]);
+    drawPass(canvas.current!, track, frame, camera, d1?.track);
+  }, [track, frame, camera, size, d1]);
 
   function orbit(dx: number, dy: number) {
     setCamera(c => ({ ...c, yaw: c.yaw - dx/150,
       pitch: c.free ? Math.max(.06, Math.min(Math.PI/2, c.pitch + dy/150)) : follow.pitch }));
   }
-  return <>
-    <div className="stats-stage">
-      <canvas ref={canvas} tabIndex={0} role="img" aria-label="3D passing replay. Drag or use arrow keys to rotate."
-        onPointerDown={e => e.currentTarget.setPointerCapture(e.pointerId)}
-        onPointerMove={e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) orbit(e.movementX, e.movementY); }}
-        onKeyDown={e => {
-          if (!e.key.startsWith('Arrow')) return;
-          e.preventDefault();
-          orbit(e.key === 'ArrowLeft' ? -20 : e.key === 'ArrowRight' ? 20 : 0,
-            e.key === 'ArrowUp' ? -20 : e.key === 'ArrowDown' ? 20 : 0);
-        }} />
-      <div className="pass-options">
-        <button type="button" onClick={() => setCamera({ ...follow, free: !camera.free })}>{camera.free ? 'Follow' : 'Free view'}</button>
-        <select aria-label="Playback speed" value={rate} onChange={e => setRate(Number(e.target.value))}>
-          <option value={0.25}>¼×</option><option value={0.5}>½×</option><option value={1}>1×</option>
-        </select>
+  return <div className="pass-detail">
+    <div className="pass-replay">
+      <div className="stats-stage">
+        <canvas ref={canvas} tabIndex={0} role="img" aria-label="3D passing replay. Drag or use arrow keys to rotate."
+          onPointerDown={e => e.currentTarget.setPointerCapture(e.pointerId)}
+          onPointerMove={e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) orbit(e.movementX, e.movementY); }}
+          onKeyDown={e => {
+            if (!e.key.startsWith('Arrow')) return;
+            e.preventDefault();
+            orbit(e.key === 'ArrowLeft' ? -20 : e.key === 'ArrowRight' ? 20 : 0,
+              e.key === 'ArrowUp' ? -20 : e.key === 'ArrowDown' ? 20 : 0);
+          }} />
+        <div className="pass-options">
+          <button type="button" onClick={() => setCamera({ ...follow, free: !camera.free })}>{camera.free ? 'Follow' : 'Free view'}</button>
+          <select aria-label="Playback speed" value={rate} onChange={e => setRate(Number(e.target.value))}>
+            <option value={0.25}>¼×</option><option value={0.5}>½×</option><option value={1}>1×</option>
+          </select>
+        </div>
       </div>
+      <ReplayControls frame={frame} last={last} playing={playing}
+        time={(track.times[frame] - track.times[0]).toFixed(2) + ' / ' + duration.toFixed(2) + ' s'}
+        onToggle={() => { if (frame === last) setFrame(0); setPlaying(!playing); }}
+        onScrub={value => { setPlaying(false); setFrame(Number(value)); }} />
     </div>
-    <ReplayControls frame={frame} last={last} playing={playing}
-      time={(track.times[frame] - track.times[0]).toFixed(2) + ' / ' + duration.toFixed(2) + ' s'}
-      onToggle={() => { if (frame === last) setFrame(0); setPlaying(!playing); }}
-      onScrub={value => { setPlaying(false); setFrame(Number(value)); }} />
-  </>;
+    <div>
+      {rep.reference && <label className="pass-toggle">
+        <span>D1 ghost · Pass 2<small>{rep.reference.mirrored ? 'Mirrored · ' : ''}Synced at entry</small></span>
+        <input type="checkbox" checked={showGhost} onChange={e => setShowGhost(e.target.checked)} />
+      </label>}
+      <Metrics rep={rep} d1={d1} gap={d1 && hipGap(passFrame(track, frame).joints, passFrame(d1.track, frame).joints)} />
+    </div>
+  </div>;
 }

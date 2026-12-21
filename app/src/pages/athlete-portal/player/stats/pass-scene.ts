@@ -1,16 +1,21 @@
-// Original paired pass format, on camera A's clock. Only pose coordinates are in millimeters.
+// Both sample formats use camera A’s clock. Normalize to meters before drawing.
 type Point = [number, number, number];
 type Pose = { t: number; joints: Point[]; segment: number; planted: number[] };
 type Ball = { t: number; point: Point; segment: number; gap: boolean };
-export type PassTrack = { times: number[]; audit: number; pose: Pose[]; ball: Ball[]; gate: Point | null };
+export type PassTrack = { times: number[]; audit: number; pose: Pose[]; ball: Ball[]; gate: Point | null; trial?: boolean };
+type Measurements = { time?: number; control?: number; flight?: number; speed?: number; clearance?: number };
+type Result = { track: PassTrack | null; side: string; metrics: Measurements; manual?: string };
+export type PassSampleData = Result & {
+  title: string; time: string; reference?: Result & { track: PassTrack; mirrored: boolean; mean: number | null };
+};
 
 const point = (v: unknown): v is Point => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite);
-const value = (n: unknown, unit: string) => typeof n === 'number' && Number.isFinite(n) ? n.toFixed(2) + ' ' + unit : '—';
+export const value = (n: unknown, unit: string) => typeof n === 'number' && Number.isFinite(n) ? n.toFixed(2) + ' ' + unit : '—';
 
 export function parsePass(json: string) {
   let rep: {
     id: number; drill: string; stats: { zoneSeconds?: number; speed?: number };
-    cross?: { position: Point; label: string; margin: number };
+    cross?: { t: number; position: Point; label: string; margin: number };
     stamps: number[][]; pose: unknown[]; ball: unknown[]; audit: number;
   };
   try { rep = JSON.parse(json); } catch { return null; }
@@ -41,7 +46,82 @@ export function parsePass(json: string) {
     const audit = Number.isInteger(rep.audit) && times[rep.audit] !== undefined ? rep.audit : 0;
     return { times, audit, pose, ball, gate };
   }
-  return { time, speed, side, clearance, track: readTrack() };
+  const end = rep.cross?.t, total = rep.stats.zoneSeconds;
+  const impacts = Array.isArray(rep.ball) ? rep.ball.flatMap(row =>
+    Array.isArray(row) && row[4] === 'possible impact' && Number.isFinite(row[0])
+      && end != null && total != null && row[0] > end - total && row[0] < end ? [row[0] as number] : []) : [];
+  const flight = end != null && impacts.length === 1 ? end - impacts[0] : undefined;
+  const metrics = { time: total, speed: rep.stats.speed, clearance: rep.cross?.margin, flight,
+    control: total != null && flight != null ? total - flight : undefined };
+  return { title: 'Original pass 2', time, speed, side, clearance, metrics, track: readTrack() };
+}
+
+// Field trial coordinates are already meters. Only the reference moves onto the selected clock.
+function trialPass(json: string, id: 2 | 3, athlete?: { anchor: number; side: string; track: PassTrack | null }) {
+  let rep: {
+    drill: string; rep: number; ref: number; anchor: number; duration: number; gateX: number;
+    value?: number; control?: number; flight?: number; speed?: number; clearance?: number;
+    pose: unknown[]; points: unknown[]; cross: Point;
+  };
+  try { rep = JSON.parse(json); } catch { return null; }
+  if (rep?.drill !== 'Pass' || rep.rep !== id || rep.ref !== 2) return null;
+  const { anchor, duration, gateX } = rep;
+  if (![anchor, duration].every(Number.isFinite) || anchor <= 0 || duration <= anchor || duration >= 60) return null;
+  const side = Number.isFinite(gateX) && Math.abs(gateX) > .75 && Math.abs(gateX) < 1.75
+    ? gateX < 0 ? 'Left' : 'Right' : 'Unknown';
+  const mirrored = !!athlete && athlete.side !== 'Unknown' && side !== 'Unknown' && side !== athlete.side;
+  const offset = (athlete?.anchor ?? anchor) - anchor;
+  const transform = ([x,y,z]: Point): Point => [mirrored ? -x : x, y, z];
+  const order = [0,2,1,4,3,6,5,8,7,10,9,12,11,14,13,16,15];
+  function readTrack(): PassTrack | null {
+    if (!Array.isArray(rep.pose) || !Array.isArray(rep.points)) return null;
+    const pose: Pose[] = [], ball: Ball[] = [];
+    for (const row of rep.pose) {
+      if (!Array.isArray(row)) return null;
+      const [t, xyz, segment] = row;
+      if (!Number.isFinite(t) || !Number.isInteger(segment) || !Array.isArray(xyz)
+        || xyz.length !== 17 || !xyz.every(point) || t + offset <= (pose.at(-1)?.t ?? -Infinity)) return null;
+      pose.push({ t: t + offset, segment, joints: mirrored ? order.map(i => transform(xyz[i])) : xyz, planted: [] });
+    }
+    for (const row of rep.points) {
+      if (!Array.isArray(row) || row.length !== 6 || !row.every(Number.isFinite) || !Number.isInteger(row[1])) return null;
+      const t = row[0] + offset, prev = ball.at(-1);
+      if (prev && prev.t >= t) return null;
+      ball.push({ t, segment: row[1], point: transform([row[2],row[3],row[4]]), gap: !!prev && t - prev.t > .06 });
+    }
+    const audit = athlete?.track?.audit ?? Math.round(anchor * 60), last = Math.round(duration * 60);
+    if (!pose.length || !ball.length || (!athlete && (audit < 1 || audit >= last))) return null;
+    const times = athlete?.track?.times ?? Array.from({ length: last + 1 }, (_, i) => i === 0 ? 0 : i === last ? duration : anchor + (i-audit)/60);
+    return { times, audit, pose, ball, gate: point(rep.cross) ? transform(rep.cross) : null, trial: true };
+  }
+  const metrics = { time: rep.value, speed: rep.speed, control: rep.control, flight: rep.flight, clearance: rep.clearance };
+  // Only these two field trials have reviewed first-touch ranges in the Dec 20 metrics sheet.
+  return { anchor, side, mirrored, metrics, manual: id === 3 ? '0.50–0.58' : '0.68–0.75', track: readTrack() };
+}
+
+export function parseTrial(selected: string, reference: string): PassSampleData | null {
+  const rep = trialPass(selected, 3);
+  if (!rep) return null;
+  const result: PassSampleData = { ...rep, title: 'Trial pass 3', time: value(rep.metrics.time, 's') };
+  const d1 = trialPass(reference, 2, rep);
+  const track = rep.track;
+  if (track && d1?.track) {
+    const gaps: number[] = [];
+    for (let i = -24; i <= 24; i++) {
+      const frame = track.audit + i;
+      const distance = hipGap(passFrame(track, frame).joints, passFrame(d1.track, frame).joints);
+      if (distance != null) gaps.push(distance);
+    }
+    const mean = gaps.length >= 30 ? gaps.reduce((sum, x) => sum + x, 0) / gaps.length : null;
+    result.reference = { ...d1, track: d1.track, mean };
+  }
+  return result;
+}
+
+export function hipGap(a: Point[] | null, b: Point[] | null) {
+  if (!a || !b) return null;
+  const p = mix(a[7], a[8], .5), q = mix(b[7], b[8], .5);
+  return Math.hypot(p[0]-q[0], p[1]-q[1]);
 }
 
 const mix = (a: Point, b: Point, f: number): Point =>
@@ -50,15 +130,20 @@ const linked = (a: Ball, b: Ball) => a.segment === b.segment && !b.gap && b.t > 
 
 export function passFrame(track: PassTrack, frame: number) {
   const t = track.times[frame], { pose, ball } = track;
-  const i = pose.findLastIndex(p => p.t <= t + 0.001);
+  const near = <T extends { t: number }>(a?: T, b?: T) => {
+    const sample = !a || (b && b.t - t <= t - a.t) ? b : a;
+    return sample && Math.abs(sample.t - t) < .018 ? sample : null;
+  };
+  const i = pose.findLastIndex(p => p.t <= t + (track.trial ? 0 : .001));
   const p = pose[i], q = pose[i+1];
-  let joints: Point[] | null = p && t - p.t <= 0.0105 ? p.joints : null;
-  if (p && q && p.segment === q.segment && q.t > p.t && q.t - p.t < 0.13 && t - p.t < 0.11) {
+  let joints: Point[] | null = track.trial ? near(p,q)?.joints ?? null : p && t - p.t <= 0.0105 ? p.joints : null;
+  if (p && q && p.segment === q.segment && q.t > p.t && (track.trial ? q.t - p.t <= .055 : q.t - p.t < .13 && t - p.t < .11)) {
     const f = Math.max(0, (t-p.t)/(q.t-p.t));
     joints = p.joints.map((v, k) => mix(v, q.joints[k], f));
   }
   const j = ball.findLastIndex(b => b.t <= t), a = ball[j], b = ball[j+1];
-  const position = a?.t === t ? a.point : a && b && linked(a,b) ? mix(a.point, b.point, (t-a.t)/(b.t-a.t)) : null;
+  const position = a?.t === t ? a.point : a && b && linked(a,b) ? mix(a.point, b.point, (t-a.t)/(b.t-a.t)) :
+    track.trial ? near(a,b)?.point ?? null : null;
   return { joints, position, planted: p?.planted ?? [], lastBall: j };
 }
 
@@ -67,7 +152,7 @@ const edges = [[1,2],[1,3],[3,5],[2,4],[4,6],[1,7],[2,8],[7,8],[7,9],[8,10],[9,1
 const field: Point[] = [[-4.8,-3.6,0],[4.8,-3.6,0],[4.8,10,0],[-4.8,10,0]];
 export const follow = { free: false, yaw: 26 * Math.PI / 180, pitch: Math.PI / 6 };
 
-export function drawPass(canvas: HTMLCanvasElement, track: PassTrack, frame: number, camera: typeof follow) {
+export function drawPass(canvas: HTMLCanvasElement, track: PassTrack, frame: number, camera: typeof follow, reference?: PassTrack) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const w = canvas.clientWidth, h = canvas.clientHeight, ratio = Math.min(devicePixelRatio, 2);
@@ -77,19 +162,23 @@ export function drawPass(canvas: HTMLCanvasElement, track: PassTrack, frame: num
   ctx.setTransform(ratio,0,0,ratio,0,0);
   ctx.clearRect(0,0,w,h);
   ctx.lineCap = 'round';
-  const { joints, position, planted, lastBall } = passFrame(track, frame);
+  const player = passFrame(track, frame);
+  const ghost = reference && passFrame(reference, frame);
   const c = Math.cos(camera.yaw), s = Math.sin(camera.yaw);
   const plane = ([x,y,z]: Point) => [c*x+s*y, (c*y-s*x)*Math.sin(camera.pitch)+z*Math.cos(camera.pitch)];
-  const focus = joints ?? track.pose[0].joints;
+  const focus = player.joints ?? track.pose[0].joints;
   let [cx,cy] = plane(mix(focus[7], focus[8], 0.5)), scale = (h-28)/2.72;
   if (camera.free) {
     const corners = field.map(plane), xs = corners.map(p => p[0]), ys = corners.map(p => p[1]);
     cx = (Math.min(...xs)+Math.max(...xs))/2;
     cy = (Math.min(...ys)+Math.max(...ys))/2;
     scale = Math.min((w-26)/(Math.max(...xs)-Math.min(...xs)), (h-28)/(Math.max(...ys)-Math.min(...ys)));
-  } else if (position) {
-    const [x,y] = plane(position);
-    scale = Math.min(scale, (w-26)/(2*Math.abs(x-cx)+0.35), (h-28)/(2*Math.abs(y-cy)+0.35));
+  } else {
+    for (const p of [player.position, ghost?.position, ...(ghost?.joints ?? [])]) {
+      if (!p) continue;
+      const [x,y] = plane(p);
+      scale = Math.min(scale, (w-26)/(2*Math.abs(x-cx)+0.35), (h-28)/(2*Math.abs(y-cy)+0.35));
+    }
   }
   const screen = (p: Point): [number, number] => {
     const [x,y] = plane(p);
@@ -117,27 +206,32 @@ export function drawPass(canvas: HTMLCanvasElement, track: PassTrack, frame: num
   for (const x of [-1.75,-.75,.75,1.75]) {
     dot([x,4,0], '#70caf8', 3); line([x,4,0],[x,4,.15], '#beeeff', 2);
   }
-  const amber = '#ffbd3d';
-  for (let i = 1; i <= lastBall; i++) {
-    const a = track.ball[i-1], b = track.ball[i];
-    if (linked(a,b)) line(a.point,b.point,amber,1.5);
-  }
-  if (position && lastBall >= 0) line(track.ball[lastBall].point,position,amber,1.5);
-  if (track.gate) dot(track.gate, 'transparent', 5, 'white');
-  if (joints) {
-    const width = Math.max(2,Math.min(10,scale*.068));
-    const color = (i: number) => i === 0 ? '#78f5bf' : i%2 ? 'white' : '#27e5ff';
-    const floor = (i: number): Point => [joints[i][0], joints[i][1], 0];
-    for (const [a,b] of edges) line(floor(a),floor(b),'#0004',width);
-    polygon([joints[1],joints[2],joints[8],joints[7]], '#78f5bf50', 'transparent');
-    for (const [a,b] of edges) line(joints[a],joints[b],color(b),width);
-    const shoulders = mix(joints[1],joints[2],.5);
-    line(joints[0],shoulders,color(0),width);
-    line(shoulders,mix(joints[7],joints[8],.5),color(0),width);
-    joints.forEach((v,i) => dot(v, planted.includes(i) ? '#78f5bf' : color(i), width*(i ? .71 : 1.45)));
-  }
-  if (position) {
-    dot([position[0],position[1],0], '#0008', Math.max(2.5,scale*.065));
-    dot(position, amber, Math.max(4,scale*.11), 'white');
-  }
+  const draw = (path: PassTrack, { joints, position, planted, lastBall }: typeof player, purple?: string) => {
+    const tint = purple ?? '#ffbd3d';
+    for (let i = 1; i <= lastBall; i++) {
+      const a = path.ball[i-1], b = path.ball[i];
+      if (linked(a,b)) line(a.point,b.point,tint,1.5);
+    }
+    const prev = path.ball[lastBall], next = path.ball[lastBall+1];
+    if (position && prev && next && linked(prev, next)) line(prev.point,position,tint,1.5);
+    if (path.gate) dot(path.gate, 'transparent', 5, purple ?? 'white');
+    if (joints) {
+      const width = Math.max(2,Math.min(10,scale*.068));
+      const color = (i: number) => purple ?? (i === 0 ? '#78f5bf' : i%2 ? 'white' : '#27e5ff');
+      const floor = (i: number): Point => [joints[i][0], joints[i][1], 0];
+      for (const [a,b] of edges) line(floor(a),floor(b),'#0004',width);
+      polygon([joints[1],joints[2],joints[8],joints[7]], purple ? '#c5a2ff50' : '#78f5bf50', 'transparent');
+      for (const [a,b] of edges) line(joints[a],joints[b],color(b),width);
+      const shoulders = mix(joints[1],joints[2],.5);
+      line(joints[0],shoulders,color(0),width);
+      line(shoulders,mix(joints[7],joints[8],.5),color(0),width);
+      joints.forEach((v,i) => dot(v, planted.includes(i) ? '#78f5bf' : color(i), width*(i ? .71 : 1.45)));
+    }
+    if (position) {
+      dot([position[0],position[1],0], '#0008', Math.max(2.5,scale*.065));
+      dot(position, tint, Math.max(4,scale*.11), 'white');
+    }
+  };
+  if (ghost && reference) draw(reference, ghost, '#c5a2ff');
+  draw(track, player);
 }
