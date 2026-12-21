@@ -1,0 +1,15 @@
+.pt-player .pass-sample {
+  .pass-summary { display: flex; gap: 16px; align-items: center; padding: 0; border: 0; background: none; color: white; cursor: pointer; text-align: left; }
+  .pass-summary > span:first-child { margin-right: auto; }
+  .pass-summary small { display: block; font-size: 12px; color: var(--v4-secondary); }
+  .pass-summary strong { display: block; margin-top: 4px; font-size: 18px; }
+  .pass-summary > span:first-child small, .pass-summary svg { color: var(--v4-accent); }
+  .pass-summary svg { flex: none; }
+  canvas { touch-action: none; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  .pass-options { position: absolute; top: 10px; left: 10px; display: flex; gap: 6px; }
+  .pass-options > * { width: auto; white-space: nowrap; padding: 6px 10px; min-height: 36px; color: white; background: #04130eed; font-size: 13px; font-weight: 600; border: 1px solid #ffffff38; border-radius: 20px; cursor: pointer; }
+  .pass-metrics { display: flex; flex-wrap: wrap; gap: 8px 24px; border-top: 1px solid var(--v4-border); padding-top: 12px; font-size: 14px; color: var(--v4-secondary); }
+  .pass-metrics strong { color: white; margin-left: 4px; }
+  @media (max-width: 480px) { .stats-stage { aspect-ratio: 1; } }
+}

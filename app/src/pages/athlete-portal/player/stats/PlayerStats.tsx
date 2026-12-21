@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { PlayerHeader } from '../PlayerShell';
 import { PlayerResultsFeedbackLink } from '../PlayerFeedbackInvitation';
 import { showResultsFeedback } from '../feedback-invitation';
@@ -18,6 +18,8 @@ import { warmStatsReplays } from './test-replay';
 import { reportDate } from './stats-format';
 import type { StatsJourneyHandle } from './use-stats-journey';
 import './stats.css';
+
+const PassSample = import.meta.env.DEV ? lazy(() => import('./PassSample')) : null;
 
 type Props = PlayerTabProps & {
   profile: ReturnType<typeof playerProfile>; dataset: Row; timeZone?: string;
@@ -77,6 +79,7 @@ export default function PlayerStats({ ctx, go, profile, athlete, report, reps, p
       {tested && <p className="stats-caption">{tested}</p>}
     </div>
     <SkillBenchmarks profile={profile} estimates={estimates} />
+    {preview && PassSample && <Suspense fallback={null}><PassSample /></Suspense>}
     <StatsReport report={report} timeZone={timeZone} onOpenTest={openTest}
       selectedId={selected?.id ?? null}
       // The sample-data preview has no recordings to replay.

@@ -80,7 +80,6 @@
   .stats-stage-play:hover { background: #1c3e27; }
   .stats-stage-play:focus-visible, .stats-stage-scrubber:focus-visible { outline: 2px solid #b7f34a; outline-offset: 3px; }
   .stats-stage-play [data-playing] { display: grid; place-items: center; width: 32px; height: 32px; border: 1.5px solid #b7f34a73; border-radius: 50%; }
-  .stats-stage-play .material-symbols-outlined { font-size: 22px; font-variation-settings: "FILL" 1; }
   .stats-stage-play [data-playing="false"] .stats-icon-pause, .stats-stage-play [data-playing="true"] .stats-icon-play { display: none; }
   .stats-stage-scrubber { width: 100%; min-width: 0; height: 24px; margin: 0; accent-color: #b7f34a; cursor: pointer; }
   .stats-stage-time { min-width: 0; color: #99b4a2; font: 12px "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; white-space: nowrap; }
