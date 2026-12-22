@@ -1,6 +1,6 @@
 ## Player Stats stations — December 21, 2026 source candidate
 
-[Player Stats stations](docs/features/PLAYER_STATS_STATIONS.md) describes the reviewed Technique and Ball Mastery picker, existing Athletic Performance report, player-scoped replay and optional local trial comparison. The change is read-only. Import, authenticated acceptance and website publication remain separate.
+[Player Stats stations](docs/features/PLAYER_STATS_STATIONS.md) describes the reviewed Technique and Ball Mastery picker, existing Athletic Performance report, original Technique viewer with private single-player profiles, player-scoped replay and optional local trial comparison. The change is read-only. Import, authenticated acceptance and website publication remain separate.
 
 ## MGA Camp baseline in Admin — December 19, 2026
 

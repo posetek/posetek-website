@@ -20,6 +20,17 @@ The backend publishes pass accuracy. The reader verifies the v1 score against th
 
 More details holds available touch or plant joint angles, estimated center of mass height, neutral touch distance, gate offset, shot score and tracking coverage. A missing measurement stays unavailable. Touch distance carries no directional grade. The page never requests another player's records to estimate a median.
 
+## Open the original Technique viewer from a checkout
+
+1. Check out the Website draft and use the normal app dependencies and Firebase configuration. Run `npm --prefix app run dev:astro -- --host 127.0.0.1 --port 4321`. No website deploy is needed.
+2. Sign in on that local origin first. The sign-in redirect drops the fragment. An authorized admin, manager or coach can then open `/athlete?player=<encoded-playerDocId>&workspace=player&view=stats#P26`. Substitute the URL-encoded Firestore player document ID from the approved mapping. For the signed-in player's own account, open `/athlete?view=stats#P26`. Use the correct slot for that account. The fragment selects among the already authorized player's events. It cannot identify or fetch another athlete.
+3. With the approved import in place, Stats opens the original [Viewer.html](../../app/src/pages/athlete-portal/player/stats/Viewer.html) in Technique. Pick a numbered rep in Pass, Dribble or Shot. Use playback, frame and ghost controls in the viewer. Weak and unsynchronized attempts retain their flags. For authorized camera recordings or the compact report, use **Rep details and camera**. **Open reviewed profile** returns to the original viewer.
+4. If the profile is missing, check the reviewed Firestore rows, the matching Storage object and the account's actual permissions. Without them the source checkout alone cannot display a real player. Never place roster JSON, camera files or an embedded profile HTML file in the repository.
+
+The original viewer is a data-free asset. The authenticated adapter checks the private `{playerDocId}/station-results/{testingEventId}/profile.v1.json` against the rep's `profileStoragePath`, `profileGeneration`, `profileSha256`, `profileSlot` and `profileRepNumber`. It verifies object metadata before and after reading at most 16 MiB, recomputes SHA-256 and joins every player attempt by number, source take and drill. The `technique-review-v1` object contains one roster entry, that player's reps, the approved trials (10002 Pass, 10010 Dribble, 10018 Shot), phases for those reps and an empty `cameraFiles` array. No peer records are requested. Peer medians remain unavailable in this single-player view.
+
+The page loads the trusted template in a sandboxed frame with an opaque origin. Only the frame's one-time message port receives the verified JSON. The private session stays out of the frame source, URL and persistent browser storage. Camera access uses the separate authenticated recording path below.
+
 ## Camera, replay and trial files
 
 Keep the selected recording above the primary metrics. Label Camera, Pose and Ghost separately. Default to an available local trial ghost, then the approved camera recording, then pose. Preserve camera time on view changes, using the replay window start to convert between source seconds and pose frames. A hidden tab releases the camera player. Native controls handle playback, scrubbing and full screen.

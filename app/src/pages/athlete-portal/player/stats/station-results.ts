@@ -12,7 +12,12 @@ type ExtraStation = Exclude<Station, 'athleticPerformance'>;
 type Raw = Record<string, unknown>;
 type Metric = { label: string; value: string };
 
+export type ProfilePointer = {
+  player: string; event: string; path: string; generation: string; sha256: string; slot: string; number: number;
+};
+
 export interface StationRep {
+  profile: ProfilePointer | null;
   id: string;
   station: ExtraStation;
   event: string;
@@ -119,10 +124,19 @@ export function stationRep(playerId: string, id: string, data: Raw): StationRep 
   const folder = playerId + '/station-results/' + sessionId + '/' + id + '/';
   const path = folder + 'replay.v1.json';
   const { videoStoragePath, videoGeneration } = data;
+  const { profileStoragePath, profileGeneration, profileSlot, profileRepNumber, profileSha256 } = data;
+  const profilePath = playerId + '/station-results/' + testingEventId + '/profile.v1.json';
+  const profile = stationType === 'technique' && profileStoragePath === profilePath
+    && typeof profileGeneration === 'string' && /^[1-9][0-9]*$/.test(profileGeneration)
+    && typeof profileSha256 === 'string' && /^[a-f0-9]{64}$/.test(profileSha256)
+    && typeof profileSlot === 'string' && /^P[0-9]{1,4}$/.test(profileSlot)
+    && typeof profileRepNumber === 'number' && Number.isSafeInteger(profileRepNumber) && profileRepNumber > 0
+    ? { player: playerId, event: testingEventId, path: profilePath, generation: profileGeneration,
+      sha256: profileSha256, slot: profileSlot, number: profileRepNumber } : null;
   const mime = videoStoragePath === folder + 'video.mov' ? 'video/quicktime'
     : videoStoragePath === folder + 'video.mp4' ? 'video/mp4' : null;
   return {
-    id, station: stationType, drill: drillType, drillTitle, event: testingEventId, repNumber, recordedAt, sourceTakeId,
+    id, profile, station: stationType, drill: drillType, drillTitle, event: testingEventId, repNumber, recordedAt, sourceTakeId,
     video: mime && typeof videoStoragePath === 'string' && typeof videoGeneration === 'string' && /^[1-9][0-9]*$/.test(videoGeneration)
       ? { path: videoStoragePath, generation: videoGeneration, mime } : null,
     replay: stationType === 'technique' && data.replayStoragePath === path

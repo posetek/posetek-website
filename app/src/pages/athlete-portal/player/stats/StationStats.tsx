@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { db } from '../../../../lib/firebase';
 import { reportDate } from './stats-format';
 import { isSegment, stationRep, stationTitles } from './station-results';
 import type { Station, StationRep } from './station-results';
+import { linkedEvent } from './technique-profile';
+import TechniqueProfile from './TechniqueProfile';
 import StationReplay from './StationReplay';
 import './station-stats.css';
 
@@ -47,22 +49,37 @@ export default function StationStats({ playerId, ...props }: Props) {
 
 export function StationPicker({ rows, athleticResults, timeZone, children, active }: Omit<Props, 'playerId'> & { rows: StationRep[] }) {
   const [picked, setPicked] = useState<Station | null>(null);
+  const [fragment, setFragment] = useState(() => typeof window === 'undefined' ? '' : window.location.hash);
+  useEffect(() => {
+    const changed = () => { setFragment(window.location.hash); setPicked(null); };
+    window.addEventListener('hashchange', changed);
+    return () => window.removeEventListener('hashchange', changed);
+  }, []);
+  const linked = linkedEvent(rows, fragment);
+  const grouped = useMemo(() => ({
+    technique: rows.filter(row => row.station === 'technique'),
+    ballMastery: rows.filter(row => row.station === 'ballMastery'),
+  }), [rows]);
   if (!rows.length) return children;
   const stations = (Object.keys(stationTitles) as Station[]).filter(key =>
     key === 'athleticPerformance' || rows.some(row => row.station === key));
-  const selected = picked && stations.includes(picked) ? picked : athleticResults ? 'athleticPerformance' : rows[0].station;
+  const selected = picked && stations.includes(picked) ? picked : linked ? 'technique' : athleticResults ? 'athleticPerformance' : rows[0].station;
   return <>
     <div className="station-tabs" role="group" aria-label="Testing station">
       {stations.map(key => <button key={key} type="button" aria-pressed={selected === key}
         onClick={() => setPicked(key)}>{stationTitles[key]}</button>)}
     </div>
     {selected === 'athleticPerformance' ? children :
-      <StationResults key={selected} active={active} rows={rows.filter(row => row.station === selected)} timeZone={timeZone} />}
+      <StationResults key={selected + linked} linked={selected === 'technique' ? linked : null} active={active}
+        rows={grouped[selected]} timeZone={timeZone} />}
   </>;
 }
 
-function StationResults({ rows, timeZone, active }: { active?: boolean; rows: StationRep[]; timeZone?: string }) {
-  const [session, setSession] = useState(rows[0].event);
+function StationResults({ rows, timeZone, active = true, linked }: {
+  active?: boolean; linked: string | null; rows: StationRep[]; timeZone?: string;
+}) {
+  const [session, setSession] = useState(linked ?? rows[0].event);
+  const [summary, setSummary] = useState(false);
   const [drill, setDrill] = useState<string | null>(null);
   const [rep, setRep] = useState<string | null>(null);
   const days = [...new Set(rows.map(row => row.event))];
@@ -71,12 +88,28 @@ function StationResults({ rows, timeZone, active }: { active?: boolean; rows: St
   const currentDrill = drill && drills.has(drill) ? drill : attempts[0].drill;
   const reps = attempts.filter(row => row.drill === currentDrill).sort((a, b) => a.repNumber - b.repNumber);
   const item = reps.find(row => row.id === rep) ?? reps[0];
-  return <section className="v4-card station-results" aria-label={stationTitles[item.station]}>
-    <div className="station-selectors">
-      {days.length > 1 ? <label>Session<select aria-label="Session" value={session}
-        onChange={event => { setSession(event.target.value); setRep(null); }}>
+  const profile = attempts.find(row => row.profile)?.profile;
+  const selector = days.length > 1 ? <label>Session<select aria-label="Session" value={session}
+        onChange={event => { setSession(event.target.value); setRep(null); setSummary(false); }}>
         {days.map((day, index) => <option key={day} value={day}>{reportDate(rows.find(row => row.event === day)!.recordedAt, timeZone)} · {days.length - index}</option>)}
-      </select></label> : <span className="stats-caption">Tested {reportDate(item.recordedAt, timeZone)}</span>}
+      </select></label> : <span className="stats-caption">Tested {reportDate(item.recordedAt, timeZone)}</span>;
+  function openProfile() {
+    if (!profile) return;
+    setSummary(false);
+    // The fragment is a slot label for the player already selected in Stats.
+    window.history.replaceState(window.history.state, '', '#' + profile.slot);
+  }
+  if (profile && !summary) return <>
+    <div className="station-selectors">
+      {selector}
+      <button className="stats-text-button" type="button" onClick={() => setSummary(true)}>Rep details and camera</button>
+    </div>
+    {active && <TechniqueProfile key={profile.path + profile.generation} pointer={profile} rows={rows} />}
+  </>;
+  return <section className="v4-card station-results" aria-label={stationTitles[item.station]}>
+    {profile && <button className="stats-text-button" type="button" onClick={openProfile}>Open reviewed profile</button>}
+    <div className="station-selectors">
+      {selector}
       <label>Drill<select aria-label="Drill" value={currentDrill} onChange={event => { setDrill(event.target.value); setRep(null); }}>
         {[...drills].map(([key, title]) => <option key={key} value={key}>{title}</option>)}
       </select></label>

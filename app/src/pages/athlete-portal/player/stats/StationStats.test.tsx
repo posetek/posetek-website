@@ -2,6 +2,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { stationRep, type StationRep } from './station-results';
 import { checkedReplay, displayedReplay, localTrial, postureStage, representativePosture, stationReplay, trialShadow, withTrialSpeed } from './station-replay';
+import { linkedEvent, profileMatches, profileMetadata } from './technique-profile';
+import { frameSource } from './TechniqueProfile';
 import StationPosture from './StationPosture';
 import { loadStationResults, StationPicker } from './StationStats';
 
@@ -211,5 +213,63 @@ describe('Private camera recording', () => {
       { fullPath: 'other' }, { customMetadata: { sourceTakeId: 'take' } }, { customMetadata: { sourceTakeId: 'other', posetekLocalProcessed: 'true' } }]) {
       expect(matchesRecording(rep, { ...metadata, ...patch })).toBe(false);
     }
+  });
+});
+
+describe('Private Technique profile', () => {
+  const fields = {
+    profileStoragePath: 'demo/station-results/event/profile.v1.json', profileGeneration: '321',
+    profileSha256: 'a'.repeat(64), profileSlot: 'P26', profileRepNumber: 3,
+  };
+  const rows = [row('receivePass', fields)];
+  const pointer = rows[0].profile!;
+  const athlete = { slot: 'P26', name: 'Sample player', ids: [3], group: 'U14' };
+  const attempt = { rep: 3, drill: 'Pass', ref: 10002, slot: 'P26', sourceTakeId: 'take', noSync: true, weak: true };
+  const trials = [{ rep: 10002, drill: 'Pass' }, { rep: 10010, drill: 'Dribble', route: { score: 91 } },
+    { rep: 10018, drill: 'Shot' }];
+  const data = { format: 'technique-review-v1', roster: [athlete], reps: [attempt, ...trials], phases: [{ n: 3 }], cameraFiles: [] };
+
+  it('resolves only an existing slot and verifies the selected player, event, version and size', () => {
+    expect(linkedEvent(rows, '#P26')).toBe('event');
+    for (const hash of ['#P27', '#P26/other', '#demo', '#event']) expect(linkedEvent(rows, hash)).toBeNull();
+    for (const invalid of [{ profileStoragePath: 'other/station-results/event/profile.v1.json' },
+      { profileGeneration: '0' }, { profileSha256: '123' }, { profileSlot: 'P26/other' }, { profileRepNumber: 0 }]) {
+      expect(row('receivePass', { ...fields, ...invalid }).profile).toBeNull();
+    }
+    expect(row('BM-003', fields).profile).toBeNull();
+    const customMetadata = { posetekLocalProcessed: 'true', playerDocId: 'demo', testingEventId: 'event',
+      profileSlot: 'P26', profileSha256: fields.profileSha256 };
+    const meta = { fullPath: fields.profileStoragePath, generation: '321', size: 124, contentType: 'application/json', customMetadata };
+    expect(profileMetadata(pointer, meta)).toBe(true);
+    for (const invalid of [{ generation: '322' }, { size: 16 * 1024 * 1024 + 1 }, { contentType: 'text/html' },
+      { customMetadata: { ...customMetadata, playerDocId: 'other' } }, { customMetadata: { ...customMetadata, testingEventId: 'other' } },
+      { customMetadata: { ...customMetadata, profileSha256: 'b'.repeat(64) } }]) {
+      expect(profileMetadata(pointer, { ...meta, ...invalid })).toBe(false);
+    }
+  });
+
+  it('keeps weak attempts and joins exactly one reviewed roster and the three approved trial drills', () => {
+    expect(profileMatches(data, pointer, rows)).toBe(true);
+    expect(profileMatches(data, pointer, [...rows, ...rows])).toBe(false);
+    for (const invalid of [{ roster: [athlete, athlete] }, { roster: [{ ...athlete, ids: [2] }] }, { cameraFiles: ['clip'] },
+      { phases: [{ n: 14 }] }, { reps: [attempt, ...trials.slice(1)] }, { reps: [attempt, ...trials, attempt] },
+      { reps: [attempt, { ...trials[0], name: 'Other' }, ...trials.slice(1)] }]) {
+      expect(profileMatches({ ...data, ...invalid }, pointer, rows)).toBe(false);
+    }
+    for (const invalid of [{ sourceTakeId: 'another' }, { slot: 'P27' }, { ref: 10018 }, { drill: 'Shot' }]) {
+      expect(profileMatches({ ...data, reps: [{ ...attempt, ...invalid }, ...trials] }, pointer, rows)).toBe(false);
+    }
+  });
+
+  it('isolates the reviewed viewer and keeps the camera and details separately accessible', () => {
+    const html = text(rows);
+    expect(html).toContain('Rep details and camera');
+    expect(html).toContain('sandbox="allow-scripts allow-modals"');
+    expect(html).not.toContain('allow-same-origin');
+    const template = '<meta http-equiv="Content-Security-Policy" content="old"><body><script>example()</script></body>';
+    const source = frameSource(template, 'testnonce');
+    expect(source).toContain("script-src 'nonce-testnonce'");
+    expect(source).toContain('new MessageChannel()');
+    expect(source).not.toContain(athlete.name);
   });
 });
