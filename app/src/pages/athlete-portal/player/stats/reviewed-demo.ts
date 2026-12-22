@@ -4,7 +4,8 @@ import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore';
 import { connectStorageEmulator, getStorage } from 'firebase/storage';
 import { stationSource, type StationSource } from './station-source';
 
-const files = import.meta.glob<string>(['/reference.json.local', '/context.json.local'],
+const files = import.meta.glob<string>(['/reference.json.local', '/context.json.local',
+  '/run-reference.json.local', '/run-context.json.local'],
   { query: '?raw', import: 'default', eager: true });
 
 function localApp() {
@@ -22,14 +23,15 @@ let local: ReturnType<typeof localApp> | undefined;
 let login: Promise<unknown> | undefined;
 export async function demoSource(): Promise<StationSource> {
   if (!import.meta.env.DEV || !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
-    throw new Error('Reviewed pass preview requires local development.');
+    throw new Error('Reviewed technique preview requires local development.');
   }
   const { auth, app } = local ??= localApp();
   if (!auth.currentUser) {
     login ??= signInWithEmailAndPassword(auth, 'pass@example.test', 'local-pass-preview').finally(() => { login = undefined; });
     await login;
   }
-  return { ...stationSource('demo-player', app), review: {
-    context: files['/context.json.local'], reference: files['/reference.json.local'],
+  return { ...stationSource('demo-player', app), reviews: {
+    passing: { context: files['/context.json.local'], reference: files['/reference.json.local'] },
+    dribbling: { context: files['/run-context.json.local'], reference: files['/run-reference.json.local'] },
   } };
 }

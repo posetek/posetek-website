@@ -1,10 +1,14 @@
 // Both sample formats use camera A’s clock. Normalize to meters before drawing.
 type Point = [number, number, number];
 type Pose = { t: number; joints: Point[]; segment: number; planted: number[] };
-type Ball = { t: number; point: Point; segment: number; gap: boolean };
-export type PassTrack = { times: number[]; audit: number; pose: Pose[]; ball: Ball[]; gate: Point | null; trial?: boolean };
+type Ball = { t: number; point: Point; segment: number; gap: boolean; observed?: boolean };
+export type PassTrack = {
+  times: number[]; audit: number; pose: Pose[]; ball: Ball[]; gate: Point | null; trial?: boolean;
+  run?: { start: number; finish: number; motion: { t: number; speed?: number }[]; touches?: number[] };
+};
 type Drill = 'Pass' | 'Dribble';
 type Checkpoint = { t: number };
+export const splits = [['middle', 'Middle gate'], ['outer', 'Outer gate'], ['finish', 'Back to center']] as const;
 export type Lap = { start: number; middle: number; outer: number; finish: number; touches?: number[] };
 type Measurements = { accuracy?: number; time?: number; control?: number; flight?: number; speed?: number; clearance?: number };
 type Result = { track: PassTrack | null; side: string; metrics: Measurements; lap?: Lap; manual?: string };
@@ -22,9 +26,20 @@ function readLap(start: number, middle: number, outer: number, finish: number, t
   return { start, middle, outer, finish, touches };
 }
 
-export function liveTouches(lap: Lap, time: number) {
+export function liveTouches(lap: Pick<Lap, 'touches'>, time: number) {
   if (!lap.touches) return '—';
   return lap.touches.filter(t => t <= time).length + ' / ' + lap.touches.length;
+}
+
+export function liveCount(track: PassTrack, time: number) {
+  return track.run ? liveTouches(track.run, time) : '—';
+}
+
+export function liveSpeed({ run }: PassTrack, time: number) {
+  if (!run || time < run.start || time > run.finish || !run.motion.length) return null;
+  const nearest = run.motion.reduce((a, b) => Math.abs(a.t - time) <= Math.abs(b.t - time) ? a : b);
+  return Math.abs(nearest.t - time) <= 1 / 60 && nearest.speed != null && nearest.speed >= 0 && nearest.speed <= 10
+    ? nearest.speed : null;
 }
 
 // Replace the next sample with the checkpoint so a jump shows the exact lap time.
@@ -198,8 +213,9 @@ export function passFrame(track: PassTrack, frame: number) {
     joints = p.joints.map((v, k) => mix(v, q.joints[k], f));
   }
   const j = ball.findLastIndex(b => b.t <= t), a = ball[j], b = ball[j+1];
-  const position = a?.t === t ? a.point : a && b && linked(a,b) ? mix(a.point, b.point, (t-a.t)/(b.t-a.t)) :
-    track.trial ? near(a,b)?.point ?? null : null;
+  const nearest = a?.t === t ? a : track.trial ? near(a,b) : null;
+  const position = a && b && linked(a,b) ? mix(a.point, b.point, (t-a.t)/(b.t-a.t)) :
+    nearest?.observed === false ? null : nearest?.point ?? null;
   return { joints, position, planted: p?.planted ?? [], lastBall: j };
 }
 
@@ -297,6 +313,11 @@ export function drawPass(canvas: HTMLCanvasElement, track: PassTrack, frame: num
       dot(position, tint, Math.max(4,scale*.11), 'white');
     }
   };
-  if (ghost && reference) draw(reference, ghost, '#c5a2ff');
+  if (ghost && reference) {
+    ctx.save();
+    ctx.globalAlpha = .45;
+    draw(reference, ghost, '#c5a2ff');
+    ctx.restore();
+  }
   draw(track, player);
 }

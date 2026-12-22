@@ -24,16 +24,20 @@ repository root.
 - [Porting and routing conventions](PORTING.md)
 - [Latest homepage release receipt](../docs/releases/receipts/ANNOTATION_UPDATE_PRODUCTION.json)
 
-## Reviewed passing on localhost
+## Reviewed passing and dribbling on localhost
 
-Use the mobile worktree’s `tools/stats-handoff/REVIEWED_PASS.md` to prepare the synthetic event and start the local emulators. Set `FIXTURE` to that export directory, then run these commands from `app`.
+Use the mobile worktree’s `tools/stats-handoff/REVIEWED_PASS.md` to prepare the synthetic event and start the local emulators. Set `FIXTURE` and `RUN` to the passing and dribbling export directories, then run these commands from `app`.
 
 ```sh
 cp "$FIXTURE/context.json" context.json.local
 cp "$FIXTURE/reference.json" reference.json.local
+cp "$RUN/context.json" run-context.json.local
+cp "$RUN/reference.json" run-reference.json.local
 npm run dev -- --host 127.0.0.1 --port 5520 --strictPort
 ```
 
-Open [Passing](http://127.0.0.1:5520/reviewed-pass.html). The standalone development page signs the demo athlete in to the local Auth emulator. It loads the reviewed summary and replay from local Firestore and Storage. The ignored files supply only the manual timing ranges, alignment and D1 reference. Leave them out of production builds and commits.
+Open [Dribbling](http://127.0.0.1:5520/reviewed-pass.html?drill=dribbling) or [Passing](http://127.0.0.1:5520/reviewed-pass.html). The standalone development page signs the demo athlete in to the local Auth emulator. It loads the reviewed summary and replay from local Firestore and Storage. The ignored files supply only the review notes, alignment and D1 recordings. Leave them out of production builds and commits.
 
-Pass 3 opens at box entry. Check 0.50–0.58 s, 14.84 m/s and 94/100. Turn off **Show D1 ghost** to hide both D1 layers without changing frames. Under **Pass details**, box to gate should read 0.82 s. The ordinary athlete preview and shared links do not request station results. Signed-in players and authorized staff see reviewed passes only when present.
+Run 11 and D1 run 10 start together at box entry. Tap the middle gate, outer gate and center buttons. The player should show 4, 5 and 6 touches at 1.93, 2.37 and 3.31 s. D1 shows 5, 6 and 7 touches at those same moments. The live speeds should change as you seek. Median speeds stay at 2.81 and 2.65 m/s. Estimated checkpoints leave path efficiency ungraded.
+
+Pass 3 opens at box entry. Check 0.50–0.58 s, 14.84 m/s and 94/100. Turn off **Show D1 ghost** to hide both D1 layers without changing frames. Under **Pass details**, box to gate should read 0.82 s. The ordinary athlete preview and shared links do not request station results. Signed-in players and authorized staff see the drills with reviewed results.

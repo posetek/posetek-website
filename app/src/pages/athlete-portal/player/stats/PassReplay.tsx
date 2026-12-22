@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { frameDelta } from '../../../home/pose-demo';
 import { ReplayControls } from './ReplayControls';
-import { drawPass, follow, hipGap, passFrame, type PassSampleData, type PassTrack } from './pass-scene';
+import { drawPass, follow, splits, hipGap, passFrame, type PassSampleData, type PassTrack, type Lap, value } from './pass-scene';
 import './pass-sample.css';
 
 type Reference = PassSampleData['reference'];
@@ -15,6 +15,7 @@ type Props = {
 };
 
 export default function PassReplay({ rep, track, metrics, progress, movie, reviewed }: Props) {
+  const dribbling = !!rep.lap || !!track.run;
   const video = useRef<HTMLVideoElement>(null);
   const [ready, setReady] = useState(false), [watching, setWatching] = useState(!rep.reference);
   const cameraOn = watching && ready && !!movie;
@@ -66,10 +67,10 @@ export default function PassReplay({ rep, track, metrics, progress, movie, revie
   return <div className="pass-detail">
     <div className="pass-replay">
       <div className="stats-stage">
-        {movie && <video ref={video} hidden={!cameraOn} src={movie} muted playsInline preload="metadata" aria-label="Pass recording"
+        {movie && <video ref={video} hidden={!cameraOn} src={movie} muted playsInline preload="metadata" aria-label={dribbling ? 'Run recording' : 'Pass recording'}
           onLoadedMetadata={({ currentTarget: clip }) => setReady(clip.videoWidth > 0 && Number.isFinite(clip.duration)
             && clip.duration + 1/60 >= track.times[last])} onError={() => setReady(false)} />}
-        <canvas aria-hidden={cameraOn} style={cameraOn ? { visibility: 'hidden' } : undefined} ref={canvas} tabIndex={0} role="img" aria-label={`3D ${rep.lap ? "dribbling" : "passing"} replay. Drag or use arrow keys to rotate.`}
+        <canvas aria-hidden={cameraOn} style={cameraOn ? { visibility: 'hidden' } : undefined} ref={canvas} tabIndex={0} role="img" aria-label={`3D ${dribbling ? "dribbling" : "passing"} replay. Drag or use arrow keys to rotate.`}
           onPointerDown={e => e.currentTarget.setPointerCapture(e.pointerId)}
           onPointerMove={e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) orbit(e.movementX, e.movementY); }}
           onKeyDown={e => {
@@ -109,5 +110,13 @@ export default function PassReplay({ rep, track, metrics, progress, movie, revie
       </label>}
       {metrics(d1, d1 && hipGap(player.joints, passFrame(d1.track, frame).joints))}
     </div>
+  </div>;
+}
+
+export function RunSplits({ lap, time, jump }: { lap: Lap; time: number; jump: (mark: number) => void }) {
+  return <div className="run-splits" role="group" aria-label="Jump to a split">
+    {splits.map(([key, label]) => <button type="button" key={key} data-reached={time >= lap[key]} onClick={() => jump(lap[key])}>
+      <small>{label}</small>≈ {value(lap[key] - lap.start, 's')}
+    </button>)}
   </div>;
 }

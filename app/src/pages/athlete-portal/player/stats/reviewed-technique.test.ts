@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { passFrame } from './pass-scene';
-import { passRow, passSample, replayHash } from './reviewed-pass';
+import { liveCount, liveSpeed, passFrame } from './pass-scene';
+import { techniqueRow, techniqueSample, replayHash } from './reviewed-technique';
 
 const folder = 'player/station-results/testing_event_technique_receivePass/rep/';
 const summary = {
@@ -12,7 +12,7 @@ const summary = {
   replayStoragePath: folder + 'replay.v1.json', replayGeneration: '1', replaySha256: 'a'.repeat(64),
   videoStoragePath: folder + 'video.mov', videoGeneration: '2',
 };
-const read = (changes = {}) => passRow('player', 'rep', { ...summary, ...changes });
+const read = (changes = {}) => techniqueRow('player', 'rep', { ...summary, ...changes });
 
 describe('reviewed pass summary', () => {
   it('binds reviewed results to the player, session, drill and rep', () => {
@@ -75,7 +75,7 @@ async function review(ref = d1) {
 
 describe('reviewed pass replay', () => {
   it('uses the source timestamps and leaves tracking gaps blank without inferring contact or entry', async () => {
-    const solo = await passSample(read()!, replay);
+    const solo = await techniqueSample(read()!, replay);
     expect(solo?.track?.times).toEqual([1, 1.031, 1.083, 1.5]);
     expect(solo?.metrics.time).toBeUndefined();
     expect(solo?.manual).toBeUndefined();
@@ -85,7 +85,7 @@ describe('reviewed pass replay', () => {
   });
 
   it('aligns just the entry, mirrors D1 joints and ball, and includes both gate frames', async () => {
-    const sample = (await passSample(read()!, replay, await review()))!;
+    const sample = (await techniqueSample(read()!, replay, await review()))!;
     const track = sample.track!, ref = sample.reference!;
     expect(sample).toMatchObject({ title: 'Compare with D1', manual: '0.50–0.58', time: '0.50 s', metrics: { accuracy: 100 } });
     expect(ref).toMatchObject({ side: 'Right', mirrored: true, manual: '0.68–0.75', metrics: { time: .75, accuracy: 80, speed: 15.7 } });
@@ -98,7 +98,7 @@ describe('reviewed pass replay', () => {
     expect(frame.joints![1]).toEqual([-.2, 2, 1]);
     expect(frame.position).toEqual([-.4, 2, .11]);
     expect(passFrame(ref.track, track.times.length - 1).position).not.toBeNull();
-    const same = await passSample(read()!, replay, await review({ ...d1, gateCrossingXM: -1, gate: 2.4, strike: 2.3 }));
+    const same = await techniqueSample(read()!, replay, await review({ ...d1, gateCrossingXM: -1, gate: 2.4, strike: 2.3 }));
     expect(same?.reference?.mirrored).toBe(false);
     expect(same?.track?.times.at(-1)).toBe(player.gate);
   });
@@ -107,15 +107,106 @@ describe('reviewed pass replay', () => {
     for (const patch of [
       { sourceTakeId: 'different' }, { window: [2, 1] }, { pose: [null] }, { points: [...rep.points].reverse() },
       { pose: [{ ...rep.pose[0], joints: [[0, 0, 0]] }] }, { points: [{ ...rep.points[0], segment: -1 }] },
-    ]) expect(await passSample(read()!, JSON.stringify({ ...rep, ...patch }))).toBeNull();
+    ]) expect(await techniqueSample(read()!, JSON.stringify({ ...rep, ...patch }))).toBeNull();
     const valid = await review();
-    const damaged = await passSample(read()!, replay, { ...valid, reference: valid.reference + ' ' });
+    const damaged = await techniqueSample(read()!, replay, { ...valid, reference: valid.reference + ' ' });
     expect(damaged?.manual).toBe('0.50–0.58');
     expect(damaged?.reference).toBeUndefined();
-    const wrong = await passSample(read()!, replay, { ...valid, context: valid.context.replace('"d1"', '"other"') });
+    const wrong = await techniqueSample(read()!, replay, { ...valid, context: valid.context.replace('"d1"', '"other"') });
     expect(wrong?.reference).toBeUndefined();
-    const unrelated = await passSample(read()!, replay, { ...valid, context: valid.context.replace('"take"', '"other"') });
+    const unrelated = await techniqueSample(read()!, replay, { ...valid, context: valid.context.replace('"take"', '"other"') });
     expect(unrelated?.manual).toBeUndefined();
     expect(unrelated?.reference).toBeUndefined();
+  });
+});
+
+const runRow = (patch = {}) => read({
+  sessionId: 'testing_event_technique_receiveTurn', drillType: 'receiveTurn', repNumber: 1,
+  replayStoragePath: 'player/station-results/testing_event_technique_receiveTurn/rep/replay.v1.json',
+  dribbleSpeedMps: 2.8, touchCount: 2, bodyCoveragePct: 100, pathEfficiencyPct: 89, ...patch,
+})!;
+
+function run(entry: number, sourceTakeId: string, speed: number) {
+  const finish = entry + (sourceTakeId === 'take' ? 3 : 2.75);
+  const data = {
+    ...rep, drillType: 'receiveTurn', window: [entry, finish], sourceTakeId,
+    pose: [entry, entry + 1 / 60, entry + 2 / 60, finish].map(t => ({ ...rep.pose[0], t })),
+    points: [0, 1, 2].map(i => ({ ...rep.points[0], t: entry + i / 60, observed: i !== 1 })),
+    motion: [{ t: entry, speed }, { t: entry + 1 }, { t: finish, speed: 4 }],
+    touches: [entry + .5, entry + 2].map(t => ({ kind: 'touch', t })),
+  };
+  const marks = { entry, middle: entry + 1, outer: entry + 2, finish, sourceTakeId, touchCount: 2,
+    outerX: sourceTakeId === 'take' ? 1 : -1, replaySha256: summary.replaySha256, dribbleSpeedMps: 2.6 };
+  return { marks, data };
+}
+
+describe('reviewed dribbling', () => {
+  const athlete = run(1, 'take', 2.1), ref = run(4, 'd1', 3.8);
+  const recording = JSON.stringify(athlete.data), reference = JSON.stringify(ref.data);
+  async function notes(changes = {}, ghost = {}) {
+    const replaySha256 = await replayHash(new TextEncoder().encode(reference));
+    return { reference, context: JSON.stringify({
+      player: { ...athlete.marks, ...changes }, reference: { ...ref.marks, replaySha256, ...ghost },
+    }) };
+  }
+
+  it('requires a confirmed course and adequate body coverage to show efficiency', () => {
+    expect(runRow()).toMatchObject({ drill: 'dribbling', speed: 2.8, hit: null, accuracy: null, touchCount: 2,
+      courseTime: null, efficiency: null, video: null });
+    expect(runRow({ courseTimeS: 3, bodyCoveragePct: 91.9 }).efficiency).toBeNull();
+    expect(runRow({ courseTimeS: 3, bodyCoveragePct: 92 }).efficiency).toBe(89);
+    expect(runRow({ touchCount: .5 }).touchCount).toBeNull();
+    expect(runRow({ repNumber: 11 })).toBeNull();
+  });
+
+  it('aligns each track once, keeps exact split frames, rewinds touches and stops speed at each finish', async () => {
+    const sample = (await techniqueSample(runRow(), recording, await notes()))!;
+    const a = sample.track!, b = sample.reference!.track;
+    expect(a.times).toBe(b.times);
+    expect(a.times).toEqual(expect.arrayContaining([1, 2, 3, 4]));
+    expect(a.times.every((t, i) => !i || (t > a.times[i-1] && t - a.times[i-1] <= .03))).toBe(true);
+    expect(sample.lap).toMatchObject({ start: 1, middle: 2, outer: 3, finish: 4 });
+    expect(sample.reference).toMatchObject({ mirrored: true, lap: { start: 1, finish: 3.75 }, metrics: { speed: 2.6 } });
+    expect(passFrame(b, 0).position).toEqual([-.4, 2, .11]);
+    expect([liveSpeed(a, 1), liveSpeed(b, 1)]).toEqual([2.1, 3.8]);
+    expect([liveSpeed(a, 4), liveSpeed(b, 4)]).toEqual([4, null]);
+    for (const track of [a, b]) {
+      expect(liveSpeed(track, 1.25)).toBeNull();
+      expect(liveSpeed(track, 2)).toBeNull();
+      expect([3, 2, 1].map(t => liveCount(track, t))).toEqual(['2 / 2', '1 / 2', '0 / 2']);
+      expect(passFrame(track, 1).position).toBeNull();
+      expect(passFrame(track, 2).position).not.toBeNull();
+      expect(track.ball[1].gap && track.ball[2].gap).toBe(true);
+    }
+  });
+
+  it('preserves the verified replay when checkpoints or reference evidence are missing or inconsistent', async () => {
+    for (const review of [undefined, await notes({ middle: 3.5 }), await notes({ replaySha256: 'bad' }),
+      await notes({ sourceTakeId: 'other' }), await notes({ touchCount: 3 })]) {
+      const sample = (await techniqueSample(runRow(), recording, review))!;
+      expect(sample.lap).toBeUndefined();
+      expect(sample.reference).toBeUndefined();
+      expect(liveCount(sample.track!, 2)).toBe('1 / 2');
+    }
+    for (const review of [await notes({}, { outer: 3 }), { ...await notes(), reference: reference + ' ' }]) {
+      const sample = (await techniqueSample(runRow(), recording, review))!;
+      expect(sample.lap).toBeDefined();
+      expect(sample.reference).toBeUndefined();
+    }
+    expect(await techniqueSample(runRow(), replay)).toBeNull();
+  });
+
+  it('withholds ambiguous or unsupported readings and distinguishes a measured zero', async () => {
+    const { data } = athlete;
+    const motion = [data.motion[0], data.motion[0]];
+    for (const t of [.9, 3, 5]) {
+      const touches = [{ t, kind: 'touch' }, data.touches[1]];
+      const sample = (await techniqueSample(runRow(), JSON.stringify({ ...data, touches, motion })))!;
+      expect(liveSpeed(sample.track!, 1)).toBeNull();
+      expect(liveCount(sample.track!, 1)).toBe('—');
+    }
+    const zero = await techniqueSample(runRow({ touchCount: 0 }), JSON.stringify({ ...data, touches: [], motion: [{ t: 1, speed: 11 }] }));
+    expect(liveSpeed(zero!.track!, 1)).toBeNull();
+    expect(liveCount(zero!.track!, 1)).toBe('0 / 0');
   });
 });

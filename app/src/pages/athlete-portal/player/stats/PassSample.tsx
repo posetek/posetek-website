@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import PassReplay from './PassReplay';
-import { liveTouches, parseSolo, parseTrial, timeComparison, value, type Lap, type PassSampleData } from './pass-scene';
+import PassReplay, { RunSplits } from './PassReplay';
+import { liveTouches, parseSolo, parseTrial, timeComparison, value, splits, type Lap, type PassSampleData } from './pass-scene';
 
 // Local preview only. Copy these files from mobile tools/stats-handoff/{samples,ghost/samples}
 // into app with a .local suffix. Keep the list explicit so other recordings stay private.
@@ -16,8 +16,6 @@ const passes = [
   parseTrial(files['/rep-03.json.local'] ?? '', files['/rep-02.json.local'] ?? ''),
   parseSolo(files['/pair-02.json.local'] ?? ''),
 ].filter(rep => rep !== null);
-
-const splits = [['middle', 'Middle gate'], ['outer', 'Outer gate'], ['finish', 'Back to center']] as const;
 
 function subtitle(rep: PassSampleData) {
   if (rep.lap) return (rep.side === 'Standing start' ? rep.side : rep.side + ' return') + ' · Estimated';
@@ -123,10 +121,6 @@ function LapProgress({ lap, ghost, time, jump }: { lap: Lap; ghost?: Lap; time: 
       {ghost && <span className="run-reference">D1 {liveTouches(ghost, time)}</span>}
       <span>Lap {value(Math.max(0, Math.min(time, lap.finish) - lap.start), 's')}</span>
     </div>
-    <div className="run-splits" role="group" aria-label="Jump to a split">
-      {splits.map(([key, label]) => <button type="button" key={key} data-reached={time >= lap[key]} onClick={() => jump(lap[key])}>
-        <small>{label}</small>≈ {value(lap[key] - lap.start, 's')}
-      </button>)}
-    </div>
+    <RunSplits lap={lap} time={time} jump={jump} />
   </>;
 }

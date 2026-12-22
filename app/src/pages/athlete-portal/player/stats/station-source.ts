@@ -2,14 +2,14 @@ import { getApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, onAuthStateChanged } from 'firebase/auth';
 import { collection, getDocsFromServer, getFirestore, query, where } from 'firebase/firestore';
 import { getBlob, getMetadata, getStorage, ref } from 'firebase/storage';
-import { passRow, replayHash, type PassRow } from './reviewed-pass';
+import { techniqueRow, replayHash, type TechniqueRow } from './reviewed-technique';
 
 export type StationSource = {
-  passes(): Promise<PassRow[]>;
-  replay(row: PassRow): Promise<string>;
-  camera(row: PassRow): Promise<Blob>;
+  results(): Promise<TechniqueRow[]>;
+  replay(row: TechniqueRow): Promise<string>;
+  camera(row: TechniqueRow): Promise<Blob>;
   onSessionEnd?(clear: () => void): () => void;
-  review?: { context: string; reference: string };
+  reviews?: Partial<Record<TechniqueRow['drill'], { context: string; reference: string }>>;
 };
 
 export function stationSource(player: string, app: FirebaseApp = getApp()): StationSource {
@@ -20,9 +20,9 @@ export function stationSource(player: string, app: FirebaseApp = getApp()): Stat
     }
   }
 
-  async function download(row: PassRow, file: PassRow['video'] | PassRow['replay']) {
+  async function download(row: TechniqueRow, file: TechniqueRow['video'] | TechniqueRow['replay']) {
     checkSession();
-    // passRow validates the exact event, drill and rep path on the reviewed row.
+    // techniqueRow validates the exact event, drill and rep path on the reviewed row.
     if (!file || row.player !== player || !file.path.startsWith(player + '/station-results/') ||
         !/^[1-9][0-9]*$/.test(file.generation)) {
       throw new Error('Recording unavailable for this player.');
@@ -56,13 +56,13 @@ export function stationSource(player: string, app: FirebaseApp = getApp()): Stat
     onSessionEnd: clear => onAuthStateChanged(auth, user => {
       if (!user || user.isAnonymous || user !== actor) clear();
     }),
-    async passes() {
+    async results() {
       checkSession();
       const reps = collection(getFirestore(app), 'players', player, 'reps');
       const snapshot = await getDocsFromServer(query(reps, where('stationType', '==', 'technique')));
       checkSession();
       return snapshot.docs.filter(doc => !doc.metadata.fromCache && !doc.metadata.hasPendingWrites)
-        .map(doc => passRow(player, doc.id, doc.data())).filter(row => row !== null)
+        .map(doc => techniqueRow(player, doc.id, doc.data())).filter(row => row !== null)
         .sort((a, b) => b.recordedAt - a.recordedAt || b.number - a.number);
     },
     async replay(row) {

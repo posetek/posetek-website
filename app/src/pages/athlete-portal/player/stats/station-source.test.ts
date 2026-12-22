@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { passRow, replayHash } from './reviewed-pass';
+import { techniqueRow, replayHash } from './reviewed-technique';
 import { stationSource } from './station-source';
 
 const sdk = vi.hoisted(() => ({
@@ -20,7 +20,7 @@ const record = {
   drillType: 'receivePass', repNumber: 1, recordedAt: { toMillis: () => 42 }, resultsValid: true, passSpeedMps: 10,
   reviewStatus: 'reviewed', processingStatus: 'completed', videoStoragePath: folder + 'video.mp4', videoGeneration: '2',
 };
-const row = passRow('player', 'rep', record)!;
+const row = techniqueRow('player', 'rep', record)!;
 const video = { fullPath: record.videoStoragePath, generation: '2', contentType: 'video/mp4', size: 2,
   customMetadata: { posetekLocalProcessed: 'true', sourceTakeId: 'take' } };
 
@@ -30,11 +30,24 @@ beforeEach(() => {
   sdk.blob.mockResolvedValue(new Blob(['{}']));
 });
 
+it('lists both drills for the event without reusing a passing result for dribbling', async () => {
+  const run = { ...record, drillType: 'receiveTurn', sessionId: 'testing_session_technique_receiveTurn',
+    sourceTakeId: 'other', dribbleSpeedMps: 2.81, touchCount: 6 };
+  sdk.read.mockResolvedValue({ docs: [
+    { id: 'rep', metadata: {}, data: () => record }, { id: 'run', metadata: {}, data: () => run },
+  ] });
+  const results = await stationSource('player').results();
+  expect(results).toMatchObject([
+    { drill: 'passing', speed: 10 }, { drill: 'dribbling', speed: 2.81, hit: null, video: null },
+  ]);
+  expect(sdk.read).toHaveBeenCalledOnce();
+});
+
 it('requests only the active player’s station and ignores pending, cached and unrelated records', async () => {
   const doc = { id: 'rep', metadata: {}, data: () => record };
   sdk.read.mockResolvedValue({ docs: [doc, { ...doc, metadata: { fromCache: true } },
     { ...doc, metadata: { hasPendingWrites: true } }, { ...doc, data: () => ({ ...record, playerDocId: 'other' }) }] });
-  await expect(stationSource('player').passes()).resolves.toEqual([row]);
+  await expect(stationSource('player').results()).resolves.toEqual([row]);
   expect(sdk.collection).toHaveBeenCalledWith({}, 'players', 'player', 'reps');
   expect(sdk.where).toHaveBeenCalledWith('stationType', '==', 'technique');
 });
@@ -47,10 +60,10 @@ it('clears results and rejects late replies when the session changes', async () 
     sdk.watch.mock.calls[0][1](sdk.auth.currentUser);
     return { docs: [] };
   });
-  await expect(source.passes()).rejects.toThrow(/session/);
+  await expect(source.results()).rejects.toThrow(/session/);
   expect(clear).toHaveBeenCalledOnce();
   sdk.auth.currentUser.isAnonymous = true;
-  await expect(stationSource('player').passes()).rejects.toThrow(/session/);
+  await expect(stationSource('player').results()).rejects.toThrow(/session/);
   expect(sdk.read).toHaveBeenCalledOnce();
 });
 
