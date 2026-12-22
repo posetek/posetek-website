@@ -186,3 +186,30 @@ describe('Representative posture', () => {
     expect(html).not.toContain('>Plant<');
   });
 });
+
+describe('Private camera recording', () => {
+  const videoStoragePath = 'demo/station-results/testing_event_technique_receivePass/attempt/video.mov';
+  const videoGeneration = '1234567890123456789';
+  const rep = row('receivePass', { videoStoragePath, videoGeneration, passSpeedMps: 9 });
+  const metadata = { fullPath: videoStoragePath, generation: videoGeneration, size: 512, contentType: 'video/quicktime',
+    customMetadata: { sourceTakeId: 'take', posetekLocalProcessed: 'true' } };
+  it('requires a canonical path and generation for Technique and Ball Mastery', () => {
+    expect(rep.video?.mime).toBe('video/quicktime');
+    const html = text([rep]);
+    expect(html).toMatch(/Camera.*<video controls.*camera recording.*Touch to pass.*Pass speed.*Pass accuracy/);
+    expect(html).not.toContain(videoStoragePath);
+    expect(row('BM-003', { videoGeneration, videoStoragePath: 'demo/station-results/testing_event_ballMastery_BM-003/attempt/video.mp4' }).video?.mime).toBe('video/mp4');
+    for (const path of ['other/video.mov', 'https://example.com/movie.mov', videoStoragePath + '?token=foo', videoStoragePath + '/../video.mov']) {
+      expect(row('receivePass', { videoGeneration, videoStoragePath: path }).video).toBeNull();
+    }
+    for (const generation of ['0', '1.5', 5, null]) expect(row('receivePass', { videoGeneration: generation, videoStoragePath }).video).toBeNull();
+  });
+  it('withholds changed, oversized, unprocessed and mismatched clips', async () => {
+    const { matchesRecording } = await import('./StationCamera');
+    expect(matchesRecording(rep, metadata)).toBe(true);
+    for (const patch of [{ size: 0 }, { size: 512 * 1024 * 1024 + 1 }, { generation: '123' }, { contentType: 'video/mp4' },
+      { fullPath: 'other' }, { customMetadata: { sourceTakeId: 'take' } }, { customMetadata: { sourceTakeId: 'other', posetekLocalProcessed: 'true' } }]) {
+      expect(matchesRecording(rep, { ...metadata, ...patch })).toBe(false);
+    }
+  });
+});

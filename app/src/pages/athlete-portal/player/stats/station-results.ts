@@ -21,6 +21,7 @@ export interface StationRep {
   repNumber: number;
   recordedAt: number;
   sourceTakeId: string;
+  video: { path: string; generation: string; mime: string } | null;
   replay: { path: string; sha256: string } | null;
   main: Metric[];
   details: Metric[];
@@ -115,9 +116,15 @@ export function stationRep(playerId: string, id: string, data: Raw): StationRep 
   const drillTitle = stationType === 'technique' ? technique.get(drillType)
     : /^BM-[0-9]{3}$/.test(drillType) ? drillType : null;
   if (!drillTitle) return null;
-  const path = playerId + '/station-results/' + sessionId + '/' + id + '/replay.v1.json';
+  const folder = playerId + '/station-results/' + sessionId + '/' + id + '/';
+  const path = folder + 'replay.v1.json';
+  const { videoStoragePath, videoGeneration } = data;
+  const mime = videoStoragePath === folder + 'video.mov' ? 'video/quicktime'
+    : videoStoragePath === folder + 'video.mp4' ? 'video/mp4' : null;
   return {
     id, station: stationType, drill: drillType, drillTitle, event: testingEventId, repNumber, recordedAt, sourceTakeId,
+    video: mime && typeof videoStoragePath === 'string' && typeof videoGeneration === 'string' && /^[1-9][0-9]*$/.test(videoGeneration)
+      ? { path: videoStoragePath, generation: videoGeneration, mime } : null,
     replay: stationType === 'technique' && data.replayStoragePath === path
       && typeof replaySha256 === 'string' && /^[a-f0-9]{64}$/.test(replaySha256) ? { path, sha256: replaySha256 } : null,
     ...metrics(data),

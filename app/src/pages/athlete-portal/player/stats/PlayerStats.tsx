@@ -48,7 +48,7 @@ const NEXT_STEPS = [
  * Deliberately not shown here: the body scan, the streak/session/favorite tiles, and (Nolan,
  * 2026-11-12) the two drills from the plan and the lifetime training totals.
  */
-export default function PlayerStats({ ctx, go, profile, athlete, report, reps, preview, timeZone, onStartWorkout, journey }: Props) {
+export default function PlayerStats({ active, ctx, go, profile, athlete, report, reps, preview, timeZone, onStartWorkout, journey }: Props) {
   const [picked, setPicked] = useState<string | null>(null);
   // Until a card is chosen the player shows the first test that has a result.
   const metrics = report.report?.metrics.filter(metric => METRIC_TESTS[metric.id]) ?? [];
@@ -76,7 +76,7 @@ export default function PlayerStats({ ctx, go, profile, athlete, report, reps, p
     <div className="stats-identity">
       <p className="stats-name">{fullName(athlete)}</p>
     </div>
-    <StationStats key={ctx.access + ':' + ctx.playerId} playerId={preview || ctx.access === 'preview' || ctx.access === 'shared' ? null : ctx.playerId}
+    <StationStats active={active} key={ctx.access + ':' + ctx.playerId} playerId={preview || ctx.access === 'preview' || ctx.access === 'shared' ? null : ctx.playerId}
       athleticResults={metrics.some(metric => metric.result) || profile.totalReps > 0} timeZone={timeZone}>
       {tested && <p className="stats-caption">{tested}</p>}
       <SkillBenchmarks profile={profile} estimates={estimates} />

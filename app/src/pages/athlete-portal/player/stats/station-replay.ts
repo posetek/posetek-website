@@ -76,7 +76,7 @@ export function stationReplay(raw: unknown, rep: StationRep) {
     : rep.drill === 'finishPass' ? ['shot', 'plant'] : ['touch', 'plant'];
   const posture: PostureSamples = {};
   for (const kind of kinds) posture[kind] = representativePosture(data.phases, kind, span);
-  return { replay, recovered, strike, posture, distances: touches.map(p => typeof p.distanceCm === 'number' && Number.isFinite(p.distanceCm)
+  return { replay, start: span[0] as number, recovered, strike, posture, distances: touches.map(p => typeof p.distanceCm === 'number' && Number.isFinite(p.distanceCm)
     && p.distanceCm >= 0 ? p.distanceCm.toFixed(1) + ' cm' : '—') };
 }
 

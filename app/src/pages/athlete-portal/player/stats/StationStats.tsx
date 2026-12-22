@@ -21,6 +21,7 @@ type Props = {
   athleticResults: boolean;
   timeZone?: string;
   children: ReactNode;
+  active?: boolean;
 };
 
 // Mounted under a player-specific key so switching athletes cannot render the
@@ -44,7 +45,7 @@ export default function StationStats({ playerId, ...props }: Props) {
   </>;
 }
 
-export function StationPicker({ rows, athleticResults, timeZone, children }: Omit<Props, 'playerId'> & { rows: StationRep[] }) {
+export function StationPicker({ rows, athleticResults, timeZone, children, active }: Omit<Props, 'playerId'> & { rows: StationRep[] }) {
   const [picked, setPicked] = useState<Station | null>(null);
   if (!rows.length) return children;
   const stations = (Object.keys(stationTitles) as Station[]).filter(key =>
@@ -56,11 +57,11 @@ export function StationPicker({ rows, athleticResults, timeZone, children }: Omi
         onClick={() => setPicked(key)}>{stationTitles[key]}</button>)}
     </div>
     {selected === 'athleticPerformance' ? children :
-      <StationResults key={selected} rows={rows.filter(row => row.station === selected)} timeZone={timeZone} />}
+      <StationResults key={selected} active={active} rows={rows.filter(row => row.station === selected)} timeZone={timeZone} />}
   </>;
 }
 
-function StationResults({ rows, timeZone }: { rows: StationRep[]; timeZone?: string }) {
+function StationResults({ rows, timeZone, active }: { active?: boolean; rows: StationRep[]; timeZone?: string }) {
   const [session, setSession] = useState(rows[0].event);
   const [drill, setDrill] = useState<string | null>(null);
   const [rep, setRep] = useState<string | null>(null);
@@ -72,21 +73,22 @@ function StationResults({ rows, timeZone }: { rows: StationRep[]; timeZone?: str
   const item = reps.find(row => row.id === rep) ?? reps[0];
   return <section className="v4-card station-results" aria-label={stationTitles[item.station]}>
     <div className="station-selectors">
-      {days.length > 1 ? <label>Session<select value={session}
+      {days.length > 1 ? <label>Session<select aria-label="Session" value={session}
         onChange={event => { setSession(event.target.value); setRep(null); }}>
         {days.map((day, index) => <option key={day} value={day}>{reportDate(rows.find(row => row.event === day)!.recordedAt, timeZone)} · {days.length - index}</option>)}
       </select></label> : <span className="stats-caption">Tested {reportDate(item.recordedAt, timeZone)}</span>}
-      <label>Drill<select value={currentDrill} onChange={event => { setDrill(event.target.value); setRep(null); }}>
+      <label>Drill<select aria-label="Drill" value={currentDrill} onChange={event => { setDrill(event.target.value); setRep(null); }}>
         {[...drills].map(([key, title]) => <option key={key} value={key}>{title}</option>)}
       </select></label>
-      <label>Rep<select value={item.id} onChange={event => setRep(event.target.value)}>
+      <label>Rep<select aria-label="Rep" value={item.id} onChange={event => setRep(event.target.value)}>
         {reps.map(row => <option key={row.id} value={row.id}>Rep {row.repNumber}</option>)}
       </select></label>
     </div>
-    {item.replay && <StationReplay key={item.id} item={item} />}
-    <dl className="station-metrics">{item.main.map(metric =>
-      <div key={metric.label}><dt>{metric.label}</dt><dd>{metric.value}</dd></div>)}</dl>
-    {item.details.length > 0 && <details key={item.id} className="station-more">
+    <StationReplay key={item.id} item={item} active={active}>
+      <dl className="station-metrics">{item.main.map(metric =>
+        <div key={metric.label}><dt>{metric.label}</dt><dd>{metric.value}</dd></div>)}</dl>
+    </StationReplay>
+    {item.details.length > 0 && <details key={'details-' + item.id} className="station-more">
       <summary>More details</summary>
       <dl>{item.details.map(metric => <div key={metric.label}><dt>{metric.label}</dt><dd>{metric.value}</dd></div>)}</dl>
     </details>}

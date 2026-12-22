@@ -20,7 +20,11 @@ The backend publishes pass accuracy. The reader verifies the v1 score against th
 
 More details holds available touch or plant joint angles, estimated center of mass height, neutral touch distance, gate offset, shot score and tracking coverage. A missing measurement stays unavailable. Touch distance carries no directional grade. The page never requests another player's records to estimate a median.
 
-## Replay and trial files
+## Camera, replay and trial files
+
+Keep the selected recording above the primary metrics. Label Camera, Pose and Ghost separately. Default to an available local trial ghost, then the approved camera recording, then pose. Preserve camera time on view changes, using the replay window start to convert between source seconds and pose frames. A hidden tab releases the camera player. Native controls handle playback, scrubbing and full screen.
+
+Technique and Ball Mastery can link approved same-clock recordings. Accept only a positive decimal string `videoGeneration` and the exact `videoStoragePath` under `{playerDocId}/station-results/{sessionId}/{repId}/` ending in `video.mov` (video/quicktime) or `video.mp4` (video/mp4). Validate object metadata before and after the authenticated read, including the generation, MIME, 1-byte to 512-MiB size, matching `sourceTakeId` and `posetekLocalProcessed` set to the string `true`. Revoke the in-memory media URL on unmount. Missing consented video or unsupported playback leaves the pose and metrics accessible. No recording is copied to shared storage and no public link is generated.
 
 A Technique replay uses the existing Stats pose controls. Only the exact authenticated Storage path `{playerDocId}/station-results/{sessionId}/{repId}/replay.v1.json` is accepted. The reader verifies the bytes against `replaySha256`, the schema, take and drill. Missing data, denied access and damaged files leave the metrics usable. The pose is an orthographic projection of 17 calibrated landmarks mapped into the shared 33-joint renderer. Recovered ball positions are included with a visible notice. Original-only playback hides estimates and leaves gaps. Dribbling speed follows playback and scrubbing. Individual touch distances are expandable.
 
