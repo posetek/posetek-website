@@ -4,6 +4,7 @@ import { stationRep, type StationRep } from './station-results';
 import { checkedReplay, displayedReplay, localTrial, postureStage, representativePosture, stationReplay, trialShadow, withTrialSpeed } from './station-replay';
 import { linkedEvent, profileMatches, profileMetadata } from './technique-profile';
 import { frameSource } from './TechniqueProfile';
+import template from './Viewer.html?raw';
 import StationPosture from './StationPosture';
 import { loadStationResults, StationPicker } from './StationStats';
 
@@ -250,6 +251,9 @@ describe('Private Technique profile', () => {
 
   it('keeps weak attempts and joins exactly one reviewed roster and the three approved trial drills', () => {
     expect(profileMatches(data, pointer, rows)).toBe(true);
+    const peerMedians = { all: { pass: [80, 8] }, band: { pass: [76, 3] } };
+    expect(profileMatches({ ...data, reps: [{ ...attempt, peerMedians }, ...trials] }, pointer, rows)).toBe(true);
+    expect(profileMatches({ ...data, peerMedians }, pointer, rows)).toBe(false);
     expect(profileMatches(data, pointer, [...rows, ...rows])).toBe(false);
     for (const invalid of [{ roster: [athlete, athlete] }, { roster: [{ ...athlete, ids: [2] }] }, { cameraFiles: ['clip'] },
       { phases: [{ n: 14 }] }, { reps: [attempt, ...trials.slice(1)] }, { reps: [attempt, ...trials, attempt] },
@@ -266,7 +270,7 @@ describe('Private Technique profile', () => {
     expect(html).toContain('Rep details and camera');
     expect(html).toContain('sandbox="allow-scripts allow-modals"');
     expect(html).not.toContain('allow-same-origin');
-    const template = '<meta http-equiv="Content-Security-Policy" content="old"><body><script>example()</script></body>';
+    expect(template).not.toContain('id="review-data"');
     const source = frameSource(template, 'testnonce');
     expect(source).toContain("script-src 'nonce-testnonce'");
     expect(source).toContain('new MessageChannel()');

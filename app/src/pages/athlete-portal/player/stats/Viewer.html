@@ -1026,10 +1026,12 @@ const reps=new Map(REPS.map(r=>[r.rep,r])),players=ROSTER.map(p=>{
  const hit=(d,good)=>{let yes=dr(d).filter(r=>good.includes(r.result)).length,no=dr(d).filter(r=>r.result==='Miss').length;return [yes,no+yes,no+yes?yes/(no+yes):null]}
  const passes=hit('Pass',['Gate','Gate only']),shots=hit('Shot',['Goal'])
  const v={eff:med(turn.map(r=>r.route?.score)),release:med(dr("Pass").map(r=>r.release)),pass:med(dr('Pass').map(passScore)),dribbleSpeed:med(turn.map(r=>r.stats[1])),shot:shots[2],vpass:med(dr('Pass').map(r=>r.speed)),vshot:med(dr('Shot').map(r=>r.speed)),lap:med(turn.map(r=>r.lap)),count:med(turn.map(r=>r.touches.length)),gap:med(dist)}
- return {...p,rs,dist,passes,shots,v,amount:rs.reduce((a,r)=>a+r.touches.length,0),ok:!p.demo&&!p.pending&&rs.length>0}
+ const group=p.group?.trim()||'Age group unknown'
+ const known=/\d/.test(group)&&!/unknown/i.test(group)
+ return {...p,group,section:p.section||group,banded:p.banded??known,rs,dist,passes,shots,v,amount:rs.reduce((a,r)=>a+r.touches.length,0),ok:!p.demo&&!p.pending&&rs.length>0}
 })
 const realPlayers=players.filter(q=>q.ok)
-put('summaryNumbers',realPlayers.length+' players · '+realPlayers.reduce((s,q)=>s+q.rs.length,0)+' player reps   /   ')
+put('summaryNumbers',realPlayers.length+(realPlayers.length===1?' player · ':' players · ')+realPlayers.reduce((s,q)=>s+q.rs.length,0)+' player reps   /   ')
 by('summaryNumbers').title='Player reps only'
 const picker=by('person'),options=new Map()
 for(let p of players){
@@ -1073,7 +1075,14 @@ function updateLive(m,g,flip){
 function statistics(){
  const p=player,v=p.v,same=by('compare').value==='band'
  let peers=players.filter(q=>q!==p&&q.ok&&(!same||q.group===p.group))
+ // A private session can carry anonymous leave-one-out medians on its
+ // reviewed player reps. Local peers always take precedence when present.
+ const cohort=same?'band':'all'
+ const supplied=peers.length?null:p.rs.find(r=>r.peerMedians?.[cohort])?.peerMedians[cohort]
  function comp(k){
+    const pair=supplied?.[k]
+    if(Array.isArray(pair)&&pair.length===2&&Number.isFinite(pair[0])&&
+       Number.isSafeInteger(pair[1])&&pair[1]>=3)return pair
     let a=peers.map(q=>q.v[k]).filter(Number.isFinite)
     return [a.length>=2?med(a):null,a.length]
  }
