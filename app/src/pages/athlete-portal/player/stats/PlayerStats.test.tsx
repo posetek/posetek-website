@@ -14,10 +14,16 @@ const data = previewData();
 const ctx = { ...data, notify: () => {}, allStatsReps: () => allStatsReps(data.reps) };
 const profile = playerProfile(allStatsReps(data.reps), data.athlete, defaultDataset);
 const report = (patch: Partial<ReportState> = {}): ReportState => ({ report: { ...DEMO_REPORT, playerId: data.playerId }, limitedComparison: false, error: null, loading: false, reload: () => {}, ...patch });
-const render = (state: ReportState) => {
-  const props = { ctx, route: { view: 'stats', screen: null, page: 'tests', drill: 'shooting', session: null, rep: null, fromStats: false }, go: () => {}, back: () => {}, active: true, preview: true,
-    athlete: { ...data.athlete, position: 'ST' }, reps: data.reps, personal: {} as PlayerTabProps['personal'], report: state } as PlayerTabProps;
-  return renderToStaticMarkup(<MemoryRouter><PlayerStats {...props} profile={profile} dataset={defaultDataset} /></MemoryRouter>);
+const render = (state: ReportState, reportOnly = false) => {
+  const reps = reportOnly ? { ...data.reps, dribbling: [{ id: 'left', createdAtMillis: DEMO_REPORT.testDateMillis,
+    protocolSide: 'left', totalTime: 7.62, phase1Time: 3.18 }] } : data.reps;
+  const props: PlayerTabProps = {
+    ctx: reportOnly ? { ...ctx, access: 'athlete' } : ctx,
+    route: { view: 'stats', screen: reportOnly ? 'report' : null, drill: 'shooting', session: null, rep: null },
+    go: () => {}, back: () => {}, active: true, preview: !reportOnly,
+    athlete: { ...data.athlete, position: 'ST' }, reps, personal: {} as PlayerTabProps['personal'], report: state,
+  };
+  return renderToStaticMarkup(<MemoryRouter><PlayerStats {...props} profile={profile} dataset={defaultDataset} reportOnly={reportOnly} /></MemoryRouter>);
 };
 const visible = (html: string) => html.replace(/<section class="mobile-page body-profile-page">[\s\S]*?<\/section><\/section>/, ' ').replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ');
 
@@ -33,6 +39,25 @@ describe('Stats tab (V4 StatsView)', () => {
     for (const removed of ['Leaderboards', 'Your skill map', 'How the skill map is scored', 'Profile details', 'Technique analysis', 'Review AI sharing', 'Day streak',
       'Body scan', 'Total Sessions', 'Favorite Drill', 'Standing', 'What you’re doing well']) expect(html).not.toContain(removed);
     expect(html.match(/class="stats-next-card"/g)).toHaveLength(3);
+  });
+  it('opens on the drill cards with the selected replay and comparison, without the app summary', () => {
+    const html = render(report(), true);
+    expect(html).toContain('<h1>Drill report</h1>');
+    expect(html.match(/class="stats-score-card"/g)).toHaveLength(4);
+    expect(html).toContain('aria-label="Left-course dribble replay"');
+    expect(html).toContain('aria-label="Left-course dribble numbers"');
+    expect(html).toContain('Strong today');
+    const text = visible(html);
+    expect(text.match(/7\.62 s/g)).toHaveLength(1);
+    expect(text.match(/7\.20 s/g)).toHaveLength(1);
+    expect(text).toContain('+0.42 s vs team average');
+    expect(text).toContain('Out 3.18 s');
+    expect(text).toContain('All attempts');
+    for (const omitted of ['Jordan Rivera', 'stats-radar', 'Skill benchmarks', 'D1', 'stats-next', 'stats-how', 'player-feedback-results']) {
+      expect(html).not.toContain(omitted);
+    }
+    expect(visible(render(report({ report: null, error: 'Report unavailable' }), true))).toContain('Try again');
+    expect(visible(render(report({ report: null }), true))).toContain('after your first assessment');
   });
   it('keeps the report states inside the same page', () => {
     expect(visible(render(report({ report: null, loading: true })))).toContain('Loading your results');

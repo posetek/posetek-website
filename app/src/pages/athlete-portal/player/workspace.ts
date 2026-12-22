@@ -11,8 +11,9 @@ import type { JourneyPage } from '../../../lib/player-journey/recording';
  * A page pushed inside a tab, mirroring the app's `TrainingHubDestination`. The workout hub is the
  * Workouts root itself: `plan` is My workout plan (also opened from Stats), `saved` and `history`
  * are the two lists, `tests` is the six measured tests, and `test` is one test's results.
+ * `report` opens the drill details from the iOS benchmark card.
  */
-export type PlayerScreen = 'plan' | 'saved' | 'history' | 'tests' | 'test' | null;
+export type PlayerScreen = 'plan' | 'saved' | 'history' | 'tests' | 'test' | 'report' | null;
 
 export type PlayerRoute = {
   view: PlayerView;
@@ -20,8 +21,8 @@ export type PlayerRoute = {
   drill: string;
   session: string | null;
   rep: string | null;
-  /** A test's results opened from a Stats score card: Back and "Back to my profile" return there. */
-  fromStats: boolean;
+  /** Return to the score cards that opened All attempts, even after a reload. */
+  from?: 'stats' | 'report';
 };
 
 const WORKOUT_SCREENS = ['plan', 'saved', 'history', 'tests'];
@@ -42,12 +43,13 @@ export function playerRoute(search: string): PlayerRoute {
     if (test) screen = 'test';
     else if (raw !== 'training' && requested && WORKOUT_SCREENS.includes(requested)) screen = requested as PlayerScreen;
   } else if (view === 'stats' && requested === 'plan') screen = 'plan';
-  const drill = params.get('drill');
+  else if (raw === 'stats' && requested === 'report') screen = 'report';
+  const drill = params.get('drill'), from = params.get('from');
   return {
     view, screen,
     drill: DRILLS.some(item => item.key === drill) ? drill! : 'shooting',
     session: params.get('session'), rep: params.get('rep'),
-    fromStats: screen === 'test' && params.get('from') === 'stats',
+    from: screen === 'test' && (from === 'stats' || from === 'report') ? from : undefined,
   };
 }
 
@@ -57,13 +59,14 @@ export type PlayerDestination = {
   session?: string;
   rep?: string;
   /** Set on a test opened from a Stats score card, and kept while moving inside that test. */
-  from?: 'stats';
+  from?: PlayerRoute['from'];
   /** Replace the current history entry, for a correction that Back should not return to. */
   replace?: boolean;
 };
 
 export function shownJourneyPage(route: PlayerRoute, accountSettings: boolean, guided: boolean): JourneyPage {
   if (accountSettings) return 'settings';
+  if (route.screen === 'report') return 'results';
   if (route.screen === 'test') return route.session && route.rep ? 'video' : 'results';
   if (guided && (route.view === 'workouts' || route.screen === 'plan')) return 'training';
   switch (route.screen) {

@@ -5,6 +5,7 @@ import { reportDate } from './stats-format';
 
 type Props = {
   report: ReportState;
+  standalone?: boolean;
   /** Tests pin the zone; the page uses the viewer's, as the app uses the phone's. */
   timeZone?: string;
   /** Picks the test shown in the pose player under the cards. */
@@ -59,7 +60,7 @@ function ScoreCard({ metric, event, timeZone, selected, onOpen }: { metric: Repo
  * The testing report in the live one-pager's order: the score cards, then "Strong today". It sits
  * under the skill radar on Stats. The drills from the saved plan are not shown here (Nolan, 2026-11-12).
  */
-export default function StatsReport({ report: state, timeZone, onOpenTest, selectedId = null, detail = null }: Props) {
+export default function StatsReport({ report: state, standalone = false, timeZone, onOpenTest, selectedId = null, detail = null }: Props) {
   const report = state.report;
   if (!report) return <section className="stats-report" aria-label="Your results">
     <div className="v4-card stats-report-empty">
@@ -72,7 +73,9 @@ export default function StatsReport({ report: state, timeZone, onOpenTest, selec
   const event = report.kind === 'event', strong = strongestMetric(report);
   return <section className="stats-report" aria-label="Your results">
     <div className="stats-report-heading">
-      <h2 className="stats-section-title">Click on each drill to see more</h2>
+      {standalone
+        ? report.metrics.length > 0 && <p className="stats-subheadline">Select a drill for details.</p>
+        : <h2 className="stats-section-title">Click on each drill to see more</h2>}
       {reportCaption(report.kind, state.limitedComparison) && <p className="stats-caption">{reportCaption(report.kind, state.limitedComparison)}</p>}
     </div>
     {report.metrics.length
