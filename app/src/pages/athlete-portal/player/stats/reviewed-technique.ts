@@ -5,9 +5,16 @@ export type TechniqueRow = {
   video: { path: string; generation: string; mime: string } | null;
   replay: { path: string; generation: string; sha256: string } | null;
   interval: number | null; speed: number | null; accuracy: number | null; crossingX: number | null; hit: boolean | null;
-  drill: 'passing' | 'dribbling' | 'shooting'; touchCount: number | null; courseTime: number | null; efficiency: number | null;
+  drill: 'passing' | 'dribbling' | 'shooting' | 'mastery'; touchCount: number | null; courseTime: number | null; efficiency: number | null;
   isGoal: boolean | null; shotScore: number | null;
+  mastery?: { code: string; title: string; count: number; seconds: number; rate: number; unit: string };
 };
+
+const masteryDrills = new Map<string, [string, string]>([
+  ['BM-001', ['Toe Taps', 'touches']], ['BM-002', ['Foundations', 'reps']],
+  ['BM-003', ['Sole Rolls', 'rolls']], ['BM-004', ['Outside Circles', 'circles']],
+  ['BM-006', ['Pull-Push', 'reps']], ['BM-007', ['V-Pull', 'reps']], ['BM-008', ['L-Drag', 'reps']],
+]);
 
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const measurement = (v: unknown) => finite(v) && v >= 0 ? v : null;
@@ -22,13 +29,16 @@ function gateScore(x: number, hit: boolean) {
 
 export function techniqueRow(player: string, id: string, data: Record<string, unknown>): TechniqueRow | null {
   const { sourceTakeId: take, testingEventId: event, repNumber: number, sessionId, recordedAt: stamp, drillType } = data;
+  if (typeof drillType !== 'string') return null;
+  const mastery = masteryDrills.get(drillType);
+  const station = mastery ? 'ballMastery' : 'technique';
   const status = data.resultStatus as { duplicate?: unknown } | undefined;
   if (!validId(player) || !validId(id) || !validId(take) || !validId(event) || data.playerDocId !== player ||
-      data.stationType !== 'technique' || data.stationId !== 'technique' ||
-      (drillType !== 'receivePass' && drillType !== 'receiveTurn' && drillType !== 'finishPass') ||
-      data.algorithmVersion !== 'technique-v1' || data.stationSchemaVersion !== 1 ||
+      data.stationType !== station || data.stationId !== station ||
+      (!mastery && drillType !== 'receivePass' && drillType !== 'receiveTurn' && drillType !== 'finishPass') ||
+      data.algorithmVersion !== (mastery ? 'mastery-v1' : 'technique-v1') || data.stationSchemaVersion !== 1 ||
       data.reviewStatus !== 'reviewed' || data.processingStatus !== 'completed' || data.resultsValid !== true ||
-      data.failedAttempt === true || status?.duplicate === true || sessionId !== `testing_${event}_technique_${drillType}` ||
+      data.failedAttempt === true || status?.duplicate === true || sessionId !== `testing_${event}_${station}_${drillType}` ||
       !finite(number) || !Number.isInteger(number) || number < 1 || number > 10 ||
       !stamp || typeof stamp !== 'object' || !('toMillis' in stamp) || typeof stamp.toMillis !== 'function') return null;
   const recordedAt = stamp.toMillis();
@@ -43,6 +53,18 @@ export function techniqueRow(player: string, id: string, data: Record<string, un
     ? { path: data.replayStoragePath, generation: replayGeneration, sha256 } : null;
 
   const common = { id, player, event, take, recordedAt, number, video, replay, isGoal: null, shotScore: null };
+  if (mastery) {
+    const [title, unit] = mastery;
+    const { masteryCount: count, masteryDurationS: seconds, masteryRatePerS: reported } = data;
+    if (data.masteryUnit !== unit || !finite(count) || !Number.isSafeInteger(count) || count < 0 ||
+        !finite(seconds) || seconds <= 0) return null;
+    const rate = count / seconds;
+    if (!finite(rate) || ('masteryRatePerS' in data && (!finite(reported) || reported < 0 || Math.abs(reported - rate) >= .0001))) return null;
+    return {
+      ...common, drill: 'mastery', mastery: { code: drillType, title, unit, count, seconds, rate }, replay: null,
+      touchCount: null, courseTime: null, efficiency: null, interval: null, crossingX: null, hit: null, speed: null, accuracy: null,
+    };
+  }
   if (drillType === 'finishPass') {
     return {
       ...common, drill: 'shooting', touchCount: null, courseTime: null, efficiency: null, interval: null, crossingX: null, hit: null,
@@ -97,6 +119,7 @@ type Run = {
 };
 
 function readTrack(json: string, take: string, drill: TechniqueRow['drill']): Replay | null {
+  if (drill === 'mastery') return null;
   let r: Replay;
   try { r = JSON.parse(json); } catch { return null; }
   const ordered = (p: Sample, i: number, all: Sample[]) => finite(p?.t) && p.t >= 0 &&

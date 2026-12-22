@@ -35,14 +35,18 @@ it('lists all reviewed drills without reusing passing results for other recordin
     sourceTakeId: 'other', dribbleSpeedMps: 2.81, touchCount: 6 };
   const shot = { ...record, drillType: 'finishPass', sessionId: 'testing_session_technique_finishPass',
     sourceTakeId: 'strike', shotSpeedMps: 18.42, isGoal: true, shotAccuracyPct: 69, shotScorePct: 66 };
+  const set = { ...record, stationId: 'ballMastery', stationType: 'ballMastery', algorithmVersion: 'mastery-v1',
+    drillType: 'BM-001', sessionId: 'testing_session_ballMastery_BM-001', sourceTakeId: 'workout_1',
+    masteryCount: 64, masteryDurationS: 30, masteryUnit: 'touches', masteryRatePerS: 64 / 30 };
   sdk.read.mockResolvedValue({ docs: [
     { id: 'rep', metadata: {}, data: () => record }, { id: 'run', metadata: {}, data: () => run },
-    { id: 'shot', metadata: {}, data: () => shot },
+    { id: 'shot', metadata: {}, data: () => shot }, { id: 'set', metadata: {}, data: () => set },
   ] });
   const results = await stationSource('player').results();
   expect(results).toMatchObject([
     { drill: 'passing', speed: 10 }, { drill: 'dribbling', speed: 2.81, hit: null, video: null },
     { drill: 'shooting', speed: 18.42, accuracy: 69, shotScore: 66, hit: null, isGoal: true, video: null },
+    { drill: 'mastery', mastery: { title: 'Toe Taps', count: 64, rate: 64 / 30 }, speed: null, replay: null, video: null },
   ]);
   expect(sdk.read).toHaveBeenCalledOnce();
 });
@@ -53,7 +57,7 @@ it('requests only the active player’s station and ignores pending, cached and 
     { ...doc, metadata: { hasPendingWrites: true } }, { ...doc, data: () => ({ ...record, playerDocId: 'other' }) }] });
   await expect(stationSource('player').results()).resolves.toEqual([row]);
   expect(sdk.collection).toHaveBeenCalledWith({}, 'players', 'player', 'reps');
-  expect(sdk.where).toHaveBeenCalledWith('stationType', '==', 'technique');
+  expect(sdk.where).toHaveBeenCalledWith('stationType', 'in', ['technique', 'ballMastery']);
 });
 
 it('clears results and rejects late replies when the session changes', async () => {

@@ -6,8 +6,8 @@ import { reportDate } from './stats-format';
 import PassReplay, { RunSplits } from './PassReplay';
 
 const drills = ['passing', 'dribbling', 'shooting'] as const;
-const titles = { passing: 'Passing', dribbling: 'Dribbling', shooting: 'Shooting' };
-const attempts = { passing: 'pass', dribbling: 'run', shooting: 'shot' };
+const titles = { passing: 'Passing', dribbling: 'Dribbling', shooting: 'Shooting', mastery: 'Ball Mastery' };
+const attempts = { passing: 'pass', dribbling: 'run', shooting: 'shot', mastery: 'set' };
 
 type Props = {
   playerId: string | null;
@@ -22,8 +22,9 @@ type Props = {
 export default function StationStats({ playerId, children, active, athleticResults, timeZone, demo, initialDrill }: Props) {
   const [loaded, setLoaded] = useState<{ source: StationSource; rows: TechniqueRow[] }>();
   const [failed, setFailed] = useState(false), [retry, setRetry] = useState(0);
-  const [technique, setTechnique] = useState<boolean>();
-  const [drill, setDrill] = useState(initialDrill);
+  const [pick, setPick] = useState<'technique' | 'mastery' | 'athletic' | undefined>(initialDrill === 'mastery' ? 'mastery' : undefined);
+  const [drill, setDrill] = useState(initialDrill === 'mastery' ? 'passing' : initialDrill);
+  const [code, setCode] = useState<string>();
   const [selection, setSelection] = useState<string>();
   useEffect(() => {
     if (!playerId || !active) return;
@@ -40,30 +41,41 @@ export default function StationStats({ playerId, children, active, athleticResul
   }, [playerId, active, retry, demo]);
 
   const rows = active ? loaded?.rows ?? [] : [];
-  const selected = rows.find(item => item.drill === drill) ?? rows[0];
-  const choices = rows.filter(item => item.drill === selected?.drill);
+  const technique = rows.filter(item => !item.mastery);
+  const mastery = rows.filter(item => item.mastery);
+  const preferred = pick ?? (athleticResults ? 'athletic' : 'technique');
+  const station = preferred === 'athletic' ? preferred :
+    mastery.length && (preferred === 'mastery' || !technique.length) ? 'mastery' : 'technique';
+  const sets = station === 'mastery' ? mastery : technique;
+  const selected = sets.find(item => item.mastery ? item.mastery.code === code : item.drill === drill) ?? sets[0];
+  const choices = sets.filter(item => item.drill === selected.drill && item.mastery?.code === selected.mastery?.code);
   const row = choices.find(item => item.id === selection) ?? selected;
-  if (!row || !loaded) return <>
-    {failed && <div className="stats-caption" role="status">Couldn’t load technique results.{' '}
+  if (!rows.length || !loaded) return <>
+    {failed && <div className="stats-caption" role="status">Couldn’t load reviewed results.{' '}
       <button type="button" className="stats-text-button" onClick={() => { setFailed(false); setRetry(n => n + 1); }}>Retry</button>
     </div>}
     {demo ? !failed && <p role="status">{loaded ? 'No reviewed results available.' : 'Loading reviewed results…'}</p> : children}
   </>;
-  const showTechnique = technique ?? !athleticResults;
   const graded = choices.filter(item => item.event === row.event && item.hit !== null);
   return <>
     <div className="station-picker" role="group" aria-label="Station">
-      <button type="button" aria-pressed={showTechnique} onClick={() => setTechnique(true)}>Technique</button>
-      <button type="button" aria-pressed={!showTechnique} onClick={() => setTechnique(false)}>Athletic Performance</button>
+      {technique.length > 0 && <button type="button" aria-pressed={station === 'technique'} onClick={() => setPick('technique')}>Technique</button>}
+      {mastery.length > 0 && <button type="button" aria-pressed={station === 'mastery'} onClick={() => setPick('mastery')}>Ball Mastery</button>}
+      <button type="button" aria-label="Athletic Performance" aria-pressed={station === 'athletic'} onClick={() => setPick('athletic')}>Athletic<span> Performance</span></button>
     </div>
-    {showTechnique && choices.length < rows.length && <div className="station-picker" role="group" aria-label="Drill">
-      {drills.filter(option => rows.some(item => item.drill === option)).map(option =>
+    {station === 'technique' && choices.length < technique.length && <div className="station-picker" role="group" aria-label="Drill">
+      {drills.filter(option => technique.some(item => item.drill === option)).map(option =>
         <button type="button" key={option} aria-pressed={row.drill === option}
           onClick={() => { setDrill(option); setSelection(undefined); }}>{titles[option]}</button>)}
     </div>}
-    {showTechnique ? <section className="stats-pose pass-sample" aria-label={'Reviewed ' + row.drill}>
+    {station === 'mastery' && choices.length < mastery.length &&
+      <select aria-label="Ball Mastery drill" value={row.mastery?.code} onChange={event => { setCode(event.target.value); setSelection(undefined); }}>
+        {Array.from(new Map(mastery.map(item => [item.mastery!.code, item.mastery!.title])), ([key, title]) =>
+          <option key={key} value={key}>{title}</option>)}
+      </select>}
+    {station !== 'athletic' ? <section className="stats-pose pass-sample" aria-label={'Reviewed ' + row.drill}>
       <div className="pass-title">
-        <div><h2 className="stats-section-title">{titles[row.drill]}</h2><span>Reviewed · {reportDate(row.recordedAt, timeZone)}</span></div>
+        <div><h2 className="stats-section-title">{row.mastery?.title ?? titles[row.drill]}</h2><span>Reviewed · {reportDate(row.recordedAt, timeZone)}</span></div>
         {choices.length > 1 ? <select aria-label={'Choose a ' + attempts[row.drill]} value={row.id} onChange={event => setSelection(event.target.value)}>
           {choices.map(item => <option key={item.id} value={item.id}>
             {attemptLabel(item)} · {new Date(item.recordedAt).toLocaleString('en-US', { timeZone, dateStyle: 'medium', timeStyle: 'short' })}
@@ -77,6 +89,7 @@ export default function StationStats({ playerId, children, active, athleticResul
 }
 
 function attemptLabel(row: TechniqueRow) {
+  if (row.mastery) return 'Set ' + row.number;
   if (import.meta.env.DEV && row.drill === 'dribbling' && row.player === 'demo-player' && row.take === 'demo-run-11') return 'Run 11';
   if (import.meta.env.DEV && row.drill === 'shooting' && row.player === 'demo-player' && row.take === 'demo-shot-14') return 'Shot 14';
   return (row.drill === 'shooting' ? 'Shot ' : row.drill === 'dribbling' ? 'Run ' : 'Rep ') + row.number;
@@ -99,10 +112,11 @@ function Attempt({ source, row }: { source: StationSource; row: TechniqueRow }) 
 
   const { rep, movie } = media ?? {};
   const run = row.drill === 'dribbling';
+  const kind = attempts[row.drill];
   const Readings = row.drill === 'shooting' ? ShotReadings : run ? RunReadings : PassReadings;
   const track = rep?.track;
   return <>
-    {!media && <p className="stats-caption" role="status">Loading replay…</p>}
+    {!media && (row.replay || row.video) && <p className="stats-caption" role="status">Loading replay…</p>}
     {media && ((row.replay && !rep?.track) || (row.video && !movie)) &&
       <button type="button" className="stats-text-button" onClick={() => { setMedia(undefined); setRetry(n => n + 1); }}>Some media is unavailable · Retry</button>}
     {rep && track ? <PassReplay rep={rep} track={track} movie={movie} reviewed
@@ -114,9 +128,9 @@ function Attempt({ source, row }: { source: StationSource; row: TechniqueRow }) 
         {rep.lap && <RunSplits lap={rep.lap} time={time} jump={jump} />}
       </> : undefined}
       metrics={(d1, gap) => <Readings row={row} rep={rep} d1={d1} gap={gap} />} /> : <>
-      {movie ? <video aria-label={row.drill === 'shooting' ? 'Shot recording' : run ? 'Run recording' : 'Pass recording'} controls playsInline src={movie} /> :
-        !row.replay && !row.video && <p className="stats-caption">No recording available for this {attempts[row.drill]}.</p>}
-      <Readings row={row} />
+      {movie ? <video aria-label={kind[0].toUpperCase() + kind.slice(1) + ' recording'} controls playsInline src={movie} /> :
+        !row.mastery && !row.replay && !row.video && <p className="stats-caption">No recording available for this {kind}.</p>}
+      {row.mastery ? <MasteryReadings set={row.mastery} /> : <Readings row={row} />}
     </>}
   </>;
 }
@@ -130,6 +144,15 @@ function column(label: string, reading: string, other?: string) {
 type ReadingsProps = {
   row: TechniqueRow; rep?: PassSampleData; d1?: PassSampleData['reference']; gap?: number | null;
 };
+
+function MasteryReadings({ set }: { set: NonNullable<TechniqueRow['mastery']> }) {
+  const unit = set.unit[0].toUpperCase() + set.unit.slice(1);
+  return <div className="pass-readings reviewed-readings">
+    {column(unit, String(set.count))}
+    {column('Duration', set.seconds + ' s')}
+    {column(unit + '/s', set.rate.toFixed(2))}
+  </div>;
+}
 
 function ShotReadings({ row, rep, d1 }: ReadingsProps) {
   const result = (goal?: boolean | null) => goal == null ? 'Ungraded' : goal ? 'Goal' : 'Miss';

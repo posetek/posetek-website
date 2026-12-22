@@ -70,6 +70,10 @@
   display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 3px; border-radius: 24px; background: #ffffff14;
   button { font-size: 14px; font-weight: 600; padding: 6px 10px; border: 0; border-radius: 22px; background: transparent; }
   button[aria-pressed="true"] { background: #ffffff38; }
+  @media (max-width: 540px) {
+    &:has(button:nth-child(3)) button { font-size: 12px; padding-inline: 3px; }
+    &:has(button:nth-child(3)) button span { display: none; }
+  }
 }
 .pt-player .pass-sample {
   .pass-title { align-items: center; }

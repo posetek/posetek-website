@@ -13,7 +13,7 @@ if (import.meta.env.DEV) {
           <h1 style={{ margin: '0 0 6px' }}>Stats</h1>
           <span className="stats-subheadline">Local preview · Demo athlete</span>
         </header>
-        <StationStats playerId="demo-player" active demo={demoSource} initialDrill={drill === 'dribbling' || drill === 'shooting' ? drill : 'passing'}>
+        <StationStats playerId="demo-player" active demo={demoSource} initialDrill={drill === 'dribbling' || drill === 'shooting' || drill === 'mastery' ? drill : 'passing'}>
           <p>No athletic tests in this local event.</p>
         </StationStats>
       </main>

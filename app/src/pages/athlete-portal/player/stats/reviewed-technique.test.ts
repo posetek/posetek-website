@@ -73,6 +73,47 @@ async function review(ref = d1) {
   return { context: JSON.stringify({ player, reference: { ...ref, replaySha256 } }), reference };
 }
 
+describe('reviewed Ball Mastery sets', () => {
+  const set = {
+    stationId: 'ballMastery', stationType: 'ballMastery', algorithmVersion: 'mastery-v1',
+    drillType: 'BM-001', sessionId: 'testing_event_ballMastery_BM-001',
+    masteryCount: 64, masteryDurationS: 30, masteryUnit: 'touches',
+  };
+
+  it('keeps the drill unit and derives the rate from the actual set duration, including zero counts', () => {
+    expect(read(set)?.mastery).toEqual({ code: 'BM-001', title: 'Toe Taps', unit: 'touches', count: 64, seconds: 30, rate: 64 / 30 });
+    expect(read({ ...set, masteryCount: 0, masteryRatePerS: 0 })?.mastery).toMatchObject({ count: 0, rate: 0 });
+    const units = { 'BM-001': 'touches', 'BM-002': 'reps', 'BM-003': 'rolls', 'BM-004': 'circles',
+      'BM-006': 'reps', 'BM-007': 'reps', 'BM-008': 'reps' };
+    for (const [drillType, unit] of Object.entries(units)) {
+      const fields = { ...set, drillType, sessionId: 'testing_event_ballMastery_' + drillType, masteryDurationS: 12.5 };
+      expect(read({ ...fields, masteryUnit: unit, masteryRatePerS: 5.12 })?.mastery)
+        .toMatchObject({ code: drillType, unit, count: 64, seconds: 12.5, rate: 5.12 });
+      expect(read({ ...fields, masteryUnit: unit === 'touches' ? 'reps' : 'touches' })).toBeNull();
+    }
+  });
+
+  it('rejects incomplete, unreviewed, misbound or inconsistent sets', () => {
+    for (const change of [
+      { drillType: 'BM-005', sessionId: 'testing_event_ballMastery_BM-005', masteryUnit: 'reps' },
+      { stationId: 'technique' }, { stationType: 'technique' }, { algorithmVersion: 'technique-v1' },
+      { sessionId: 'testing_other_ballMastery_BM-001' }, { playerDocId: 'someone' }, { processingStatus: 'skipped' },
+      { reviewStatus: 'pending' }, { resultsValid: false }, { masteryCount: undefined }, { masteryCount: false },
+      { masteryCount: -1 }, { masteryCount: .5 }, { masteryCount: Number.MAX_SAFE_INTEGER + 1 },
+      { masteryDurationS: 0 }, { masteryDurationS: Infinity }, { masteryRatePerS: 2.13 }, { masteryRatePerS: null },
+      { masteryRatePerS: NaN }, { masteryRatePerS: '2.13333' }, { masteryCount: 0, masteryRatePerS: -.00001 },
+    ]) expect(read({ ...set, ...change })).toBeNull();
+  });
+
+  it('keeps the set summary and optional camera separate from Technique replays', async () => {
+    const path = 'player/station-results/' + set.sessionId + '/rep/';
+    expect(read(set)).toMatchObject({ drill: 'mastery', video: null, speed: null, hit: null, touchCount: null });
+    const row = read({ ...set, videoStoragePath: path + 'video.mp4', replayStoragePath: path + 'replay.v1.json' })!;
+    expect(row).toMatchObject({ video: { path: path + 'video.mp4' }, replay: null });
+    await expect(techniqueSample(row, replay)).resolves.toBeNull();
+  });
+});
+
 describe('reviewed pass replay', () => {
   it('uses the source timestamps and leaves tracking gaps blank without inferring contact or entry', async () => {
     const solo = await techniqueSample(read()!, replay);

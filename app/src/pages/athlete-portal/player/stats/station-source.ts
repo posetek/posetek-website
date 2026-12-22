@@ -59,7 +59,7 @@ export function stationSource(player: string, app: FirebaseApp = getApp()): Stat
     async results() {
       checkSession();
       const reps = collection(getFirestore(app), 'players', player, 'reps');
-      const snapshot = await getDocsFromServer(query(reps, where('stationType', '==', 'technique')));
+      const snapshot = await getDocsFromServer(query(reps, where('stationType', 'in', ['technique', 'ballMastery'])));
       checkSession();
       return snapshot.docs.filter(doc => !doc.metadata.fromCache && !doc.metadata.hasPendingWrites)
         .map(doc => techniqueRow(player, doc.id, doc.data())).filter(row => row !== null)
