@@ -8,6 +8,7 @@ import type { playerProfile } from '../scoring';
 import type { Row } from '../execution';
 import type { ReportMetric } from '../report';
 import type { PlayerTabProps } from '../workspace';
+import StationStats from './StationStats';
 import SkillBenchmarks from './SkillBenchmarks';
 import StatsReport from './StatsReport';
 import TestPosePlayer from './TestPosePlayer';
@@ -74,15 +75,18 @@ export default function PlayerStats({ ctx, go, profile, athlete, report, reps, p
     <PlayerHeader title="Stats" />
     <div className="stats-identity">
       <p className="stats-name">{fullName(athlete)}</p>
-      {tested && <p className="stats-caption">{tested}</p>}
     </div>
-    <SkillBenchmarks profile={profile} estimates={estimates} />
-    <StatsReport report={report} timeZone={timeZone} onOpenTest={openTest}
-      selectedId={selected?.id ?? null}
-      // The sample-data preview has no recordings to replay.
-      detail={selected && report.report && !preview ? <><TestPosePlayer key={selected.id} metric={selected} report={report.report} reps={reps} athlete={athlete}
-        access={ctx.access} playerId={ctx.playerId} onAllAttempts={() => go('workouts', { drill: METRIC_TESTS[selected.id].drill, from: 'stats' })} />
-        <ClubComparison metric={selected} access={ctx.access} playerId={ctx.playerId} athlete={athlete} reps={reps} /></> : null} />
+    <StationStats key={ctx.access + ':' + ctx.playerId} playerId={preview || ctx.access === 'preview' || ctx.access === 'shared' ? null : ctx.playerId}
+      athleticResults={metrics.some(metric => metric.result) || profile.totalReps > 0} timeZone={timeZone}>
+      {tested && <p className="stats-caption">{tested}</p>}
+      <SkillBenchmarks profile={profile} estimates={estimates} />
+      <StatsReport report={report} timeZone={timeZone} onOpenTest={openTest}
+        selectedId={selected?.id ?? null}
+        // The sample-data preview has no recordings to replay.
+        detail={selected && report.report && !preview ? <><TestPosePlayer key={selected.id} metric={selected} report={report.report} reps={reps} athlete={athlete}
+          access={ctx.access} playerId={ctx.playerId} onAllAttempts={() => go('workouts', { drill: METRIC_TESTS[selected.id].drill, from: 'stats' })} />
+          <ClubComparison metric={selected} access={ctx.access} playerId={ctx.playerId} athlete={athlete} reps={reps} /></> : null} />
+    </StationStats>
     <section className="stats-next" aria-labelledby="stats-next-title" ref={journey?.nextRef}>
       <h2 id="stats-next-title" className="stats-section-title">So what do I do with these results?</h2>
       <div className="stats-next-grid">

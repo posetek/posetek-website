@@ -1,0 +1,144 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
+import { stationRep, type StationRep } from './station-results';
+import { checkedReplay, displayedReplay, localTrial, stationReplay, trialShadow } from './station-replay';
+import { loadStationResults, StationPicker } from './StationStats';
+
+function fixture(drillType = 'receivePass', extra: Record<string, unknown> = {}) {
+  const stationType = drillType.startsWith('BM-') ? 'ballMastery' : 'technique';
+  const sessionId = 'testing_event_' + stationType + '_' + drillType;
+  return {
+    stationSchemaVersion: 1, stationType, stationId: stationType, testingEventId: 'event', sessionId, drillType,
+    playerDocId: 'demo', sourceTakeId: 'take', reviewStatus: 'reviewed', resultsValid: true, processingStatus: 'completed',
+    algorithmVersion: stationType === 'technique' ? 'technique-v1' : 'mastery-v1',
+    repNumber: 1, recordedAt: { seconds: 1800000000 }, replaySha256: 'a'.repeat(64),
+    replayStoragePath: 'demo/station-results/' + sessionId + '/attempt/replay.v1.json',
+    ...extra,
+  };
+}
+
+const row = (drill: string, patch: Record<string, unknown> = {}) =>
+  stationRep('demo', 'attempt', fixture(drill, patch))!;
+const text = (rows: StationRep[], athleticResults = false) => renderToStaticMarkup(
+  <StationPicker rows={rows} athleticResults={athleticResults}>Original report</StationPicker>,
+);
+const values = (rep: StationRep) => rep.main.map(metric => metric.value);
+
+describe('Stats stations', () => {
+  it('preserves the report when there are no stations or an existing performance result', () => {
+    expect(text([])).toBe('Original report');
+    const html = text([row('receivePass'), row('BM-003')], true);
+    for (const label of ['Technique', 'Ball Mastery', 'Athletic Performance', 'Original report']) expect(html).toContain(label);
+    expect(html).not.toContain('Touch to pass');
+  });
+
+  it('groups a testing event across canonical drill sessions and puts the three pass numbers first', () => {
+    const passing = row('receivePass', { firstTouchToPassS: .64, passSpeedMps: 9.2, passAccuracyPct: 100,
+      gateHit: true, gateCrossingXM: -1.25, touchAnkleDeg: -12, medianTouchDistanceCm: 32 });
+    expect(values(passing)).toEqual(['0.64 s', '9.2 m/s', '100%']);
+    const html = text([passing, row('receiveTurn'), row('finishPass')]);
+    expect(html).toContain('Dribbling');
+    expect(html).toContain('Shooting');
+    expect(html).not.toContain('>Session<');
+    expect(html).toMatch(/Touch to pass.*Pass speed.*Pass accuracy.*<details.*More details.*Median touch distance.*-12.0°/);
+    expect(html).not.toContain('Ball Mastery');
+    expect(values(row('receivePass', { gateHit: false, passAccuracyPct: 0, gateCrossingXM: 2 }))[2]).toBe('0%');
+    expect(values(row('receivePass', { gateCrossingXM: .86, gateHit: false, passAccuracyPct: 18.8 }))[2]).toBe('Ungraded');
+    expect(values(row('receivePass', { gateHit: false, gateCrossingXM: 1.75, passAccuracyPct: 35 }))[2]).toBe('Ungraded');
+    expect(values(row('receivePass', { gateHit: false, gateCrossingXM: 1.75, passAccuracyPct: 10 }))[2]).toBe('10%');
+  });
+
+  it('omits unsupported efficiency, rejects invalid numbers, and preserves mastered units and shot outcomes', () => {
+    const lap = { dribbleSpeedMps: 3.1, touchCount: 8, courseTimeS: 7.89 };
+    expect(values(row('receiveTurn', { ...lap, pathEfficiencyPct: 86 }))).toEqual(['3.1 m/s', '8', '86%', '7.89 s']);
+    for (const patch of [{}, { pathEfficiencyPct: null }, { pathEfficiencyPct: 0 }, { pathEfficiencyPct: 103 },
+      { pathEfficiencyPct: 90, courseTimeS: undefined }]) {
+      expect(text([row('receiveTurn', { ...lap, ...patch })])).not.toContain('Path efficiency');
+    }
+    expect(values(row('receiveTurn', { dribbleSpeedMps: Infinity, touchCount: 1.5, courseTimeS: -1 }))).toEqual(['—', '—', '—']);
+    expect(values(row('finishPass', { shotSpeedMps: 19.6, isGoal: false }))).toEqual(['19.6 m/s', 'Miss']);
+    const mastery = row('BM-003', { masteryUnit: 'rolls', masteryCount: 22, masteryDurationS: 20, masteryRatePerS: 1.1 });
+    expect(text([mastery])).toMatch(/BM-003.*rolls.*22.*20.00 s.*1.10\/s/);
+    expect(mastery.replay).toBeNull();
+  });
+
+  it('rejects mismatched owners, unknown drills, unreviewed rows and noncanonical paths', async () => {
+    for (const patch of [{ stationSchemaVersion: 2 }, { playerDocId: 'someoneElse' }, { resultsValid: false },
+      { stationType: 'ballMastery' }, { reviewStatus: 'pending' }, { processingStatus: 'failed' },
+      { resultStatus: { duplicate: true } }, { algorithmVersion: 'future' }, { sessionId: '../other' }, { drillType: 'other' }]) {
+      expect(stationRep('demo', 'attempt', fixture('receivePass', patch))).toBeNull();
+    }
+    expect(row('receivePass', { replayStoragePath: 'someoneElse/clip' }).replay).toBeNull();
+    expect(row('receivePass', { replaySha256: null }).replay).toBeNull();
+    expect(await loadStationResults('doc/other')).toEqual([]);
+  });
+
+  it('scopes the server query to this player and filters out invalid attempts', async () => {
+    const { db } = await import('../../../../lib/firebase');
+    const get = vi.fn().mockResolvedValue({ docs: [
+      { id: 'attempt', data: () => fixture() }, { id: 'other', data: () => fixture('receivePass', { playerDocId: 'other' }) },
+    ] });
+    const where = vi.fn().mockReturnValue({ get });
+    const reps = vi.fn().mockReturnValue({ where });
+    const doc = vi.fn().mockReturnValue({ collection: reps });
+    const root = vi.spyOn(db, 'collection').mockReturnValue({ doc } as unknown as ReturnType<typeof db.collection>);
+    try {
+      expect(await loadStationResults('demo')).toEqual([row('receivePass')]);
+      expect(root).toHaveBeenCalledWith('players');
+      expect(doc).toHaveBeenCalledWith('demo');
+      expect(reps).toHaveBeenCalledWith('reps');
+      expect(where).toHaveBeenCalledWith('stationType', 'in', ['technique', 'ballMastery']);
+      expect(get).toHaveBeenCalledWith({ source: 'server' });
+    } finally { root.mockRestore(); }
+  });
+});
+
+describe('Technique station playback', () => {
+  const rep = row('receiveTurn');
+  const joints = Array.from({ length: 17 }, (_, index) => [index / 10, 0, 1]);
+  const data = {
+    schemaVersion: 1, sourceTakeId: 'take', drillType: rep.drill, window: [1, 2],
+    pose: [{ t: 1, joints, segment: 0 }, { t: 2, joints, segment: 1 }],
+    points: [{ t: 1, position: [0, 0, .11], observed: true }, { t: 1.5, position: [1, 0, .11], observed: false }],
+    motion: [{ t: 1, speed: 2.75 }], touches: [{ t: 1, distanceCm: 28 }, { t: 2 }], phases: [],
+  };
+  it('maps the 17 landmarks, shows live speed, and leaves ball and body gaps blank', () => {
+    const result = stationReplay(data, rep)!;
+    const s = result.replay!.sequence;
+    expect(s.frames[0][11]).toEqual([.1, -.8]);
+    expect(s.frames[0][32]).toEqual([1.6, -.8]);
+    expect(s.frames[30].every(point => point === null)).toBe(true);
+    expect(s.ball![0]).toBeTruthy();
+    expect(s.ball![30]).toBeTruthy();
+    expect(s.ball![20]).toBeNull();
+    expect(displayedReplay(result, true)?.sequence.ball?.[30]).toBeNull();
+    expect(displayedReplay(result, true)?.sequence.ball?.[0]).toBeTruthy();
+    expect(s.phases?.map(phase => phase.title)).toEqual(['2.8 m/s', 'Speed unavailable']);
+    expect(result.distances).toEqual(['28.0 cm', '—']);
+  });
+  it('requires explicit local approval and aligns shot pose and ball without changing the source', () => {
+    const shot = row('finishPass');
+    const player = stationReplay({ ...data, drillType: shot.drill, touches: [{ t: 1.25, kind: 'strike', side: 'left', ball: [2, 0, 0] }] }, shot)!;
+    const fixture = { ...data, drillType: shot.drill, approvedTrial: true, sourceTakeId: 'trial',
+      touches: [{ t: 1.5, kind: 'shot', side: 'right', ball: [1, 0, 0] }] };
+    expect(localTrial({ ...fixture, approvedTrial: false }, shot)).toBeNull();
+    expect(localTrial(fixture, rep)).toBeNull();
+    expect(trialShadow(player, localTrial({ ...fixture, touches: [] }, shot)!, false)).toBeNull();
+    const trial = localTrial(fixture, shot)!;
+    const shadow = trialShadow(player, trial, false)!;
+    expect(shadow.frameFor(15)).toBe(30);
+    expect(shadow.frameFor(60)).toBeNull();
+    expect(shadow.sequence.frames[0][0]?.[0]).toBe(3);
+    expect(shadow.sequence.ball![30]?.x).toBe(2);
+    expect(trial.replay?.sequence.ball![30]?.x).toBe(1);
+  });
+
+  it('validates replay identity, duration and the downloaded bytes', async () => {
+    for (const patch of [{ schemaVersion: 2 }, { sourceTakeId: 'other' }, { drillType: 'finishPass' },
+      { window: [3, 1] }, { window: [0, 1e9] }, { motion: null }]) expect(stationReplay({ ...data, ...patch }, rep)).toBeNull();
+    const bytes = new TextEncoder().encode(JSON.stringify(data)).buffer;
+    const sha256 = Buffer.from(await crypto.subtle.digest('SHA-256', bytes)).toString('hex');
+    expect(await checkedReplay(bytes, rep)).toBeNull();
+    expect((await checkedReplay(bytes, { ...rep, replay: { path: rep.replay!.path, sha256 } }))?.replay).toBeTruthy();
+  });
+});

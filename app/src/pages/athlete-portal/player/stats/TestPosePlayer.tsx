@@ -23,7 +23,7 @@ type StageProps = { replay: RepReplay; shadow: PoseShadow | null; reference: Pos
  * shadow for the runs, the average as a reference line for the jumps. Plays when on screen (paused
  * under reduced motion), loops, and scrubs; a vertical jump pauses a second at full height.
  */
-function RepStage({ replay, shadow, reference, hold, label }: StageProps) {
+export function RepStage({ replay, shadow, reference, hold, label }: StageProps) {
   const canvas = useRef<HTMLCanvasElement>(null), playButton = useRef<HTMLButtonElement>(null), playIcon = useRef<HTMLSpanElement>(null);
   const scrubber = useRef<HTMLInputElement>(null), timer = useRef<HTMLElement>(null), phaseChip = useRef<HTMLSpanElement>(null);
   const controller = useRef<PoseDemoController | null>(null), shadowRef = useRef(shadow);
