@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hipGap, parsePass, parseTrial, passFrame, timeComparison } from './pass-scene';
+import { hipGap, liveTouches, parseSolo, parseTrial, passFrame, timeComparison } from './pass-scene';
 
 const row = {
   id: 2, drill: 'Pass', stats: { zoneSeconds: 1.83226, speed: 9.34948 },
@@ -11,7 +11,7 @@ const row = {
 
 describe('Technique Lab sample pass', () => {
   it('uses camera A timestamps, converts joints once and keeps ball and gate in meters', () => {
-    const pass = parsePass(JSON.stringify(row))!;
+    const pass = parseSolo(JSON.stringify(row))!;
     expect(pass).toMatchObject({ title: 'Solo replay', time: '1.83 s', speed: '9.35 m/s', side: 'Right gate', clearance: '0.35 m' });
     const middle = passFrame(pass.track!, pass.track!.audit);
     expect(middle.joints![7][0]).toBeCloseTo(.75);
@@ -21,7 +21,7 @@ describe('Technique Lab sample pass', () => {
   });
 
   it('hides the ball across breaks while retaining the score and valid endpoints', () => {
-    const track = parsePass(JSON.stringify(row))!.track!;
+    const track = parseSolo(JSON.stringify(row))!.track!;
     track.ball[1].gap = true;
     expect(passFrame(track, 1).position).toBeNull();
     expect(passFrame(track, 2).position).toEqual([1,1,.11]);
@@ -34,10 +34,10 @@ describe('Technique Lab sample pass', () => {
   });
 
   it('preserves results without tracks and rejects unrelated sessions', () => {
-    expect(parsePass(JSON.stringify({ ...row, ball: [], stats: { speed: 0 } })))
+    expect(parseSolo(JSON.stringify({ ...row, ball: [], stats: { speed: 0 } })))
       .toMatchObject({ time: '—', speed: '0.00 m/s', track: null });
-    expect(parsePass(JSON.stringify({ ...row, id: 3 }))).toBeNull();
-    expect(parsePass(JSON.stringify({ rep: 2, drill: 'Pass', value: .99 }))).toBeNull();
+    expect(parseSolo(JSON.stringify({ ...row, id: 3 }))).toBeNull();
+    expect(parseSolo(JSON.stringify({ rep: 2, drill: 'Pass', value: .99 }))).toBeNull();
   });
 });
 
@@ -90,10 +90,80 @@ describe('Trial pass comparison', () => {
 
   it('derives estimated splits only from an unambiguous original impact', () => {
     const impact = [.21,0,[0,0,.11],'paired','possible impact',1,0];
-    const original = (ball: unknown[]) => parsePass(JSON.stringify({ ...row, cross: { ...row.cross, t: .56 }, ball }))!;
+    const original = (ball: unknown[]) => parseSolo(JSON.stringify({ ...row, cross: { ...row.cross, t: .56 }, ball }))!;
     expect(original([impact]).metrics.flight).toBeCloseTo(.35);
     expect(original([impact]).metrics.control).toBeCloseTo(1.48226);
     expect(original([impact, impact]).metrics.control).toBeUndefined();
     expect(original([]).metrics.flight).toBeUndefined();
+  });
+});
+
+describe('Dribbling samples', () => {
+  const trial = (rep: number, anchor: number, value: number, touches: number[]) => ({
+    drill: 'Dribble', rep, ref: 10, mark: 'Entry', anchor, duration: 8, courseOK: true,
+    middleSplit: rep === 11 ? 1.93 : 1.58, turnSplit: rep === 11 ? 2.37 : 2.42,
+    finish: anchor + value, value, outerX: 1.08, turnClearance: .22, cross: [1.08,4,.11],
+    touchTimes: touches.map(t => t + anchor), touchCount: touches.length,
+    pose: [[anchor, Array.from({ length: 17 }, () => [.25,0,1]), 0]],
+    points: [[anchor,0,.25,0,.11,0]],
+  });
+  const athlete = trial(11, 2, 3.31, [.125,.5,1.25,1.75,2.1,3]);
+  const reference = JSON.stringify(trial(10, 2.5, 3.26, [.004,.75,1.25,1.75,2.1,2.5,3]));
+  const course = {
+    standing: true, start: { t: .5 }, middle: { t: 3.49 }, outer: { t: 5.08 }, finish: { t: 6.73 },
+    touches: [.5,1,2,3,3.25,4,6],
+  };
+  const standing = {
+    ...row, drill: 'Dribble', id: 'lap', cross: null, stats: { course, touches: 7 },
+    stamps: Array.from({ length: 9 }, (_, t) => [null,null,t,null]),
+    ball: [row.ball[0], [7,0,[1,1,.11],'observed','',null,1]],
+  };
+
+  it('aligns the ghost at entry and keeps independent splits, finishes and touch counts on rewind', () => {
+    const rep = parseTrial(JSON.stringify(athlete), reference, 'Dribble')!;
+    const lap = rep.lap!, track = rep.track!, d1 = rep.reference!, ghost = d1.lap!;
+    expect(track.times[track.audit]).toBe(lap.start);
+    expect(ghost.start).toBe(lap.start);
+    expect(d1.mirrored).toBe(false);
+    expect(passFrame(d1.track, track.audit).position).toEqual([.25,0,.11]);
+    expect(track.times).toEqual(expect.arrayContaining([lap.middle, lap.outer, lap.finish]));
+    expect(lap.middle - lap.start).toBeCloseTo(1.93);
+    expect(lap.outer - lap.start).toBeCloseTo(2.37);
+    expect(ghost.middle - lap.start).toBeCloseTo(1.58);
+    expect(ghost.outer - lap.start).toBeCloseTo(2.42);
+    expect(rep.metrics.time).toBeCloseTo(3.31);
+    expect(d1.metrics.time).toBeCloseTo(3.26);
+    expect(rep.metrics.clearance).toBe(.22);
+    expect(timeComparison(rep.metrics.time, d1.metrics.time, true)).toBe('0.05 s slower on the lap');
+    expect(liveTouches(lap, lap.start)).toBe('0 / 6');
+    expect(liveTouches(ghost, lap.start + .005)).toBe('1 / 7');
+    expect(liveTouches(lap, lap.start + .125)).toBe('1 / 6');
+    expect(liveTouches(lap, lap.finish)).toBe('6 / 6');
+    expect(liveTouches(ghost, lap.finish)).toBe('7 / 7');
+    expect(liveTouches(lap, lap.middle)).toBe('4 / 6');
+  });
+
+  it('keeps the standing start on the single-camera clock and hides gaps in ball tracking', () => {
+    const rep = parseSolo(JSON.stringify(standing), 'Dribble')!;
+    const lap = rep.lap!, track = rep.track!;
+    expect(rep).not.toHaveProperty('reference');
+    expect(rep.metrics.time).toBeCloseTo(6.23);
+    expect(track.times[track.audit]).toBe(0);
+    expect(track.times).toEqual(expect.arrayContaining([3.49, 5.08, 6.73]));
+    expect(passFrame(track, track.times.indexOf(lap.middle)).position).toBeNull();
+    expect(liveTouches(lap, 0)).toBe('0 / 7');
+    expect(liveTouches(lap, lap.start)).toBe('1 / 7');
+    expect(liveTouches(lap, lap.finish)).toBe('7 / 7');
+    expect(liveTouches(lap, lap.middle)).toBe('5 / 7');
+  });
+
+  it('rejects out-of-order gates and distinguishes missing touch data from zero touches', () => {
+    const compare = (changes: Partial<typeof athlete>) =>
+      parseTrial(JSON.stringify({ ...athlete, ...changes }), reference, 'Dribble');
+    expect(parseSolo(JSON.stringify(standing))).toBeNull();
+    expect(parseTrial(JSON.stringify(athlete), reference)).toBeNull();
+    expect(compare({ turnSplit: 1 })).toBeNull();
+    expect(liveTouches(compare({ touchCount: 7 })!.lap!, 6)).toBe('—');
+    expect(liveTouches(compare({ touchCount: 0, touchTimes: [] })!.lap!, 6)).toBe('0 / 0');
   });
 });

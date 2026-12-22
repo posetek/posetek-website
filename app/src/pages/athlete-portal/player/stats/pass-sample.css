@@ -28,7 +28,7 @@
   .pass-metrics :is(th, td) { text-align: right; font-weight: 500; padding: 5px 0 5px 4px; white-space: nowrap; }
   .pass-metrics th:first-child { padding-left: 0; text-align: left; white-space: normal; }
   .pass-metrics thead { font-size: .92em; color: var(--v4-secondary); }
-  .pass-metrics tbody tr:first-child > * { font-weight: 700; color: var(--v4-accent); }
+  .pass-metrics tbody:not(.run-rows) tr:first-child > *, .pass-metrics .run-rows tr:nth-child(3) > * { font-weight: 700; color: var(--v4-accent); }
   .pass-metrics tr > :nth-child(3) { color: #c5a2ff; }
   .pass-result { padding: 8px 0; }
   .pass-result strong { display: block; font-size: 28px; color: var(--v4-accent); }
@@ -40,6 +40,15 @@
   .pass-metrics summary { font-size: 14px; font-weight: 600; padding: 12px 0; cursor: pointer; }
   .pass-metrics summary::marker { color: var(--v4-accent); }
   .pass-metrics details > small { margin: 0 0 8px; }
+  .run-live, .run-splits { display: flex; align-items: center; gap: 6px; font-size: clamp(12px, 3.8cqi, 14px); font-variant-numeric: tabular-nums; }
+  .run-live > :first-child { color: var(--v4-secondary); }
+  .run-live > :last-child { margin-left: auto; }
+  .run-reference { color: #c5a2ff; }
+  .run-splits button { flex: 1; padding: 7px 2px; border: none; border-radius: 10px; font: inherit; font-weight: 700; color: white; background: #ffffff0e; cursor: pointer; }
+  .run-splits button[data-reached="true"] { color: var(--v4-accent); background: #ffffff1e; }
+  .run-splits button:hover { background: #ffffff2b; }
+  .run-splits small { margin-bottom: 2px; font-size: clamp(10px, 3.4cqi, 12px); }
+  .run-gap { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); padding: 5px 9px; color: white; background: #000b; font-size: 12px; border-radius: 20px; white-space: nowrap; pointer-events: none; }
   @container (min-width: 780px) {
     .pass-detail { grid-template-columns: minmax(0, 1.3fr) minmax(360px, 1fr); }
     .pass-detail .stats-stage { aspect-ratio: 1.3; }

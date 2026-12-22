@@ -3,8 +3,11 @@ type Point = [number, number, number];
 type Pose = { t: number; joints: Point[]; segment: number; planted: number[] };
 type Ball = { t: number; point: Point; segment: number; gap: boolean };
 export type PassTrack = { times: number[]; audit: number; pose: Pose[]; ball: Ball[]; gate: Point | null; trial?: boolean };
+type Drill = 'Pass' | 'Dribble';
+type Checkpoint = { t: number };
+export type Lap = { start: number; middle: number; outer: number; finish: number; touches?: number[] };
 type Measurements = { time?: number; control?: number; flight?: number; speed?: number; clearance?: number };
-type Result = { track: PassTrack | null; side: string; metrics: Measurements; manual?: string };
+type Result = { track: PassTrack | null; side: string; metrics: Measurements; lap?: Lap; manual?: string };
 export type PassSampleData = Result & {
   title: string; time: string; reference?: Result & { track: PassTrack; mirrored: boolean; mean: number | null };
 };
@@ -12,17 +15,44 @@ export type PassSampleData = Result & {
 const point = (v: unknown): v is Point => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite);
 export const value = (n: unknown, unit: string) => typeof n === 'number' && Number.isFinite(n) ? n.toFixed(2) + ' ' + unit : '—';
 
-export function parsePass(json: string) {
+function readLap(start: number, middle: number, outer: number, finish: number, times?: number[], count?: number): Lap | undefined {
+  if (![start, middle, outer, finish].every(Number.isFinite) || !(start < middle && middle < outer && outer < finish)) return;
+  const touches = Array.isArray(times) && times.length === count &&
+    times.every((t, i) => Number.isFinite(t) && (!i || times[i-1] < t)) ? times : undefined;
+  return { start, middle, outer, finish, touches };
+}
+
+export function liveTouches(lap: Lap, time: number) {
+  if (!lap.touches) return '—';
+  return lap.touches.filter(t => t <= time).length + ' / ' + lap.touches.length;
+}
+
+// Replace the next sample with the checkpoint so a jump shows the exact lap time.
+function applySplits(times: number[], lap: Lap) {
+  for (const mark of [lap.middle, lap.outer, lap.finish]) {
+    const i = times.findIndex(t => t >= mark);
+    if (i >= 0) times[i] = mark;
+  }
+}
+
+export function parseSolo(json: string, drill: Drill = 'Pass') {
   let rep: {
-    id: number; drill: string; stats: { zoneSeconds?: number; speed?: number };
+    id: number | string; drill: string; stats: { zoneSeconds?: number; speed?: number; touches?: number;
+      course?: { standing: boolean; start: Checkpoint; middle: Checkpoint; outer: Checkpoint; finish: Checkpoint; touches?: number[] } };
     cross?: { t: number; position: Point; label: string; margin: number };
     stamps: number[][]; pose: unknown[]; ball: unknown[]; audit: number;
   };
   try { rep = JSON.parse(json); } catch { return null; }
-  if (rep?.id !== 2 || rep.drill !== 'Pass' || !rep.stats) return null;
-  const time = value(rep.stats.zoneSeconds, 's'), speed = value(rep.stats.speed, 'm/s');
+  const standing = drill === 'Dribble';
+  if (rep?.drill !== drill || rep.id !== (standing ? 'lap' : 2) || !rep.stats) return null;
+  const course = rep.stats.course;
+  const lap = standing && course?.standing === true ? readLap(course.start?.t, course.middle?.t, course.outer?.t,
+    course.finish?.t, course.touches, rep.stats.touches) : undefined;
+  if (standing && !lap) return null;
+  const total = lap ? lap.finish - lap.start : rep.stats.zoneSeconds;
+  const time = value(total, 's'), speed = value(rep.stats.speed, 'm/s');
   const gate = point(rep.cross?.position) ? rep.cross.position : null;
-  const side = typeof rep.cross?.label === 'string' ? rep.cross.label : 'Gate';
+  const side = standing ? 'Standing start' : typeof rep.cross?.label === 'string' ? rep.cross.label : 'Gate';
   const clearance = value(rep.cross?.margin, 'm');
   function readTrack(): PassTrack | null {
     if (!Array.isArray(rep.stamps) || !Array.isArray(rep.pose) || !Array.isArray(rep.ball)) return null;
@@ -43,34 +73,47 @@ export function parsePass(json: string) {
       ball.push({ t: row[0], segment: row[1], point: row[2], gap: !!row[6] });
     }
     if (!pose.length || !ball.length) return null;
-    const audit = Number.isInteger(rep.audit) && times[rep.audit] !== undefined ? rep.audit : 0;
-    return { times, audit, pose, ball, gate };
+    if (lap) applySplits(times, lap);
+    const audit = !lap && Number.isInteger(rep.audit) && times[rep.audit] !== undefined ? rep.audit : 0;
+    return { times, audit, pose, ball, gate, trial: false };
   }
-  const end = rep.cross?.t, total = rep.stats.zoneSeconds;
+  const end = rep.cross?.t;
   const impacts = Array.isArray(rep.ball) ? rep.ball.flatMap(row =>
     Array.isArray(row) && row[4] === 'possible impact' && Number.isFinite(row[0])
       && end != null && total != null && row[0] > end - total && row[0] < end ? [row[0] as number] : []) : [];
   const flight = end != null && impacts.length === 1 ? end - impacts[0] : undefined;
   const metrics = { time: total, speed: rep.stats.speed, clearance: rep.cross?.margin, flight,
     control: total != null && flight != null ? total - flight : undefined };
-  return { title: 'Solo replay', time, speed, side, clearance, metrics, track: readTrack() };
+  return { title: 'Solo replay', time, speed, side, clearance, metrics, lap, track: readTrack() };
 }
 
 // Field trial coordinates are already meters. Only the reference moves onto the selected clock.
-function trialPass(json: string, id: 2 | 3, athlete?: { anchor: number; side: string; track: PassTrack | null }) {
+function readTrial(json: string, id: 2 | 3 | 10 | 11, athlete?: { anchor: number; side: string; track: PassTrack | null }) {
   let rep: {
     drill: string; rep: number; ref: number; anchor: number; duration: number; gateX: number;
     value?: number; control?: number; flight?: number; speed?: number; clearance?: number;
+    courseOK?: boolean; mark?: string; middleSplit: number; turnSplit: number; finish: number; outerX: number;
+    turnClearance?: number; touchTimes?: number[]; touchCount?: number;
     pose: unknown[]; points: unknown[]; cross: Point;
   };
   try { rep = JSON.parse(json); } catch { return null; }
-  if (rep?.drill !== 'Pass' || rep.rep !== id || rep.ref !== 2) return null;
-  const { anchor, duration, gateX } = rep;
+  const run = id === 11 || id === 10;
+  if (rep?.drill !== (run ? 'Dribble' : 'Pass') || rep.rep !== id || rep.ref !== (run ? 10 : 2)) return null;
+  const { anchor, duration } = rep;
+  const gateX = run ? rep.outerX : rep.gateX;
   if (![anchor, duration].every(Number.isFinite) || anchor <= 0 || duration <= anchor || duration >= 60) return null;
   const side = Number.isFinite(gateX) && Math.abs(gateX) > .75 && Math.abs(gateX) < 1.75
     ? gateX < 0 ? 'Left' : 'Right' : 'Unknown';
   const mirrored = !!athlete && athlete.side !== 'Unknown' && side !== 'Unknown' && side !== athlete.side;
-  const offset = (athlete?.anchor ?? anchor) - anchor;
+  const start = athlete?.anchor ?? anchor, offset = start - anchor;
+  let lap: Lap | undefined;
+  if (run) {
+    if (rep.courseOK !== true || rep.mark !== 'Entry' || rep.finish > duration ||
+        ![rep.middleSplit, rep.turnSplit, rep.finish].every(Number.isFinite)) return null;
+    const touches = Array.isArray(rep.touchTimes) ? rep.touchTimes.map(t => Number.isFinite(t) ? t + offset : NaN) : undefined;
+    lap = readLap(start, start + rep.middleSplit, start + rep.turnSplit, rep.finish + offset, touches, rep.touchCount);
+    if (!lap) return null;
+  }
   const transform = ([x,y,z]: Point): Point => [mirrored ? -x : x, y, z];
   const order = [0,2,1,4,3,6,5,8,7,10,9,12,11,14,13,16,15];
   function readTrack(): PassTrack | null {
@@ -89,21 +132,26 @@ function trialPass(json: string, id: 2 | 3, athlete?: { anchor: number; side: st
       if (prev && prev.t >= t) return null;
       ball.push({ t, segment: row[1], point: transform([row[2],row[3],row[4]]), gap: !!prev && t - prev.t > .06 });
     }
-    const audit = athlete?.track?.audit ?? Math.round(anchor * 60), last = Math.round(duration * 60);
-    if (!pose.length || !ball.length || (!athlete && (audit < 1 || audit >= last))) return null;
-    const times = athlete?.track?.times ?? Array.from({ length: last + 1 }, (_, i) => i === 0 ? 0 : i === last ? duration : anchor + (i-audit)/60);
+    if (!pose.length || !ball.length) return null;
+    const end = lap ? Math.min(duration, Math.max(lap.finish, pose.at(-1)!.t, ball.at(-1)!.t) - offset) : duration;
+    const audit = athlete?.track?.audit ?? Math.round(anchor * 60), last = Math.round(end * 60);
+    if (!athlete && (audit < 1 || audit >= last)) return null;
+    const times = athlete?.track?.times ?? Array.from({ length: last + 1 }, (_, i) => i === 0 ? 0 : i === last ? end : anchor + (i-audit)/60);
+    if (lap && !athlete) applySplits(times, lap);
     return { times, audit, pose, ball, gate: point(rep.cross) ? transform(rep.cross) : null, trial: true };
   }
-  const metrics = { time: rep.value, speed: rep.speed, control: rep.control, flight: rep.flight, clearance: rep.clearance };
+  const metrics = lap ? { time: lap.finish - lap.start, clearance: rep.turnClearance } :
+    { time: rep.value, speed: rep.speed, control: rep.control, flight: rep.flight, clearance: rep.clearance };
   // Only these two field trials have reviewed first-touch ranges in the Dec 20 metrics sheet.
-  return { anchor, side, mirrored, metrics, manual: id === 3 ? '0.50–0.58' : '0.68–0.75', track: readTrack() };
+  const manual = id === 3 ? '0.50–0.58' : id === 2 ? '0.68–0.75' : undefined;
+  return { anchor, side, mirrored, metrics, manual, lap, track: readTrack() };
 }
 
-export function parseTrial(selected: string, reference: string): PassSampleData | null {
-  const rep = trialPass(selected, 3);
+export function parseTrial(selected: string, reference: string, drill: Drill = 'Pass'): PassSampleData | null {
+  const rep = readTrial(selected, drill === 'Dribble' ? 11 : 3);
   if (!rep) return null;
   const result: PassSampleData = { ...rep, title: 'Field trial', time: value(rep.metrics.time, 's') };
-  const d1 = trialPass(reference, 2, rep);
+  const d1 = readTrial(reference, drill === 'Dribble' ? 10 : 2, rep);
   const track = rep.track;
   if (track && d1?.track) {
     const gaps: number[] = [];
@@ -119,11 +167,11 @@ export function parseTrial(selected: string, reference: string): PassSampleData 
   return result;
 }
 
-export function timeComparison(time?: number, reference?: number) {
+export function timeComparison(time?: number, reference?: number, lap = false) {
   if (time == null || reference == null || !Number.isFinite(time) || !Number.isFinite(reference)) return null;
   const difference = time - reference;
-  if (Math.abs(difference) < .005) return 'Same time to the gate';
-  return value(Math.abs(difference), 's') + (difference < 0 ? ' faster' : ' slower') + ' to the gate';
+  if (Math.abs(difference) < .005) return lap ? 'Same lap time' : 'Same time to the gate';
+  return value(Math.abs(difference), 's') + (difference < 0 ? ' faster' : ' slower') + (lap ? ' on the lap' : ' to the gate');
 }
 
 export function hipGap(a: Point[] | null, b: Point[] | null) {
@@ -160,7 +208,7 @@ const edges = [[1,2],[1,3],[3,5],[2,4],[4,6],[1,7],[2,8],[7,8],[7,9],[8,10],[9,1
 const field: Point[] = [[-4.8,-3.6,0],[4.8,-3.6,0],[4.8,10,0],[-4.8,10,0]];
 export const follow = { free: false, yaw: 26 * Math.PI / 180, pitch: Math.PI / 6 };
 
-export function drawPass(canvas: HTMLCanvasElement, track: PassTrack, frame: number, camera: typeof follow, reference?: PassTrack) {
+export function drawPass(canvas: HTMLCanvasElement, track: PassTrack, frame: number, camera: typeof follow, reference?: PassTrack, lap?: Lap) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const w = canvas.clientWidth, h = canvas.clientHeight, ratio = Math.min(devicePixelRatio, 2);
@@ -207,11 +255,20 @@ export function drawPass(canvas: HTMLCanvasElement, track: PassTrack, frame: num
   polygon(field, '#173c35', '#568f79');
   for (let x = -4; x <= 4; x++) line([x,-3.6,0],[x,10,0],'#3564547f');
   for (let y = -3; y <= 10; y++) line([-4.8,y,0],[4.8,y,0],'#3564547f');
-  polygon([[-.75,-.75,0],[.75,-.75,0],[.75,.75,0],[-.75,.75,0]], '#29efae20', '#39dbad');
+  const time = track.times[frame];
+  polygon([[-.75,-.75,0],[.75,-.75,0],[.75,.75,0],[-.75,.75,0]], lap && time >= lap.finish ? '#29efae5c' : '#29efae20', '#39dbad');
   ctx.setLineDash([4,5]);
   line([0,-3.6,0],[0,10,0],'#86bfa0'); line([-4.8,4,0],[4.8,4,0],'#97ccbb');
   ctx.setLineDash([]);
-  for (const x of [-1.75,-.75,.75,1.75]) {
+  const gates = [-1.75,-.75,.75,1.75];
+  if (lap) {
+    line([-.75,0,0],[.75,0,0], time >= lap.outer ? '#ffe139' : 'white', 2.5);
+    for (let i = 0; i < 3; i++) {
+      const active = i === 1 ? time < lap.middle : time >= lap.middle && time < lap.outer;
+      line([gates[i],4,0], [gates[i+1],4,0], active ? '#ffe139' : '#39dbad', active ? 3 : 1);
+    }
+  }
+  for (const x of gates) {
     dot([x,4,0], '#70caf8', 3); line([x,4,0],[x,4,.15], '#beeeff', 2);
   }
   const draw = (path: PassTrack, { joints, position, planted, lastBall }: typeof player, purple?: string) => {
