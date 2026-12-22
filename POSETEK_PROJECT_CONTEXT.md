@@ -2,8 +2,11 @@
 
 The [Admin subscriptions handoff](docs/features/ADMIN_PLAYER_SUBSCRIPTIONS.md)
 covers individual complimentary Full access for selected players. Review shows
-plans and expiry dates and offers both actions with affected counts. Paid
-plans stay in Stripe. PoseTek checks linked customers before saving and blocks
+plans, expiry dates and affected counts. New grants default to no expiry or can
+last through a chosen local date. **Existing clients** uses POS-120 / FT-11
+for separate counts-only launch review, no-charge indefinite group grants and
+later group expiry changes. Paid billing stays in Stripe.
+PoseTek checks linked customers before saving and blocks
 the chosen action on a billing conflict or an incomplete check. Integrate the
 pinned Backend first. This candidate leaves the production baseline unchanged.
 

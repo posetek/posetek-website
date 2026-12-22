@@ -1,4 +1,4 @@
-# Complimentary access in PoseTek Admin
+# Player subscriptions and existing clients in PoseTek Admin
 
 Source candidate for the website and the Backend revision in `backend-source.json`.
 Production publication is separate.
@@ -13,8 +13,12 @@ Production publication is separate.
    includes both Free and individually complimentary players on the current
    page. Changing scope clears the selection.
 3. Choose **Review** to see each player’s plan and expiry. The count under
-   each button shows who will change. **Give Full access** grants the Free
-   players immediate complimentary access with no expiry. **Remove** returns
+   each button shows who will change. For **Give Full access**, leave **No expiry**
+   selected or choose **Set expiry date**. Today or a later date is the last
+   day of access for all new grants in this selection. The website saves the
+   end of that day in the administrator’s local time zone. A missing or past
+   date blocks the grant. **Give Full access** affects only Free players.
+   **Remove** ignores the date and returns
    only the individually complimentary players to Free. An action with no
    eligible players is disabled. Neither action creates a charge.
 4. Choosing either action submits only those players and clears the selection.
@@ -24,6 +28,35 @@ The **Plan** column includes monthly or annual billing when recorded. The
 date column distinguishes recurring renewals, trial ends, scheduled expiries
 and club coverage. Dates use the admin’s local time zone. A missing Stripe
 date appears as **Date unavailable**. Indefinite grants display **No expiry**.
+
+## Existing clients at launch
+
+[POS-120 / FT-11](https://linear.app/posetek/issue/POS-120/ft-11-put-existing-clients-on-the-paid-plan)
+covers all eligible existing sign-in accounts across PoseTek. It runs separately
+from player selection and ignores the current search, organization and team.
+
+1. Open **Existing clients → Launch setup → Preview access**. Review the counts
+   for clubs, independent coaches and their players, legacy premium unlocks and
+   other existing clients. The preview shows no names and makes no changes.
+   It also reports clubs to activate, existing groups and live subscriptions
+   skipped. Resolve any missing creation dates first.
+2. The authorized launch operator reviews the dry run before enabling checkout
+   (FT-10 step 2). Checking **I reviewed the counts** enables **Apply access**.
+   The server recomputes the plan, requires the same plan hash, checks linked
+   Stripe customers, and records the launch cutoff. Affected clients receive
+   the paid tier at no charge, with no expiry. This can replace a previously
+   dated individual grant. No Stripe subscription is created.
+3. After applying, preview again to verify the remaining counts. An interrupted
+   run may have saved earlier pages. Review a fresh preview before resuming.
+   Once completed, reruns at the same cutoff leave newer accounts out.
+
+**Existing clients → Group plans** lists existing groups and their account counts.
+Choose a group, check its current expiry, choose **No expiry**, **Set expiry date**
+or **End now**, then **Review group → Update group**. For a club this updates
+club coverage too. The server rejects an outdated review or unresolved billing.
+New club or coach joiners inherit active coverage under FT-11. Group membership
+continues to protect the account from trial cleanup even after the plan ends.
+Moving groups to Stripe is a later step outside this control.
 
 ## Paid plans and safety
 
@@ -35,7 +68,7 @@ Only customer links recorded for the player’s access account or checkout
 are checked. PoseTek does not match Stripe customers by email. Older waitlist
 subscriptions and one-time premium purchases remain separate.
 
-The two admin callables require a current verified administrator. The website
+The two individual player callables require a current verified administrator. The website
 requests status for visible player IDs from `getAdminPlayerSubscriptions`.
 Only individual Free and complimentary accounts with a unique player login and
 matching roster assignment can be selected. Paid and trial plans, open billing
@@ -74,12 +107,13 @@ covers server tests, release scope and Stripe configuration.
 ## Release order
 
 Review and integrate the [companion Backend PR](https://github.com/posetek/posetek-backend/pull/327)
-first. Qualify and release the two
-callables and updated individual grant writer with the existing Stripe server
+first. Qualify the individual callables, updated grant writer, `listGroupPlans`,
+`setGroupPlan` and `planExistingClients` with the existing Stripe server
 configuration. Verify with synthetic accounts and Stripe test mode before a
 separately approved website release. Preserve the production baseline and
 keep `[skip netlify]` on source integration. No rules, indexes, native app,
-gateway or production changes accompany this source work.
+gateway or production changes accompany this source work. Neither a deployment
+nor opening Subscriptions runs the launch migration.
 
 To roll back, restore the previous website artifact before retiring the
 callables. Existing confirmed grants persist. Review them individually before

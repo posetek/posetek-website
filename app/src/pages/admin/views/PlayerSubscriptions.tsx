@@ -2,9 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { auth } from "../../../lib/firebase";
 import type { PlayerRow } from "../lib/accounts";
 import { directoryPage, directoryPlayers } from "../lib/adminDirectory";
-import { canChangeAccess, eligibleFor, inCurrentRoster, loadSubscriptions, MAX_SUBSCRIPTION_SELECTION, subscriptionDate, subscriptionError, subscriptionLabel,
+import { canChangeAccess, durationLabel, eligibleFor, expiryValue, type Expiry, inCurrentRoster, loadSubscriptions, MAX_SUBSCRIPTION_SELECTION, subscriptionDate, subscriptionError, subscriptionLabel,
   updateSubscriptions, type AccessAction, type PlayerSubscription } from "../lib/playerSubscriptions";
 import { useAccountLoad } from "../lib/useAccountLoad";
+import AccessExpiry from "./AccessExpiry";
+import ExistingClients from "./ExistingClients";
 import AdminModal from "./AdminModal";
 import "./player-subscriptions.scss";
 
@@ -31,6 +33,33 @@ function PlanHeadings() {
   </div>;
 }
 
+function ReviewActions({ grantCount, removeCount, saving, save }: {
+  grantCount: number; removeCount: number; saving: AccessAction | null;
+  save(action: AccessAction, untilMillis?: number): Promise<void>;
+}) {
+  // Each review starts fresh. An empty date must never submit an indefinite grant.
+  const [expiry, setExpiry] = useState<Expiry>({ mode: "open", date: "" });
+  const untilMillis = expiryValue(expiry);
+  const invalid = untilMillis === null;
+  const busy = saving !== null;
+
+  return <>
+    {grantCount > 0 && <AccessExpiry value={expiry} onChange={setExpiry} disabled={busy} />}
+    <div className="subscription-actions">
+      <div>
+        <button className="primary-cta" aria-describedby="subscription-grant-note" disabled={busy || !grantCount || invalid}
+          onClick={() => { if (!invalid) void save("grant", untilMillis); }}>{saving === "grant" ? "Saving…" : "Give Full access"}</button>
+        <small id="subscription-grant-note">{grantCount ? playerCount(grantCount) + " on Free · " + durationLabel(untilMillis) : "No Free players selected"}</small>
+      </div>
+      <div>
+        <button className="quiet-button subscription-remove" aria-describedby="subscription-remove-note" disabled={busy || !removeCount}
+          onClick={() => void save("remove")}>{saving === "remove" ? "Saving…" : "Remove"}</button>
+        <small id="subscription-remove-note">{removeCount ? "Return " + playerCount(removeCount) + " to Free" : "No complimentary access selected"}</small>
+      </div>
+    </div>
+  </>;
+}
+
 export default function PlayerSubscriptions({ players, teams, scope, initialSearch, lookupControls }: {
   players: PlayerRow[]; teams?: { id: string; name: string }[]; scope?: string; initialSearch: string; lookupControls?: ReactNode;
 }) {
@@ -39,6 +68,7 @@ export default function PlayerSubscriptions({ players, teams, scope, initialSear
   const [filter, setFilter] = useState(initialSearch);
   const [pageNumber, setPage] = useState(1);
   const [selection, setSelection] = useState<Choice[]>([]);
+  const [existing, setExisting] = useState(false);
   const [review, setReview] = useState(false);
   const [saving, setSaving] = useState<AccessAction | null>(null);
   const busy = saving !== null;
@@ -93,14 +123,15 @@ export default function PlayerSubscriptions({ players, teams, scope, initialSear
     setError("");
   }
 
-  async function save(action: AccessAction) {
+  async function save(action: AccessAction, untilMillis?: number) {
     const affected = targets[action];
     if (!affected.length || inFlight.current || !adminUid || adminUid !== auth.currentUser?.uid) return;
     inFlight.current = true;
     setSaving(action);
     try {
-      await updateSubscriptions(action, affected.map(row => row.access), adminUid);
-      setNotice((action === "grant" ? "Gave Full access to " : "Removed complimentary access for ") + playerCount(affected.length) + ".");
+      await updateSubscriptions(action, affected.map(row => row.access), adminUid, untilMillis);
+      const through = untilMillis === undefined ? "" : " through " + new Date(untilMillis).toLocaleDateString("en-US", { dateStyle: "medium" });
+      setNotice((action === "grant" ? "Gave Full access to " : "Removed complimentary access for ") + playerCount(affected.length) + through + ".");
     } catch (cause) {
       setError(subscriptionError(cause, affected));
     } finally {
@@ -113,6 +144,14 @@ export default function PlayerSubscriptions({ players, teams, scope, initialSear
     }
   }
 
+  function closeExisting(message: string, failed = false) {
+    setExisting(false);
+    select([]);
+    if (failed) setError(message);
+    else setNotice(message);
+    refresh();
+  }
+
   return <section className="player-subscriptions ph-no-capture" data-clarity-mask="true" aria-label="Player subscriptions">
     <h2>{scope || "Player subscriptions"}</h2>
     <p className="admin-note">Select players, then choose Review to give or remove complimentary access.{" "}
@@ -123,7 +162,10 @@ export default function PlayerSubscriptions({ players, teams, scope, initialSear
       <label className="directory-search">Find a player
         <input type="search" placeholder="Name or email" value={search} onChange={event => setSearch(event.target.value)} />
       </label>
+      <button type="button" className="quiet-button" disabled={busy} onClick={() => setExisting(true)}>Existing clients</button>
     </div>
+    {existing && adminUid && <ExistingClients adminUid={adminUid} onClose={() => setExisting(false)}
+      onSaved={closeExisting} onError={message => closeExisting(message, true)} />}
     {(notice || error) && <p ref={result} tabIndex={-1} role={error ? "alert" : "status"} className={error ? "form-message" : "directory-notice"}>{error || notice}</p>}
     <div className="subscription-selection">
       <label>
@@ -162,18 +204,7 @@ export default function PlayerSubscriptions({ players, teams, scope, initialSear
       <ul className="subscription-review" tabIndex={0} aria-label="Selected players">{selection.map(row => <li key={row.access.playerId}>
         <PlayerName {...row} /><PlanDetails row={row.access} />
       </li>)}</ul>
-      <div className="subscription-actions">
-        <div>
-          <button className="primary-cta" aria-describedby="subscription-grant-note" disabled={busy || !targets.grant.length}
-            onClick={() => void save("grant")}>{saving === "grant" ? "Saving…" : "Give Full access"}</button>
-          <small id="subscription-grant-note">{targets.grant.length ? playerCount(targets.grant.length) + " on Free · No expiry" : "No Free players selected"}</small>
-        </div>
-        <div>
-          <button className="quiet-button subscription-remove" aria-describedby="subscription-remove-note" disabled={busy || !targets.remove.length}
-            onClick={() => void save("remove")}>{saving === "remove" ? "Saving…" : "Remove"}</button>
-          <small id="subscription-remove-note">{targets.remove.length ? "Return " + playerCount(targets.remove.length) + " to Free" : "No complimentary access selected"}</small>
-        </div>
-      </div>
+      <ReviewActions grantCount={targets.grant.length} removeCount={targets.remove.length} saving={saving} save={save} />
       <button className="directory-text-button subscription-cancel" disabled={busy} onClick={() => setReview(false)}>Cancel</button>
     </AdminModal>}
   </section>;

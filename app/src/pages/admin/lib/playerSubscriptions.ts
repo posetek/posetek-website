@@ -1,8 +1,40 @@
 import { auth, cloud } from "../../../lib/firebase";
+import { localDayString } from "../../../lib/contracts/planV3";
 import { authErrorCode } from "../../landing/account-entry";
 
 export const MAX_SUBSCRIPTION_SELECTION = 20;
 export type AccessAction = "grant" | "remove";
+
+// The access service reserves this instant for grants with no end date.
+export const NO_END_MILLIS = Date.UTC(2100, 0, 1);
+const validGrantEnd = (value: number, now: number) => Number.isSafeInteger(value) && value > now && value < NO_END_MILLIS;
+
+export function grantDateBounds(today = new Date()) {
+  const lastDay = new Date(NO_END_MILLIS);
+  lastDay.setHours(0, 0, 0, -1);
+  return { min: localDayString(today, null), max: localDayString(lastDay, null) };
+}
+
+// Parse a calendar date in the admin's time zone. Adding 24 hours to midnight
+// can land on a different day when daylight saving time changes.
+export function grantExpiryMillis(date: string, now = Date.now()): number | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  const end = new Date(date + "T23:59:59.999");
+  return validGrantEnd(end.getTime(), now) && localDayString(end, null) === date ? end.getTime() : null;
+}
+
+export type Expiry = { mode: "open" | "dated" | "end"; date: string };
+
+export function expiryValue({ mode, date }: Expiry) {
+  if (mode === "end") return 0;
+  return mode === "dated" ? grantExpiryMillis(date) : undefined;
+}
+
+export function durationLabel(until: number | null | undefined) {
+  if (until === 0) return "End now";
+  if (until === undefined) return "No expiry";
+  return until === null ? "Choose a date" : "Through " + new Date(until).toLocaleDateString("en-US", { dateStyle: "medium" });
+}
 
 const descriptions = {
   free: "Free", complimentary: "Complimentary", active: "Paid", trialing: "Trial",
@@ -34,7 +66,7 @@ export function subscriptionLabel({ status, tier, planInterval }: PlayerSubscrip
 export function subscriptionDate({ status, untilMillis }: PlayerSubscription) {
   if (status === "unlinked" || status === "unavailable") return "—";
   if (untilMillis === null) {
-    if (status === "free" || status === "complimentary" || status === "group") return "No expiry";
+    if (status === "free" || status === "complimentary" || status === "group" || status === "club") return "No expiry";
     return "Date unavailable";
   }
   const date = new Date(untilMillis).toLocaleDateString("en-US", { dateStyle: "medium" });
@@ -43,7 +75,7 @@ export function subscriptionDate({ status, untilMillis }: PlayerSubscription) {
     case "trialing": return "Trial ends " + date;
     case "past_due": return "Period end " + date;
     case "club": return "Paid through " + date;
-    case "group_expired": return "Expired " + date;
+    case "group_expired": return untilMillis === 0 ? "Ended" : "Expired " + date;
     default: return "Expires " + date;
   }
 }
@@ -96,6 +128,7 @@ export function readSubscriptions(data: unknown, ids: string[], action?: AccessA
 
 export function subscriptionError(cause: unknown, selected?: { name: string; access: PlayerSubscription }[]) {
   const details = (cause as { details?: { reason?: unknown; playerId?: unknown } } | null)?.details;
+  if (details?.reason === "invalid-expiry") return "Choose a valid expiry date or No expiry. No changes were made.";
   if (details?.reason === "stripe-billing") {
     const player = selected?.find(row => row.access.playerId === details.playerId);
     return "Stripe found a subscription or open checkout for " + (player?.name || "a selected player") + ". No changes were made.";
@@ -123,12 +156,20 @@ export async function loadSubscriptions(playerIds: string[]) {
   }
 }
 
-export async function updateSubscriptions(action: AccessAction, rows: PlayerSubscription[], adminUid: string) {
+export async function updateSubscriptions(action: AccessAction, rows: PlayerSubscription[], adminUid: string, untilMillis?: number) {
   const ids = rows.map(row => row.playerId);
   if (!adminUid || adminUid !== auth.currentUser?.uid || !rows.length || rows.length > MAX_SUBSCRIPTION_SELECTION
     || new Set(ids).size !== ids.length || !rows.every(row => eligibleFor(action, row))) throw new Error("Invalid selection.");
+  if (untilMillis !== undefined && (action !== "grant" || !validGrantEnd(untilMillis, Date.now()))) {
+    throw Object.assign(new Error("Invalid expiry."), { details: { reason: "invalid-expiry" } });
+  }
   const players = rows.map(({ playerId, revision }) => ({ playerId, revision }));
-  const { data } = await cloud.httpsCallable("updateAdminPlayerSubscriptions")({ action, players });
+  const request = untilMillis === undefined ? { action, players } : { action, players, untilMillis };
+  const { data } = await cloud.httpsCallable("updateAdminPlayerSubscriptions")(request);
   if (adminUid !== auth.currentUser?.uid) throw new Error("Account changed.");
-  return readSubscriptions(data, ids, action);
+  const updated = readSubscriptions(data, ids, action);
+  for (const row of updated.values()) {
+    if (row.untilMillis !== (untilMillis ?? null)) throw new Error("Unexpected subscription expiry.");
+  }
+  return updated;
 }

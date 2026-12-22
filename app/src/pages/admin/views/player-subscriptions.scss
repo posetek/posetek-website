@@ -68,7 +68,22 @@
     }
     .subscription-headings::before { content: none; }
   }
-  .subscription-review { max-height: 38dvh; overflow-y: auto; }
+  .subscription-review { max-height: clamp(132px, 100dvh - 490px, 38dvh); overflow-y: auto; }
+  .subscription-expiry {
+    margin: 16px 0 0;
+    min-width: 0;
+    border: 0;
+    padding: 0;
+    font-size: 13px;
+    legend { padding: 0; font-weight: 800; margin-bottom: 4px; }
+    > div, label { display: flex; align-items: center; }
+    > div { gap: 4px 22px; flex-wrap: wrap; }
+    label { gap: 8px; min-height: 44px; margin: 0; color: var(--text-primary); cursor: pointer; }
+    input[type=radio] { width: 17px; height: 17px; margin: 0; accent-color: var(--accent); }
+    input[type=date] { width: min(100%, 184px); min-width: 0; margin-left: auto; padding: 8px 10px; }
+    small { display: block; margin-top: 6px; font-size: 12px; color: var(--text-muted); }
+    &:has([aria-invalid=true]) small { color: #922821; }
+  }
   .subscription-actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -81,8 +96,39 @@
     small { display: block; margin-top: 7px; font-size: 12px; line-height: 1.5; color: var(--text-muted); text-wrap: balance; }
   }
   .subscription-cancel { display: block; margin: 10px auto 0; }
+  .subscription-tabs {
+    display: flex;
+    margin-block: 16px;
+    border-bottom: 1px solid var(--surface-border);
+    button {
+      flex: 1;
+      padding: 12px 6px;
+      border: 0;
+      border-bottom: 3px solid transparent;
+      background: transparent;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+      &[aria-pressed=true] { color: var(--accent); border-color: currentColor; }
+    }
+  }
+  .subscription-group { display: grid; gap: 8px; margin-top: 18px; font-weight: 700; }
+  .subscription-group select { width: 100%; min-width: 0; padding: 12px; }
+  .subscription-confirm { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; font-weight: 700; }
+  .subscription-summary {
+    margin-block: 16px;
+    font-size: 14px;
+    div { display: flex; justify-content: space-between; gap: 12px; padding-block: 9px; }
+    div:nth-last-child(-n+2) { font-weight: 700; }
+    div:nth-last-child(2) { border-top: 1px solid var(--surface-border); margin-top: 6px; padding-top: 14px; }
+    dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+  }
   @container (max-width: 575px) {
     .subscription-headings { display: none; }
+    .subscription-expiry input[type=date] { width: 100%; }
+    .subscription-expiry > div { column-gap: 16px; }
     .subscription-controls label { width: 100%; }
     .subscription-selection { gap: 0 8px; padding-inline: 6px; }
     .subscription-selection label { gap: 7px; }

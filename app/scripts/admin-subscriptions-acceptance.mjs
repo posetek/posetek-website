@@ -17,7 +17,16 @@ assert.ok(['chromium', 'webkit'].includes(engine));
 // concurrent edit so retrying a stale write without rereading cannot pass.
 function subscriptionsFixture(testRecovery) {
   const records = new Map();
-  const state = window.fixtureSubscriptions = { reads: 0, writes: [], httpsCallable, records, lookup };
+  const state = window.fixtureSubscriptions = { reads: 0, writes: [], clientCalls: [], httpsCallable, records, lookup };
+  const group = { groupId: 'existing', label: 'Other existing clients', count: 5, untilMillis: Date.UTC(2100, 0, 1), revision: 'd'.repeat(64) };
+  const counts = {
+    accounts: 29, byKind: { club: 12, coach: 9, 'legacy-premium': 5, existing: 3 },
+    clubGroups: 4, coachGroups: 2, clubsToMarkPaid: 2, alreadyPlanned: 7, liveSubscriptions: 8, skippedNotSignIn: 1,
+    cutoffMillis: null, completedApply: false, completedAtMillis: null, completedCutoffMillis: null,
+    narrowedToNewerThanCompletedCutoff: false, accountsLeftOut: 0, accountsUnknownCreation: 0,
+    clubsLeftOut: 0, clubsUnknownCreation: 0, accountsEligibleLater: 0, clubsEligibleLater: 0, checksLinkedStripe: true,
+  };
+  let planHash;
   async function lookup(players, cursor) {
     if (cursor === 'synthetic-2') return { players: players.filter(p => p.id === 'synthetic-36'), truncated: false };
     return { players: players.filter(p => p.id === 'synthetic-2'), truncated: true, nextCursor: 'synthetic-2' };
@@ -25,6 +34,21 @@ function subscriptionsFixture(testRecovery) {
   const revision = () => (state.writes.length + 1).toString(16).padStart(64, '0');
   function httpsCallable(name) {
     return async input => {
+      if (['listGroupPlans', 'setGroupPlan', 'planExistingClients'].includes(name)) state.clientCalls.push([name, input]);
+      if (name === 'listGroupPlans') return { data: { groups: [{ ...group }] } };
+      if (name === 'setGroupPlan') {
+        group.untilMillis = input.untilMillis;
+        group.revision = 'e'.repeat(64);
+        return { data: { updated: group.count, clubUpdated: false } };
+      }
+      if (name === 'planExistingClients') {
+        if (!input.apply) {
+          planHash = (planHash ? 'b' : 'a').repeat(64);
+          return { data: { mode: 'dry-run', planHash, ...counts } };
+        }
+        if (!planHash || input.planHash !== planHash) throw Error('Stale launch preview');
+        return { data: { mode: 'apply', planHash, ...counts, written: counts.accounts + counts.clubsToMarkPaid } };
+      }
       if (name === 'getAdminPlayerSubscriptions') {
         state.reads++;
         if (testRecovery && state.reads === 1) throw Error('Synthetic read failure');
@@ -59,7 +83,7 @@ function subscriptionsFixture(testRecovery) {
       }
       const players = input.players.map(({ playerId }) => {
         const row = { ...records.get(playerId), status: grant ? 'complimentary' : 'free', tier: grant ? 'full' : 'free',
-          untilMillis: null, revision: revision() };
+          untilMillis: input.untilMillis ?? null, revision: revision() };
         records.set(playerId, row);
         return row;
       });
@@ -68,9 +92,71 @@ function subscriptionsFixture(testRecovery) {
   }
 }
 
+async function existingClients(page, mobile, activate, capture) {
+  const open = page.getByRole('button', { name: 'Existing clients', exact: true });
+  const dialog = page.getByRole('dialog', { name: 'Existing clients', exact: true });
+  const button = name => dialog.getByRole('button', { name, exact: true });
+  const radio = name => dialog.getByRole('radio', { name, exact: true });
+  const calls = name => page.evaluate(key => window.fixtureSubscriptions.clientCalls
+    .filter(([method]) => method === key).map(([, input]) => input), name);
+  const cancel = async () => {
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'hidden' });
+  };
+  assert.deepEqual(await calls('listGroupPlans'), []);
+  await activate(open);
+  await dialog.getByRole('combobox', { name: 'Group', exact: true }).selectOption('existing');
+  assert.deepEqual(await calls('listGroupPlans'), [{}]);
+  assert.ok(await radio('No expiry').isChecked());
+  let untilMillis = 0;
+  if (mobile) {
+    await activate(radio('End now'));
+  } else {
+    await activate(radio('Set expiry date'));
+    await dialog.getByLabel('Expiry date', { exact: true }).fill('2034-09-10');
+    untilMillis = await page.evaluate(() => new Date(2034, 8, 10, 23, 59, 59, 999).getTime());
+  }
+  await activate(button('Review group'));
+  await button('Update group').waitFor();
+  assert.match(await dialog.innerText(), /Other existing clients/);
+  assert.match(await dialog.innerText(), /\b5\b/);
+  assert.deepEqual(await calls('setGroupPlan'), []);
+  await capture('group-review');
+  await activate(button('Update group'));
+  await dialog.waitFor({ state: 'hidden' });
+  assert.deepEqual(await calls('setGroupPlan'), [{ groupId: 'existing', untilMillis, expectedCount: 5, revision: 'd'.repeat(64) }]);
+
+  // Cancel one reviewed preview and apply a fresh one with a different plan hash.
+  const confirm = dialog.getByRole('checkbox', { name: 'I reviewed the counts', exact: true });
+  const apply = button('Apply access');
+  for (const attempt of [1, 2]) {
+    await activate(open);
+    await activate(button('Launch setup'));
+    await activate(button('Preview access'));
+    await confirm.waitFor();
+    const summary = (await dialog.innerText()).replace(/\s+/g, ' ');
+    for (const [label, value] of [['Club members', 12], ['Independent coaches and players', 9], ['Legacy premium', 5], ['Other existing clients', 3]]) {
+      assert.match(summary, new RegExp('(?:' + label + ' *' + value + '\\b|\\b' + value + ' *' + label + ')', 'i'));
+    }
+    assert.doesNotMatch(summary, /Alexandria-Catherine|Avery Rivera|synthetic-|@example\.test|[a-f0-9]{64}/);
+    assert.ok(await radio('No expiry').isHidden() && await radio('Set expiry date').isHidden());
+    assert.equal(await dialog.locator('input[type=date]').count(), 0);
+    assert.ok(!await confirm.isChecked() && await apply.isDisabled());
+    await activate(confirm);
+    assert.ok(await apply.isEnabled());
+    assert.deepEqual(await calls('planExistingClients'), Array.from({ length: attempt }, () => ({})));
+    if (attempt === 1) await cancel();
+  }
+  await capture('launch-preview');
+  await activate(apply);
+  await dialog.waitFor({ state: 'hidden' });
+  assert.deepEqual(await calls('planExistingClients'), [{}, {}, { apply: true, planHash: 'b'.repeat(64) }]);
+}
+
 async function exercise(browser, width) {
   const mobile = width === 390;
   const context = await browser.newContext({ viewport: { width, height: mobile ? 844 : 1000 },
+    timezoneId: mobile ? 'America/Los_Angeles' : 'Asia/Tokyo',
     serviceWorkers: 'block', hasTouch: mobile, reducedMotion: 'reduce' });
   const page = await context.newPage();
   page.setDefaultTimeout(12_000);
@@ -88,9 +174,12 @@ async function exercise(browser, width) {
   const selectedPlan = name => dialog.getByRole('listitem').filter({ hasText: name }).innerText();
   const give = dialog.getByRole('button', { name: 'Give Full access', exact: true });
   const remove = dialog.getByRole('button', { name: 'Remove', exact: true });
-  const writes = () => page.evaluate(() => window.fixtureSubscriptions.writes.map(({ action, players }) =>
-    [action, players.map(row => row.playerId).sort()]));
-  const grant = ['grant', ['synthetic-12', 'synthetic-2']];
+  const noExpiry = dialog.getByRole('radio', { name: 'No expiry', exact: true });
+  const setExpiry = dialog.getByRole('radio', { name: 'Set expiry date', exact: true });
+  const date = dialog.getByLabel('Expiry date', { exact: true });
+  const writes = () => page.evaluate(() => window.fixtureSubscriptions.writes.map(({ action, players, ...options }) =>
+    [action, players.map(row => row.playerId).sort(), options]));
+  const grantIds = ['synthetic-12', 'synthetic-2'];
   try {
     await installDirectoryFixture(page);
     await page.addInitScript(subscriptionsFixture, !mobile);
@@ -116,6 +205,8 @@ async function exercise(browser, width) {
     assert.equal(await check('Taylor Stone').isDisabled(), true, 'Moved players must stay protected.');
     assert.equal(await page.getByRole('link', { name: 'Manage paid plans in Stripe' }).getAttribute('href'),
       'https://dashboard.stripe.com/subscriptions');
+    await existingClients(page, mobile, activate, capture);
+    assert.deepEqual(await writes(), [], 'Existing client actions must not submit individual changes.');
     await activate(page.getByRole('checkbox', { name: 'Select page', exact: true }));
     assert.ok(await first.isChecked() && await expiring.isChecked() && !await paid.isChecked() && !await check('Taylor Stone').isChecked());
     if (!mobile) {
@@ -149,7 +240,14 @@ async function exercise(browser, width) {
     assert.ok(await give.isEnabled() && await remove.isDisabled(), 'Only Free players selected.');
     assert.match(await dialog.innerText(), /Alexandria-Catherine/);
     assert.match(await dialog.innerText(), /Avery Rivera/);
+    assert.ok(await noExpiry.isChecked());
     await capture('review');
+    await activate(setExpiry);
+    assert.equal(await date.getAttribute('type'), 'date');
+    assert.equal(await date.inputValue(), '');
+    assert.ok(await give.isDisabled(), 'A blank expiry cannot be saved.');
+    await date.fill('2000-01-01');
+    assert.ok(await give.isDisabled(), 'A past date cannot be saved.');
     await page.keyboard.press('Escape');
     await dialog.waitFor({ state: 'hidden' });
     assert.deepEqual(await writes(), [], 'Review and cancellation must never save.');
@@ -161,7 +259,7 @@ async function exercise(browser, width) {
       await page.waitForFunction(previous => window.fixtureSubscriptions.reads > previous, reads);
       await first.waitFor();
       assert.equal(await first.isChecked(), false, 'A conflict requires fresh selection.');
-      assert.deepEqual(await writes(), [grant]);
+      assert.deepEqual(await writes(), [['grant', grantIds, {}]]);
       await activate(first);
       await activate(second);
     }
@@ -169,14 +267,19 @@ async function exercise(browser, width) {
     await activate(review);
     assert.ok(await give.isEnabled() && await remove.isEnabled());
     assert.match(await selectedPlan('Cameron Stone'), /Expires.*2032/s);
+    assert.ok(await noExpiry.isChecked(), 'A new review starts with no expiry.');
+    await activate(setExpiry);
+    assert.equal(await date.inputValue(), '');
+    await date.fill('2033-05-17');
+    const untilMillis = await page.evaluate(() => new Date(2033, 4, 17, 23, 59, 59, 999).getTime());
     await capture('mixed-grant');
     await activate(give);
-    const granted = page.getByRole('status').filter({ hasText: 'Gave Full access to 2 players.' });
+    const granted = page.getByRole('status').filter({ hasText: 'Gave Full access to 2 players' });
     await granted.waitFor();
     await granted.scrollIntoViewIfNeeded();
     await first.waitFor();
-    assert.match(await details(first), /No expiry/);
-    assert.match(await details(second), /No expiry/);
+    assert.match(await details(first), /Expires May 17, 2033/);
+    assert.match(await details(second), /Expires May 17, 2033/);
     assert.match(await details(expiring), /Expires.*2032/s);
     assert.ok(await review.isDisabled() && !await expiring.isChecked(), 'Grant clears the whole selection.');
     await capture('confirmed');
@@ -184,18 +287,33 @@ async function exercise(browser, width) {
     await activate(free);
     await activate(review);
     assert.ok(await give.isEnabled() && await remove.isEnabled());
-    assert.match(await selectedPlan('Alexandria-Catherine'), /No expiry/);
+    assert.match(await selectedPlan('Alexandria-Catherine'), /Expires May 17, 2033/);
+    assert.ok(await noExpiry.isChecked());
+    await activate(setExpiry);
+    await date.fill('2033-06-01');
     await capture('mixed-remove');
     await activate(remove);
     await page.getByRole('status').filter({ hasText: 'Removed complimentary access for 1 player.' }).waitFor();
     assert.match(await details(first), /Free/);
-    assert.match(await details(second), /No expiry/);
+    assert.match(await details(second), /Expires May 17, 2033/);
     assert.ok(await review.isDisabled() && !await free.isChecked(), 'Remove clears the whole selection.');
-    assert.deepEqual(await writes(), [...(mobile ? [] : [grant]), grant, ['remove', ['synthetic-2']]]);
+    await activate(free);
+    await activate(review);
+    await activate(setExpiry);
+    await date.fill('2033-05-17');
+    await activate(noExpiry);
+    await activate(give);
+    await page.getByRole('status').filter({ hasText: 'Gave Full access to 1 player' }).waitFor();
+    assert.match(await details(free), /No expiry/);
+    assert.deepEqual(await writes(), [
+      ...(mobile ? [] : [['grant', grantIds, {}]]),
+      ['grant', grantIds, { untilMillis }], ['remove', ['synthetic-2'], {}], ['grant', ['synthetic-36'], {}],
+    ]);
     await activate(second);
     await page.evaluate(() => { window.fixtureSubscriptions.blocked = true; });
     await activate(review);
     assert.ok(await give.isDisabled() && await remove.isEnabled(), 'Only complimentary access selected.');
+    assert.ok(await noExpiry.isHidden() && await setExpiry.isHidden() && await date.isHidden());
     await activate(remove);
     await page.getByRole('alert').filter({ hasText: 'Stripe found a subscription or open checkout for Avery Rivera.' }).waitFor();
     await activate(second);
@@ -222,7 +340,7 @@ async function exercise(browser, width) {
       await activate(check('Avery Brooks'));
       await activate(review);
       assert.match(await dialog.innerText(), /Alexandria-Catherine/);
-      assert.match(await dialog.innerText(), /Avery Brooks/);
+      assert.match(await selectedPlan('Avery Brooks'), /No expiry/);
       await activate(dialog.getByRole('button', { name: 'Cancel' }));
     }
     assert.deepEqual(errors, []);

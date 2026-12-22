@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { canChangeAccess, eligibleFor, inCurrentRoster, loadSubscriptions, readSubscriptions, subscriptionDate, subscriptionError, subscriptionLabel, updateSubscriptions,
+import { canChangeAccess, eligibleFor, grantDateBounds, grantExpiryMillis, inCurrentRoster, loadSubscriptions, readSubscriptions, subscriptionDate, subscriptionError, subscriptionLabel, updateSubscriptions,
   type PlayerSubscription } from "./playerSubscriptions";
 
 const fixture = vi.hoisted(() => ({ auth: { currentUser: { uid: "admin" } }, callable: vi.fn(), send: vi.fn() }));
@@ -56,6 +56,41 @@ describe("player subscription review", () => {
     await expect(updateSubscriptions("grant", [free], "admin")).rejects.toThrow();
   });
 
+  it("uses the last local millisecond of the chosen day, including today and daylight saving transitions", () => {
+    const now = new Date(2028, 1, 29, 12).getTime();
+    const { min, max } = grantDateBounds(new Date(now));
+    expect(min).toBe("2028-02-29");
+    expect(grantExpiryMillis(min, now)).toBe(new Date(2028, 2, 1).getTime() - 1);
+    expect(grantExpiryMillis(max, now)).not.toBeNull();
+    expect(grantExpiryMillis("2028-03-12", now)).toBe(new Date(2028, 2, 13).getTime() - 1);
+    expect(grantExpiryMillis("2028-11-05", now)).toBe(new Date(2028, 10, 6).getTime() - 1);
+    for (const value of ["", "2028-02-28", "2029-02-29", "2028-04-31", "03/12/2028", "2100-01-01"]) {
+      expect(grantExpiryMillis(value, now)).toBeNull();
+    }
+  });
+
+  it("sends and verifies the same expiry for every new grant", async () => {
+    const untilMillis = new Date(2040, 6, 21).getTime() - 1;
+    const rows = [free, { ...free, playerId: "other" }];
+    const players = rows.map(({ playerId }) => ({ ...full, playerId, untilMillis }));
+    fixture.send.mockResolvedValueOnce({ data: { players } });
+    await updateSubscriptions("grant", rows, "admin", untilMillis);
+    expect(fixture.send).toHaveBeenCalledWith({ action: "grant", untilMillis,
+      players: rows.map(({ playerId, revision }) => ({ playerId, revision })) });
+    fixture.send.mockResolvedValue({ data: { players: [players[0], { ...players[1], untilMillis: null }] } });
+    await expect(updateSubscriptions("grant", rows, "admin", untilMillis)).rejects.toThrow("expiry");
+    await expect(updateSubscriptions("grant", rows, "admin")).rejects.toThrow("expiry");
+  });
+
+  it("never treats malformed dates as indefinite access or sends a date with removal", async () => {
+    for (const value of [NaN, 0, Date.now() - 1, Date.now() + 10000.5, Date.UTC(2100, 0, 1)]) {
+      await expect(updateSubscriptions("grant", [free], "admin", value)).rejects.toThrow("expiry");
+    }
+    await expect(updateSubscriptions("remove", [full], "admin", Date.now() + 100000)).rejects.toThrow("expiry");
+    expect(fixture.send).not.toHaveBeenCalled();
+    expect(subscriptionError({ details: { reason: "invalid-expiry" } })).toContain("expiry date");
+  });
+
   it("blocks mixed plans, duplicates, missing, oversized and stale selections", async () => {
     for (const rows of [[], [free, paid], [free, free], [free, full], Array.from({ length: 21 }, (_, i) => ({ ...free, playerId: "p" + i }))]) {
       await expect(updateSubscriptions("grant", rows, "admin")).rejects.toThrow();
@@ -86,6 +121,8 @@ describe("player subscription review", () => {
     expect(subscriptionDate({ ...paid, untilMillis, status: "canceling" })).toBe("Expires Apr 14, 2027");
     expect(subscriptionDate({ ...full, untilMillis })).toBe("Expires Apr 14, 2027");
     expect(subscriptionDate({ ...paid, untilMillis, status: "club" })).toBe("Paid through Apr 14, 2027");
+    expect(subscriptionDate({ ...paid, untilMillis: null, status: "club" })).toBe("No expiry");
+    expect(subscriptionDate({ ...paid, untilMillis: 0, status: "group_expired" })).toBe("Ended");
     expect(subscriptionDate(paid)).toBe("Date unavailable");
     expect(subscriptionDate(full)).toBe("No expiry");
     expect(subscriptionDate(free)).toBe("No expiry");
