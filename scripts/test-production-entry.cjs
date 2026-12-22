@@ -21,6 +21,14 @@ const cases = ['/signin', '/privacy', '/profile.html', '/insights', '/insights?o
     assert.ok(config.replace(/\r\n/g, '\n').includes(rule), 'Coaches rewrite missing: ' + route);
     assert.ok(config.indexOf(`from = "${route}"`) < config.indexOf('from = "/*"'), 'Coaches rewrite must precede app fallback');
   }
+  const billingRoutes = ['/billing/return', '/billing/return/'];
+  const billingPage = '/billing/return/index.html';
+  for (const route of billingRoutes) {
+    const rule = 'from = "' + route + '"\n  to = "' + billingPage + '"\n  status = 200';
+    const normalized = config.replace(/\r\n/g, '\n');
+    const offset = normalized.indexOf(rule);
+    assert.ok(offset >= 0 && offset < normalized.indexOf('from = "/*"'), 'Billing rewrite must precede app fallback: ' + route);
+  }
   assert.ok(!config.includes('/personalized-app/'), 'Obsolete split-entry rewrite remains');
   let server, browser, base = process.argv.slice(2).find(arg => !arg.startsWith('--'));
   const results = [];
@@ -28,7 +36,8 @@ const cases = ['/signin', '/privacy', '/profile.html', '/insights', '/insights?o
     if (!base) {
       server = http.createServer((req, res) => {
         const pathname = new URL(req.url, 'http://local').pathname;
-        const route = ['/coaches', '/coaches/'].includes(pathname) ? '/coaches/index.html' : pathname === '/' ? '/index.html' : pathname;
+        const route = billingRoutes.includes(pathname) ? billingPage :
+          ['/coaches', '/coaches/'].includes(pathname) ? '/coaches/index.html' : pathname === '/' ? '/index.html' : pathname;
         let file = path.resolve(dist, '.' + route);
         if (!file.startsWith(dist + path.sep) && file !== dist) { res.writeHead(400); res.end(); return; }
         if (!fs.existsSync(file) || !fs.statSync(file).isFile()) file = path.join(dist, 'application.html');
@@ -61,6 +70,18 @@ const cases = ['/signin', '/privacy', '/profile.html', '/insights', '/insights?o
       if (!preserveApplicationEntry && file.path === '/index.html') bytes = bytes.toString('utf8').replace(/\n<!-- homepage-navigation:start -->[\s\S]*?<!-- homepage-navigation:end -->\n/g, '');
       assert.equal(typeof bytes === 'string' ? Buffer.byteLength(bytes) : bytes.length, expected.size, 'Verified file size changed: ' + file.path);
       assert.equal(hash(bytes), expected.sha, 'Verified file changed: ' + file.path);
+    }
+    // A 200 response can be the React shell, which renders Page Not Found.
+    for (const route of [...billingRoutes, '/billing/return/?status=cancel&session_id=untrusted']) {
+      const response = await fetch(base + route);
+      const html = await response.text();
+      assert.equal(response.status, 200, route);
+      assert.equal(new URL(response.url).origin, new URL(base).origin, 'Unexpected billing redirect');
+      assert.match(response.headers.get('content-type') || '', /^text\/html\b/i, route);
+      assert.deepEqual([...html.matchAll(/<a\b[^>]*\bhref=["']([^"']+)["']/gi)].map(m => m[1]),
+        ['posetek://billing/return'], 'Missing or incorrect billing handoff: ' + route);
+      assert.doesNotMatch(html, /<(?:script|form|iframe|base)\b|http-equiv=["']refresh|\son\w+=|untrusted|session_id|status=cancel/i, route);
+      assert.match(html, /name="referrer" content="no-referrer"/, route);
     }
     const marketingPages = [
       { routes: ['/', '/index.html'], marker: '<!-- posetek-marketing-entry -->' },

@@ -37,6 +37,10 @@ test('marketing preview keeps coaches routes separate and serves seekable drill 
       assert.equal(response.status, 200, route);
       assert.equal(await response.text(), expected, route);
     }
+    for (const route of ['/billing/return', '/billing/return/', '/billing/return/index.html']) {
+      const missing = await fetch(base + route);
+      assert.equal(missing.status, 404, 'Never serve the SPA for a missing billing page');
+    }
     const video = await fetch(base + '/marketing/assets/drill.mp4');
     assert.equal(video.status, 200);
     assert.equal(video.headers.get('content-type'), 'video/mp4');
@@ -85,6 +89,8 @@ test('Stripe returns serve one static page with a fixed manual link into PoseTek
     const response = await fetch(base + path, { redirect: 'error' });
     assert.equal(response.status, 200);
     assert.match(response.headers.get('content-type'), /^text\/html/);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    assert.equal(response.headers.get('referrer-policy'), 'no-referrer');
     const html = await response.text();
     assert.deepEqual([...html.matchAll(/<a\s+href="([^"]+)"/g)].map(m => m[1]), ['posetek://billing/return']);
     assert.match(html, />Open PoseTek<\/a>/);

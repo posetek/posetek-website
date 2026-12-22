@@ -49,11 +49,14 @@ return createServer(async (req, res) => {
     let details;
     try { details = await stat(target); if (!details.isFile()) throw new Error('not file'); }
     catch {
+      // A missing return page must never look like a successful SPA response.
+      if (filePath === '/billing/return/index.html') { res.writeHead(404); res.end(); return; }
       if ((extname(pathname) && extname(pathname) !== '.html') || pathname.startsWith('/_astro/') || pathname.startsWith('/marketing/assets/') || pathname === '/' || /^\/coaches(?:\/index\.html|\/)?$/.test(pathname)) { res.writeHead(404); res.end(); return; }
       target = resolve(referenceRoot, 'application.html');
       details = await stat(target);
     }
     const headers = { 'Content-Type': types[extname(target)] || 'application/octet-stream', 'Content-Length': details.size, 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
+    if (filePath === '/billing/return/index.html') headers['Referrer-Policy'] = 'no-referrer';
     let start = 0, end = details.size - 1, status = 200;
     if (req.headers.range && req.method === 'GET') {
       const match = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range);
