@@ -29,11 +29,12 @@ function subscriptionsFixture(testRecovery) {
         state.reads++;
         if (testRecovery && state.reads === 1) throw Error('Synthetic read failure');
         const players = input.playerIds.map(playerId => {
-          const paid = playerId === 'synthetic-6';
+          const paid = playerId === 'synthetic-6', expiring = playerId === 'synthetic-8';
           if (!records.has(playerId)) records.set(playerId, {
             playerId, organizationId: 'northfield', teamId: playerId === 'synthetic-4' ? 'summit' : 'harbor',
-            status: paid ? 'active' : 'free', tier: paid ? 'full' : 'free',
-            untilMillis: null, revision: paid ? null : revision(),
+            status: paid ? 'active' : expiring ? 'complimentary' : 'free', tier: paid || expiring ? 'full' : 'free',
+            ...(paid && { planInterval: 'month' }),
+            untilMillis: paid || expiring ? Date.UTC(2032, 4, 15, 12) : null, revision: paid ? null : revision(),
           });
           return records.get(playerId);
         });
@@ -80,9 +81,13 @@ async function exercise(browser, width) {
   const check = name => page.getByRole('checkbox', { name: 'Select ' + name, exact: true });
   const first = check('Alexandria-Catherine Montgomery de la Cruz-Wellington');
   const second = check('Avery Rivera');
+  const expiring = check('Cameron Stone'), free = check('Avery Brooks');
+  const details = checkbox => page.locator('.subscription-list li').filter({ has: checkbox }).innerText();
   const review = page.getByRole('button', { name: /^Review/ });
   const dialog = page.getByRole('dialog');
+  const selectedPlan = name => dialog.getByRole('listitem').filter({ hasText: name }).innerText();
   const give = dialog.getByRole('button', { name: 'Give Full access', exact: true });
+  const remove = dialog.getByRole('button', { name: 'Remove', exact: true });
   const writes = () => page.evaluate(() => window.fixtureSubscriptions.writes.map(({ action, players }) =>
     [action, players.map(row => row.playerId).sort()]));
   const grant = ['grant', ['synthetic-12', 'synthetic-2']];
@@ -102,13 +107,17 @@ async function exercise(browser, width) {
     await page.waitForURL(url => url.searchParams.get('directoryTab') === 'subscriptions');
     if (!mobile) await activate(page.getByRole('button', { name: 'Retry', exact: true }));
     await first.waitFor();
+    assert.equal(await page.getByRole('combobox', { name: 'Action' }).count(), 0);
     const paid = check('Casey Stone');
+    assert.match(await details(paid), /Monthly/);
+    assert.match(await details(paid), /Renews.*2032/s);
+    assert.match(await details(expiring), /Expires.*2032/s);
     assert.equal(await paid.isDisabled(), true, 'Paid access must stay protected.');
     assert.equal(await check('Taylor Stone').isDisabled(), true, 'Moved players must stay protected.');
     assert.equal(await page.getByRole('link', { name: 'Manage paid plans in Stripe' }).getAttribute('href'),
       'https://dashboard.stripe.com/subscriptions');
     await activate(page.getByRole('checkbox', { name: 'Select page', exact: true }));
-    assert.ok(await first.isChecked() && await second.isChecked() && !await paid.isChecked());
+    assert.ok(await first.isChecked() && await expiring.isChecked() && !await paid.isChecked() && !await check('Taylor Stone').isChecked());
     if (!mobile) {
       await activate(review);
       await dialog.waitFor();
@@ -137,6 +146,7 @@ async function exercise(browser, width) {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     await activate(review);
     await give.waitFor();
+    assert.ok(await give.isEnabled() && await remove.isDisabled(), 'Only Free players selected.');
     assert.match(await dialog.innerText(), /Alexandria-Catherine/);
     assert.match(await dialog.innerText(), /Avery Rivera/);
     await capture('review');
@@ -155,24 +165,38 @@ async function exercise(browser, width) {
       await activate(first);
       await activate(second);
     }
+    await activate(expiring);
     await activate(review);
+    assert.ok(await give.isEnabled() && await remove.isEnabled());
+    assert.match(await selectedPlan('Cameron Stone'), /Expires.*2032/s);
+    await capture('mixed-grant');
     await activate(give);
     const granted = page.getByRole('status').filter({ hasText: 'Gave Full access to 2 players.' });
     await granted.waitFor();
     await granted.scrollIntoViewIfNeeded();
+    await first.waitFor();
+    assert.match(await details(first), /No expiry/);
+    assert.match(await details(second), /No expiry/);
+    assert.match(await details(expiring), /Expires.*2032/s);
+    assert.ok(await review.isDisabled() && !await expiring.isChecked(), 'Grant clears the whole selection.');
     await capture('confirmed');
-    await page.getByRole('combobox', { name: 'Action' }).selectOption('remove');
-    assert.ok(await first.isEnabled() && await second.isEnabled(), 'Both grants must appear in the roster.');
     await activate(first);
+    await activate(free);
     await activate(review);
-    await activate(dialog.getByRole('button', { name: 'Remove access', exact: true }));
+    assert.ok(await give.isEnabled() && await remove.isEnabled());
+    assert.match(await selectedPlan('Alexandria-Catherine'), /No expiry/);
+    await capture('mixed-remove');
+    await activate(remove);
     await page.getByRole('status').filter({ hasText: 'Removed complimentary access for 1 player.' }).waitFor();
-    assert.ok(await first.isDisabled() && await second.isEnabled(), 'Only the selected grant should be removed.');
+    assert.match(await details(first), /Free/);
+    assert.match(await details(second), /No expiry/);
+    assert.ok(await review.isDisabled() && !await free.isChecked(), 'Remove clears the whole selection.');
     assert.deepEqual(await writes(), [...(mobile ? [] : [grant]), grant, ['remove', ['synthetic-2']]]);
     await activate(second);
     await page.evaluate(() => { window.fixtureSubscriptions.blocked = true; });
     await activate(review);
-    await activate(dialog.getByRole('button', { name: 'Remove access', exact: true }));
+    assert.ok(await give.isDisabled() && await remove.isEnabled(), 'Only complimentary access selected.');
+    await activate(remove);
     await page.getByRole('alert').filter({ hasText: 'Stripe found a subscription or open checkout for Avery Rivera.' }).waitFor();
     await activate(second);
     await search.fill('Alexandria');
@@ -186,7 +210,6 @@ async function exercise(browser, width) {
     await page.getByRole('alert').filter({ hasText: 'removed from your selection' }).waitFor();
     assert.ok(await second.isDisabled() && !await second.isChecked() && await review.isDisabled());
     if (!mobile) {
-      await page.getByRole('combobox', { name: 'Action' }).selectOption('grant');
       await activate(first);
       await activate(page.getByRole('button', { name: 'All organizations', exact: true }));
       const more = page.getByRole('button', { name: 'Load more', exact: true });

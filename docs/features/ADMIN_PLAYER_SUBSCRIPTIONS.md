@@ -9,13 +9,21 @@ Production publication is separate.
    or team, or search the loaded profiles by name or email. In the global view,
    use **Load more** to include the next 500 profiles. Organization views use
    the existing roster and display any roster limits.
-2. Choose **Give Full access** or **Remove complimentary access**. Select up to
-   20 eligible players across searches and pages. **Select page** includes only
-   eligible rows on the current page. Changing the action or scope clears the
-   selection. **Clear** and **Cancel** do not change access.
-3. Choose **Review**, check the names and confirm. A grant starts immediately
-   and uses PoseTek’s existing no-end-date convention. Removal returns the
-   player to Free. No Stripe customer, subscription or charge is created.
+2. Select up to 20 eligible players across searches and pages. **Select page**
+   includes both Free and individually complimentary players on the current
+   page. Changing scope clears the selection.
+3. Choose **Review** to see each player’s plan and expiry. The count under
+   each button shows who will change. **Give Full access** grants the Free
+   players immediate complimentary access with no expiry. **Remove** returns
+   only the individually complimentary players to Free. An action with no
+   eligible players is disabled. Neither action creates a charge.
+4. Choosing either action submits only those players and clears the selection.
+   **Cancel** returns to the selection without saving. **Clear** deselects everyone.
+
+The **Plan** column includes monthly or annual billing when recorded. The
+date column distinguishes recurring renewals, trial ends, scheduled expiries
+and club coverage. Dates use the admin’s local time zone. A missing Stripe
+date appears as **Date unavailable**. Indefinite grants display **No expiry**.
 
 ## Paid plans and safety
 
@@ -34,7 +42,7 @@ matching roster assignment can be selected. Paid and trial plans, open billing
 flows, club and group access, missing logins and ambiguous identities stay
 read-only. The browser never reads or writes private billing records directly.
 
-On confirmation, `updateAdminPlayerSubscriptions` checks the reviewed account
+On confirmation, `updateAdminPlayerSubscriptions` checks the affected account
 versions. For linked customers it checks Stripe for open Checkout sessions
 and current subscriptions, then revalidates the entire selection before the
 database commit. A conflict, incomplete Stripe check or changed account blocks

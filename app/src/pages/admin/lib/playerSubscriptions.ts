@@ -17,19 +17,43 @@ export interface PlayerSubscription {
   teamId?: string | null;
   status: keyof typeof descriptions;
   tier: "free" | "trial" | "full" | null;
+  planInterval?: "month" | "year" | null;
   untilMillis: number | null;
   revision: string | null;
 }
 
-export function subscriptionLabel({ status, tier, untilMillis }: PlayerSubscription) {
+export function subscriptionLabel({ status, tier, planInterval }: PlayerSubscription) {
   const title = tier === "full" ? "Full" : tier === "trial" ? "Trial" : tier === "free" ? "Free" : descriptions[status];
   const detail = tier && descriptions[status] !== title ? descriptions[status] : "";
-  const date = untilMillis === null ? "" : new Date(untilMillis).toLocaleDateString("en-US", { dateStyle: "medium" });
-  return { title, detail: [detail, date].filter(Boolean).join(" · ") };
+  const interval = planInterval === "month" ? "Monthly" : planInterval === "year" ? "Annual" : "";
+  return { title, detail: [detail, interval].filter(Boolean).join(" · ") };
+}
+
+// A recurring billing period end is not an expiry. Missing Stripe dates also
+// must not look like the indefinite grants represented by a null end date.
+export function subscriptionDate({ status, untilMillis }: PlayerSubscription) {
+  if (status === "unlinked" || status === "unavailable") return "—";
+  if (untilMillis === null) {
+    if (status === "free" || status === "complimentary" || status === "group") return "No expiry";
+    return "Date unavailable";
+  }
+  const date = new Date(untilMillis).toLocaleDateString("en-US", { dateStyle: "medium" });
+  switch (status) {
+    case "active": return "Renews " + date;
+    case "trialing": return "Trial ends " + date;
+    case "past_due": return "Period end " + date;
+    case "club": return "Paid through " + date;
+    case "group_expired": return "Expired " + date;
+    default: return "Expires " + date;
+  }
 }
 
 export function eligibleFor(action: AccessAction, row: PlayerSubscription) {
   return row.status === (action === "grant" ? "free" : "complimentary") && row.revision !== null;
+}
+
+export function canChangeAccess(row: PlayerSubscription) {
+  return eligibleFor("grant", row) || eligibleFor("remove", row);
 }
 
 // A directory roster can be older than the subscription read. A player who
@@ -40,8 +64,9 @@ export function inCurrentRoster(row: PlayerSubscription, player: { organizationI
 
 function validRow(value: unknown): value is PlayerSubscription {
   if (!value || typeof value !== "object") return false;
-  const { playerId, status, tier, untilMillis, revision, organizationId, teamId } = value as Partial<PlayerSubscription>;
+  const { playerId, status, tier, planInterval, untilMillis, revision, organizationId, teamId } = value as Partial<PlayerSubscription>;
   if (typeof playerId !== "string" || typeof status !== "string" || !Object.hasOwn(descriptions, status)
+    || (planInterval != null && (!["month", "year"].includes(planInterval) || !["active", "trialing", "past_due", "canceling"].includes(status)))
     || (untilMillis !== null && (typeof untilMillis !== "number" || !Number.isSafeInteger(untilMillis)
       || untilMillis < 0 || !Number.isFinite(new Date(untilMillis).valueOf())))) return false;
   if (status === "free" || status === "complimentary") {

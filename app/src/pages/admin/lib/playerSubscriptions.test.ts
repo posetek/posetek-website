@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { eligibleFor, inCurrentRoster, loadSubscriptions, readSubscriptions, subscriptionError, subscriptionLabel, updateSubscriptions,
+import { canChangeAccess, eligibleFor, inCurrentRoster, loadSubscriptions, readSubscriptions, subscriptionDate, subscriptionError, subscriptionLabel, updateSubscriptions,
   type PlayerSubscription } from "./playerSubscriptions";
 
 const fixture = vi.hoisted(() => ({ auth: { currentUser: { uid: "admin" } }, callable: vi.fn(), send: vi.fn() }));
@@ -29,6 +29,7 @@ describe("player subscription review", () => {
     for (const players of [[free], [free, free], [free, { ...paid, playerId: "other" }], [free, null],
       [paid, { ...free, status: "unrecognized" }], [paid, { ...free, revision: null }],
       [paid, { ...free, teamId: undefined }], [paid, { ...free, organizationId: false }],
+      [free, { ...paid, planInterval: "week" }], [paid, { ...free, planInterval: "year" }],
       [paid, { ...free, tier: "full" }], [free, { ...paid, revision: free.revision }],
       [free, { ...paid, untilMillis: Number.MAX_SAFE_INTEGER }]]) {
       expect(() => readSubscriptions({ players }, ["p1", "p2"])).toThrow();
@@ -65,12 +66,29 @@ describe("player subscription review", () => {
   });
 
   it("keeps Stripe and shared access read-only even when the effective tier is Free", () => {
+    expect(canChangeAccess(free)).toBe(true);
+    expect(canChangeAccess(full)).toBe(true);
     for (const status of ["active", "trialing", "past_due", "canceling", "billing", "club", "group", "group_expired", "unlinked", "unavailable"] as const) {
+      expect(canChangeAccess({ ...free, status })).toBe(false);
       expect(eligibleFor("grant", { ...free, status })).toBe(false);
       expect(eligibleFor("remove", { ...full, status })).toBe(false);
     }
     expect(subscriptionLabel({ ...paid, status: "past_due", tier: "free" })).toEqual({ title: "Free", detail: "Payment past due" });
     expect(subscriptionLabel(full)).toEqual({ title: "Full", detail: "Complimentary" });
+  });
+
+  it("shows the recorded plan and distinguishes renewal, trial and actual expiry dates", () => {
+    const untilMillis = new Date(2027, 3, 14, 12).getTime();
+    expect(subscriptionLabel({ ...paid, planInterval: "month" }).detail).toBe("Paid · Monthly");
+    expect(subscriptionLabel({ ...paid, planInterval: "year" }).detail).toBe("Paid · Annual");
+    expect(subscriptionDate({ ...paid, untilMillis })).toBe("Renews Apr 14, 2027");
+    expect(subscriptionDate({ ...paid, untilMillis, status: "trialing" })).toBe("Trial ends Apr 14, 2027");
+    expect(subscriptionDate({ ...paid, untilMillis, status: "canceling" })).toBe("Expires Apr 14, 2027");
+    expect(subscriptionDate({ ...full, untilMillis })).toBe("Expires Apr 14, 2027");
+    expect(subscriptionDate({ ...paid, untilMillis, status: "club" })).toBe("Paid through Apr 14, 2027");
+    expect(subscriptionDate(paid)).toBe("Date unavailable");
+    expect(subscriptionDate(full)).toBe("No expiry");
+    expect(subscriptionDate(free)).toBe("No expiry");
   });
 
   it("drops late results and keeps raw provider details out of errors", async () => {

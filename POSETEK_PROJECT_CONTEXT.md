@@ -1,9 +1,10 @@
 ## Admin player subscriptions source candidate — December 22, 2026
 
 The [Admin subscriptions handoff](docs/features/ADMIN_PLAYER_SUBSCRIPTIONS.md)
-covers individual complimentary Full access for selected players. Paid plans
-stay in Stripe. PoseTek checks linked customers before saving and blocks the
-whole selection on a billing conflict or an incomplete check. Integrate the
+covers individual complimentary Full access for selected players. Review shows
+plans and expiry dates and offers both actions with affected counts. Paid
+plans stay in Stripe. PoseTek checks linked customers before saving and blocks
+the chosen action on a billing conflict or an incomplete check. Integrate the
 pinned Backend first. This candidate leaves the production baseline unchanged.
 
 ## MGA Camp baseline in Admin — December 19, 2026

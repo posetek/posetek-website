@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { auth } from "../../../lib/firebase";
 import type { PlayerRow } from "../lib/accounts";
 import { directoryPage, directoryPlayers } from "../lib/adminDirectory";
-import { eligibleFor, inCurrentRoster, loadSubscriptions, MAX_SUBSCRIPTION_SELECTION, subscriptionError, subscriptionLabel,
+import { canChangeAccess, eligibleFor, inCurrentRoster, loadSubscriptions, MAX_SUBSCRIPTION_SELECTION, subscriptionDate, subscriptionError, subscriptionLabel,
   updateSubscriptions, type AccessAction, type PlayerSubscription } from "../lib/playerSubscriptions";
 import { useAccountLoad } from "../lib/useAccountLoad";
 import AdminModal from "./AdminModal";
@@ -15,9 +15,20 @@ function PlayerName({ name, email, team }: Pick<Choice, "name" | "email" | "team
   return <span className="subscription-player"><strong>{name}</strong><small>{[email, team].filter(Boolean).join(" · ")}</small></span>;
 }
 
-function AccessLabel({ row }: { row: PlayerSubscription }) {
+function PlanDetails({ row }: { row: PlayerSubscription }) {
   const { title, detail } = subscriptionLabel(row);
-  return <span className="subscription-status" data-tier={row.tier}><strong>{title}</strong>{detail && <small>{detail}</small>}</span>;
+  return <>
+    <span className="subscription-status" data-tier={row.tier}><strong>{title}</strong>{detail && <small>{detail}</small>}</span>
+    <span className="subscription-date" title={row.untilMillis === null ? undefined : new Date(row.untilMillis).toLocaleString()}>
+      {subscriptionDate(row)}
+    </span>
+  </>;
+}
+
+function PlanHeadings() {
+  return <div className="subscription-headings" aria-hidden="true">
+    <span>Player</span><span>Plan</span><span>Expiry / renewal</span>
+  </div>;
 }
 
 export default function PlayerSubscriptions({ players, teams, scope, initialSearch, lookupControls }: {
@@ -27,10 +38,10 @@ export default function PlayerSubscriptions({ players, teams, scope, initialSear
   const [search, setSearch] = useState(initialSearch);
   const [filter, setFilter] = useState(initialSearch);
   const [pageNumber, setPage] = useState(1);
-  const [action, setAction] = useState<AccessAction>("grant");
   const [selection, setSelection] = useState<Choice[]>([]);
   const [review, setReview] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState<AccessAction | null>(null);
+  const busy = saving !== null;
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const inFlight = useRef(false);
@@ -46,19 +57,18 @@ export default function PlayerSubscriptions({ players, teams, scope, initialSear
   const load = useCallback(() => loadSubscriptions(JSON.parse(pageIds)), [pageIds]);
   const { state, refresh } = useAccountLoad(load);
   const checking = search !== filter || state.kind === "loading";
-  const granting = action === "grant";
   const selected = new Set(selection.map(row => row.access.playerId));
   const rows = state.kind === "ready" ? page.rows.map(player => {
     const access = state.data.get(player.id)!;
     return { name: player.name, email: player.email, team: teams?.find(team => team.id === player.teamId)?.name,
       access, moved: !inCurrentRoster(access, player) };
   }) : [];
-  const eligible = rows.filter(row => !row.moved && eligibleFor(action, row.access));
+  const eligible = rows.filter(row => !row.moved && canChangeAccess(row.access));
   // Keep selections across searches, but discard an outdated review as soon
   // as the account reappears with a different owner, membership or status.
   const current = selection.filter(item => {
     const row = rows.find(row => row.access.playerId === item.access.playerId);
-    return !row || (!row.moved && eligibleFor(action, row.access) && row.access.revision === item.access.revision);
+    return !row || (!row.moved && canChangeAccess(row.access) && row.access.revision === item.access.revision);
   });
   if (!busy && current.length !== selection.length) {
     setSelection(current);
@@ -68,7 +78,10 @@ export default function PlayerSubscriptions({ players, teams, scope, initialSear
   const remaining = eligible.filter(row => !selected.has(row.access.playerId));
   const pageSelected = eligible.length > 0 && !remaining.length;
   const full = selection.length === MAX_SUBSCRIPTION_SELECTION;
-  const count = playerCount(selection.length);
+  const targets = {
+    grant: selection.filter(row => eligibleFor("grant", row.access)),
+    remove: selection.filter(row => eligibleFor("remove", row.access)),
+  };
 
   useEffect(() => {
     if (notice || error) result.current?.focus();
@@ -80,18 +93,19 @@ export default function PlayerSubscriptions({ players, teams, scope, initialSear
     setError("");
   }
 
-  async function save() {
-    if (inFlight.current || !adminUid || adminUid !== auth.currentUser?.uid) return;
+  async function save(action: AccessAction) {
+    const affected = targets[action];
+    if (!affected.length || inFlight.current || !adminUid || adminUid !== auth.currentUser?.uid) return;
     inFlight.current = true;
-    setBusy(true);
+    setSaving(action);
     try {
-      await updateSubscriptions(action, selection.map(row => row.access), adminUid);
-      setNotice((granting ? "Gave Full access to " : "Removed complimentary access for ") + count + ".");
+      await updateSubscriptions(action, affected.map(row => row.access), adminUid);
+      setNotice((action === "grant" ? "Gave Full access to " : "Removed complimentary access for ") + playerCount(affected.length) + ".");
     } catch (cause) {
-      setError(subscriptionError(cause, selection));
+      setError(subscriptionError(cause, affected));
     } finally {
       inFlight.current = false;
-      setBusy(false);
+      setSaving(null);
       setReview(false);
       setSelection([]);
       // An interrupted response may have followed a successful commit.
@@ -101,19 +115,13 @@ export default function PlayerSubscriptions({ players, teams, scope, initialSear
 
   return <section className="player-subscriptions ph-no-capture" data-clarity-mask="true" aria-label="Player subscriptions">
     <h2>{scope || "Player subscriptions"}</h2>
-    <p className="admin-note">{granting ? "Select players on Free to give them complimentary Full access." : "Select players with complimentary Full access to return them to Free."}{" "}
+    <p className="admin-note">Select players, then choose Review to give or remove complimentary access.{" "}
       <a href="https://dashboard.stripe.com/subscriptions" target="_blank" rel="noopener noreferrer">Manage paid plans in Stripe</a>
     </p>
     {lookupControls}
     <div className="subscription-controls">
       <label className="directory-search">Find a player
         <input type="search" placeholder="Name or email" value={search} onChange={event => setSearch(event.target.value)} />
-      </label>
-      <label className="directory-team-filter">Action
-        <select value={action} onChange={event => { setAction(event.target.value as AccessAction); select([]); }}>
-          <option value="grant">Give Full access</option>
-          <option value="remove">Remove complimentary access</option>
-        </select>
       </label>
     </div>
     {(notice || error) && <p ref={result} tabIndex={-1} role={error ? "alert" : "status"} className={error ? "form-message" : "directory-notice"}>{error || notice}</p>}
@@ -131,32 +139,42 @@ export default function PlayerSubscriptions({ players, teams, scope, initialSear
     {checking ? <p role="status">Checking subscriptions…</p>
       : state.kind === "error" ? <><p role="alert" className="form-message">{state.message}</p><button className="quiet-button" onClick={refresh}>Retry</button></>
       : !rows.length ? <p className="admin-empty">{search ? "No players match this search." : "No players in this roster."}</p>
-      : <ul className="subscription-list">{rows.map(row => {
+      : <><PlanHeadings /><ul className="subscription-list">{rows.map(row => {
         const { playerId } = row.access;
         const checked = selected.has(playerId);
         return <li key={playerId}><label>
           <input type="checkbox" aria-label={"Select " + row.name} checked={checked}
-            disabled={row.moved || (!checked && (full || !eligibleFor(action, row.access)))}
+            disabled={row.moved || (!checked && (full || !canChangeAccess(row.access)))}
             onChange={() => select(checked ? selection.filter(item => item.access.playerId !== playerId) : [...selection, row])} />
           <PlayerName {...row} />
-          {row.moved ? <span className="subscription-status">Roster changed<small>Refresh to check</small></span> : <AccessLabel row={row.access} />}
+          {row.moved ? <span className="subscription-status">Roster changed<small>Refresh to check</small></span> : <PlanDetails row={row.access} />}
         </label></li>;
-      })}</ul>}
+      })}</ul></>}
     {!checking && page.totalPages > 1 && <nav className="directory-pagination" aria-label="Subscription pages">
       <button className="quiet-button" disabled={page.page === 1} onClick={() => setPage(page.page - 1)}>Previous</button>
       <span>Page {page.page} of {page.totalPages}</span>
       <button className="quiet-button" disabled={page.page === page.totalPages} onClick={() => setPage(page.page + 1)}>Next</button>
     </nav>}
     {review && <AdminModal label="Review subscriptions" dismissDisabled={busy} onClose={() => setReview(false)}>
-      <h2>{granting ? "Give Full access to " : "Remove complimentary access for "}{count}?</h2>
-      <p>{granting ? "Access starts now with no end date. Players won’t be charged." : "These players will return to Free immediately. Billing won’t change."} We’ll check linked Stripe accounts before saving.</p>
+      <h2>Review {playerCount(selection.length)}</h2>
+      <p>We’ll check linked Stripe accounts before saving. Players won’t be charged.</p>
+      <PlanHeadings />
       <ul className="subscription-review" tabIndex={0} aria-label="Selected players">{selection.map(row => <li key={row.access.playerId}>
-        <PlayerName {...row} /><AccessLabel row={row.access} />
+        <PlayerName {...row} /><PlanDetails row={row.access} />
       </li>)}</ul>
-      <div className="admin-dialog-actions">
-        <button className="quiet-button" disabled={busy} onClick={() => setReview(false)}>Cancel</button>
-        <button className="primary-cta" disabled={busy} onClick={() => void save()}>{busy ? "Saving…" : granting ? "Give Full access" : "Remove access"}</button>
+      <div className="subscription-actions">
+        <div>
+          <button className="primary-cta" aria-describedby="subscription-grant-note" disabled={busy || !targets.grant.length}
+            onClick={() => void save("grant")}>{saving === "grant" ? "Saving…" : "Give Full access"}</button>
+          <small id="subscription-grant-note">{targets.grant.length ? playerCount(targets.grant.length) + " on Free · No expiry" : "No Free players selected"}</small>
+        </div>
+        <div>
+          <button className="quiet-button subscription-remove" aria-describedby="subscription-remove-note" disabled={busy || !targets.remove.length}
+            onClick={() => void save("remove")}>{saving === "remove" ? "Saving…" : "Remove"}</button>
+          <small id="subscription-remove-note">{targets.remove.length ? "Return " + playerCount(targets.remove.length) + " to Free" : "No complimentary access selected"}</small>
+        </div>
       </div>
+      <button className="directory-text-button subscription-cancel" disabled={busy} onClick={() => setReview(false)}>Cancel</button>
     </AdminModal>}
   </section>;
 }
