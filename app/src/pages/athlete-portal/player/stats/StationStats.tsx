@@ -5,6 +5,10 @@ import { liveCount, liveSpeed, value, splits, type PassSampleData } from './pass
 import { reportDate } from './stats-format';
 import PassReplay, { RunSplits } from './PassReplay';
 
+const drills = ['passing', 'dribbling', 'shooting'] as const;
+const titles = { passing: 'Passing', dribbling: 'Dribbling', shooting: 'Shooting' };
+const attempts = { passing: 'pass', dribbling: 'run', shooting: 'shot' };
+
 type Props = {
   playerId: string | null;
   active: boolean;
@@ -46,7 +50,6 @@ export default function StationStats({ playerId, children, active, athleticResul
     {demo ? !failed && <p role="status">{loaded ? 'No reviewed results available.' : 'Loading reviewed results…'}</p> : children}
   </>;
   const showTechnique = technique ?? !athleticResults;
-  const run = row.drill === 'dribbling';
   const graded = choices.filter(item => item.event === row.event && item.hit !== null);
   return <>
     <div className="station-picker" role="group" aria-label="Station">
@@ -54,13 +57,14 @@ export default function StationStats({ playerId, children, active, athleticResul
       <button type="button" aria-pressed={!showTechnique} onClick={() => setTechnique(false)}>Athletic Performance</button>
     </div>
     {showTechnique && choices.length < rows.length && <div className="station-picker" role="group" aria-label="Drill">
-      <button type="button" aria-pressed={!run} onClick={() => { setDrill('passing'); setSelection(undefined); }}>Passing</button>
-      <button type="button" aria-pressed={run} onClick={() => { setDrill('dribbling'); setSelection(undefined); }}>Dribbling</button>
+      {drills.filter(option => rows.some(item => item.drill === option)).map(option =>
+        <button type="button" key={option} aria-pressed={row.drill === option}
+          onClick={() => { setDrill(option); setSelection(undefined); }}>{titles[option]}</button>)}
     </div>}
-    {showTechnique ? <section className="stats-pose pass-sample" aria-label={run ? 'Reviewed dribbling' : 'Reviewed passing'}>
+    {showTechnique ? <section className="stats-pose pass-sample" aria-label={'Reviewed ' + row.drill}>
       <div className="pass-title">
-        <div><h2 className="stats-section-title">{run ? 'Dribbling' : 'Passing'}</h2><span>Reviewed · {reportDate(row.recordedAt, timeZone)}</span></div>
-        {choices.length > 1 ? <select aria-label={run ? 'Choose a run' : 'Choose a pass'} value={row.id} onChange={event => setSelection(event.target.value)}>
+        <div><h2 className="stats-section-title">{titles[row.drill]}</h2><span>Reviewed · {reportDate(row.recordedAt, timeZone)}</span></div>
+        {choices.length > 1 ? <select aria-label={'Choose a ' + attempts[row.drill]} value={row.id} onChange={event => setSelection(event.target.value)}>
           {choices.map(item => <option key={item.id} value={item.id}>
             {attemptLabel(item)} · {new Date(item.recordedAt).toLocaleString('en-US', { timeZone, dateStyle: 'medium', timeStyle: 'short' })}
           </option>)}
@@ -74,7 +78,8 @@ export default function StationStats({ playerId, children, active, athleticResul
 
 function attemptLabel(row: TechniqueRow) {
   if (import.meta.env.DEV && row.drill === 'dribbling' && row.player === 'demo-player' && row.take === 'demo-run-11') return 'Run 11';
-  return (row.drill === 'dribbling' ? 'Run ' : 'Rep ') + row.number;
+  if (import.meta.env.DEV && row.drill === 'shooting' && row.player === 'demo-player' && row.take === 'demo-shot-14') return 'Shot 14';
+  return (row.drill === 'shooting' ? 'Shot ' : row.drill === 'dribbling' ? 'Run ' : 'Rep ') + row.number;
 }
 
 function Attempt({ source, row }: { source: StationSource; row: TechniqueRow }) {
@@ -94,7 +99,7 @@ function Attempt({ source, row }: { source: StationSource; row: TechniqueRow }) 
 
   const { rep, movie } = media ?? {};
   const run = row.drill === 'dribbling';
-  const Readings = run ? RunReadings : PassReadings;
+  const Readings = row.drill === 'shooting' ? ShotReadings : run ? RunReadings : PassReadings;
   const track = rep?.track;
   return <>
     {!media && <p className="stats-caption" role="status">Loading replay…</p>}
@@ -109,8 +114,8 @@ function Attempt({ source, row }: { source: StationSource; row: TechniqueRow }) 
         {rep.lap && <RunSplits lap={rep.lap} time={time} jump={jump} />}
       </> : undefined}
       metrics={(d1, gap) => <Readings row={row} rep={rep} d1={d1} gap={gap} />} /> : <>
-      {movie ? <video aria-label={run ? 'Run recording' : 'Pass recording'} controls playsInline src={movie} /> :
-        !row.replay && !row.video && <p className="stats-caption">No recording available for this {run ? 'run' : 'pass'}.</p>}
+      {movie ? <video aria-label={row.drill === 'shooting' ? 'Shot recording' : run ? 'Run recording' : 'Pass recording'} controls playsInline src={movie} /> :
+        !row.replay && !row.video && <p className="stats-caption">No recording available for this {attempts[row.drill]}.</p>}
       <Readings row={row} />
     </>}
   </>;
@@ -125,6 +130,32 @@ function column(label: string, reading: string, other?: string) {
 type ReadingsProps = {
   row: TechniqueRow; rep?: PassSampleData; d1?: PassSampleData['reference']; gap?: number | null;
 };
+
+function ShotReadings({ row, rep, d1 }: ReadingsProps) {
+  const result = (goal?: boolean | null) => goal == null ? 'Ungraded' : goal ? 'Goal' : 'Miss';
+  const foot = (side: string) => side === 'right' ? 'Right foot' : 'Left foot';
+  return <div className="pass-metrics">
+    <div className="pass-readings reviewed-readings">
+      {column('Shot speed', value(row.speed, 'm/s'), d1 && value(d1.metrics.speed, 'm/s'))}
+      {column('Result', result(row.isGoal), d1 && result(d1.shot?.isGoal))}
+      {column('Accuracy', score(row.accuracy), d1 && score(d1.metrics.accuracy))}
+    </div>
+    <details>
+      <summary>Shot details</summary>
+      {!rep?.strike && row.shotScore == null && <small>Impact comparison needs a single supported strike and a known kicking foot for each shot.</small>}
+      {rep?.strike && <small>{foot(rep.strike.side)} · {rep.shot ? 'Estimated impact' : 'Impact'}</small>}
+      {d1?.strike && <>
+        <small>{import.meta.env.DEV && d1.shot?.sourceTakeId === 'demo-shot-18' ? 'D1 shot 18' : 'D1'} · {foot(d1.strike.side)}{d1.mirrored && ' · Mirrored'}</small>
+        <small>The balls line up at estimated impact. The goal stays fixed. Scores use the original shots.</small>
+      </>}
+      {(row.shotScore != null || d1?.shot?.shotScorePct != null) && <>
+        <small><b>Combined score · {score(row.shotScore)}</b></small>
+        {d1?.shot?.shotScorePct != null && <small>D1 combined score · {score(d1.shot.shotScorePct)}</small>}
+        <small>Accuracy measures placement. The combined score also includes speed.</small>
+      </>}
+    </details>
+  </div>;
+}
 
 function RunReadings({ row, rep, d1 }: ReadingsProps) {
   const lap = rep?.lap;

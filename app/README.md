@@ -24,19 +24,23 @@ repository root.
 - [Porting and routing conventions](PORTING.md)
 - [Latest homepage release receipt](../docs/releases/receipts/ANNOTATION_UPDATE_PRODUCTION.json)
 
-## Reviewed passing and dribbling on localhost
+## Reviewed technique on localhost
 
-Use the mobile worktree’s `tools/stats-handoff/REVIEWED_PASS.md` to prepare the synthetic event and start the local emulators. Set `FIXTURE` and `RUN` to the passing and dribbling export directories, then run these commands from `app`.
+Use the mobile worktree’s `tools/stats-handoff/REVIEWED_PASS.md` to prepare the synthetic event and start the local emulators. Set `FIXTURE`, `RUN` and `SHOT` to the passing, dribbling and shooting export directories, then run these commands from `app`.
 
 ```sh
 cp "$FIXTURE/context.json" context.json.local
 cp "$FIXTURE/reference.json" reference.json.local
 cp "$RUN/context.json" run-context.json.local
 cp "$RUN/reference.json" run-reference.json.local
+cp "$SHOT/context.json" shot-context.json.local
+cp "$SHOT/reference.json" shot-reference.json.local
 npm run dev -- --host 127.0.0.1 --port 5520 --strictPort
 ```
 
-Open [Dribbling](http://127.0.0.1:5520/reviewed-pass.html?drill=dribbling) or [Passing](http://127.0.0.1:5520/reviewed-pass.html). The standalone development page signs the demo athlete in to the local Auth emulator. It loads the reviewed summary and replay from local Firestore and Storage. The ignored files supply only the review notes, alignment and D1 recordings. Leave them out of production builds and commits.
+Open [Shooting](http://127.0.0.1:5520/reviewed-pass.html?drill=shooting), [Dribbling](http://127.0.0.1:5520/reviewed-pass.html?drill=dribbling) or [Passing](http://127.0.0.1:5520/reviewed-pass.html). The standalone development page signs the demo athlete in to the local Auth emulator. It loads the reviewed summary and replay from local Firestore and Storage. The ignored files supply only the review notes, alignment and D1 recordings. Leave them out of production builds and commits.
+
+Shot 14 opens paused at estimated impact. D1 shot 18 is mirrored to match the right-footed strike. The goal stays fixed. Use **Replay approach** to start from the feed and **Impact** or **Goal line** to jump. Both are goals. Compare 18.42 and 20.41 m/s and placement accuracy of 69 and 96 out of 100. **Shot details** keeps the combined scores of 66 and 85 separate. Without a single supported strike, known foot and ball center on each track, comparison is unavailable.
 
 Run 11 and D1 run 10 start together at box entry. Tap the middle gate, outer gate and center buttons. The player should show 4, 5 and 6 touches at 1.93, 2.37 and 3.31 s. D1 shows 5, 6 and 7 touches at those same moments. The live speeds should change as you seek. Median speeds stay at 2.81 and 2.65 m/s. Estimated checkpoints leave path efficiency ungraded.
 

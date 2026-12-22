@@ -5,7 +5,7 @@ import '../player.css';
 import './stats.css';
 
 if (import.meta.env.DEV) {
-  const run = new URLSearchParams(location.search).get('drill') === 'dribbling';
+  const drill = new URLSearchParams(location.search).get('drill');
   createRoot(document.getElementById('root')!).render(
     <div className="pt-player" style={{ backgroundAttachment: 'scroll' }}>
       <main className="stats-page" style={{ margin: 'auto', maxWidth: 1080, padding: '16px' }}>
@@ -13,7 +13,7 @@ if (import.meta.env.DEV) {
           <h1 style={{ margin: '0 0 6px' }}>Stats</h1>
           <span className="stats-subheadline">Local preview · Demo athlete</span>
         </header>
-        <StationStats playerId="demo-player" active demo={demoSource} initialDrill={run ? 'dribbling' : 'passing'}>
+        <StationStats playerId="demo-player" active demo={demoSource} initialDrill={drill === 'dribbling' || drill === 'shooting' ? drill : 'passing'}>
           <p>No athletic tests in this local event.</p>
         </StationStats>
       </main>

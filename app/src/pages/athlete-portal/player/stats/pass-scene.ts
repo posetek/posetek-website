@@ -5,13 +5,21 @@ type Ball = { t: number; point: Point; segment: number; gap: boolean; observed?:
 export type PassTrack = {
   times: number[]; audit: number; pose: Pose[]; ball: Ball[]; gate: Point | null; trial?: boolean;
   run?: { start: number; finish: number; motion: { t: number; speed?: number }[]; touches?: number[] };
+  shooting?: boolean; goal?: Point[];
 };
 type Drill = 'Pass' | 'Dribble';
 type Checkpoint = { t: number };
 export const splits = [['middle', 'Middle gate'], ['outer', 'Outer gate'], ['finish', 'Back to center']] as const;
 export type Lap = { start: number; middle: number; outer: number; finish: number; touches?: number[] };
 type Measurements = { accuracy?: number; time?: number; control?: number; flight?: number; speed?: number; clearance?: number };
-type Result = { track: PassTrack | null; side: string; metrics: Measurements; lap?: Lap; manual?: string };
+export type Strike = { t: number; side: 'left' | 'right'; ball: Point };
+export type Shot = {
+  sourceTakeId: string; replaySha256: string; line: number; goal: Point[]; cross: Point;
+  isGoal?: boolean; shotSpeedMps?: number; shotAccuracyPct?: number; shotScorePct?: number;
+};
+type Result = {
+  track: PassTrack | null; side: string; metrics: Measurements; lap?: Lap; manual?: string; strike?: Strike; shot?: Shot;
+};
 export type PassSampleData = Result & {
   title: string; time: string; reference?: Result & { track: PassTrack; mirrored: boolean; mean: number | null };
 };
@@ -241,7 +249,7 @@ export function drawPass(canvas: HTMLCanvasElement, track: PassTrack, frame: num
   const focus = player.joints ?? track.pose[0].joints;
   let [cx,cy] = plane(mix(focus[7], focus[8], 0.5)), scale = (h-28)/2.72;
   if (camera.free) {
-    const corners = field.map(plane), xs = corners.map(p => p[0]), ys = corners.map(p => p[1]);
+    const corners = field.concat(track.goal ?? []).map(plane), xs = corners.map(p => p[0]), ys = corners.map(p => p[1]);
     cx = (Math.min(...xs)+Math.max(...xs))/2;
     cy = (Math.min(...ys)+Math.max(...ys))/2;
     scale = Math.min((w-26)/(Math.max(...xs)-Math.min(...xs)), (h-28)/(Math.max(...ys)-Math.min(...ys)));
@@ -272,7 +280,7 @@ export function drawPass(canvas: HTMLCanvasElement, track: PassTrack, frame: num
   for (let x = -4; x <= 4; x++) line([x,-3.6,0],[x,10,0],'#3564547f');
   for (let y = -3; y <= 10; y++) line([-4.8,y,0],[4.8,y,0],'#3564547f');
   const time = track.times[frame];
-  polygon([[-.75,-.75,0],[.75,-.75,0],[.75,.75,0],[-.75,.75,0]], lap && time >= lap.finish ? '#29efae5c' : '#29efae20', '#39dbad');
+  if (!track.shooting) polygon([[-.75,-.75,0],[.75,-.75,0],[.75,.75,0],[-.75,.75,0]], lap && time >= lap.finish ? '#29efae5c' : '#29efae20', '#39dbad');
   ctx.setLineDash([4,5]);
   line([0,-3.6,0],[0,10,0],'#86bfa0'); line([-4.8,4,0],[4.8,4,0],'#97ccbb');
   ctx.setLineDash([]);
@@ -286,6 +294,14 @@ export function drawPass(canvas: HTMLCanvasElement, track: PassTrack, frame: num
   }
   for (const x of gates) {
     dot([x,4,0], '#70caf8', 3); line([x,4,0],[x,4,.15], '#beeeff', 2);
+  }
+  if (track.goal?.length === 4) {
+    // Only the reference body and ball move. The field uses the athlete’s calibration.
+    const [a,b,c,d] = track.goal;
+    polygon(track.goal, '#96c7e617', 'white');
+    for (let i = 1; i < 18; i++) line(mix(a,b,i/18), mix(d,c,i/18), '#96c7e666', .5);
+    for (let i = 1; i < 6; i++) line(mix(a,d,i/6), mix(b,c,i/6), '#96c7e666', .5);
+    line(a,b,'white',2);
   }
   const draw = (path: PassTrack, { joints, position, planted, lastBall }: typeof player, purple?: string) => {
     const tint = purple ?? '#ffbd3d';

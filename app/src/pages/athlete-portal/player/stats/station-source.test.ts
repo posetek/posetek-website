@@ -30,15 +30,19 @@ beforeEach(() => {
   sdk.blob.mockResolvedValue(new Blob(['{}']));
 });
 
-it('lists both drills for the event without reusing a passing result for dribbling', async () => {
+it('lists all reviewed drills without reusing passing results for other recordings', async () => {
   const run = { ...record, drillType: 'receiveTurn', sessionId: 'testing_session_technique_receiveTurn',
     sourceTakeId: 'other', dribbleSpeedMps: 2.81, touchCount: 6 };
+  const shot = { ...record, drillType: 'finishPass', sessionId: 'testing_session_technique_finishPass',
+    sourceTakeId: 'strike', shotSpeedMps: 18.42, isGoal: true, shotAccuracyPct: 69, shotScorePct: 66 };
   sdk.read.mockResolvedValue({ docs: [
     { id: 'rep', metadata: {}, data: () => record }, { id: 'run', metadata: {}, data: () => run },
+    { id: 'shot', metadata: {}, data: () => shot },
   ] });
   const results = await stationSource('player').results();
   expect(results).toMatchObject([
     { drill: 'passing', speed: 10 }, { drill: 'dribbling', speed: 2.81, hit: null, video: null },
+    { drill: 'shooting', speed: 18.42, accuracy: 69, shotScore: 66, hit: null, isGoal: true, video: null },
   ]);
   expect(sdk.read).toHaveBeenCalledOnce();
 });

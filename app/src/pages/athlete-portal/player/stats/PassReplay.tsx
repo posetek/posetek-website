@@ -15,7 +15,8 @@ type Props = {
 };
 
 export default function PassReplay({ rep, track, metrics, progress, movie, reviewed }: Props) {
-  const dribbling = !!rep.lap || !!track.run;
+  const drill = track.shooting ? 'shooting' : rep.lap || track.run ? 'dribbling' : 'passing';
+  const goalFrame = rep.shot ? track.times.indexOf(rep.shot.line) : -1;
   const video = useRef<HTMLVideoElement>(null);
   const [ready, setReady] = useState(false), [watching, setWatching] = useState(!rep.reference);
   const cameraOn = watching && ready && !!movie;
@@ -23,6 +24,7 @@ export default function PassReplay({ rep, track, metrics, progress, movie, revie
   const d1 = showGhost && !cameraOn ? rep.reference : undefined;
   const canvas = useRef<HTMLCanvasElement>(null);
   const [frame, setFrame] = useState(track.audit), [playing, setPlaying] = useState(false);
+  const [restart, setRestart] = useState(0);
   const [size, setSize] = useState<DOMRectReadOnly>();
   const [rate, setRate] = useState(0.5), [camera, setCamera] = useState(follow);
   const last = track.times.length - 1, duration = track.times[last] - track.times[0];
@@ -49,7 +51,7 @@ export default function PassReplay({ rep, track, metrics, progress, movie, revie
     return () => { cancelAnimationFrame(request); document.removeEventListener('visibilitychange', pause); };
     // The animation advances its own frame until a scrub, pause or rate change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playing, rate, last, track]);
+  }, [playing, rate, last, track, restart]);
   useEffect(() => {
     const observer = new ResizeObserver(([entry]) => setSize(entry.contentRect));
     observer.observe(canvas.current!);
@@ -67,10 +69,10 @@ export default function PassReplay({ rep, track, metrics, progress, movie, revie
   return <div className="pass-detail">
     <div className="pass-replay">
       <div className="stats-stage">
-        {movie && <video ref={video} hidden={!cameraOn} src={movie} muted playsInline preload="metadata" aria-label={dribbling ? 'Run recording' : 'Pass recording'}
+        {movie && <video ref={video} hidden={!cameraOn} src={movie} muted playsInline preload="metadata" aria-label={track.shooting ? 'Shot recording' : drill === 'dribbling' ? 'Run recording' : 'Pass recording'}
           onLoadedMetadata={({ currentTarget: clip }) => setReady(clip.videoWidth > 0 && Number.isFinite(clip.duration)
             && clip.duration + 1/60 >= track.times[last])} onError={() => setReady(false)} />}
-        <canvas aria-hidden={cameraOn} style={cameraOn ? { visibility: 'hidden' } : undefined} ref={canvas} tabIndex={0} role="img" aria-label={`3D ${dribbling ? "dribbling" : "passing"} replay. Drag or use arrow keys to rotate.`}
+        <canvas aria-hidden={cameraOn} style={cameraOn ? { visibility: 'hidden' } : undefined} ref={canvas} tabIndex={0} role="img" aria-label={`3D ${drill} replay. Drag or use arrow keys to rotate.`}
           onPointerDown={e => e.currentTarget.setPointerCapture(e.pointerId)}
           onPointerMove={e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) orbit(e.movementX, e.movementY); }}
           onKeyDown={e => {
@@ -98,6 +100,11 @@ export default function PassReplay({ rep, track, metrics, progress, movie, revie
         <span>Frame {frame + 1}</span>
         <button type="button" aria-label="Next frame" disabled={frame === last} onClick={() => jump(frame + 1)}>›</button>
       </div>}
+      {rep.strike && <div className="run-splits shot-controls" role="group" aria-label="Shot playback">
+        <button type="button" onClick={() => { setFrame(0); setPlaying(true); setRestart(n => n + 1); }}>Replay approach</button>
+        <button type="button" aria-current={frame === track.audit} onClick={() => jump(track.audit)}>Impact</button>
+        {goalFrame >= 0 && <button type="button" aria-current={frame === goalFrame} onClick={() => jump(goalFrame)}>Goal line</button>}
+      </div>}
       {progress?.(time, d1, mark => {
         const index = track.times.indexOf(mark);
         if (index >= 0) jump(index);
@@ -105,7 +112,9 @@ export default function PassReplay({ rep, track, metrics, progress, movie, revie
     </div>
     <div>
       {rep.reference && !cameraOn && <label className="pass-toggle">
-        <span>Show D1 ghost<small>{rep.reference.mirrored ? 'Mirrored to match this gate' : 'Aligned at box entry'}</small></span>
+        <span>Show D1 ghost<small>{track.shooting
+          ? rep.reference.mirrored ? 'Mirrored · Estimated impact' : 'Estimated impact'
+          : rep.reference.mirrored ? 'Mirrored to match this gate' : 'Aligned at box entry'}</small></span>
         <input type="checkbox" checked={showGhost} onChange={e => setShowGhost(e.target.checked)} />
       </label>}
       {metrics(d1, d1 && hipGap(player.joints, passFrame(d1.track, frame).joints))}

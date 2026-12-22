@@ -210,3 +210,88 @@ describe('reviewed dribbling', () => {
     expect(liveCount(zero!.track!, 1)).toBe('0 / 0');
   });
 });
+
+const shotRow = (patch = {}) => read({
+  sessionId: 'testing_event_technique_finishPass', drillType: 'finishPass', repNumber: 1,
+  replayStoragePath: 'player/station-results/testing_event_technique_finishPass/rep/replay.v1.json',
+  shotSpeedMps: 18, isGoal: true, shotAccuracyPct: 70, shotScorePct: 66, ...patch,
+})!;
+
+async function recordedShot(sourceTakeId: string, contacts: object[] = [{}]) {
+  const athlete = sourceTakeId === 'take', t = athlete ? 1 : 2;
+  const ball = athlete ? [.25, -1, .125] : [-.5, -2, .25];
+  const cross = [athlete ? 2 : -2, 8, 1];
+  const times = [t - .03125, t, t + .03125, t + .5];
+  const joints = Array.from({ length: 17 }, (_, i) => [i / 16, -2, 1.5]);
+  const json = JSON.stringify({
+    ...rep, sourceTakeId, drillType: 'finishPass', window: [t - .25, t + .5],
+    pose: times.map(time => ({ t: time === t ? time + .000003 : time, joints, segment: 0 })),
+    points: times.map(time => ({ t: time, segment: 0, observed: true,
+      position: time === t + .5 ? cross : [ball[0], ball[1] + 16 * (time - t), ball[2]] })),
+    touches: contacts.map(patch => ({ kind: 'shot', t, ball, side: athlete ? 'right' : 'left', ...patch })),
+  });
+  const replaySha256 = await replayHash(new TextEncoder().encode(json));
+  const marks = { sourceTakeId, replaySha256, goal: [[-4, 8, 0], [4, 8, 0], [4, 8, 2.5], [-4, 8, 2.5]],
+    cross, line: t + .5, isGoal: true, shotSpeedMps: athlete ? 18 : 21,
+    shotAccuracyPct: athlete ? 70 : 80, shotScorePct: athlete ? 66 : 76 };
+  return { json, marks };
+}
+
+describe('reviewed shooting', () => {
+  type ShotData = Awaited<ReturnType<typeof recordedShot>>;
+  const compare = (a: ShotData, b: ShotData) => techniqueSample(shotRow({ replaySha256: a.marks.replaySha256 }), a.json,
+    { context: JSON.stringify({ player: a.marks, reference: b.marks }), reference: b.json });
+
+  it('keeps goal, accuracy, and combined score independent and preserves a missing outcome', () => {
+    expect(shotRow()).toMatchObject({ drill: 'shooting', speed: 18, isGoal: true, accuracy: 70, shotScore: 66, hit: null });
+    expect(shotRow({ isGoal: false, shotAccuracyPct: 0 })).toMatchObject({ isGoal: false, accuracy: 0 });
+    expect(shotRow({ isGoal: 1, shotAccuracyPct: 101, shotScorePct: -1, shotSpeedMps: -1 }))
+      .toMatchObject({ isGoal: null, accuracy: null, shotScore: null, speed: null });
+  });
+
+  it('uses one exact stop at impact, moves the entire reference, and keeps the original field and measurements', async () => {
+    const athlete = await recordedShot('take'), ref = await recordedShot('d1');
+    const shot = (await compare(athlete, ref))!;
+    const a = shot.track!, b = shot.reference!.track;
+    expect(shot.strike).toEqual({ t: 1, ball: [.25, -1, .125], side: 'right' });
+    expect(shot.reference).toMatchObject({ mirrored: true, strike: { side: 'left', t: 2 },
+      metrics: { speed: 21, accuracy: 80 }, shot: ref.marks });
+    expect(a).toMatchObject({ shooting: true, gate: athlete.marks.cross, goal: athlete.marks.goal });
+    expect(b.goal).toBeUndefined();
+    expect(b.gate).toBeNull();
+    expect(b.times).toBe(a.times);
+    expect(a.times[a.audit]).toBe(1);
+    expect(a.times[a.audit+1] - 1).toBeGreaterThan(.01);
+    expect(passFrame(a, a.audit).position).toEqual([.25, -1, .125]);
+    const ghost = passFrame(b, a.audit);
+    expect(ghost.position).toEqual(passFrame(a, a.audit).position);
+    expect(ghost.joints![1]).toEqual([-.375, -1, 1.375]);
+    expect(ghost.joints![2]).toEqual([-.3125, -1, 1.375]);
+    expect(ghost.joints![15]).toEqual([-1.25, -1, 1.375]);
+    expect(passFrame(b, a.times.indexOf(1.03125)).position).toEqual([.25, -.5, .125]);
+    const same = await recordedShot('d1', [{ side: 'right', t: 2.015625, ball: [-.5, -1.75, .25] }]);
+    const aligned = (await compare(athlete, same))!.reference!;
+    expect(aligned.mirrored).toBe(false);
+    expect(passFrame(aligned.track, a.audit).position).toEqual(ghost.position);
+    expect(passFrame(aligned.track, a.audit).joints![1]).toEqual([.8125, -1.25, 1.375]);
+  });
+
+  it('requires one supported strike on each recording, keeping solo controls when evidence is absent', async () => {
+    const athlete = await recordedShot('take'), ref = await recordedShot('d1');
+    for (const contacts of [[], [{}, {}], [{ kind: 'receive' }], [{ t: 0 }], [{ side: 'unknown' }], [{ ball: null }],
+      [{ ball: [0, 0, 0] }], [{ uncertain: true }]]) {
+      const solo = await compare(await recordedShot('take', contacts), ref);
+      expect(solo?.track?.shooting).toBe(true);
+      expect(solo?.strike).toBeUndefined();
+      expect(solo?.reference).toBeUndefined();
+      expect((await compare(athlete, await recordedShot('d1', contacts)))?.reference).toBeUndefined();
+    }
+    const plain = await techniqueSample(shotRow(), athlete.json);
+    expect(plain?.strike?.t).toBe(1);
+    expect(plain?.shot).toBeUndefined();
+    expect(plain?.track?.shooting).toBe(true);
+    expect((await compare(athlete, { ...ref, json: ref.json + ' ' }))?.reference).toBeUndefined();
+    expect((await compare(athlete, { ...ref, marks: { ...ref.marks, line: 3 } }))?.reference).toBeUndefined();
+    expect((await compare({ ...athlete, marks: { ...athlete.marks, goal: [] } }, ref))?.reference).toBeUndefined();
+  });
+});

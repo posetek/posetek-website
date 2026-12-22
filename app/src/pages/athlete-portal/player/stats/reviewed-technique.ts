@@ -1,15 +1,17 @@
-import { hipGap, passFrame, point, value, type PassSampleData, type PassTrack } from './pass-scene';
+import { hipGap, passFrame, point, value, type PassSampleData, type PassTrack, type Shot, type Strike } from './pass-scene';
 
 export type TechniqueRow = {
   id: string; player: string; event: string; take: string; recordedAt: number; number: number;
   video: { path: string; generation: string; mime: string } | null;
   replay: { path: string; generation: string; sha256: string } | null;
   interval: number | null; speed: number | null; accuracy: number | null; crossingX: number | null; hit: boolean | null;
-  drill: 'passing' | 'dribbling'; touchCount: number | null; courseTime: number | null; efficiency: number | null;
+  drill: 'passing' | 'dribbling' | 'shooting'; touchCount: number | null; courseTime: number | null; efficiency: number | null;
+  isGoal: boolean | null; shotScore: number | null;
 };
 
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const measurement = (v: unknown) => finite(v) && v >= 0 ? v : null;
+const percentage = (v: unknown) => finite(v) && v >= 0 && v <= 100 ? v : null;
 const validId = (v: unknown): v is string => typeof v === 'string' && !!v && !v.includes('/') && v !== '.' && v !== '..';
 
 function gateScore(x: number, hit: boolean) {
@@ -22,7 +24,8 @@ export function techniqueRow(player: string, id: string, data: Record<string, un
   const { sourceTakeId: take, testingEventId: event, repNumber: number, sessionId, recordedAt: stamp, drillType } = data;
   const status = data.resultStatus as { duplicate?: unknown } | undefined;
   if (!validId(player) || !validId(id) || !validId(take) || !validId(event) || data.playerDocId !== player ||
-      data.stationType !== 'technique' || data.stationId !== 'technique' || (drillType !== 'receivePass' && drillType !== 'receiveTurn') ||
+      data.stationType !== 'technique' || data.stationId !== 'technique' ||
+      (drillType !== 'receivePass' && drillType !== 'receiveTurn' && drillType !== 'finishPass') ||
       data.algorithmVersion !== 'technique-v1' || data.stationSchemaVersion !== 1 ||
       data.reviewStatus !== 'reviewed' || data.processingStatus !== 'completed' || data.resultsValid !== true ||
       data.failedAttempt === true || status?.duplicate === true || sessionId !== `testing_${event}_technique_${drillType}` ||
@@ -39,7 +42,14 @@ export function techniqueRow(player: string, id: string, data: Record<string, un
     typeof sha256 === 'string' && /^[a-f0-9]{64}$/.test(sha256)
     ? { path: data.replayStoragePath, generation: replayGeneration, sha256 } : null;
 
-  const common = { id, player, event, take, recordedAt, number, video, replay };
+  const common = { id, player, event, take, recordedAt, number, video, replay, isGoal: null, shotScore: null };
+  if (drillType === 'finishPass') {
+    return {
+      ...common, drill: 'shooting', touchCount: null, courseTime: null, efficiency: null, interval: null, crossingX: null, hit: null,
+      speed: measurement(data.shotSpeedMps), isGoal: typeof data.isGoal === 'boolean' ? data.isGoal : null,
+      accuracy: percentage(data.shotAccuracyPct), shotScore: percentage(data.shotScorePct),
+    };
+  }
   if (drillType === 'receiveTurn') {
     const { touchCount, courseTimeS, pathEfficiencyPct: efficiency, bodyCoveragePct: coverage } = data;
     const courseTime = finite(courseTimeS) && courseTimeS > 0 ? courseTimeS : null;
@@ -73,7 +83,8 @@ type Sample = { t: number; segment: number };
 type Replay = {
   schemaVersion: number; drillType: string; sourceTakeId: string; window: [number, number];
   pose: (Sample & { joints: Point[] })[]; points: (Sample & { position: Point; observed: boolean })[];
-  motion: { t: number; speed?: number }[]; touches: { t: number; kind: string }[];
+  motion: { t: number; speed?: number }[];
+  touches: { t: number; kind: string; side?: string; ball?: Point; uncertain?: boolean }[];
 };
 type Marks = {
   sourceTakeId: string; entry: number; strike: number; gate: number; manual: number[];
@@ -90,7 +101,8 @@ function readTrack(json: string, take: string, drill: TechniqueRow['drill']): Re
   try { r = JSON.parse(json); } catch { return null; }
   const ordered = (p: Sample, i: number, all: Sample[]) => finite(p?.t) && p.t >= 0 &&
     Number.isSafeInteger(p.segment) && p.segment >= 0 && (!i || all[i-1].t <= p.t);
-  if (r?.schemaVersion !== 1 || r.drillType !== (drill === 'dribbling' ? 'receiveTurn' : 'receivePass') || r.sourceTakeId !== take ||
+  const drillType = { passing: 'receivePass', dribbling: 'receiveTurn', shooting: 'finishPass' }[drill];
+  if (r?.schemaVersion !== 1 || r.drillType !== drillType || r.sourceTakeId !== take ||
       !Array.isArray(r.window) || r.window.length !== 2 || !r.window.every(finite) ||
       r.window[0] < 0 || r.window[1] <= r.window[0] || r.window[1] > 90 ||
       !Array.isArray(r.pose) || !r.pose.length || r.pose.length > 20000 || !r.pose.every(ordered) ||
@@ -103,10 +115,42 @@ function readTrack(json: string, take: string, drill: TechniqueRow['drill']): Re
   return r;
 }
 
-type Review = { pass?: Marks; run?: Run };
+function supportedStrike({ touches, window, pose, points }: Replay): Strike | undefined {
+  const shots = touches.filter(p => p.kind === 'shot');
+  if (shots.length !== 1) return;
+  const { t, side, ball, uncertain } = shots[0];
+  if ((uncertain != null && uncertain !== false) || (side !== 'left' && side !== 'right') || !point(ball) ||
+      t < window[0] || t > window[1] || !pose.some(p => Math.abs(p.t - t) < .018)) return;
+  const i = points.findIndex(p => p.t >= t);
+  if (i < 0) return;
+  const b = points[i];
+  let center = b.position;
+  if (b.t === t) {
+    if (points[i+1]?.t === t) return;
+  } else {
+    const a = points[i-1];
+    if (!a || a.segment !== b.segment || b.t - a.t > .06) return;
+    const fraction = (t - a.t) / (b.t - a.t);
+    center = a.position.map((v, k) => v + (b.position[k] - v) * fraction) as Point;
+  }
+  // The reviewed contact and tracked center can differ by a millimeter from rounding.
+  if (Math.hypot(...center.map((v, k) => v - ball[k])) > .001) return;
+  return { t, side, ball: center };
+}
 
-function checked(m: Marks | Run | undefined, r: Replay, hash?: string, count: number | null = r.touches.length): Review {
-  if (!m || m.sourceTakeId !== r.sourceTakeId || m.entry !== r.window[0]) return {};
+type Notes = Marks | Run | Shot;
+type Review = { pass?: Marks; run?: Run; shot?: Shot; strike?: Strike };
+
+function checked(m: Notes | undefined, r: Replay, hash?: string, count: number | null = r.touches.length): Review {
+  if (r.drillType === 'finishPass') {
+    const strike = supportedStrike(r);
+    if (m?.sourceTakeId === r.sourceTakeId && 'line' in m && hash && m.replaySha256 === hash &&
+        m.line === r.window[1] && point(m.cross) && Array.isArray(m.goal) && m.goal.length === 4 && m.goal.every(point) &&
+        (m.isGoal == null || typeof m.isGoal === 'boolean') && measurement(m.shotSpeedMps ?? 0) !== null &&
+        percentage(m.shotAccuracyPct ?? 0) !== null && percentage(m.shotScorePct ?? 0) !== null) return { strike, shot: m };
+    return { strike };
+  }
+  if (!m || m.sourceTakeId !== r.sourceTakeId || !('entry' in m) || m.entry !== r.window[0]) return {};
   if (r.drillType === 'receiveTurn') {
     if ('finish' in m && hash && m.replaySha256 === hash && m.finish === r.window[1] &&
         finite(m.middle) && finite(m.outer) && m.entry < m.middle && m.middle < m.outer && m.outer < m.finish &&
@@ -121,17 +165,25 @@ function checked(m: Marks | Run | undefined, r: Replay, hash?: string, count: nu
   return {};
 }
 
-async function readReference(json: string, ref: Marks | Run, row: TechniqueRow, playerX: number) {
+async function readReference(json: string, ref: Notes, row: TechniqueRow, player: Review) {
   const { sourceTakeId: take, replaySha256 } = ref;
   if (!validId(take) || take === row.take || !replaySha256 || !json) return;
+  const playerX = player.run?.outerX ?? row.crossingX;
+  if (row.drill === 'shooting') {
+    if (!player.shot || !player.strike) return;
+  } else if (playerX === null || (!player.run && !player.pass)) return;
   const bytes = new TextEncoder().encode(json);
   if (bytes.length > 8 * 1024 * 1024 || await replayHash(bytes) !== replaySha256) return;
   const track = readTrack(json, take, row.drill);
   if (!track) return;
   const review = checked(ref, track, replaySha256);
-  const { pass, run } = review;
+  const { pass, run, shot, strike } = review;
+  if (shot && strike && player.strike) {
+    return { track, review, x: null, score: shot.shotAccuracyPct ?? null, speed: shot.shotSpeedMps ?? null,
+      mirrored: strike.side !== player.strike.side };
+  }
   const x = run?.outerX ?? pass?.gateCrossingXM;
-  if (!finite(x)) return;
+  if (!finite(x) || playerX === null) return;
   const score = pass?.passAccuracyPct ?? null;
   if (pass) {
     const expected = gateScore(x, true);
@@ -144,43 +196,59 @@ export async function techniqueSample(row: TechniqueRow, replay: string, review?
   // The storage reader has already verified the athlete's bytes and generation.
   const player = readTrack(replay, row.take, row.drill);
   if (!player) return null;
-  let context: { player: Marks | Run; reference: Marks | Run } | undefined;
+  let context: { player: Notes; reference: Notes } | undefined;
   if (review) {
     try { context = JSON.parse(review.context); } catch { /* The verified recording can still play solo. */ }
   }
   const marks = checked(context?.player, player, row.replay?.sha256, row.touchCount);
   const x = marks.run?.outerX ?? row.crossingX;
-  const d1 = x !== null && (marks.pass || marks.run) && context?.reference && review
-    ? await readReference(review.reference, context.reference, row, x) : undefined;
+  const d1 = context?.reference && review ? await readReference(review.reference, context.reference, row, marks) : undefined;
   const [start, gate] = player.window;
+  const focus = marks.strike?.t ?? start;
   const first = marks.pass ? Math.max(0, start - .75) : start;
-  const otherGate = d1 ? d1.track.window[1] + (start - d1.track.window[0]) : gate;
+  const offsetD1 = d1 ? focus - (d1.review.strike?.t ?? d1.track.window[0]) : 0;
+  const otherGate = d1 ? d1.track.window[1] + offsetD1 : gate;
   const end = Math.max(gate, otherGate);
-  const frames = new Set(player.pose.map(p => p.t).filter(t => first <= t && t <= end));
-  frames.add(start).add(gate).add(end);
+  // The pose clock is rounded to five decimal places. Keep a single stop at impact.
+  const frames = new Set(player.pose.map(p => p.t).filter(t =>
+    first <= t && t <= end && (!marks.strike || Math.abs(t - focus) > .000005)));
+  frames.add(start).add(gate).add(end).add(focus);
   if (marks.run) frames.add(marks.run.middle).add(marks.run.outer);
   const times: number[] = [];
   for (const t of [...frames].sort((a, b) => a - b)) {
     // Keep elapsed time moving across gaps in the pose track.
-    if (row.drill === 'dribbling') {
+    if (row.drill !== 'passing') {
       while (times.length && t - times[times.length - 1] > .03) times.push(times[times.length - 1] + 1 / 60);
     }
     times.push(t);
   }
 
-  function sample(r: Replay, { pass, run }: Review, x: number | null, speed: number | null, accuracy: number | null, mirrored = false) {
-    const offset = start - r.window[0], finish = r.window[1] + offset;
-    const transform = ([x, y, z]: Point): Point => [mirrored ? -x : x, y, z];
+  function sample(r: Replay, { pass, run, shot, strike }: Review, x: number | null, speed: number | null, accuracy: number | null, mirrored = false) {
+    const reference = r !== player;
+    const offset = reference ? offsetD1 : 0, finish = r.window[1] + offset;
+    const flip = (x: number) => mirrored ? -x : x;
+    const target = reference && marks.strike?.ball;
+    const [dx, dy, dz] = target && strike ? [
+      target[0] - flip(strike.ball[0]), target[1] - strike.ball[1], target[2] - strike.ball[2],
+    ] : [0, 0, 0];
+    const transform = ([x, y, z]: Point): Point => [flip(x) + dx, y + dy, z + dz];
     const order = [0,2,1,4,3,6,5,8,7,10,9,12,11,14,13,16,15];
     const dribbling = row.drill === 'dribbling';
     const track: PassTrack = {
-      times, audit: times.indexOf(start), trial: true, gate: (pass || run) && x !== null ? transform([x, 4, .11]) : null,
+      times, audit: times.indexOf(focus), trial: true, gate: (pass || run) && x !== null ? transform([x, 4, .11]) : null,
       pose: r.pose.map(({ t, segment, joints }) => ({ t: t + offset, segment, planted: [],
-        joints: mirrored ? order.map(i => transform(joints[i])) : joints })),
+        joints: mirrored ? order.map(i => transform(joints[i])) : target ? joints.map(transform) : joints })),
       ball: r.points.map(({ t, segment, position, observed }, i) => ({ t: t + offset, segment, point: transform(position),
         observed: dribbling ? observed : undefined,
         gap: i > 0 && (t - r.points[i-1].t > .06 || (dribbling && (!observed || !r.points[i-1].observed))) })),
     };
+    if (row.drill === 'shooting') {
+      track.shooting = true;
+      if (shot && !reference) {
+        track.gate = shot.cross;
+        track.goal = shot.goal;
+      }
+    }
     if (dribbling) {
       const motion = r.motion.every(({ t }, i) => !i || r.motion[i-1].t < t)
         ? r.motion.map(({ t, speed }) => ({ t: t + offset, speed })) : [];
@@ -193,7 +261,7 @@ export async function techniqueSample(row: TechniqueRow, replay: string, review?
     const metrics = { speed: speed ?? undefined, accuracy: accuracy ?? undefined,
       time: run ? finish - start : pass && pass.gate - pass.entry, clearance: run && Math.abs(run.outerX) - .75 - .11,
       control: pass && pass.strike - pass.entry, flight: pass && pass.gate - pass.strike };
-    return { track, metrics, lap, side: x === null ? 'Unknown' : x < 0 ? 'Left' : 'Right',
+    return { track, metrics, lap, shot, strike, side: x === null ? 'Unknown' : x < 0 ? 'Left' : 'Right',
       manual: pass?.manual.map(t => t.toFixed(2)).join('–') };
   }
 
@@ -201,12 +269,14 @@ export async function techniqueSample(row: TechniqueRow, replay: string, review?
   const result: PassSampleData = { ...rep, title: 'Solo replay', time: value(rep.metrics.time, 's') };
   if (d1) {
     const ghost = sample(d1.track, d1.review, d1.x, d1.speed, d1.score, d1.mirrored);
-    const aroundEntry = Array.from({ length: 49 }, (_, i) => start + (i - 24) / 60);
-    const a = { ...rep.track, times: aroundEntry }, b = { ...ghost.track, times: aroundEntry };
-    const gaps = aroundEntry.map((_, i) => hipGap(passFrame(a, i).joints, passFrame(b, i).joints)).filter(finite);
-    const mean = gaps.length >= 30 ? gaps.reduce((sum, x) => sum + x, 0) / gaps.length : null;
     result.title = 'Compare with D1';
-    result.reference = { ...ghost, mirrored: d1.mirrored, mean };
+    result.reference = { ...ghost, mirrored: d1.mirrored, mean: null };
+    if (!ghost.shot) {
+      const aroundEntry = Array.from({ length: 49 }, (_, i) => start + (i - 24) / 60);
+      const a = { ...rep.track, times: aroundEntry }, b = { ...ghost.track, times: aroundEntry };
+      const gaps = aroundEntry.map((_, i) => hipGap(passFrame(a, i).joints, passFrame(b, i).joints)).filter(finite);
+      if (gaps.length >= 30) result.reference.mean = gaps.reduce((sum, x) => sum + x, 0) / gaps.length;
+    }
   }
   return result;
 }

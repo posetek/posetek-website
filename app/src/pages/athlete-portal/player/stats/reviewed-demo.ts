@@ -5,7 +5,7 @@ import { connectStorageEmulator, getStorage } from 'firebase/storage';
 import { stationSource, type StationSource } from './station-source';
 
 const files = import.meta.glob<string>(['/reference.json.local', '/context.json.local',
-  '/run-reference.json.local', '/run-context.json.local'],
+  '/run-reference.json.local', '/run-context.json.local', '/shot-reference.json.local', '/shot-context.json.local'],
   { query: '?raw', import: 'default', eager: true });
 
 function localApp() {
@@ -32,6 +32,7 @@ export async function demoSource(): Promise<StationSource> {
   }
   return { ...stationSource('demo-player', app), reviews: {
     passing: { context: files['/context.json.local'], reference: files['/reference.json.local'] },
+    shooting: { context: files['/shot-context.json.local'], reference: files['/shot-reference.json.local'] },
     dribbling: { context: files['/run-context.json.local'], reference: files['/run-reference.json.local'] },
   } };
 }
