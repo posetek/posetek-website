@@ -1,0 +1,113 @@
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { frameDelta } from '../../../home/pose-demo';
+import { ReplayControls } from './ReplayControls';
+import { drawPass, follow, hipGap, passFrame, type PassSampleData, type PassTrack } from './pass-scene';
+import './pass-sample.css';
+
+type Reference = PassSampleData['reference'];
+type Props = {
+  rep: PassSampleData;
+  track: PassTrack;
+  metrics: (reference: Reference, gap?: number | null) => ReactNode;
+  progress?: (time: number, reference: Reference, jump: (mark: number) => void) => ReactNode;
+  movie?: string;
+  reviewed?: boolean;
+};
+
+export default function PassReplay({ rep, track, metrics, progress, movie, reviewed }: Props) {
+  const video = useRef<HTMLVideoElement>(null);
+  const [ready, setReady] = useState(false), [watching, setWatching] = useState(!rep.reference);
+  const cameraOn = watching && ready && !!movie;
+  const [showGhost, setShowGhost] = useState(true);
+  const d1 = showGhost && !cameraOn ? rep.reference : undefined;
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [frame, setFrame] = useState(track.audit), [playing, setPlaying] = useState(false);
+  const [size, setSize] = useState<DOMRectReadOnly>();
+  const [rate, setRate] = useState(0.5), [camera, setCamera] = useState(follow);
+  const last = track.times.length - 1, duration = track.times[last] - track.times[0];
+  const time = track.times[frame];
+  function jump(index: number) { setPlaying(false); setFrame(index); }
+  useLayoutEffect(() => {
+    if (cameraOn && video.current) video.current.currentTime = time;
+  }, [cameraOn, time]);
+  useEffect(() => {
+    if (!playing) return;
+    let previous = performance.now(), clock = time, request: number;
+    let current = frame;
+    function tick(now: number) {
+      clock += frameDelta(now, previous) * rate / 1000;
+      previous = now;
+      while (current < last && track.times[current + 1] <= clock) current++;
+      setFrame(current);
+      if (current === last) { setPlaying(false); return; }
+      request = requestAnimationFrame(tick);
+    }
+    request = requestAnimationFrame(tick);
+    const pause = () => { if (document.hidden) setPlaying(false); };
+    document.addEventListener('visibilitychange', pause);
+    return () => { cancelAnimationFrame(request); document.removeEventListener('visibilitychange', pause); };
+    // The animation advances its own frame until a scrub, pause or rate change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playing, rate, last, track]);
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => setSize(entry.contentRect));
+    observer.observe(canvas.current!);
+    return () => observer.disconnect();
+  }, []);
+  useLayoutEffect(() => {
+    drawPass(canvas.current!, track, frame, camera, d1?.track, rep.lap);
+  }, [track, frame, camera, size, d1, rep.lap]);
+
+  function orbit(dx: number, dy: number) {
+    setCamera(c => ({ ...c, yaw: c.yaw - dx/150,
+      pitch: c.free ? Math.max(.06, Math.min(Math.PI/2, c.pitch + dy/150)) : follow.pitch }));
+  }
+  const player = passFrame(track, frame);
+  return <div className="pass-detail">
+    <div className="pass-replay">
+      <div className="stats-stage">
+        {movie && <video ref={video} hidden={!cameraOn} src={movie} muted playsInline preload="metadata" aria-label="Pass recording"
+          onLoadedMetadata={({ currentTarget: clip }) => setReady(clip.videoWidth > 0 && Number.isFinite(clip.duration)
+            && clip.duration + 1/60 >= track.times[last])} onError={() => setReady(false)} />}
+        <canvas aria-hidden={cameraOn} style={cameraOn ? { visibility: 'hidden' } : undefined} ref={canvas} tabIndex={0} role="img" aria-label={`3D ${rep.lap ? "dribbling" : "passing"} replay. Drag or use arrow keys to rotate.`}
+          onPointerDown={e => e.currentTarget.setPointerCapture(e.pointerId)}
+          onPointerMove={e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) orbit(e.movementX, e.movementY); }}
+          onKeyDown={e => {
+            if (!e.key.startsWith('Arrow')) return;
+            e.preventDefault();
+            orbit(e.key === 'ArrowLeft' ? -20 : e.key === 'ArrowRight' ? 20 : 0,
+              e.key === 'ArrowUp' ? -20 : e.key === 'ArrowDown' ? 20 : 0);
+          }} />
+        {(reviewed || rep.lap) && !cameraOn && !player.position && <span className="run-gap">Ball tracking unavailable</span>}
+        <div className="pass-options">
+          {ready && movie && <button type="button" onClick={() => { setPlaying(false); setWatching(!watching); }}>
+            {cameraOn ? '3D replay' : 'Camera'}</button>}
+          {!cameraOn && <button type="button" onClick={() => setCamera({ ...follow, free: !camera.free })}>{camera.free ? 'Follow' : 'Free view'}</button>}
+          <select aria-label="Playback speed" value={rate} onChange={e => setRate(Number(e.target.value))}>
+            <option value={0.25}>¼×</option><option value={0.5}>½×</option><option value={1}>1×</option>
+          </select>
+        </div>
+      </div>
+      <ReplayControls frame={frame} last={last} playing={playing}
+        time={(track.times[frame] - track.times[0]).toFixed(2) + ' / ' + duration.toFixed(2) + ' s'}
+        onToggle={() => { if (frame === last) setFrame(0); setPlaying(!playing); }}
+        onScrub={value => jump(Number(value))} />
+      {reviewed && <div className="pass-steps">
+        <button type="button" aria-label="Previous frame" disabled={frame === 0} onClick={() => jump(frame - 1)}>‹</button>
+        <span>Frame {frame + 1}</span>
+        <button type="button" aria-label="Next frame" disabled={frame === last} onClick={() => jump(frame + 1)}>›</button>
+      </div>}
+      {progress?.(time, d1, mark => {
+        const index = track.times.indexOf(mark);
+        if (index >= 0) jump(index);
+      })}
+    </div>
+    <div>
+      {rep.reference && !cameraOn && <label className="pass-toggle">
+        <span>Show D1 ghost<small>{rep.reference.mirrored ? 'Mirrored to match this gate' : 'Aligned at box entry'}</small></span>
+        <input type="checkbox" checked={showGhost} onChange={e => setShowGhost(e.target.checked)} />
+      </label>}
+      {metrics(d1, d1 && hipGap(player.joints, passFrame(d1.track, frame).joints))}
+    </div>
+  </div>;
+}

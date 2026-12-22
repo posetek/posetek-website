@@ -1,8 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { advanceFrame, frameDelta } from '../../../home/pose-demo';
-import { ReplayControls } from './TestPosePlayer';
-import { drawPass, follow, hipGap, liveTouches, parseSolo, parseTrial, passFrame, timeComparison, value, type Lap, type PassSampleData, type PassTrack } from './pass-scene';
-import './pass-sample.css';
+import { useState } from 'react';
+import PassReplay from './PassReplay';
+import { liveTouches, parseSolo, parseTrial, timeComparison, value, type Lap, type PassSampleData } from './pass-scene';
 
 // Local preview only. Copy these files from mobile tools/stats-handoff/{samples,ghost/samples}
 // into app with a .local suffix. Keep the list explicit so other recordings stay private.
@@ -41,7 +39,9 @@ export default function PassSample() {
           <path d={open === rep ? 'M9 18l7-7 7 7-2 2-5-5-5 5z' : 'M12 9v14l11-7z'} fill="#0e2a1d" />
         </svg>
       </button>)}
-      {open && samples.includes(open) && (open.track ? <ReplayPlayer key={open.title} rep={open} track={open.track} /> :
+      {open && samples.includes(open) && (open.track ? <PassReplay key={open.title} rep={open} track={open.track}
+        progress={(time, d1, jump) => open.lap && <LapProgress lap={open.lap} ghost={d1?.lap} time={time} jump={jump} />}
+        metrics={(d1, gap) => <Metrics rep={open} d1={d1} gap={gap} />} /> :
         <><p className="stats-subheadline">Replay unavailable for this result.</p><Metrics rep={open} /></>)}
     </section>;
   }
@@ -129,85 +129,4 @@ function LapProgress({ lap, ghost, time, jump }: { lap: Lap; ghost?: Lap; time: 
       </button>)}
     </div>
   </>;
-}
-
-function ReplayPlayer({ rep, track }: { rep: PassSampleData; track: PassTrack }) {
-  const [showGhost, setShowGhost] = useState(true);
-  const d1 = showGhost ? rep.reference : undefined;
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const [frame, setFrame] = useState(track.audit), [playing, setPlaying] = useState(false);
-  const [size, setSize] = useState<DOMRectReadOnly>();
-  const [rate, setRate] = useState(0.5), [camera, setCamera] = useState(follow);
-  const last = track.times.length - 1, duration = track.times[last] - track.times[0];
-  useEffect(() => {
-    if (!playing) return;
-    let previous = performance.now(), accumulator = 0, request: number;
-    let current = frame;
-    function tick(now: number) {
-      const step = advanceFrame(current, accumulator, frameDelta(now, previous), rate * last / duration, last);
-      previous = now;
-      accumulator = step.accumulator;
-      current = step.frame;
-      if (step.advanced) setFrame(current);
-      if (current === last) { setPlaying(false); return; }
-      request = requestAnimationFrame(tick);
-    }
-    request = requestAnimationFrame(tick);
-    const pause = () => { if (document.hidden) setPlaying(false); };
-    document.addEventListener('visibilitychange', pause);
-    return () => { cancelAnimationFrame(request); document.removeEventListener('visibilitychange', pause); };
-    // The animation advances its own frame until a scrub, pause or rate change.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playing, rate, last, duration]);
-  useEffect(() => {
-    const observer = new ResizeObserver(([entry]) => setSize(entry.contentRect));
-    observer.observe(canvas.current!);
-    return () => observer.disconnect();
-  }, []);
-  useLayoutEffect(() => {
-    drawPass(canvas.current!, track, frame, camera, d1?.track, rep.lap);
-  }, [track, frame, camera, size, d1, rep.lap]);
-
-  function orbit(dx: number, dy: number) {
-    setCamera(c => ({ ...c, yaw: c.yaw - dx/150,
-      pitch: c.free ? Math.max(.06, Math.min(Math.PI/2, c.pitch + dy/150)) : follow.pitch }));
-  }
-  const player = passFrame(track, frame);
-  return <div className="pass-detail">
-    <div className="pass-replay">
-      <div className="stats-stage">
-        <canvas ref={canvas} tabIndex={0} role="img" aria-label={`3D ${rep.lap ? "dribbling" : "passing"} replay. Drag or use arrow keys to rotate.`}
-          onPointerDown={e => e.currentTarget.setPointerCapture(e.pointerId)}
-          onPointerMove={e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) orbit(e.movementX, e.movementY); }}
-          onKeyDown={e => {
-            if (!e.key.startsWith('Arrow')) return;
-            e.preventDefault();
-            orbit(e.key === 'ArrowLeft' ? -20 : e.key === 'ArrowRight' ? 20 : 0,
-              e.key === 'ArrowUp' ? -20 : e.key === 'ArrowDown' ? 20 : 0);
-          }} />
-        {rep.lap && !player.position && <span className="run-gap">Ball tracking unavailable</span>}
-        <div className="pass-options">
-          <button type="button" onClick={() => setCamera({ ...follow, free: !camera.free })}>{camera.free ? 'Follow' : 'Free view'}</button>
-          <select aria-label="Playback speed" value={rate} onChange={e => setRate(Number(e.target.value))}>
-            <option value={0.25}>¼×</option><option value={0.5}>½×</option><option value={1}>1×</option>
-          </select>
-        </div>
-      </div>
-      <ReplayControls frame={frame} last={last} playing={playing}
-        time={(track.times[frame] - track.times[0]).toFixed(2) + ' / ' + duration.toFixed(2) + ' s'}
-        onToggle={() => { if (frame === last) setFrame(0); setPlaying(!playing); }}
-        onScrub={value => { setPlaying(false); setFrame(Number(value)); }} />
-      {rep.lap && <LapProgress lap={rep.lap} ghost={d1?.lap} time={track.times[frame]} jump={mark => {
-        const index = track.times.indexOf(mark);
-        if (index >= 0) { setPlaying(false); setFrame(index); }
-      }} />}
-    </div>
-    <div>
-      {rep.reference && <label className="pass-toggle">
-        <span>Show D1 ghost<small>{rep.reference.mirrored ? 'Mirrored to match this gate' : 'Aligned at box entry'}</small></span>
-        <input type="checkbox" checked={showGhost} onChange={e => setShowGhost(e.target.checked)} />
-      </label>}
-      <Metrics rep={rep} d1={d1} gap={d1 && hipGap(player.joints, passFrame(d1.track, frame).joints)} />
-    </div>
-  </div>;
 }

@@ -6,13 +6,13 @@ export type PassTrack = { times: number[]; audit: number; pose: Pose[]; ball: Ba
 type Drill = 'Pass' | 'Dribble';
 type Checkpoint = { t: number };
 export type Lap = { start: number; middle: number; outer: number; finish: number; touches?: number[] };
-type Measurements = { time?: number; control?: number; flight?: number; speed?: number; clearance?: number };
+type Measurements = { accuracy?: number; time?: number; control?: number; flight?: number; speed?: number; clearance?: number };
 type Result = { track: PassTrack | null; side: string; metrics: Measurements; lap?: Lap; manual?: string };
 export type PassSampleData = Result & {
   title: string; time: string; reference?: Result & { track: PassTrack; mirrored: boolean; mean: number | null };
 };
 
-const point = (v: unknown): v is Point => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite);
+export const point = (v: unknown): v is Point => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite);
 export const value = (n: unknown, unit: string) => typeof n === 'number' && Number.isFinite(n) ? n.toFixed(2) + ' ' + unit : '—';
 
 function readLap(start: number, middle: number, outer: number, finish: number, times?: number[], count?: number): Lap | undefined {

@@ -10,6 +10,7 @@ import type { ReportMetric } from '../report';
 import type { PlayerTabProps } from '../workspace';
 import SkillBenchmarks from './SkillBenchmarks';
 import StatsReport from './StatsReport';
+import StationStats from './StationStats';
 import TestPosePlayer from './TestPosePlayer';
 import ClubComparison from './ClubComparison';
 import { prefetchClubComparison } from './club-comparison';
@@ -49,7 +50,7 @@ const NEXT_STEPS = [
  * Deliberately not shown here: the body scan, the streak/session/favorite tiles, and (Nolan,
  * 2026-11-12) the two drills from the plan and the lifetime training totals.
  */
-export default function PlayerStats({ ctx, go, profile, athlete, report, reps, preview, timeZone, onStartWorkout, journey }: Props) {
+export default function PlayerStats({ ctx, active, go, profile, athlete, report, reps, preview, timeZone, onStartWorkout, journey }: Props) {
   const [picked, setPicked] = useState<string | null>(null);
   // Until a card is chosen the player shows the first test that has a result.
   const metrics = report.report?.metrics.filter(metric => METRIC_TESTS[metric.id]) ?? [];
@@ -80,12 +81,15 @@ export default function PlayerStats({ ctx, go, profile, athlete, report, reps, p
     </div>
     <SkillBenchmarks profile={profile} estimates={estimates} />
     {preview && PassSample && <Suspense fallback={null}><PassSample /></Suspense>}
-    <StatsReport report={report} timeZone={timeZone} onOpenTest={openTest}
-      selectedId={selected?.id ?? null}
-      // The sample-data preview has no recordings to replay.
-      detail={selected && report.report && !preview ? <><TestPosePlayer key={selected.id} metric={selected} report={report.report} reps={reps} athlete={athlete}
-        access={ctx.access} playerId={ctx.playerId} onAllAttempts={() => go('workouts', { drill: METRIC_TESTS[selected.id].drill, from: 'stats' })} />
-        <ClubComparison metric={selected} access={ctx.access} playerId={ctx.playerId} athlete={athlete} reps={reps} /></> : null} />
+    <StationStats key={ctx.access + ':' + ctx.playerId} active={active} athleticResults={!!report.report} timeZone={timeZone}
+      playerId={preview || ctx.access === 'shared' || ctx.access === 'preview' ? null : ctx.playerId}>
+      <StatsReport report={report} timeZone={timeZone} onOpenTest={openTest}
+        selectedId={selected?.id ?? null}
+        // The sample-data preview has no recordings to replay.
+        detail={selected && report.report && !preview ? <><TestPosePlayer key={selected.id} metric={selected} report={report.report} reps={reps} athlete={athlete}
+          access={ctx.access} playerId={ctx.playerId} onAllAttempts={() => go('workouts', { drill: METRIC_TESTS[selected.id].drill, from: 'stats' })} />
+          <ClubComparison metric={selected} access={ctx.access} playerId={ctx.playerId} athlete={athlete} reps={reps} /></> : null} />
+    </StationStats>
     <section className="stats-next" aria-labelledby="stats-next-title" ref={journey?.nextRef}>
       <h2 id="stats-next-title" className="stats-section-title">So what do I do with these results?</h2>
       <div className="stats-next-grid">

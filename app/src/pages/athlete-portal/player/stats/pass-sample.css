@@ -63,3 +63,25 @@
     .pass-metrics summary { scroll-margin-bottom: 90px; }
   }
 }
+
+.pt-player .station-picker {
+  display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 24px; background: #ffffff14;
+  button { font-size: 14px; font-weight: 600; padding: 6px 10px; border: 0; border-radius: 22px; background: transparent; }
+  button[aria-pressed="true"] { background: #ffffff38; }
+}
+.pt-player .pass-sample {
+  .pass-title { align-items: center; }
+  .pass-title h2 { color: white; margin-bottom: 4px; }
+  .pass-title select { width: auto; max-width: 58%; }
+  video { width: 100%; max-height: 65vh; background: #000; }
+  .stats-stage video { position: absolute; inset: 0; height: 100%; object-fit: contain; }
+  .pass-steps { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--v4-accent); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .pass-steps button { width: 44px; font-size: 25px; padding: 0; line-height: 1; background: transparent; border: none; }
+  .pass-steps button:disabled { cursor: default; }
+  .reviewed-readings { gap: 0; padding: 14px 0; }
+  .reviewed-readings strong, .reviewed-readings small { display: block; white-space: nowrap; }
+  .reviewed-readings strong { color: var(--v4-accent); font-size: clamp(11px, 3.8cqi, 16px); }
+  .reviewed-readings small { font-size: clamp(10px, 3.3cqi, 13px); font-weight: 500; }
+  .reviewed-readings strong + small { color: #c5a2ff; margin: 5px 0 0; }
+  .pass-metrics:has(.reviewed-readings) details { margin: 0; }
+}
