@@ -94,7 +94,9 @@ test('Stripe returns serve one static page with a fixed manual link into PoseTek
     const html = await response.text();
     assert.deepEqual([...html.matchAll(/<a\s+href="([^"]+)"/g)].map(m => m[1]), ['posetek://billing/return']);
     assert.match(html, />Open PoseTek<\/a>/);
-    assert.match(html, /Account settings.*PoseTek Premium.*Refresh access/);
+    assert.match(html, /automatically checks your subscription/i);
+    assert.match(html, /open PoseTek from your iPhone’s Home Screen/i);
+    assert.doesNotMatch(html, /Refresh access/i);
     assert.match(html, /name="referrer" content="no-referrer"/);
     assert.doesNotMatch(html, /<script|<form|<iframe|http-equiv="refresh"|\son\w+=|untrusted|session_id|status=cancel/i);
   }

@@ -80,6 +80,8 @@ const cases = ['/signin', '/privacy', '/profile.html', '/insights', '/insights?o
       assert.match(response.headers.get('content-type') || '', /^text\/html\b/i, route);
       assert.deepEqual([...html.matchAll(/<a\b[^>]*\bhref=["']([^"']+)["']/gi)].map(m => m[1]),
         ['posetek://billing/return'], 'Missing or incorrect billing handoff: ' + route);
+      assert.doesNotMatch(html, /Refresh access/i, 'Outdated billing instructions: ' + route);
+      assert.match(html, /automatically checks your subscription/i, 'Missing automatic access check: ' + route);
       assert.doesNotMatch(html, /<(?:script|form|iframe|base)\b|http-equiv=["']refresh|\son\w+=|untrusted|session_id|status=cancel/i, route);
       assert.match(html, /name="referrer" content="no-referrer"/, route);
     }

@@ -108,6 +108,17 @@ test('modern baseline preserves the complete app and bridge without reinjection'
   });
 });
 
+test('release check rejects outdated manual refresh instructions even with a valid app link', async () => {
+  await fixture('modern', {}, async ({ directory, execute, build }) => {
+    assert.equal(build.status, 0, build.stderr);
+    const stale = billingHTML.replace(/<p class="help">.*?<\/p>/, '<p class="help">Tap <strong>Refresh access</strong>.</p>');
+    await writeFile(join(directory, 'production-dist', billingPage), stale);
+    const checks = execute('test-production-entry.cjs', ['--http-only']);
+    assert.notEqual(checks.status, 0);
+    assert.match(checks.stderr, /Outdated billing instructions/);
+  });
+});
+
 test('release check rejects a billing URL served by the SPA or shadowed by its fallback', async () => {
   await fixture('modern', {}, async ({ directory, execute, build }) => {
     assert.equal(build.status, 0, build.stderr);
