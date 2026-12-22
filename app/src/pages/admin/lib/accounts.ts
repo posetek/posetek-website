@@ -250,12 +250,16 @@ export async function loadCoachAccount(coachId: string, organizationId?: string)
  */
 export const PLAYER_INDEX_LIMIT = 500;
 
-export async function loadPlayerIndex(): Promise<{ players: PlayerRow[]; truncated: boolean }> {
-  const snapshot = await db.collection("players").limit(PLAYER_INDEX_LIMIT + 1).get();
+export async function loadPlayerIndex(cursor?: string): Promise<{ players: PlayerRow[]; truncated: boolean; nextCursor?: string }> {
+  const query = db.collection("players").orderBy(firebase.firestore.FieldPath.documentId());
+  const snapshot = await (cursor ? query.startAfter(cursor) : query).limit(PLAYER_INDEX_LIMIT + 1).get();
   const docs = snapshot.docs.slice(0, PLAYER_INDEX_LIMIT);
+  const truncated = snapshot.docs.length > PLAYER_INDEX_LIMIT;
   return {
     players: docs.map(doc => playerRow(doc.id, doc.data())).sort((a, b) => a.name.localeCompare(b.name)),
-    truncated: snapshot.docs.length > PLAYER_INDEX_LIMIT,
+    truncated,
+    // Resume in document order, before the lookahead row and independent of name sorting.
+    nextCursor: truncated ? docs.at(-1)?.id : undefined,
   };
 }
 

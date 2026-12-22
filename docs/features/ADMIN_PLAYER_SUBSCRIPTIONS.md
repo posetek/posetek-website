@@ -1,0 +1,78 @@
+# Complimentary access in PoseTek Admin
+
+Source candidate for the website and the Backend revision in `backend-source.json`.
+Production publication is separate.
+
+## Give or remove access
+
+1. Open **Admin → People & organizations → Subscriptions**. Choose an organization
+   or team, or search the loaded profiles by name or email. In the global view,
+   use **Load more** to include the next 500 profiles. Organization views use
+   the existing roster and display any roster limits.
+2. Choose **Give Full access** or **Remove complimentary access**. Select up to
+   20 eligible players across searches and pages. **Select page** includes only
+   eligible rows on the current page. Changing the action or scope clears the
+   selection. **Clear** and **Cancel** do not change access.
+3. Choose **Review**, check the names and confirm. A grant starts immediately
+   and uses PoseTek’s existing no-end-date convention. Removal returns the
+   player to Free. No Stripe customer, subscription or charge is created.
+
+## Paid plans and safety
+
+**Manage paid plans in Stripe** opens the [Stripe subscription dashboard](https://dashboard.stripe.com/subscriptions).
+Use an authorized Stripe account to manage billing. The link has no player
+identifiers. The roster displays the last subscription state recorded by
+PoseTek, so recent billing changes can take time to appear.
+Only customer links recorded for the player’s access account or checkout
+are checked. PoseTek does not match Stripe customers by email. Older waitlist
+subscriptions and one-time premium purchases remain separate.
+
+The two admin callables require a current verified administrator. The website
+requests status for visible player IDs from `getAdminPlayerSubscriptions`.
+Only individual Free and complimentary accounts with a unique player login and
+matching roster assignment can be selected. Paid and trial plans, open billing
+flows, club and group access, missing logins and ambiguous identities stay
+read-only. The browser never reads or writes private billing records directly.
+
+On confirmation, `updateAdminPlayerSubscriptions` checks the reviewed account
+versions. For linked customers it checks Stripe for open Checkout sessions
+and current subscriptions, then revalidates the entire selection before the
+database commit. A conflict, incomplete Stripe check or changed account blocks
+the batch. The Stripe reads and database commit are separate operations.
+A lost response can leave the outcome uncertain. Check refreshed statuses
+before trying again. The website never retries a submitted action on its own.
+
+## Local verification
+
+Use Node 22 and the isolated website checkout. Run `npm --prefix app test`,
+`npm --prefix app run lint` and `npm --prefix app run build`. For the synthetic
+journey, start Vite on loopback and run the browser checks in a second terminal
+with Playwright's Chromium and WebKit installed.
+
+```sh
+npm --prefix app run dev -- --host 127.0.0.1 --port 4195 --strictPort
+```
+
+```sh
+node app/scripts/admin-subscriptions-acceptance.mjs
+ADMIN_SUBSCRIPTIONS_ENGINE=webkit node app/scripts/admin-subscriptions-acceptance.mjs
+```
+
+The browser checks replace authentication, directory reads and callables with
+synthetic fixtures and block external requests. Screenshots go to a temporary
+directory. The Backend handoff in `deployments/access-billing/README.md`
+covers server tests, release scope and Stripe configuration.
+
+## Release order
+
+Review and integrate the [companion Backend PR](https://github.com/posetek/posetek-backend/pull/327)
+first. Qualify and release the two
+callables and updated individual grant writer with the existing Stripe server
+configuration. Verify with synthetic accounts and Stripe test mode before a
+separately approved website release. Preserve the production baseline and
+keep `[skip netlify]` on source integration. No rules, indexes, native app,
+gateway or production changes accompany this source work.
+
+To roll back, restore the previous website artifact before retiring the
+callables. Existing confirmed grants persist. Review them individually before
+any reversal.
