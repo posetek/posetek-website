@@ -1,3 +1,12 @@
+## Parent account deletion and policy date — awaiting publication
+
+The [privacy](app/src/pages/privacy/PrivacyPage.tsx) and [support](app/src/pages/support/SupportPage.tsx)
+pages tell parents to email support to delete their own account. Restore the in-app steps only after the
+backend flag `config/accountDeletion.parentAccountDeletionQualified` is on and an app version that shows
+the option is live. Players' in-app deletion is unchanged.
+Before publishing, set `POLICY_LAST_UPDATED` in [privacy-sections.ts](app/src/pages/privacy/privacy-sections.ts)
+and its test to the actual publication date.
+
 ## Stripe Checkout return — awaiting publication
 
 The [static return page](app/astro/public/billing/return/index.html) handles both completed and canceled checkouts.

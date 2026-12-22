@@ -44,11 +44,24 @@ describe("support page", () => {
       "does not delete their players’ accounts or recordings"]) expect(html).toContain(text);
   });
 
-  it("directs parents to their own invitation and account deletion", () => {
+  it("directs parents to their own invitation", () => {
     expect(html).toContain("select Parent on the Create Account screen");
     expect(html).toContain("enter your parent code or link");
-    expect(html).toContain("Account settings → Delete parent account");
-    expect(html).toContain("choose whether to keep or delete their profile, recordings, results and training history");
+  });
+
+  it("directs parents to email for their own deletion while the in-app option is held", () => {
+    const email = `<a href="${SUPPORT_MAILTO}">${SUPPORT_EMAIL}</a>`;
+    const answer = html.match(/<p>To delete your own parent login[\s\S]*?<\/p>/)?.[0] ?? "";
+    for (const text of [`email ${email} from the email address on your parent account`,
+      "This deletes your parent login and links to your children",
+      "tell us whether to keep or delete their profile, recordings, results and training history",
+      "Keeping the profile leaves your family without direct access",
+      "Children with their own login or another linked parent keep their profiles",
+      "Do not email identity documents or your child’s training records."]) expect(answer).toContain(text);
+    expect(answer).not.toMatch(/receipt|in the (iPhone )?app|Account settings/i);
+    const parents = html.slice(html.indexOf('id="parents"'));
+    expect(parents).toContain("To delete your own parent account, email us from the email address on that account.");
+    expect(html).not.toContain("Delete parent account");
   });
 
   it("explains how to report an AI Coach reply", () => {

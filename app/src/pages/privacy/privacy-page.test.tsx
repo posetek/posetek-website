@@ -44,7 +44,7 @@ describe("privacy policy page", () => {
   });
 
   it("discloses prospective account attribution, anonymous shared visits and unchanged historical anonymity", () => {
-    expect(POLICY_LAST_UPDATED).toBe("December 3, 2026");
+    expect(POLICY_LAST_UPDATED).toBe("December 22, 2026");
     const section = html.match(/<section id="app-feedback"[\s\S]*?<\/section>/)?.[0] ?? "";
     expect(section).toContain("before you answer");
     expect(section).toContain("requires a signed-in account");
@@ -121,9 +121,21 @@ describe("privacy policy page", () => {
     expect(html).not.toContain("with their own AI-sharing permission");
   });
 
-  it("distinguishes the parent's own deletion from the child's request", () => {
-    expect(html).toContain("Account settings → Delete parent account");
-    expect(html).toContain("Children with their own login or another linked parent keep their profiles.");
+  it("directs parents to email for their own deletion while the in-app option is held", () => {
+    const email = `<a href="mailto:${POLICY_CONTACT_EMAIL}">${POLICY_CONTACT_EMAIL}</a>`;
+    expect(html).toContain(`To delete a parent account, email ${email}.`);
+    const item = html.match(/<li><strong>Delete your parent account\.<\/strong>[\s\S]*?<\/li>/)?.[0] ?? "";
+    for (const text of [`Email ${email} from the email address on your parent account`,
+      "This deletes your parent login and links to your children",
+      "tell us whether to keep or permanently delete their profile, recordings, results and training history",
+      "your family loses direct access when your account is deleted",
+      "Children with their own login or another linked parent keep their profiles.",
+      "Do not email identity documents or your child&#x27;s training records."]) expect(item).toContain(text);
+    expect(item).not.toMatch(/receipt|in the (iPhone )?app|Account settings/i);
+    expect(html).not.toContain("Delete parent account");
+    expect(html).not.toMatch(/parents can delete their own account/i);
+    expect(html).toContain("For a deletion you start in the app, you can check the request status using your receipt");
+    expect(html).toContain("Players can request permanent deletion under Account menu (the initials button) → Account settings → Delete account.");
   });
 
   it("discloses opt-in outdoor audiences, the shared route and withdrawal", () => {
