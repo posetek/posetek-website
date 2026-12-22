@@ -83,7 +83,10 @@ function AccountMenu() {
   const choose = (action: () => void) => () => { setOpen(false); action(); };
   return <div className="v4-account" ref={root}>
     <button type="button" className="v4-account-button" aria-label="Account menu" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(value => !value)}>
-      {initials || <span className="material-symbols-outlined" aria-hidden="true">person</span>}
+      {initials || <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4 21a8 7 0 0 1 16 0" />
+      </svg>}
     </button>
     {open && <div className="v4-account-menu" role="menu">
       {onAccountSettings && <button type="button" role="menuitem" data-player-journey="settings" onClick={choose(onAccountSettings)}><span className="material-symbols-outlined" aria-hidden="true">account_circle</span>Account settings</button>}

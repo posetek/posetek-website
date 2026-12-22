@@ -30,7 +30,12 @@ async function fixture(mode, options, run) {
       ['/assets/current.js', '/* unchanged current application bundle */'],
       ['/bookperformancetest.html', '<!doctype html><form id="bookingForm"></form>'],
     ]);
-    if (modern) files.set('/marketing/home-navigation.js', '// current published bridge\n');
+    if (modern) {
+      files.set('/marketing/home-navigation.js', '// current published bridge\n');
+      files.set('/player-signin.html', options.signInFallback ? applicationWithBridge :
+        '<!-- posetek-player-signin-entry --><astro-island component-url="/_astro/PlayerSignInRoot.12345678.js"></astro-island>');
+      files.set('/_astro/PlayerSignInRoot.12345678.js', '/* preserved sign-in */');
+    }
     if (options.lineEndings) files.set('/bookperformancetest.html', '<!doctype html>\n<form id="bookingForm"></form>\n'.replace(/\n/g, options.lineEndings.pinned));
     if (options.localAlias) files.set('/booking-copy.html', files.get('/bookperformancetest.html'));
     if (options.marketingAlias) {
@@ -108,6 +113,25 @@ test('modern baseline preserves the complete app and bridge without reinjection'
   });
 });
 
+test('the release check rejects a preserved sign-in document that renders the app instead', async () => {
+  await fixture('modern', { signInFallback: true }, async ({ execute, build }) => {
+    assert.equal(build.status, 0, build.stderr);
+    const checks = execute('test-production-entry.cjs', ['--http-only']);
+    assert.notEqual(checks.status, 0);
+    assert.match(checks.stderr, /Isolated player sign-in missing/);
+  });
+});
+
+test('the release check rejects copied subscription drafts even under a different filename', async () => {
+  await fixture('modern', {}, async ({ directory, execute, build }) => {
+    assert.equal(build.status, 0, build.stderr);
+    await copyFile(join(source, '../docs/subscription-drafts/terms.html'), join(directory, 'production-dist/terms.html'));
+    const checks = execute('test-production-entry.cjs', ['--http-only']);
+    assert.notEqual(checks.status, 0);
+    assert.match(checks.stderr, /Unapproved subscription policy/);
+  });
+});
+
 test('release check rejects outdated manual refresh instructions even with a valid app link', async () => {
   await fixture('modern', {}, async ({ directory, execute, build }) => {
     assert.equal(build.status, 0, build.stderr);
@@ -134,6 +158,10 @@ test('release check rejects a billing URL served by the SPA or shadowed by its f
     const missing = execute('test-production-entry.cjs', ['--http-only']);
     assert.notEqual(missing.status, 0);
     assert.match(missing.stderr, /Billing rewrite/);
+    await writeFile(config, toml.replace('for = "/billing/return*"', 'for = "/missing*"'));
+    const unprotected = execute('test-production-entry.cjs', ['--http-only']);
+    assert.notEqual(unprotected.status, 0);
+    assert.match(unprotected.stderr, /Missing billing protection/);
   });
 });
 

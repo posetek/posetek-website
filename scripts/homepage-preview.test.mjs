@@ -37,6 +37,15 @@ test('marketing preview keeps coaches routes separate and serves seekable drill 
       assert.equal(response.status, 200, route);
       assert.equal(await response.text(), expected, route);
     }
+    await put('reference/player-signin.html', 'Isolated player sign-in');
+    await put('reference/_astro/signin.12345678.js', 'Sign-in bundle');
+    const report = '/athlete?userType=player&view=stats&screen=report';
+    assert.equal(await (await fetch(base + report)).text(), 'Preserved application');
+    const signin = await fetch(base + '/signin?returnTo=' + encodeURIComponent(report));
+    assert.equal(new URL(signin.url).searchParams.get('returnTo'), report);
+    assert.equal(signin.headers.get('referrer-policy'), 'no-referrer');
+    assert.equal(await signin.text(), 'Isolated player sign-in');
+    assert.equal(await (await fetch(base + '/_astro/signin.12345678.js')).text(), 'Sign-in bundle');
     for (const route of ['/billing/return', '/billing/return/', '/billing/return/index.html']) {
       const missing = await fetch(base + route);
       assert.equal(missing.status, 404, 'Never serve the SPA for a missing billing page');

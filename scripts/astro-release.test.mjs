@@ -43,6 +43,12 @@ test("full-site Astro release changes only declared documents and preserves hist
   assert.match(await readFile(join(root, "production-dist/application.html"), "utf8"), /client="only"/);
 }));
 
+test("Astro composition refuses a missing Stripe return page before changing its entry", async () => fixture(async ({ root }) => {
+  for (const output of ["app/astro-dist", "production-dist"]) await rm(join(root, output, "billing/return/index.html"));
+  await assert.rejects(composeAstroRelease(root), /Missing required public files: \/billing\/return\/index.html/);
+  assert.equal(await readFile(join(root, "production-dist/application.html"), "utf8"), "original app");
+}));
+
 test("Astro composition refuses baseline drift before changing its entry", async () => fixture(async ({ root, put }) => {
   await put("production-dist/booking.html", "unexpected edit");
   await assert.rejects(composeAstroRelease(root), /Baseline not verified/);
