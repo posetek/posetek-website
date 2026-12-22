@@ -15,7 +15,7 @@ import { METRIC_TESTS, bestRep, comparisonRows, loadTeamComparison } from './tes
 import type { TeamComparison } from './test-comparison';
 import { medianReplay, repReplay, teamShadow } from './test-replay';
 
-type StageProps = { replay: RepReplay; shadow: PoseShadow | null; reference: PoseReference | null; hold: PoseDemoOptions['hold']; label: string };
+type StageProps = { still?: boolean; replay: RepReplay; shadow: PoseShadow | null; reference: PoseReference | null; hold: PoseDemoOptions['hold']; label: string };
 
 /**
  * The replay itself: the homepage's pose demo controller (home/use-pose-demo.ts) on one rep, with
@@ -23,7 +23,7 @@ type StageProps = { replay: RepReplay; shadow: PoseShadow | null; reference: Pos
  * shadow for the runs, the average as a reference line for the jumps. Plays when on screen (paused
  * under reduced motion), loops, and scrubs; a vertical jump pauses a second at full height.
  */
-export function RepStage({ replay, shadow, reference, hold, label }: StageProps) {
+export function RepStage({ replay, shadow, reference, hold, label, still }: StageProps) {
   const canvas = useRef<HTMLCanvasElement>(null), playButton = useRef<HTMLButtonElement>(null), playIcon = useRef<HTMLSpanElement>(null);
   const scrubber = useRef<HTMLInputElement>(null), timer = useRef<HTMLElement>(null), phaseChip = useRef<HTMLSpanElement>(null);
   const controller = useRef<PoseDemoController | null>(null), shadowRef = useRef(shadow);
@@ -36,9 +36,10 @@ export function RepStage({ replay, shadow, reference, hold, label }: StageProps)
       canvas: canvas.current!, playButton: playButton.current!, playIcon: playIcon.current!, scrubber: scrubber.current!,
       timer: timer.current!, phaseChip: phaseChip.current!, telemetryPhase: null,
     }, () => {}, { fitRecording: true, recordedLook: true, shadow: shadowRef.current, reference, hold });
+    if (still) created?.scrub('0');
     controller.current = created;
     return () => { created?.destroy(); controller.current = null; };
-  }, [data, reference, hold]);
+  }, [data, reference, hold, still]);
   useEffect(() => { shadowRef.current = shadow; controller.current?.setShadow(shadow); }, [shadow]);
   // First-paint text for the nodes the controller writes every frame (React never rewrites them).
   const initial = useMemo(() => {
@@ -50,9 +51,9 @@ export function RepStage({ replay, shadow, reference, hold, label }: StageProps)
     <div className="stats-stage" style={style}>
       <div className="stats-stage-grid" aria-hidden="true" />
       <canvas ref={canvas} role="img" aria-label={`${label}: recorded pose${reference ? `; ${reference.label}` : ''}`} />
-      <span className="stats-stage-phase" ref={phaseChip}>{initial.phase}</span>
+      <span className="stats-stage-phase" hidden={still} ref={phaseChip}>{initial.phase}</span>
     </div>
-    <div className="stats-stage-controls">
+    <div className="stats-stage-controls" style={still ? { display: 'none' } : undefined}>
       <button className="stats-stage-play" ref={playButton} type="button" aria-label="Play pose playback" aria-pressed={false} onClick={() => controller.current?.togglePlay()}>
         <span ref={playIcon} data-playing="false" aria-hidden="true">
           <span className="material-symbols-outlined stats-icon-play">play_arrow</span><span className="material-symbols-outlined stats-icon-pause">pause</span>

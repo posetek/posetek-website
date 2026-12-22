@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { stationRep, type StationRep } from './station-results';
-import { checkedReplay, displayedReplay, localTrial, stationReplay, trialShadow } from './station-replay';
+import { checkedReplay, displayedReplay, localTrial, postureStage, representativePosture, stationReplay, trialShadow, withTrialSpeed } from './station-replay';
+import StationPosture from './StationPosture';
 import { loadStationResults, StationPicker } from './StationStats';
 
 function fixture(drillType = 'receivePass', extra: Record<string, unknown> = {}) {
@@ -114,6 +115,9 @@ describe('Technique station playback', () => {
     expect(displayedReplay(result, true)?.sequence.ball?.[30]).toBeNull();
     expect(displayedReplay(result, true)?.sequence.ball?.[0]).toBeTruthy();
     expect(s.phases?.map(phase => phase.title)).toEqual(['2.8 m/s', 'Speed unavailable']);
+    const trial = localTrial({ ...data, approvedTrial: true, sourceTakeId: 'trial', motion: [{ t: 1, speed: 3.4 }] }, rep)!;
+    const comparison = withTrialSpeed(result.replay!, trialShadow(result, trial, false)!);
+    expect(comparison.sequence.phases?.[0].title).toBe('2.8 m/s · Trial 3.4 m/s');
     expect(result.distances).toEqual(['28.0 cm', '—']);
   });
   it('requires explicit local approval and aligns shot pose and ball without changing the source', () => {
@@ -140,5 +144,45 @@ describe('Technique station playback', () => {
     const sha256 = Buffer.from(await crypto.subtle.digest('SHA-256', bytes)).toString('hex');
     expect(await checkedReplay(bytes, rep)).toBeNull();
     expect((await checkedReplay(bytes, { ...rep, replay: { path: rep.replay!.path, sha256 } }))?.replay).toBeTruthy();
+  });
+});
+
+describe('Representative posture', () => {
+  const joints = Array.from({ length: 17 }, (_, i) => [(i % 2 ? -1 : 1) * Math.ceil(i / 2) / 10, 0, 1]);
+  const left = { kind: 'touch', frame: 12, t: 1, side: 'left', legLength: .8, joints, angles: [4, 24, 35, null, 30, 42] };
+  const right = { ...left, frame: 24, side: 'right', legLength: .5, ball: [.3, 0, .1], angles: [-3, 20, 33, null, 30, 42] };
+  const span = [0, 3];
+  it('takes the nearest complete real frame across active legs and separates phases', () => {
+    const samples = [left, right, { ...left, frame: 36, angles: [12, 28, 42, null, 30, 42] },
+      { ...left, frame: 48, angles: [null, 4, null, 24, null, 35] }, { ...right, kind: 'plant' }, { ...left, t: 4 }];
+    const selected = representativePosture(samples, 'touch', span)!;
+    expect(selected).toMatchObject({ count: 3, frame: 12, side: 'left', angles: [4, 24, 35] });
+    expect(selected.joints).toBe(joints);
+    expect(representativePosture(samples, 'plant', span)).toMatchObject({ count: 1, side: 'right', angles: [-3, 20, 33] });
+    expect(representativePosture([{ ...left, legLength: 0 }], 'touch', span)).toBeNull();
+    expect(renderToStaticMarkup(<StationPosture samples={{ touch: null, plant: null }} />)).toBe('');
+  });
+  it('limits the selector to matching phases for each technical drill', () => {
+    const phases = ['touch', 'plant', 'receive', 'pass', 'shot'].map(kind => ({ ...left, kind }));
+    for (const [drill, expected] of [['receivePass', ['receive', 'pass', 'plant']],
+      ['receiveTurn', ['touch', 'plant']], ['finishPass', ['shot', 'plant']]] as const) {
+      const raw = { schemaVersion: 1, sourceTakeId: 'take', drillType: drill, window: span, motion: [], points: [], touches: [], pose: [], phases };
+      const { posture } = stationReplay(raw, row(drill))!;
+      expect(Object.keys(posture)).toEqual(expected);
+      expect(Object.values(posture).every(p => p?.count === 1)).toBe(true);
+    }
+  });
+  it('aligns the active hip, scales the leg and mirrors only the local reference', () => {
+    const a = representativePosture([left], 'touch', span)!;
+    const b = representativePosture([right], 'touch', span)!;
+    const { replay, shadow } = postureStage(a, b);
+    expect(shadow!.sequence.frames[0][23]).toEqual(replay.sequence.frames[0][23]);
+    expect(shadow!.sequence.frames[0][25]![0]).toBeCloseTo(-.4);
+    expect(shadow!.sequence.ball![0]!.x).toBeCloseTo(-.24);
+    expect(b.joints[10][0]).toBe(.5);
+    const html = renderToStaticMarkup(<StationPosture samples={{ touch: a, plant: null }} reference={{ touch: b, plant: null }} />);
+    expect(html).toMatch(/Single sample.*left leg.*Single sample.*right leg/);
+    expect(html).toContain('+7.0°');
+    expect(html).not.toContain('>Plant<');
   });
 });

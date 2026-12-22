@@ -20,3 +20,10 @@
   .station-more dt { color: var(--v4-secondary); }
   .station-more dd { white-space: nowrap; }
 }
+
+.pt-player .station-more {
+  .stats-caption { display: block; padding-block: 6px; }
+  .station-angles { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 13px; }
+  .station-angles :is(th, td) { padding: 8px 2px; text-align: right; border-bottom: 1px solid #ffffff15; }
+  .station-angles th:first-child { text-align: left; }
+}

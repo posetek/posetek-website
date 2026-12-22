@@ -28,6 +28,12 @@ For a trial comparison choose **Compare with a trial** and select an explicitly 
 
 Passing and dribbling align at the window start. Shooting requires one reviewed `strike` or `shot` touch in each window with a side and ball coordinates. Reflect opposite sides, then translate the entire gray trial pose and ball to match contact at the player's strike frame. Ambiguous or missing contact withholds the ghost. Original positions and scores stay unchanged.
 
+## Representative posture
+
+Open **Posture by phase** for receive and pass, dribbling touch, shot or plant frames where available. For each phase, take the ankle, knee and hip of the active side on every complete sample. Choose the nearest recorded frame using median joint angles and median posture geometry, with the active leg on a common side for comparison. Label a lone sample explicitly. The angles describe this frame, with signed ankle deviation in degrees and player minus trial differences. The diagram uses the existing hip-centered coordinates, scales both poses once by the player’s leg length and mirrors opposite sides. The display transform never changes recorded angles.
+
+Phase rows use `kind`, `t`, `frame`, `side`, `legLength`, `joints` and `angles`. A phase lists active ankle, knee and hip first, then the other leg in the same order. Motion arrays instead pair left and right for each joint. A phase with incomplete active-leg values or no usable pose stays hidden. During dribbling the speed label follows both playback clocks while the trial is present.
+
 ## Release checks
 
 1. Verify the approved backend reader permissions and import on synthetic data. Confirm player, authorized staff, unrelated-user denial, duplicates and malformed rows. Check Storage CORS, access, integrity failures and missing tracks.

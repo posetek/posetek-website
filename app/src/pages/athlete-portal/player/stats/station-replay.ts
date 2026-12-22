@@ -24,6 +24,12 @@ function sampler(samples: Sample[]) {
 // body and ball. RepStage fits this projection to the available canvas.
 const project = ([x, y, z]: number[]) => [x, -.6 * y - .8 * z];
 
+function projectJoints(joints: number[][]): PoseFrame {
+  const frame: PoseFrame = Array(33).fill(null);
+  landmarks.forEach((index, j) => { frame[index] = project(joints[j]); });
+  return frame;
+}
+
 export function stationReplay(raw: unknown, rep: StationRep) {
   if (!raw || typeof raw !== 'object') return null;
   const data = raw as Record<string, unknown>;
@@ -41,12 +47,10 @@ export function stationReplay(raw: unknown, rep: StationRep) {
   for (let i = 0; i < count; i++) {
     const time = span[0] + i / fps;
     const joints = poseAt(time)?.joints;
-    const frame: PoseFrame = Array(33).fill(null);
     if (Array.isArray(joints) && joints.length === 17 && joints.every(point)) {
-      landmarks.forEach((index, j) => { frame[index] = project(joints[j]); });
+      frames.push(projectJoints(joints));
       hasBody = true;
-    }
-    frames.push(frame);
+    } else frames.push(Array(33).fill(null));
     const sample = ballAt(time);
     if (sample && typeof sample.observed === 'boolean' && point(sample.position)) {
       if (!sample.observed) recovered.add(i);
@@ -68,7 +72,11 @@ export function stationReplay(raw: unknown, rep: StationRep) {
     scene: { aspect: 1, groundY: null, metersPerWidth: null, originX: null, direction: null },
     anchor: null, nominalRate: false, metadata: {},
   } : null;
-  return { replay, recovered, strike, distances: touches.map(p => typeof p.distanceCm === 'number' && Number.isFinite(p.distanceCm)
+  const kinds: Phase[] = rep.drill === 'receivePass' ? ['receive', 'pass', 'plant']
+    : rep.drill === 'finishPass' ? ['shot', 'plant'] : ['touch', 'plant'];
+  const posture: PostureSamples = {};
+  for (const kind of kinds) posture[kind] = representativePosture(data.phases, kind, span);
+  return { replay, recovered, strike, posture, distances: touches.map(p => typeof p.distanceCm === 'number' && Number.isFinite(p.distanceCm)
     && p.distanceCm >= 0 ? p.distanceCm.toFixed(1) + ' cm' : '—') };
 }
 
@@ -123,4 +131,94 @@ export function trialShadow(player: Playback, trial: Playback, originalsOnly: bo
     const i = frame + offset;
     return i >= 0 && i < aligned.frames.length ? i : null;
   } };
+}
+
+export type Phase = 'touch' | 'plant' | 'receive' | 'pass' | 'shot';
+export type PostureSamples = Partial<Record<Phase, Posture | null>>;
+export type Posture = {
+  frame: number; side: 'left' | 'right'; angles: number[]; length: number; joints: number[][]; count: number; ball?: number[];
+};
+
+const reflected = ([x, y, z]: number[]) => [-x, y, z];
+const mirrored = (joints: number[][]) => [0, 2, 1, 4, 3, 6, 5, 8, 7, 10, 9, 12, 11, 14, 13, 16, 15]
+  .map(index => reflected(joints[index]));
+
+// As in TechniquePhaseMetrics, put the active side on the right before
+// comparing shoulder center, knees, ankles and foot centers across samples.
+function postureVector(p: Posture) {
+  const j = p.side === 'left' ? mirrored(p.joints) : p.joints;
+  const center = (a: number, b: number) => j[a].map((n, i) => (n + j[b][i]) / 2);
+  return [center(1, 2), j[9], j[10], j[11], j[12], center(13, 15), center(14, 16)].flat();
+}
+
+function medians(rows: number[][]) {
+  return rows[0].map((_, index) => {
+    const values = rows.map(row => row[index]).filter(Number.isFinite).sort((a, b) => a - b);
+    return (values[Math.floor((values.length - 1) / 2)] + values[Math.floor(values.length / 2)]) / 2;
+  });
+}
+
+// Phase angles are active ankle/knee/hip followed by the opposite leg.
+// Motion samples use a different left/right order. Only complete active legs
+// qualify here, so the frame and all three displayed angles belong together.
+export function representativePosture(raw: unknown, phase: Phase, span: number[]): Posture | null {
+  if (!Array.isArray(raw) || raw.length > 20000) return null;
+  const samples: Posture[] = [];
+  for (const p of raw) {
+    if (p?.kind !== phase || !Number.isFinite(p.t) || p.t < span[0] || p.t > span[1]
+      || !Number.isSafeInteger(p.frame) || p.frame < 0 || (p.side !== 'left' && p.side !== 'right')
+      || !Array.isArray(p.joints) || p.joints.length !== 17 || !p.joints.every(point)
+      || !Array.isArray(p.angles) || p.angles.length !== 6
+      || !Number.isFinite(p.legLength) || p.legLength <= .41 || p.legLength >= 1.21) continue;
+    const angles: number[] = p.angles.map((n: unknown) => typeof n === 'number' ? n : NaN);
+    if (!angles.slice(0, 3).every((n, i) => Number.isFinite(n) && n >= (i ? 0 : -90) && n <= (i ? 180 : 90))) continue;
+    samples.push({ frame: p.frame, side: p.side, angles, length: p.legLength, joints: p.joints, count: 1,
+      ball: point(p.ball) ? p.ball : undefined });
+  }
+  if (!samples.length) return null;
+  const vectors = samples.map(postureVector);
+  const target = medians(vectors), degrees = medians(samples.map(s => s.angles));
+  let nearest = samples[0], minimum = Infinity;
+  samples.forEach((sample, i) => {
+    const shape = vectors[i].reduce((sum, n, k) => sum + Math.abs(n - target[k]), 0) / target.length;
+    const angles = sample.angles.map((n, k) => Math.abs(n - degrees[k])).filter(Number.isFinite);
+    const cost = shape + angles.reduce((a, b) => a + b, 0) / angles.length / 90 + (Number.isFinite(sample.angles[3]) ? 0 : .02);
+    if (cost < minimum) { minimum = cost; nearest = sample; }
+  });
+  return { ...nearest, angles: nearest.angles.slice(0, 3), count: samples.length };
+}
+
+export function postureStage(player: Posture, trial?: Posture | null) {
+  // Phase joints and ball are already hip-centered, aligned to the hip axis
+  // and expressed in leg lengths. Convert both poses to player meters once.
+  const meters = (v: number[]) => v.map(n => n * player.length);
+  const still = (sample: Posture): RepReplay => {
+    const flip = player.side !== sample.side;
+    const joints = (flip ? mirrored(sample.joints) : sample.joints).map(meters);
+    const ball = sample.ball && project(meters(flip ? reflected(sample.ball) : sample.ball));
+    return {
+      sequence: { key: 'posture', label: 'Posture', title: 'Posture', frames: [projectJoints(joints)], fps, markers: {}, metrics: [],
+        ball: ball ? [{ x: ball[0], y: ball[1], radius: .11 }] : undefined },
+      scene: { aspect: 1, groundY: null, metersPerWidth: null, originX: null, direction: null },
+      anchor: null, nominalRate: false, metadata: {},
+    };
+  };
+  const shadow: PoseShadow | null = trial ? { sequence: still(trial).sequence, frameFor: () => 0 } : null;
+  return { replay: still(player), shadow };
+}
+
+// Dribbling uses the same elapsed clock for both windows. Label each speed
+// change from either sequence and stop showing the trial once its window ends.
+export function withTrialSpeed(player: RepReplay, shadow: PoseShadow): RepReplay {
+  const a = player.sequence.phases, b = shadow.sequence.phases;
+  if (player.sequence.key !== 'receiveTurn' || !a?.length || !b?.length) return player;
+  let ia = 0, ib = 0;
+  const changes = new Set([...a.map(p => p.from), ...b.map(p => p.from), shadow.sequence.frames.length]);
+  const phases = [...changes].filter(i => i < player.sequence.frames.length).sort((x, y) => x - y).map(i => {
+    while (a[ia + 1]?.from <= i) ia++;
+    while (b[ib + 1]?.from <= i) ib++;
+    const title = a[ia].title + (shadow.frameFor(i) !== null ? ' · Trial ' + b[ib].title : '');
+    return { from: i, title, color: a[ia].color };
+  });
+  return { ...player, sequence: { ...player.sequence, phases } };
 }
