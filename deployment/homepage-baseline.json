@@ -1,7 +1,7 @@
 {
-  "deploymentId": "6b23361217d13705f1a6cfbd",
+  "deploymentId": "6b26cd31839ae764050d0e8f",
   "sourceCommit": null,
-  "url": "https://6b23361217d13705f1a6cfbd--posetek.netlify.app",
+  "url": "https://6b26cd31839ae764050d0e8f--posetek.netlify.app",
   "applicationPath": "/application.html",
   "platformConfig": {
     "path": "/netlify.toml",
@@ -1211,6 +1211,11 @@
       "size": 15374
     },
     {
+      "path": "/_astro/adminpage.dpjacpyf.js",
+      "sha": "cba321f7fb24f584cea299d282b46917872edf83",
+      "size": 16046
+    },
+    {
       "path": "/_astro/adminpage.dvj6dyrz.js",
       "sha": "4e35b33aaa78df87eda99408a1841bd0feeed038",
       "size": 14357
@@ -2081,6 +2086,11 @@
       "size": 17370
     },
     {
+      "path": "/_astro/applicationroot.cdjb8-1g.js",
+      "sha": "c5040f345625514bd9969e53f97eee2dee553cdc",
+      "size": 14546
+    },
+    {
       "path": "/_astro/applicationroot.cfg6v82z.js",
       "sha": "4ebb9aafa38519220914d9ae010ca4382ab4ca0b",
       "size": 13802
@@ -2529,6 +2539,11 @@
       "path": "/_astro/athleteportalpage.dinnjdog.js",
       "sha": "9a5abbfb7dd751ea62c626bb4f90447e5e7159b2",
       "size": 332090
+    },
+    {
+      "path": "/_astro/athleteportalpage.drpzyajw.js",
+      "sha": "44087704b9d77a63ed3796b5ac76b1e2850be351",
+      "size": 547088
     },
     {
       "path": "/_astro/athleteportalpage.dvfs3lpu.js",
@@ -5991,6 +6006,16 @@
       "size": 168951
     },
     {
+      "path": "/_astro/mgacampbaseline.cptxm4xq.js",
+      "sha": "19eee6378babfe7078ce5b6bd4fe324f8c9955d1",
+      "size": 2824
+    },
+    {
+      "path": "/_astro/mgacampbaseline.dsmuba8r.css",
+      "sha": "7ee1ab9d79598285e8066b3e919b6a30f257ecaf",
+      "size": 948
+    },
+    {
       "path": "/_astro/mobile-app-preview.bchmotu7.js",
       "sha": "ed020a80ed8e1018fa7184b0fa14e4e7d4309bc0",
       "size": 140245
@@ -7236,6 +7261,11 @@
       "size": 47396
     },
     {
+      "path": "/_astro/personalizedprograms.gm8qvrrn.js",
+      "sha": "462f6a564d687fd444f2d58623a925e90841d08b",
+      "size": 47575
+    },
+    {
       "path": "/_astro/personalizedprograms.ic7tad6b.js",
       "sha": "7b132538b08ffc2d0ae62c160e3949639ad333e6",
       "size": 47266
@@ -7691,6 +7721,11 @@
       "size": 39142
     },
     {
+      "path": "/_astro/playerdetail.dc0qtjjq.js",
+      "sha": "cc38dce77fee69ee91d88ba8655030311a5854a2",
+      "size": 39565
+    },
+    {
       "path": "/_astro/playerdetail.denzs7wb.js",
       "sha": "f3ea17579c71973d2418ad6a57a488f9c8334e14",
       "size": 36726
@@ -7971,6 +8006,11 @@
       "size": 88075
     },
     {
+      "path": "/_astro/playersigninroot.cimriemu.css",
+      "sha": "ba32b2909072ba4478979d8d9b9f4b9fc382060a",
+      "size": 39431
+    },
+    {
       "path": "/_astro/playersigninroot.d8q9pgrj.css",
       "sha": "efc2a2eb9d81e3ebe6ad0cb39f4d57a280ae38dc",
       "size": 38780
@@ -7979,6 +8019,11 @@
       "path": "/_astro/playersigninroot.dewpsdup.js",
       "sha": "9413ebd8d528c3a5a4274071d2bc9db7f03394e5",
       "size": 97761
+    },
+    {
+      "path": "/_astro/playersigninroot.dtzdozmm.js",
+      "sha": "585e97cf844df5a17ddbfdd0159f8953ac46594c",
+      "size": 99788
     },
     {
       "path": "/_astro/playerstationtiming.bs1u1cti.js",
@@ -8324,6 +8369,11 @@
       "path": "/_astro/programspage.cbfnbw9z.js",
       "sha": "1340199762d5142cec526a723e35574d392cef4a",
       "size": 1461
+    },
+    {
+      "path": "/_astro/programspage.cjdc-cpj.js",
+      "sha": "73a241c9737cf9e03d9683e499d6e75b143a3b67",
+      "size": 1919
     },
     {
       "path": "/_astro/programspage.cjjh-hom.js",
@@ -9189,6 +9239,11 @@
       "path": "/_astro/stats-format.l5glnbce.js",
       "sha": "a4cc11187928581feb4e9fe21f7c0b98ac7874bf",
       "size": 914
+    },
+    {
+      "path": "/_astro/supportpage.0-8gywgz.js",
+      "sha": "0aa558b3f217bed2eb964a51a0f9a0ca7fde3eea",
+      "size": 10814
     },
     {
       "path": "/_astro/supportpage.0a7gcndi.js",
@@ -10587,7 +10642,7 @@
     },
     {
       "path": "/application.html",
-      "sha": "8a520bed7f129d39ce97a157f013fa366d201bd7",
+      "sha": "3f534de86d03c746878a6a926145727abbcf5ed7",
       "size": 16721
     },
     {
@@ -16542,7 +16597,7 @@
     },
     {
       "path": "/player-signin.html",
-      "sha": "81fa10271024a6cec59223d8b78f6ecec72dee1a",
+      "sha": "5a4e48a6edc93c014c7a099cdc4ad792ca366157",
       "size": 6604
     },
     {

@@ -38,11 +38,10 @@ New links always use fragments.
 The athlete enters email, password and password confirmation. A preflight rejects
 missing, invalid, ambiguous, or used codes before creating an Auth account.
 Signup sends the usual verification email and redemption atomically binds the
-existing canonical player to the authenticated user. Successful invited signup
-opens Stats for that exact player. Ordinary player sign-in and organization-code
+existing canonical player to the authenticated user. The default web destination
+is Stats for that exact player. Ordinary player sign-in and organization-code
 signup also open Stats after resolving the owned profile. Explicit Training links
-still open Workouts after access checks. `/join` remains the coach/manager
-invitation route.
+open Workouts after access checks. `/join` remains the coach/manager invitation route.
 
 Preflight does not reserve a code. If a competing claim wins, the backend remains
 authoritative. A lost redemption response is reconciled against the newly created
@@ -50,6 +49,28 @@ user's owned profile before cleanup. An uncertain outcome retains the new accoun
 for a retry in the same open page; it is not deleted blindly. Account switches
 are checked before claiming and before navigation. No existing signed-in account
 is silently replaced or given a second athlete profile.
+
+## App download after signup (live December 17, 2026)
+
+The download choice follows successful personal-code signup, including manual
+entry, or a resolved player's password sign-in after typing or opening a code. Existing
+sign-in does not redeem a code. Private report entry still requires an exact player
+match. Normal logins, restored sessions, organization signup, staff and guardian
+access keep their current behavior.
+
+- **Download on the App Store** opens [PoseTek](https://apps.apple.com/app/id6744976472).
+  The player uses the same email and password in the app. The desktop QR encodes
+  only this public URL, locally. The link sends no referrer. Neither action signs
+  anyone into the app or confirms an installation.
+- **Continue on the web** keeps the resolved Stats, Workouts or allowed return
+  destination. The choice has no timer. A changed account or new invitation
+  clears the pending destination. Only new accounts see the verification reminder.
+
+The [production release](../releases/receipts/PLAYER_APP_DOWNLOAD_PRODUCTION.json)
+keeps the original sign-in document and updates its script and stylesheet.
+Preserve all seven dependencies, including the existing QR script. No personal
+codes need to be reissued. When many players share one network, stagger signups.
+Prefilled invitations can check a code both on opening the link and on submission.
 
 ## Service and privacy boundary
 

@@ -25,6 +25,19 @@ outside the approved change. The latest production receipt below identifies the 
 also use the current published deploy to carry forward the app and sign-in
 entry. Keep `[skip netlify]` on every source and receipt merge.
 
+## MGA Camp baseline in Admin — December 19, 2026
+
+Production `6b26cd31839ae764050d0e8f` shows the December 13 G6 reference on approved MGA Camp profiles and in the focused Admin planner. The 30-yard sprint uses seconds and the best vertical jump uses inches. Preserve the separate read-only callable and keep these results out of automated plan inputs and native scores. Application runtime `b36eea16` extends `17a28e02` with the Admin changes from [PR #251](https://github.com/posetek/posetek-website/pull/251). Preserve the December 17 sign-in entry and its seven dependencies. The protected baseline contains 3,471 files and 49 local recovery mappings. [Production receipt](docs/releases/receipts/MGA_ADMIN_BASELINE_PRODUCTION.json)
+
+## Player invitation app download — December 17, 2026
+
+Production `6b243fbb843b06d5315c5b66` offers the [PoseTek iPhone app](https://apps.apple.com/app/id6744976472)
+or web access after [personal player-code signup](docs/features/PLAYER_INVITATION_LINKS.md)
+or a player password sign-in from a code. Ordinary sign-in and restored sessions
+are unchanged. Preserve the isolated sign-in entry, all seven dependencies and
+the existing application runtime `17a28e02`. The protected baseline contains
+3,462 files and 49 local recovery mappings. [Production receipt](docs/releases/receipts/PLAYER_APP_DOWNLOAD_PRODUCTION.json)
+
 ## Parent phone verification examples — December 16, 2026
 
 Production `6b23361217d13705f1a6cfbd` updates the [team reminders guide](https://posetek.net/team-reminders/), terms and privacy pages and adds a static blank example for carrier review. The private phone flow remains inactive. The previous application and sign-in runtime are unchanged. The protected baseline contains 3,460 files with 49 local recovery mappings. [Production receipt](docs/releases/receipts/GUARDIAN_VERIFICATION_MATERIALS_PRODUCTION.json)

@@ -1283,6 +1283,23 @@
     margin: 0 0 8px;
   }
 
+  &.player-app-prompt {
+    display: grid;
+    place-items: center;
+    min-height: 100svh;
+    padding: 24px 14px;
+    text-align: center;
+
+    .login-card { width: min(100%, 450px); }
+    .modal-title:focus { outline: none; } // Programmatic announcement, outside the tab order.
+    .player-app-icon { margin: 0 auto 18px; border-radius: 15px; }
+    .login-support { margin: 14px auto 0; }
+    figure { margin-top: 20px; }
+    figure img { margin: auto; border-radius: 10px; }
+    figcaption { margin-top: 6px; font-size: 13px; }
+    .existing-session { margin-top: 24px; }
+  }
+
   .existing-session-help {
     justify-self: start;
     padding: 0;

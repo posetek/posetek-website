@@ -1,0 +1,71 @@
+{
+  "scope": "Offer the iPhone app or web continuation after personal player-code signup or a resolved player password sign-in from a code. Existing codes, direct logins, restored sessions, guardian access, staff routes and the private report reader retain their prior behavior.",
+  "source": {
+    "pullRequest": "https://github.com/posetek/posetek-website/pull/249",
+    "head": "082f548a61b3f3196cdc0a93ec2d4f3c48efd21a",
+    "merge": "a46ab464e3d48e5d0838205ee044a381e7b6a843",
+    "applicationRuntime": "17a28e02715ec29f5b30fb6c9eb61af981eaa7d6",
+    "applicationBranch": "runtime/guardian-enroll-20261216",
+    "playerSignIn": {
+      "base": "c657e986a168bb9cea8af24e6553a68b7b007951",
+      "landingSource": "7f83e28c8856e0335a0f898b7cee97288b07fb98",
+      "guardianSource": "d6cb8543f2221ab570cfe0839e96be58b7174429",
+      "appPromptSource": "082f548a61b3f3196cdc0a93ec2d4f3c48efd21a",
+      "build": "Start with app/ at landingSource, restore app/src/lib/user-issues.ts from base, then overlay LandingPage.tsx, pages/guardian-sms and pages/admin/lib/useAccountLoad.ts from guardianSource. The six rebuilt assets matched the live predecessor. Apply the six app/src/pages/landing changes from PR #249. Build with astro.player-signin.config.mjs and retain the original player-signin.html shell with updated script and stylesheet URLs.",
+      "dependencies": [
+        "/_astro/client.DnWI7lV_.js",
+        "/_astro/react.SIfiwpqq.js",
+        "/_astro/PlayerSignInRoot.DTzDOZmM.js",
+        "/_astro/firebase.BH3dzqhV.js",
+        "/_astro/browser.DKt5-Im2.js",
+        "/_astro/organization-data.msCTh9TS.js",
+        "/_astro/PlayerSignInRoot.CiMRiemU.css"
+      ]
+    },
+    "otherServices": "Website only. Backend, rules, native clients, authentication contracts and invitation data are unchanged."
+  },
+  "deployment": {
+    "previous": "6b23361217d13705f1a6cfbd",
+    "draft": "6b243fbb843b06d5315c5b66",
+    "id": "6b243fbb843b06d5315c5b66",
+    "publishedAt": "2026-12-17T20:04:35.708Z",
+    "method": "The owner authorized production. The verified Netlify draft was promoted unchanged after source CI and advisory review of the exact head.",
+    "rollback": "If this release is still current, restore Netlify deploy 6b23361217d13705f1a6cfbd on posetek. Check the previous inventory digest, shared routes, headers and /signin on both hosts, then reconcile the protected baseline. No data rollback is required."
+  },
+  "artifacts": {
+    "providerRecords": 3465,
+    "priorProviderRecords": 3463,
+    "added": [
+      "/_astro/playersigninroot.cimriemu.css",
+      "/_astro/playersigninroot.dtzdozmm.js"
+    ],
+    "removed": [],
+    "changed": [
+      "/player-signin.html"
+    ],
+    "protectedFiles": 3462,
+    "localRecoveryMappings": 49,
+    "platformConfigSha1": "4bcca06bfbccc5916777df2a1e25d23987f73cc3",
+    "applicationSha256": "71484c29ca8c26c82c2e05b9f63fbc3986ec37896964d8e08e9c5f416aaef7f9",
+    "playerSignInSha256": "f32b7a0ec275f1af8c60dcb8351712a449b00441b24cd975c855d138da07e5ba",
+    "sha256": {
+      "/player-signin.html": "f32b7a0ec275f1af8c60dcb8351712a449b00441b24cd975c855d138da07e5ba",
+      "/_astro/PlayerSignInRoot.DTzDOZmM.js": "8bb6c4df132cef2626e2abbabc2b9b3ea8c0a1352bb9a8a32a02e7e044cc6266",
+      "/_astro/PlayerSignInRoot.CiMRiemU.css": "a1719a7bd47518a198eaaa7369171e99d11c1c2ac9760380cd21bd9ac7502e02"
+    },
+    "inventorySha256": "4e787c36366f577c1f5a6c6d31d355f838f8c6ac5d92ac20df94f3e7ff5c8aa0",
+    "previousInventorySha256": "9200a66996feef85173c79a51b49e3eee06db7e8280def2c48115916569f40a9"
+  },
+  "verification": {
+    "verifiedUtc": "2026-12-17T20:04:59.404786+00:00",
+    "hosts": [
+      "https://posetek.net",
+      "https://posetek.netlify.app"
+    ],
+    "httpChecksPerHost": 45,
+    "previousRoutesAndHeaders": 38,
+    "signInDependencies": 7,
+    "tests": "All six source PR checks passed. TypeScript and 147 focused tests passed on the isolated build. Sixteen Safari cases used simulated account services, including typed and prefilled codes, existing players, invalid claims, switched users, web destinations and desktop QR. Draft and live Safari checks confirmed invalid fragment removal, disabled submission and return to sign-in. Both public hosts served the verified shell and all seven dependencies, including the existing QR script.",
+    "limits": "No real account creation, email delivery, code redemption, authenticated production login or physical iPhone installation was tested."
+  }
+}

@@ -15,7 +15,7 @@ import { loadAccountAccess, STAFF_RECOVERY_HELP } from "../../lib/account-access
 import { findCoach, findPlayer } from "../../lib/identity";
 import { useThemeColor } from "../../lib/use-theme-color";
 import { refreshAdminIdentity, upsertAdminProfile } from "../admin/lib/identity";
-import { capturePlayerInvitationLink, createInvitedPlayer, forgetPlayerInvitationLink, initialPlayerInvitationLink, readPlayerInvitationLink, unavailablePlayerInvitation } from "./player-invitation-link";
+import { capturePlayerInvitationLink, createInvitedPlayer, forgetPlayerInvitationLink, hasPlayerCodeFormat, initialPlayerInvitationLink, readPlayerInvitationLink, unavailablePlayerInvitation } from "./player-invitation-link";
 import {
   initialReportPlayerDestination,
   invalidReportEntry,
@@ -28,6 +28,7 @@ import {
 } from "./report-player-entry";
 import { accountDestination, accountError } from "./account-entry";
 import type { AccountRole } from "./account-entry";
+import PlayerAppPrompt from "./PlayerAppPrompt";
 import { rememberPlayerJourneyEntry } from "../../lib/player-journey/entry";
 import {
   coachHomeRoute,
@@ -107,7 +108,7 @@ export default function LandingPage() {
   const [playerPassword, setPlayerPassword] = useState("");
   const [playerConfirmPassword, setPlayerConfirmPassword] = useState("");
   const [playerCodeError, setPlayerCodeError] = useState("");
-  const [playerCodeSuccess, setPlayerCodeSuccess] = useState("");
+  const [appPrompt, setAppPrompt] = useState<{ uid: string; destination: string; entry: "signup" | "sign_in" }>();
   const [playerCodeLoading, setPlayerCodeLoading] = useState(false);
   const pendingPlayerSignup = useRef<firebase.User | null>(null);
   const verificationSentFor = useRef<string | null>(null);
@@ -117,6 +118,7 @@ export default function LandingPage() {
     // navigation, not a document reload. Consume it just like the initial link.
     const openInvitation = () => {
       if (!readPlayerInvitationLink(window.location.href).invitation.present) return;
+      setAppPrompt(undefined);
       capturePlayerInvitationLink(window);
       if (reportPlayerSignupError(readReportPlayerEntry(window.location.search))) {
         forgetPlayerInvitationLink();
@@ -168,11 +170,6 @@ export default function LandingPage() {
   const coachOrgResolver = useRef<((value: CoachOrgChoice | null) => void) | null>(null);
   const coachOrgInputRef = useRef<HTMLInputElement>(null);
 
-  // Post-signup redirect timer: legacy full page loads implicitly cancelled it;
-  // in the SPA it must not fire after the user navigates away from this page.
-  const redirectTimerRef = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(redirectTimerRef.current), []);
-
   // Authentication and invitation fields must never enter session replay.
   useEffect(() => {
     document.title = "Sign In | PoseTek";
@@ -182,7 +179,7 @@ export default function LandingPage() {
   useEffect(() => {
     if (signupEntryError || !invitationLink.present) return;
     let current = true;
-    if (!/^[A-Za-z0-9-]{6,64}$/.test(playerCode.trim())) { setInvitationCheck("unavailable"); return; }
+    if (!hasPlayerCodeFormat(playerCode.trim())) { setInvitationCheck("unavailable"); return; }
     setInvitationCheck("checking");
     const timer = window.setTimeout(() => {
       cloud.httpsCallable("validatePlayerSignupInvitation")({ code: playerCode })
@@ -214,6 +211,7 @@ export default function LandingPage() {
       if (observedUid.current !== nextUid) {
         observedUid.current = nextUid;
         setGuardian(undefined);
+        setAppPrompt(current => current?.uid === nextUid ? current : undefined);
         setContinueLoading(false);
         setLoginError(""); setLoginSuccess("");
       }
@@ -352,9 +350,27 @@ export default function LandingPage() {
   }
 
   function redirectAfterAuth(role: AccountRole, playerId: string | null = null) {
-    const destination = accountDestination(role, playerId, window.location.search, window.location.href, window.location.origin);
+    openDestination(accountDestination(role, playerId, window.location.search, window.location.href, window.location.origin));
+  }
+
+  function openDestination(destination: string) {
     if (destination.startsWith("http") || destination === "/admin") window.location.href = destination;
     else navigate(destination);
+  }
+
+  // Keep the resolved web destination in this tab only. The App Store never
+  // receives an invitation, player identifier or return address.
+  function offerPlayerApp(uid: string, destination: string, entry: "signup" | "sign_in") {
+    forgetPlayerInvitationLink();
+    setInvitationLink(initialPlayerInvitationLink());
+    setInvitationCheck(null);
+    setSignupOpen(false);
+    setPlayerCode("");
+    setPlayerEmail("");
+    setPlayerPassword("");
+    setPlayerConfirmPassword("");
+    setLoginPassword("");
+    setAppPrompt({ uid, destination, entry });
   }
 
   async function openAccount(user: any, isCurrent: () => boolean, passwordSignIn: boolean) {
@@ -399,6 +415,13 @@ export default function LandingPage() {
     }
     if (isCurrent()) {
       if (access.role === "player") {
+        // An existing player can sign in instead of redeeming the typed or
+        // prefilled code. Their own resolved profile determines the destination.
+        if (passwordSignIn && hasPlayerCodeFormat(playerCode.trim()) && access.playerId) {
+          const destination = reportDestination || accountDestination("player", access.playerId, window.location.search, window.location.href, window.location.origin);
+          offerPlayerApp(user.uid, destination, "sign_in");
+          return;
+        }
         const entry = passwordSignIn ? "sign_in" : reportDestination ? (reportEntry.view === "stats" ? "report_stats" : "report_workouts") : "continue";
         rememberPlayerJourneyEntry(user.uid, entry);
       }
@@ -549,7 +572,6 @@ export default function LandingPage() {
     try {
       setPlayerCodeLoading(true);
       setPlayerCodeError("");
-      setPlayerCodeSuccess("");
 
       if (signupEntryError) throw new ReportPlayerEntryError(signupEntryError);
       const problem = validatePlayerCodeSignup({ code, password, confirmPassword: confirmPasswordVal });
@@ -579,17 +601,10 @@ export default function LandingPage() {
       }, pendingPlayerSignup.current);
 
       const reportDestination = reportSignupDestination(reportEntry, playerId);
-      forgetPlayerInvitationLink();
+      const signupUid = pendingPlayerSignup.current?.uid;
       pendingPlayerSignup.current = null;
-      const signupUid = auth.currentUser?.uid;
-      if (!signupUid) throw new Error("Your account was created. Sign in to open your athlete profile.");
-      setPlayerCodeSuccess("Account created. Check your inbox for the verification email.");
-      redirectTimerRef.current = window.setTimeout(() => {
-        if (auth.currentUser?.uid !== signupUid) { setPlayerCodeError("Your account was created. Sign in with that account to open your athlete profile."); return; }
-        // The trusted redemption response selects the existing canonical profile.
-        rememberPlayerJourneyEntry(signupUid, "signup");
-        navigate(reportDestination || playerStatsRoute(playerId));
-      }, 1500);
+      if (!signupUid || auth.currentUser?.uid !== signupUid) throw new Error("Your account was created. Sign in with that account to open your athlete profile.");
+      offerPlayerApp(signupUid, reportDestination || playerStatsRoute(playerId), "signup");
     } catch (error: any) {
       setPlayerCodeError(accountError(error, error?.message || "Your account could not be created. Please try again."));
     } finally {
@@ -637,6 +652,15 @@ export default function LandingPage() {
   const step2 = coachOrgStep2Copy(coachOrgAction);
   // legacy showModal()/hideModal() toggled body.style.overflow for the overlays
   const modalOpen = signupOpen || forgotOpen || coachOrgOpen;
+
+  if (appPrompt && appPrompt.uid === auth.currentUser?.uid) {
+    return <PlayerAppPrompt accountCreated={appPrompt.entry === "signup"} onContinue={() => {
+      // The player may have switched accounts while away at the App Store.
+      if (auth.currentUser?.uid !== appPrompt.uid) { setAppPrompt(undefined); return; }
+      rememberPlayerJourneyEntry(appPrompt.uid, appPrompt.entry);
+      openDestination(appPrompt.destination);
+    }} />;
+  }
 
   if (guardian && signedIn && guardian.uid === auth.currentUser?.uid) {
     return <GuardianWorkoutPage key={guardian.uid} uid={guardian.uid} roster={guardian.roster}
@@ -915,15 +939,6 @@ export default function LandingPage() {
                   style={{ display: playerCodeError ? "block" : "none" }}
                 >
                   {playerCodeError}
-                </div>
-                <div
-                  className="success-message"
-                  id="playerCodeSuccess"
-                  role="status"
-                  aria-live="polite"
-                  style={{ display: playerCodeSuccess ? "block" : "none" }}
-                >
-                  {playerCodeSuccess}
                 </div>
                 <button type="submit" className="submit-btn" id="playerCodeSubmit" disabled={playerCodeLoading || (signedIn && !pendingPlayerSignup.current) || invitationCheck === "checking" || (invitationLink.present && invitationCheck === "unavailable" && !pendingPlayerSignup.current)}>
                   <span style={{ opacity: playerCodeLoading ? 0.5 : 1 }}>Create Account</span>

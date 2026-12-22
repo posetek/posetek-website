@@ -184,7 +184,18 @@ async function runInside() {
     await page.locator('#playerPassword').fill(password);
     await page.locator('#playerConfirmPassword').fill(password);
     await page.locator('#playerCodeSubmit').click();
-    await page.locator('#playerCodeSuccess').getByText(/Account created/).waitFor();
+    const continueFromAppPrompt = async created => {
+      const prompt = page.getByRole('region', { name: 'Get the PoseTek app' });
+      await prompt.getByText(created ? 'Account created' : 'Signed in', { exact: true }).waitFor();
+      assert.equal(await prompt.getByText(/verification email/).count(), created ? 1 : 0);
+      const link = prompt.getByRole('link', { name: 'Download on the App Store' });
+      assert.equal(await link.getAttribute('href'), 'https://apps.apple.com/app/id6744976472');
+      assert.equal(await link.getAttribute('rel'), 'noopener noreferrer');
+      assert.equal(await page.locator('#playerCodeForm').count(), 0);
+      assert.equal(new URL(page.url()).hash, '');
+      await prompt.getByRole('button', { name: 'Continue on the web' }).click();
+    };
+    await continueFromAppPrompt(true);
     await expectTab('Stats', athletePath('stats'));
 
     const claimed = (await player.get()).data();
@@ -204,6 +215,17 @@ async function runInside() {
     await page.getByRole('button', { name: 'Use a different account' }).click();
     await signIn();
     await expectTab('Stats', athletePath('stats'));
+
+    // An existing login from the original invitation still requires a matching
+    // player. Returning to the web must preserve the report's Workouts route.
+    await openSignIn();
+    await page.getByRole('button', { name: 'Use a different account' }).click();
+    await page.locator('#loginForm').waitFor();
+    await openSignIn('?reportPlayer=' + encodeURIComponent(player.id) + '#playerCode=' + code);
+    await page.locator('#loginSuccess').filter({ hasText: /invalid or has already been used/ }).waitFor();
+    await signIn();
+    await continueFromAppPrompt(false);
+    await expectTab('Workouts', athletePath('training'));
 
     await openSignIn('?returnTo=' + encodeURIComponent(athletePath('training')));
     await page.getByRole('button', { name: 'Use a different account' }).click();
