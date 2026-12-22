@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { advanceFrame, frameDelta } from '../../../home/pose-demo';
 import { ReplayControls } from './TestPosePlayer';
-import { drawPass, follow, hipGap, parsePass, parseTrial, passFrame, value, type PassSampleData, type PassTrack } from './pass-scene';
+import { drawPass, follow, hipGap, parsePass, parseTrial, passFrame, timeComparison, value, type PassSampleData, type PassTrack } from './pass-scene';
 import './pass-sample.css';
 
 // Local preview only. Copy samples/pair-02 and ghost/samples/rep-02,rep-03 from mobile into app as *.json.local.
@@ -16,10 +16,10 @@ export default function PassSample() {
   const [open, setOpen] = useState<PassSampleData | null>(null);
   if (!samples.length) return null;
   return <section className="stats-pose pass-sample" aria-label="Technique Lab sample">
-    <strong className="pass-title">Technique Lab · Passing samples</strong>
+    <div className="pass-title"><strong>Technique Lab · Passing samples</strong><span>Box to gate</span></div>
     {samples.map(rep => <button type="button" key={rep.title} className="pass-summary"
       aria-expanded={open === rep} onClick={() => setOpen(open === rep ? null : rep)}>
-      <span><strong>{rep.title}</strong><small>{rep.reference ? 'Estimate vs D1 pass 2' : 'Box to gate'}</small></span>
+      <span><strong>{rep.title}</strong><small>{rep.side}{rep.manual ? ' gate · Estimated' : ' · Athlete only'}</small></span>
       <strong>{rep.time}</strong>
       <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
         <circle cx="16" cy="16" r="15" fill="currentColor" />
@@ -39,25 +39,44 @@ function Metrics({ rep, d1, gap }: { rep: PassSampleData; d1?: PassSampleData['r
     return <tr><th scope="row">{name}</th><td>{value(a, unit)}</td>
       {d1 && <><td>{value(b, unit)}</td><td>{signed}</td></>}</tr>;
   }
+  const comparison = timeComparison(rep.metrics.time, d1?.metrics.time);
   return <div className="pass-metrics">
-    <table aria-label="Passing measurements">
-      <thead><tr><th>{rep.manual ? 'Trial estimates' : 'Passing'}</th><th>{rep.manual ? 'Pass 3' : 'Pass 2'}</th>
-        {d1 && <><th>D1</th><th>Diff</th></>}</tr></thead>
-      <tbody>
-        {metric('Box → gate', 'time', 's')}
-        {metric('Entry → strike', 'control', 's')}
-        {metric('Strike → gate', 'flight', 's')}
-        {metric('Ball speed', 'speed', 'm/s')}
-        {metric('Clearance', 'clearance', 'm')}
-        <tr><th scope="row">Gate · through</th><td>{rep.side}</td>{d1 && <><td>{d1.side}</td><td>—</td></>}</tr>
-        {rep.manual && <tr><th scope="row">Touch → release (s)</th><td>{rep.manual}</td>
-          {d1 && <><td>{d1.manual}</td><td>—</td></>}</tr>}
-      </tbody>
-    </table>
-    {d1 && <div className="pass-hips"><span>Hip gap <b>{value(gap, 'm')}</b></span>
-      <span>Mean ±0.4 s <b>{value(d1.mean, 'm')}</b></span></div>}
-    <small>{d1 && 'D1 is the best eligible shortlisted pass. '}{rep.manual ? 'First touch to release was reviewed manually.' :
-      'Strike splits are estimated. First touch was not reviewed.'}</small>
+    <div className="pass-result">
+      <div><small>{rep.manual ? 'Box to gate · estimate' : 'Box to gate'}</small><strong>{rep.time}</strong></div>
+      {d1 && comparison && <div><b>{comparison}</b><span>D1 time {value(d1.metrics.time, 's')}</span></div>}
+    </div>
+    <div className="pass-readings">
+      <span><small>Ball speed</small>{value(rep.metrics.speed, 'm/s')}</span>
+      <span><small>Gate clearance</small>{value(rep.metrics.clearance, 'm')}</span>
+      {d1 && <span><small>Hip gap now</small>{value(gap, 'm')}</span>}
+    </div>
+    <details>
+      <summary>Pass details</summary>
+      <small><b>{!rep.manual ? 'Original pass 2 · Separate recording, athlete only.' :
+        rep.reference ? 'Trial pass 3 · D1 pass 2 from the same field trial.' : 'Trial pass 3 · Reference unavailable.'}</b></small>
+      <small>Time starts when the ball enters the box and stops when it passes through the gate.</small>
+      <table aria-label="Passing measurements">
+        <thead><tr><th>Measurement</th><th>This pass</th>
+          {d1 && <><th>D1</th><th>Difference</th></>}</tr></thead>
+        <tbody>
+          {metric('Box to gate', 'time', 's')}
+          {metric('Entry to kick', 'control', 's')}
+          {metric('Kick to gate', 'flight', 's')}
+          {metric('Ball speed', 'speed', 'm/s')}
+          {metric('Clearance', 'clearance', 'm')}
+          <tr><th scope="row">Gate cleared</th><td>{rep.side}</td>{d1 && <><td>{d1.side}</td><td>—</td></>}</tr>
+          {rep.manual && <tr><th scope="row">Touch to release (s)</th><td>{rep.manual}</td>
+            {d1 && <><td>{d1.manual}</td><td>—</td></>}</tr>}
+        </tbody>
+      </table>
+      {d1 && <>
+        <small>D1 is the fastest eligible pass on a separate shortlist. Both replays line up at box entry.</small>
+        <small>Difference = this pass − D1. Negative times are faster.</small>
+        <small>The horizontal gap between the players’ hips averaged {value(d1.mean, 'm')} in the 0.4 s before and after entry.</small>
+      </>}
+      <small>{rep.manual ? 'First touch to release was timed by hand. Other values are estimates.' :
+        'Kick timing is estimated. First touch was not reviewed.'}</small>
+    </details>
   </div>;
 }
 
@@ -128,7 +147,7 @@ function PassPlayer({ rep, track }: { rep: PassSampleData; track: PassTrack }) {
     </div>
     <div>
       {rep.reference && <label className="pass-toggle">
-        <span>D1 ghost · Pass 2<small>{rep.reference.mirrored ? 'Mirrored · ' : ''}Synced at entry</small></span>
+        <span>Show D1 ghost<small>{rep.reference.mirrored ? 'Mirrored to match this gate' : 'Aligned at box entry'}</small></span>
         <input type="checkbox" checked={showGhost} onChange={e => setShowGhost(e.target.checked)} />
       </label>}
       <Metrics rep={rep} d1={d1} gap={d1 && hipGap(passFrame(track, frame).joints, passFrame(d1.track, frame).joints)} />

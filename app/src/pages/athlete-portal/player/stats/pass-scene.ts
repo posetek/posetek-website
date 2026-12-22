@@ -53,7 +53,7 @@ export function parsePass(json: string) {
   const flight = end != null && impacts.length === 1 ? end - impacts[0] : undefined;
   const metrics = { time: total, speed: rep.stats.speed, clearance: rep.cross?.margin, flight,
     control: total != null && flight != null ? total - flight : undefined };
-  return { title: 'Original pass 2', time, speed, side, clearance, metrics, track: readTrack() };
+  return { title: 'Solo replay', time, speed, side, clearance, metrics, track: readTrack() };
 }
 
 // Field trial coordinates are already meters. Only the reference moves onto the selected clock.
@@ -102,7 +102,7 @@ function trialPass(json: string, id: 2 | 3, athlete?: { anchor: number; side: st
 export function parseTrial(selected: string, reference: string): PassSampleData | null {
   const rep = trialPass(selected, 3);
   if (!rep) return null;
-  const result: PassSampleData = { ...rep, title: 'Trial pass 3', time: value(rep.metrics.time, 's') };
+  const result: PassSampleData = { ...rep, title: 'Field trial', time: value(rep.metrics.time, 's') };
   const d1 = trialPass(reference, 2, rep);
   const track = rep.track;
   if (track && d1?.track) {
@@ -113,9 +113,17 @@ export function parseTrial(selected: string, reference: string): PassSampleData 
       if (distance != null) gaps.push(distance);
     }
     const mean = gaps.length >= 30 ? gaps.reduce((sum, x) => sum + x, 0) / gaps.length : null;
+    result.title = 'Compare with D1';
     result.reference = { ...d1, track: d1.track, mean };
   }
   return result;
+}
+
+export function timeComparison(time?: number, reference?: number) {
+  if (time == null || reference == null || !Number.isFinite(time) || !Number.isFinite(reference)) return null;
+  const difference = time - reference;
+  if (Math.abs(difference) < .005) return 'Same time to the gate';
+  return value(Math.abs(difference), 's') + (difference < 0 ? ' faster' : ' slower') + ' to the gate';
 }
 
 export function hipGap(a: Point[] | null, b: Point[] | null) {

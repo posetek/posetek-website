@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hipGap, parsePass, parseTrial, passFrame } from './pass-scene';
+import { hipGap, parsePass, parseTrial, passFrame, timeComparison } from './pass-scene';
 
 const row = {
   id: 2, drill: 'Pass', stats: { zoneSeconds: 1.83226, speed: 9.34948 },
@@ -12,7 +12,7 @@ const row = {
 describe('Technique Lab sample pass', () => {
   it('uses camera A timestamps, converts joints once and keeps ball and gate in meters', () => {
     const pass = parsePass(JSON.stringify(row))!;
-    expect(pass).toMatchObject({ time: '1.83 s', speed: '9.35 m/s', side: 'Right gate', clearance: '0.35 m' });
+    expect(pass).toMatchObject({ title: 'Solo replay', time: '1.83 s', speed: '9.35 m/s', side: 'Right gate', clearance: '0.35 m' });
     const middle = passFrame(pass.track!, pass.track!.audit);
     expect(middle.joints![7][0]).toBeCloseTo(.75);
     expect(middle.position![0]).toBeCloseTo(.5);
@@ -55,6 +55,7 @@ describe('Trial pass comparison', () => {
 
   it('synchronizes on entry and mirrors only the D1 track, including anatomical sides', () => {
     const rep = compare(), d1 = rep.reference!, frame = rep.track!.audit;
+    expect(rep.title).toBe('Compare with D1');
     expect(rep.time).toBe('0.82 s');
     expect(rep.track!.times[frame]).toBe(a.anchor);
     expect(rep.track!.times.at(-1)).toBe(a.duration);
@@ -68,6 +69,13 @@ describe('Trial pass comparison', () => {
     expect(d1.mean).toBeCloseTo(.75);
     expect(compare(a, { ...b, gateX: 0 }).reference?.mirrored).toBe(false);
     expect(compare(a, { ...b, gateX: -1 }).reference?.mirrored).toBe(false);
+  });
+
+  it('describes the time difference without treating a lower time as worse', () => {
+    expect(timeComparison(.81805, .98558)).toBe('0.17 s faster to the gate');
+    expect(timeComparison(1.005, .984)).toBe('0.02 s slower to the gate');
+    expect(timeComparison(.901, .902)).toBe('Same time to the gate');
+    expect(timeComparison(.82)).toBeNull();
   });
 
   it('withholds unsupported frames, short means and comparisons across sessions', () => {
