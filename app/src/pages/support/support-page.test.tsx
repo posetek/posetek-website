@@ -35,13 +35,35 @@ describe("support page", () => {
     expect(answer).toContain("no support email is required");
     expect(answer).toContain("Deletion is permanent");
     for (const text of ["Account menu (the initials button) → Account settings → Delete account", "AI conversations and memories",
-      "community feed posts and comments", "about a day after you confirm", "always within 30 days"])
+      "community feed posts and comments", "about a day after you confirm", "Our policy is to complete deletion within 30 days"])
       expect(answer).toContain(text);
   });
   it("gives native consent routes without conflating withdrawal, media and account deletion", () => {
     for (const text of ["Account settings → AI sharing", "retry when connected", "Drill Settings",
       "off by default", "including queued media", "Diagnostic logs still send", "it is not account deletion",
       "does not delete their players’ accounts or recordings"]) expect(html).toContain(text);
+  });
+
+  it("directs parents to their own invitation and account deletion", () => {
+    expect(html).toContain("select Parent on the Create Account screen");
+    expect(html).toContain("enter your parent code or link");
+    expect(html).toContain("Account settings → Delete parent account");
+    expect(html).toContain("choose whether to keep or delete their profile, recordings, results and training history");
+  });
+
+  it("explains how to report an AI Coach reply", () => {
+    expect(html).toContain("Report response below the completed reply");
+  });
+
+  it("keeps the parent deletion exception consistent with the child’s account options", () => {
+    const parents = html.slice(html.indexOf('id="parents"'));
+    expect(parents).toContain("only linked parent, the child has no login and you choose to delete that profile");
+    expect(parents).toContain("Children with their own login or another linked parent keep their profiles");
+  });
+
+  it("explains how to withdraw the Apple speech choice", () => {
+    expect(html).toContain("Account settings → Stop sharing audio with Apple");
+    expect(html).toContain("your account on this device");
   });
 
   it("describes the owner-only AI restriction without a staff exception", () => {
