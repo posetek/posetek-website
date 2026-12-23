@@ -9,6 +9,11 @@ for (const [name, other] of [['terms', 'refunds'], ['refunds', 'terms']]) {
     const file = new URL(`docs/subscription-drafts/${name}.html`, root);
     const html = readFileSync(file, 'utf8');
     assert.match(html, /Draft for review · Not in effect/);
+    assert.match(html, /14-day (?:free )?trial/);
+    assert.doesNotMatch(html, /\b(?:7|seven)[ -]days?\b/i);
+    if (name === 'terms') {
+      assert.match(html, /After 14 days, Stripe charges \$19\.99 USD per month/);
+    }
     assert.match(html, /name="robots" content="noindex, nofollow, noarchive"/);
     assert.match(html, /mailto:admin@posetek\.net/);
     assert.ok(html.includes(`href="${other}.html"`));

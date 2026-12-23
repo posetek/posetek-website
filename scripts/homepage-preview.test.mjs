@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, writeFile, rm } from 'node:fs/promises';
 import { dirname, resolve, join, basename } from 'node:path';
 import { tmpdir } from 'node:os';
 import { once } from 'node:events';
@@ -94,13 +94,21 @@ test('Stripe returns serve one static page with a fixed manual link into PoseTek
   await once(server, 'listening');
   t.after(() => server.close());
   const base = 'http://127.0.0.1:' + server.address().port;
-  for (const path of ['/billing/return/', '/billing/return?status=cancel', '/billing/return/index.html?session_id=untrusted']) {
+  const staticPage = await readFile(join(marketingRoot, 'billing/return/index.html'), 'utf8');
+  for (const path of [
+    '/billing/return/',
+    '/billing/return?status=cancel',
+    '/billing/return/index.html?session_id=untrusted',
+    '/billing/return/?status=success&session_id=untrusted',
+    '/billing/return/?source=portal&returnTo=https%3A%2F%2Foutside.example',
+  ]) {
     const response = await fetch(base + path, { redirect: 'error' });
     assert.equal(response.status, 200);
     assert.match(response.headers.get('content-type'), /^text\/html/);
     assert.equal(response.headers.get('cache-control'), 'no-store');
     assert.equal(response.headers.get('referrer-policy'), 'no-referrer');
     const html = await response.text();
+    assert.equal(html, staticPage, 'Checkout and portal parameters cannot change the return page');
     assert.deepEqual([...html.matchAll(/<a\s+href="([^"]+)"/g)].map(m => m[1]), ['posetek://billing/return']);
     assert.match(html, />Open PoseTek<\/a>/);
     assert.match(html, /automatically checks your subscription/i);

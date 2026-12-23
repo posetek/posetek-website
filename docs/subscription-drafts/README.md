@@ -4,6 +4,7 @@ Open [Subscription terms](terms.html) or [Cancellations and refunds](refunds.htm
 
 ## Before publication
 
+- Verify that the iPhone offer and Stripe Checkout both show a 14-day free trial for eligible subscribers, $0 due today and $19.99 USD per month after the trial. Check that the renewal date matches the trial end in Stripe.
 - Have the owner and legal reviewer confirm the seller, effective date, eligible markets, how repeat cards can be charged immediately, automatic renewal disclosures, youth permission, support address and refund exceptions. Review the actual payment prompts alongside the [FTC's guidance on trial offers and renewals](https://www.ftc.gov/business-guidance/blog/2020/09/10-million-abcmouse-settlement-avoiding-auto-renewal-traps). Verify both plan changes and cancellation in the configured Portal.
 - Review the privacy updates below with the existing privacy owner. Keep the SMS terms, liability release, AI consent and guardian checks separate.
 - Publish approved copies through the reviewed website release process at `/terms` and `/refunds`. Use public asset paths and canonical links in the published versions. Verify public page contents, mobile layout and navigation, including `/privacy` and `/billing/return/`. A successful HTTP status can still serve the application fallback.
