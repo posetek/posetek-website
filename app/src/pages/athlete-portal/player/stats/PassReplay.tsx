@@ -9,19 +9,25 @@ type Props = {
   rep: PassSampleData;
   track: PassTrack;
   summary?: (reference: Reference) => ReactNode;
-  metrics: (reference: Reference, gap?: number | null) => ReactNode;
+  metrics: (reference: Reference, gap?: number | null, filter?: ReactNode) => ReactNode;
   progress?: (time: number, reference: Reference, jump: (mark: number) => void) => ReactNode;
-  movie?: string;
-  reviewed?: boolean;
+  movie?: string | null;
+  requestCamera?: () => void;
+  cameraFailed?: () => void;
+  header?: (view: ReactNode) => ReactNode;
+  ghostState?: [boolean, (visible: boolean) => void];
 };
 
-export default function PassReplay({ rep, track, summary, metrics, progress, movie, reviewed }: Props) {
+export default function PassReplay({ rep, track, summary, metrics, progress, movie, requestCamera, cameraFailed, header, ghostState }: Props) {
+  const reviewed = !!header;
   const drill = track.shooting ? 'shooting' : rep.lap || track.run ? 'dribbling' : 'passing';
   const goalFrame = rep.shot ? track.times.indexOf(rep.shot.line) : -1;
   const video = useRef<HTMLVideoElement>(null);
-  const [ready, setReady] = useState(false), [watching, setWatching] = useState(!rep.reference);
-  const cameraOn = watching && ready && !!movie;
-  const [showGhost, setShowGhost] = useState(true);
+  const [ready, setReady] = useState<string>(), [watching, setWatching] = useState(false);
+  const cameraOn = watching && !!movie && ready === movie;
+  const loadingCamera = watching && movie !== null && !cameraOn;
+  const localGhost = useState(true);
+  const [showGhost, setShowGhost] = ghostState ?? localGhost;
   const d1 = showGhost && !cameraOn ? rep.reference : undefined;
   const [observedOnly, setObservedOnly] = useState(false);
   const canFilter = reviewed && !cameraOn && !track.run &&
@@ -83,13 +89,28 @@ export default function PassReplay({ rep, track, summary, metrics, progress, mov
       : rep.reference.mirrored ? 'Mirrored to match this gate' : 'Aligned at box entry'}</small></span>
     <input type="checkbox" checked={showGhost} onChange={e => setShowGhost(e.target.checked)} />
   </label>;
-  return <div className="pass-detail">
-    {summary && <div className="pass-summary-board">{toggle}{summary(d1)}</div>}
+  const view = <button type="button" disabled={cameraOn} onClick={() => setCamera({ ...follow, free: !camera.free })}>
+    {camera.free ? 'Follow' : 'Free view'}
+  </button>;
+  const speed = <select aria-label="Playback speed" value={rate} onChange={e => setRate(Number(e.target.value))}>
+    <option value={0.25}>¼×</option><option value={0.5}>½×</option><option value={1}>1×</option>
+  </select>;
+  const observed = canFilter && <label className="pass-toggle original-only">
+    <span>Observed only<small>Hide estimated ball positions. Scores stay the same.</small></span>
+    <input type="checkbox" role="switch" checked={filter} onChange={e => setObservedOnly(e.target.checked)} />
+  </label>;
+  const controls = <ReplayControls frame={frame} last={last} playing={playing}
+    time={(track.times[frame] - track.times[0]).toFixed(2) + ' / ' + duration.toFixed(2) + ' s'}
+    onToggle={() => { if (frame === last) setFrame(0); setPlaying(!playing); }}
+    onScrub={value => jump(Number(value))} />;
+  const detail = <div className="pass-detail">
     <div className="pass-replay">
       <div className="stats-stage">
         {movie && <video ref={video} hidden={!cameraOn} src={movie} muted playsInline preload="metadata" aria-label={track.shooting ? 'Shot recording' : drill === 'dribbling' ? 'Run recording' : 'Pass recording'}
-          onLoadedMetadata={({ currentTarget: clip }) => setReady(clip.videoWidth > 0 && Number.isFinite(clip.duration)
-            && clip.duration + 1/60 >= track.times[last])} onError={() => setReady(false)} />}
+          onLoadedMetadata={({ currentTarget: clip }) => {
+            if (clip.videoWidth > 0 && Number.isFinite(clip.duration) && clip.duration + 1/60 >= track.times[last]) setReady(movie);
+            else cameraFailed?.();
+          }} onError={cameraFailed} />}
         <canvas aria-hidden={cameraOn} style={cameraOn ? { visibility: 'hidden' } : undefined} ref={canvas} tabIndex={0} role="img" aria-label={`3D ${drill} replay. Drag or use arrow keys to rotate.`}
           onPointerDown={e => e.currentTarget.setPointerCapture(e.pointerId)}
           onPointerMove={e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) orbit(e.movementX, e.movementY); }}
@@ -100,25 +121,23 @@ export default function PassReplay({ rep, track, summary, metrics, progress, mov
               e.key === 'ArrowUp' ? -20 : e.key === 'ArrowDown' ? 20 : 0);
           }} />
         {(reviewed || rep.lap) && !cameraOn && ballNote && <span className="run-gap">{ballNote}</span>}
-        <div className="pass-options">
-          {ready && movie && <button type="button" onClick={() => { setPlaying(false); setWatching(!watching); }}>
-            {cameraOn ? '3D replay' : 'Camera'}</button>}
-          {!cameraOn && <button type="button" onClick={() => setCamera({ ...follow, free: !camera.free })}>{camera.free ? 'Follow' : 'Free view'}</button>}
-          <select aria-label="Playback speed" value={rate} onChange={e => setRate(Number(e.target.value))}>
-            <option value={0.25}>¼×</option><option value={0.5}>½×</option><option value={1}>1×</option>
-          </select>
-          {canFilter && <button type="button" className="original-only" aria-pressed={filter}
-            onClick={() => setObservedOnly(!observedOnly)}>Observed only</button>}
-        </div>
+        {!reviewed && <div className="pass-options">{view}{speed}</div>}
       </div>
-      <ReplayControls frame={frame} last={last} playing={playing}
-        time={(track.times[frame] - track.times[0]).toFixed(2) + ' / ' + duration.toFixed(2) + ' s'}
-        onToggle={() => { if (frame === last) setFrame(0); setPlaying(!playing); }}
-        onScrub={value => jump(Number(value))} />
+      {reviewed ? <div className="pass-transport">{controls}{speed}</div> : controls}
       {reviewed && <div className="pass-steps">
-        <button type="button" aria-label="Previous frame" disabled={frame === 0} onClick={() => jump(frame - 1)}>‹</button>
-        <span>Frame {frame + 1}</span>
-        <button type="button" aria-label="Next frame" disabled={frame === last} onClick={() => jump(frame + 1)}>›</button>
+        <button type="button" aria-label="Previous frame" disabled={frame === 0} onClick={() => jump(frame - 1)}>
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><path d="M2 2h3v14H2zM16 2v14L5 9z" /></svg>
+        </button>
+        {requestCamera ? <button type="button" className="camera-mode" disabled={loadingCamera} onClick={() => {
+          setPlaying(false);
+          if (!movie) requestCamera();
+          setWatching(!cameraOn);
+        }}>
+          {cameraOn ? '3D replay' : movie === null ? 'Camera unavailable · Retry' : loadingCamera ? 'Loading camera…' : 'Camera'}
+        </button> : <span>Frame {frame + 1}</span>}
+        <button type="button" aria-label="Next frame" disabled={frame === last} onClick={() => jump(frame + 1)}>
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><path d="M13 2h3v14h-3zM2 2v14l11-7z" /></svg>
+        </button>
       </div>}
       {rep.strike && <div className="run-splits shot-controls" role="group" aria-label="Shot playback">
         <button type="button" onClick={() => { setFrame(0); setPlaying(true); setRestart(n => n + 1); }}>Replay approach</button>
@@ -131,10 +150,12 @@ export default function PassReplay({ rep, track, summary, metrics, progress, mov
       })}
     </div>
     <div className="pass-breakdown">
-      {!summary && toggle}
-      {metrics(d1, ghost && hipGap(player.joints, ghost.joints))}
+      {toggle}
+      {summary?.(d1)}
+      {metrics(d1, ghost && hipGap(player.joints, ghost.joints), observed)}
     </div>
   </div>;
+  return <>{header?.(view)}{detail}</>;
 }
 
 export function RunSplits({ lap, time, jump }: { lap: Lap; time: number; jump: (mark: number) => void }) {

@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { PlayerHeader } from '../PlayerShell';
 import { PlayerResultsFeedbackLink } from '../PlayerFeedbackInvitation';
 import { showResultsFeedback } from '../feedback-invitation';
@@ -15,8 +16,8 @@ import TestPosePlayer from './TestPosePlayer';
 import ClubComparison from './ClubComparison';
 import { prefetchClubComparison } from './club-comparison';
 import { METRIC_TESTS } from './test-comparison';
-import { warmStatsReplays } from './test-replay';
 import { reportDate } from './stats-format';
+import { linkedTest } from './review-link';
 import type { StatsJourneyHandle } from './use-stats-journey';
 import './stats.css';
 
@@ -42,8 +43,9 @@ const NEXT_STEPS = [
 ] as const;
 
 /**
- * Stats, the page a player lands on (Nolan, 2026-11-11): the name, the skill radar first, then
- * the testing report in the live one-pager's score-card layout. A card picks the test shown in
+ * Stats, the page a player lands on: the name, station picker, then the selected results.
+ * Athletic keeps the skill radar first, then the testing report in the live one-pager's
+ * score-card layout. A card picks the test shown in
  * the pose player under the cards (the athlete's best rep as pose only, the team's median athlete
  * as a shadow, the rep's numbers beside the team's averages). Then "Strong today", "So what do I
  * do with these results?" and "How to use PoseTek?".
@@ -52,6 +54,34 @@ const NEXT_STEPS = [
  */
 export default function PlayerStats({ ctx, active, go, profile, athlete, report, reps, preview, timeZone, onStartWorkout, journey }: Props) {
   const [picked, setPicked] = useState<string | null>(null);
+  const playerId = preview || ctx.access === 'shared' || ctx.access === 'preview' ? null : ctx.playerId;
+  const { hash, pathname, search } = useLocation(), navigate = useNavigate();
+  const testLink = playerId && hash.startsWith('#test=') ? hash : '';
+  const focusTest = useRef<string | null>(null);
+  const [missingTest, setMissingTest] = useState('');
+  useEffect(() => {
+    if (!active || !testLink || !report.report || report.loading) return;
+    let current = true;
+    const authorized = report.report.playerId === playerId;
+    const match = authorized ? linkedTest(report.report, testLink) : Promise.resolve(undefined);
+    match.catch(() => undefined).then(metric => {
+      if (!current) return;
+      const id = metric && Object.hasOwn(METRIC_TESTS, metric.id) ? metric.id : null;
+      if (!id) { setMissingTest(testLink); return; }
+      focusTest.current = id;
+      setPicked(id);
+      navigate({ pathname, search }, { replace: true });
+    });
+    return () => { current = false; };
+  }, [active, playerId, report.report, report.loading, testLink, navigate, pathname, search]);
+  useEffect(() => {
+    const target = focusTest.current;
+    if (!active || testLink || !target) return;
+    const card = document.querySelector<HTMLButtonElement>('.stats-score-card[data-metric="' + target + '"]');
+    card?.focus({ preventScroll: true });
+    card?.scrollIntoView({ block: 'center' });
+    focusTest.current = null;
+  }, [active, testLink]);
   // Until a card is chosen the player shows the first test that has a result.
   const metrics = report.report?.metrics.filter(metric => METRIC_TESTS[metric.id]) ?? [];
   const selected = metrics.find(metric => metric.id === picked) ?? metrics.find(metric => metric.result) ?? metrics[0] ?? null;
@@ -59,15 +89,6 @@ export default function PlayerStats({ ctx, active, go, profile, athlete, report,
   const estimates = activeProvisionalEstimates(ctx.provisionalEstimates, ctx.allResultReps?.() || ctx.allStatsReps());
   const tested = report.report ? [report.report.teamName, `Tested ${reportDate(report.report.testDateMillis, timeZone)}`].filter(Boolean).join(' · ') : null;
   const open = { coach: () => go('coach'), plan: () => go('stats', { screen: 'plan' }), workout: onStartWorkout ?? (() => go('workouts')) };
-  // Every test's replay loads in the background once the report is here, so the first click on a
-  // card shows its replay at once (not in the sample preview, which has no recordings).
-  const repCount = Object.values(reps).reduce((sum, list) => sum + (list?.length ?? 0), 0);
-  useEffect(() => {
-    if (!report.report || preview || !ctx.playerId) return;
-    void warmStatsReplays(report.report, reps, ctx.access, ctx.playerId);
-    // Once per report and rep list: `reps` is replaced on every refresh, and whatever is kept is reused.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [report.report?.playerId, report.report?.testDateMillis, repCount, preview, ctx.playerId, ctx.access]);
   // The club comparison's reads start when Stats opens, not when the report arrives (staff only).
   useEffect(() => {
     if (preview || !ctx.playerId) return;
@@ -79,17 +100,22 @@ export default function PlayerStats({ ctx, active, go, profile, athlete, report,
       <p className="stats-name">{fullName(athlete)}</p>
       {tested && <p className="stats-caption">{tested}</p>}
     </div>
-    <SkillBenchmarks profile={profile} estimates={estimates} />
-    {preview && PassSample && <Suspense fallback={null}><PassSample /></Suspense>}
-    <StationStats key={ctx.access + ':' + ctx.playerId} active={active} athleticResults={!!report.report} timeZone={timeZone}
-      playerId={preview || ctx.access === 'shared' || ctx.access === 'preview' ? null : ctx.playerId}>
+    {testLink && (report.loading || (report.report && missingTest !== testLink)) ? <p role="status">Opening test…</p> :
+    testLink ? <div role="status" className="stats-caption">
+      {report.error || 'This test isn’t available in your current report.'}{' '}
+      <button type="button" className="stats-text-button" onClick={report.reload}>Try again</button>
+      <button type="button" className="stats-text-button" onClick={() => navigate({ pathname, search }, { replace: true })}>View my results</button>
+    </div> :
+    <StationStats key={ctx.access + ':' + ctx.playerId} active={active} athleticResults={!!report.report} timeZone={timeZone} playerId={playerId}>
+      <SkillBenchmarks profile={profile} estimates={estimates} />
+      {preview && PassSample && <Suspense fallback={null}><PassSample /></Suspense>}
       <StatsReport report={report} timeZone={timeZone} onOpenTest={openTest}
         selectedId={selected?.id ?? null}
         // The sample-data preview has no recordings to replay.
-        detail={selected && report.report && !preview ? <><TestPosePlayer key={selected.id} metric={selected} report={report.report} reps={reps} athlete={athlete}
+        detail={selected && report.report && !preview ? <><TestPosePlayer metric={selected} report={report.report} reps={reps} athlete={athlete}
           access={ctx.access} playerId={ctx.playerId} onAllAttempts={() => go('workouts', { drill: METRIC_TESTS[selected.id].drill, from: 'stats' })} />
           <ClubComparison metric={selected} access={ctx.access} playerId={ctx.playerId} athlete={athlete} reps={reps} /></> : null} />
-    </StationStats>
+    </StationStats>}
     <section className="stats-next" aria-labelledby="stats-next-title" ref={journey?.nextRef}>
       <h2 id="stats-next-title" className="stats-section-title">So what do I do with these results?</h2>
       <div className="stats-next-grid">

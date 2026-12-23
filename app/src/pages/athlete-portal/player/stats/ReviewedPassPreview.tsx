@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { BrowserRouter } from 'react-router-dom';
 import RepStage from './RepStage';
 import type { RepReplay } from './rep-sequence';
 import { createRoot } from 'react-dom/client';
@@ -33,17 +34,20 @@ export function ReviewedJump() {
 
 if (import.meta.env.DEV) {
   const drill = new URLSearchParams(location.search).get('drill');
-  createRoot(document.getElementById('root')!).render(
-    <div className="pt-player" style={{ backgroundAttachment: 'scroll' }}>
-      <main className="stats-page" style={{ margin: 'auto', maxWidth: 1080, padding: '16px' }}>
-        <header>
-          <h1 style={{ margin: '0 0 6px' }}>Stats</h1>
-          <span className="stats-subheadline">Local preview · Demo athlete</span>
+  const root = createRoot(document.getElementById('root')!);
+  // Release the old router before a live update mounts the preview again.
+  import.meta.hot?.dispose(() => root.unmount());
+  root.render(
+    <BrowserRouter><div className="pt-player" style={{ backgroundAttachment: 'scroll' }}>
+      <main className="stats-page" style={{ margin: 'auto', maxWidth: 920, padding: '16px' }}>
+        <header className="v4-header">
+          <h1>Stats</h1>
+          <span className="stats-caption">Local preview · Demo athlete</span>
         </header>
         <StationStats playerId="demo-player" active demo={demoSource} athleticResults={drill === 'athletic'} initialDrill={drill === 'dribbling' || drill === 'shooting' || drill === 'mastery' ? drill : 'passing'}>
           <ReviewedJump />
         </StationStats>
       </main>
-    </div>,
+    </div></BrowserRouter>,
   );
 }

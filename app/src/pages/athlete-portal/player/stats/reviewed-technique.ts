@@ -21,6 +21,8 @@ const masteryDrills = new Map<string, [string, string]>([
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const measurement = (v: unknown) => finite(v) && v >= 0 ? v : null;
 const percentage = (v: unknown) => finite(v) && v >= 0 && v <= 100 ? v : null;
+const validGeneration = (v: unknown): v is string =>
+  typeof v === 'string' && /^[1-9][0-9]{0,19}$/.test(v) && BigInt(v) <= 0xffffffffffffffffn;
 const validId = (v: unknown): v is string => typeof v === 'string' && !!v && !v.includes('/') && v !== '.' && v !== '..';
 
 function gateScore(x: number, hit: boolean) {
@@ -48,9 +50,9 @@ export function techniqueRow(player: string, id: string, data: Record<string, un
 
   const folder = `${player}/station-results/${sessionId}/${id}/`;
   const { videoStoragePath: path, videoGeneration, replayGeneration, replaySha256: sha256 } = data;
-  const video = typeof videoGeneration === 'string' && videoGeneration && (path === folder + 'video.mov' || path === folder + 'video.mp4')
+  const video = validGeneration(videoGeneration) && (path === folder + 'video.mov' || path === folder + 'video.mp4')
     ? { path, generation: videoGeneration, mime: path.endsWith('.mov') ? 'video/quicktime' : 'video/mp4' } : null;
-  const replay = typeof replayGeneration === 'string' && replayGeneration && data.replayStoragePath === folder + 'replay.v1.json' &&
+  const replay = validGeneration(replayGeneration) && data.replayStoragePath === folder + 'replay.v1.json' &&
     typeof sha256 === 'string' && /^[a-f0-9]{64}$/.test(sha256)
     ? { path: data.replayStoragePath, generation: replayGeneration, sha256 } : null;
 
@@ -69,7 +71,7 @@ export function techniqueRow(player: string, id: string, data: Record<string, un
   }
   const { profileStoragePath, profileGeneration: generation, profileSha256: hash, profileSlot: slot, profileRepNumber: index } = data;
   const profile = profileStoragePath === `${player}/station-results/${event}/profile.v1.json` &&
-    typeof generation === 'string' && /^[1-9][0-9]{0,19}$/.test(generation) &&
+    validGeneration(generation) &&
     typeof hash === 'string' && /^[a-f0-9]{64}$/.test(hash) && typeof slot === 'string' && /^P[0-9]{1,4}$/.test(slot) &&
     finite(index) && Number.isSafeInteger(index) && index > 0
     ? { path: profileStoragePath, generation, sha256: hash, slot, number: index } : undefined;

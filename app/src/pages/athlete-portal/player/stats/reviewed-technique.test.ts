@@ -37,6 +37,13 @@ describe('reviewed pass summary', () => {
     expect(read({ videoGeneration: null, replaySha256: 'bad' })).toMatchObject({ video: null, replay: null });
   });
 
+  it('matches iPhone media eligibility while keeping scores for invalid object versions', () => {
+    for (const generation of [null, '', '0', '01', 'bad', '18446744073709551616']) {
+      expect(read({ videoGeneration: generation, replayGeneration: generation }))
+        .toMatchObject({ speed: 14.8, video: null, replay: null });
+    }
+  });
+
   it('keeps confirmed outcomes separate from verified scores, unclear crossings and missing timing', () => {
     expect(read()).toMatchObject({ interval: null, accuracy: 100, hit: true });
     expect(read({ firstTouchToPassS: 0, gateCrossingXM: 0, gateHit: false, passAccuracyPct: 0 }))

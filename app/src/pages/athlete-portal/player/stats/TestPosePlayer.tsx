@@ -11,7 +11,7 @@ import { alignShadow, reportAverageMeters, shadowClock, teamReference } from './
 import type { RepReplay } from './rep-sequence';
 import { METRIC_TESTS, bestRep, comparisonRows, loadTeamComparison } from './test-comparison';
 import type { TeamComparison } from './test-comparison';
-import { medianReplay, repReplay, teamShadow } from './test-replay';
+import { medianReplay, repReplay, teamShadow, warmStatsReplays } from './test-replay';
 
 const STANDING_WORDS = { better: 'better than the team', worse: 'behind the team', level: 'level with the team' } as const;
 
@@ -33,6 +33,13 @@ type Props = {
 export default function TestPosePlayer({ reps, ...props }: Props) {
   const { metric, report, playerId, access } = props;
   const rep = useMemo(() => bestRep(metric, reps, report.testDateMillis), [metric, reps, report.testDateMillis]);
+  // Only warm other tests while the athlete is actually looking at the athletic report.
+  const repCount = Object.values(reps).reduce((sum, list) => sum + (list?.length ?? 0), 0);
+  useEffect(() => {
+    if (playerId) void warmStatsReplays(report, reps, access, playerId);
+    // Reps is replaced on every refresh. The replay cache reuses existing results.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [report.playerId, report.testDateMillis, repCount, playerId, access]);
   if (report.playerId !== playerId) return null;
   return <RepDetail key={JSON.stringify([playerId, access, props.athlete?.organizationId, props.athlete?.teamId, report.kind, report.testDateMillis,
     metric.id, metric.status, metric.recordedAtMillis, metric.result, metric.count, metric.average, rep?.id, rep?.resultStatus?.revisionId])}

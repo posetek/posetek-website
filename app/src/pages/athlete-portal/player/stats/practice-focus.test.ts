@@ -28,22 +28,21 @@ describe('D1 practice focus', () => {
 
   it('uses ball speed without inferring an exact difference from a hand-timed range', () => {
     expect(practiceFocus(pass, rep, d1)).toEqual({
-      column: 1, title: 'Add pace to your pass',
-      detail: 'D1’s pass was 0.90 m/s faster. Keep aiming for the center of the gate.',
+      column: 1, title: 'Add 0.90 m/s to match D1’s pass',
     });
-    expect(practiceFocus({ ...pass, hit: null }, rep, d1)?.detail).toBe('D1’s pass was 0.90 m/s faster.');
+    expect(practiceFocus({ ...pass, hit: null }, rep, d1)?.title).toBe('Add 0.90 m/s to match D1’s pass');
   });
 
   it('prioritizes a confirmed miss, then the gap in displayed accuracy points', () => {
-    expect(practiceFocus({ ...pass, hit: false, accuracy: 0 }, rep, d1)?.title).toBe('Hit the gate');
+    expect(practiceFocus({ ...pass, hit: false, accuracy: 0 }, rep, d1)?.title).toBe('Aim for the center of the gate');
     const focus = practiceFocus({ ...pass, accuracy: 70.32 }, rep, { ...d1, metrics: { accuracy: 93.53 } });
-    expect(focus?.detail).toBe('D1’s accuracy was 24 points higher.');
-    expect(practiceFocus({ ...shot, isGoal: false }, rep, goal)?.column).toBe(1);
+    expect(focus?.title).toBe('Pass accuracy · 24 points below D1');
+    expect(practiceFocus({ ...shot, isGoal: false }, rep, goal)?.title).toBe('Get the shot on target');
     expect(practiceFocus(shot, rep, goal)).toEqual({
-      column: 2, title: 'Work on shot placement', detail: 'You both scored. D1’s accuracy was 27 points higher.',
+      column: 2, title: 'Shot placement · 27 points below D1',
     });
-    expect(practiceFocus({ ...shot, accuracy: 95, isGoal: null }, rep, goal)?.detail).toBe('D1’s accuracy was 1 point higher.');
-    expect(practiceFocus({ ...shot, accuracy: 96 }, rep, goal)?.detail).toBe('D1’s shot was 1.99 m/s faster.');
+    expect(practiceFocus({ ...shot, accuracy: 95, isGoal: null }, rep, goal)?.title).toBe('Shot placement · 1 point below D1');
+    expect(practiceFocus({ ...shot, accuracy: 96 }, rep, goal)?.title).toBe('Add 1.99 m/s to match D1’s shot');
   });
 
   it('isolates the slowest individual section even when the cumulative gap shrinks', () => {
@@ -51,10 +50,10 @@ describe('D1 practice focus', () => {
     const lap = { start: 1.978, middle: 3.908, outer: 4.352, finish: 5.287 };
     const compare = (otherLap: Lap) => practiceFocus(run, { ...rep, lap }, { ...d1, lap: otherLap });
     expect(compare({ start: 2.034, middle: 3.614, outer: 4.457, finish: 5.293 })).toEqual({
-      column: 0, title: 'Reach the middle gate sooner', detail: 'The first section took about 0.35 s longer than D1.',
+      column: 0, title: 'D1 was about 0.35 s faster to the middle gate',
     });
-    expect(compare({ ...lap, middle: 4.208 })?.title).toBe('Reach the outer gate sooner');
-    expect(compare({ ...lap, outer: 4.752 })?.title).toBe('Return to center sooner');
+    expect(compare({ ...lap, middle: 4.208 })?.title).toBe('D1 was about 0.30 s faster between gates');
+    expect(compare({ ...lap, outer: 4.752 })?.title).toContain('faster on the return');
     expect(compare(lap)).toBeUndefined();
     expect(practiceFocus(run, { ...rep, lap }, d1)).toBeUndefined();
   });
