@@ -8,7 +8,7 @@ export interface AdminWorkspaceTool {
 
 export const ADMIN_WORKSPACE_GROUPS: { label: string; tools: AdminWorkspaceTool[] }[] = [
   { label: "Workspace", tools: [
-    { path: "/admin/accounts", label: "People & organizations", icon: "groups", description: "Organizations, teams and player records", keywords: "players athletes teams staff coaches directory contacts leader dashboard" },
+    { path: "/admin/accounts", label: "People & organizations", icon: "groups", description: "Organizations, player records and subscriptions", keywords: "players athletes teams staff coaches directory contacts leader dashboard complimentary full access" },
     { path: "/admin/messaging", label: "Messaging", icon: "inbox", description: "Parent reminders and replies", keywords: "sms inbox forward coach carrier subscription costs provider" },
   ] },
   { label: "Training", tools: [

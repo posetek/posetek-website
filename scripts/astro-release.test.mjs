@@ -4,7 +4,7 @@ import { mkdtemp, mkdir, writeFile, readFile, readdir, rm, symlink } from "node:
 import { tmpdir } from "node:os";
 import { join, dirname, resolve, basename } from "node:path";
 import { composeAstroRelease, parseAstroReleaseArgs } from "./build-astro-release.mjs";
-import { sha1, mergeAstroAssets, SMS_PUBLIC_FILES } from "./astro-assets.mjs";
+import { sha1, mergeAstroAssets, STATIC_PUBLIC_FILES } from "./astro-assets.mjs";
 
 async function fixture(run) {
   const root = await mkdtemp(join(tmpdir(), "posetek-astro-release-"));
@@ -21,8 +21,8 @@ async function fixture(run) {
   for (const [path, marker] of [["index.html", "<!-- posetek-marketing-entry -->"], ["coaches/index.html", "<!-- posetek-coaches-entry -->"], ["application.html", "<!-- posetek-astro-application-entry -->"]]) await put("app/astro-dist/" + path, page(marker));
   await put("app/astro-dist/feedback.html", page("<!-- posetek-feedback-entry -->").replace('<script src="/marketing/home-navigation.js"></script>', ''));
   await put("app/astro-dist/coach-join.html", page("<!-- posetek-coach-enrollment-entry -->").replace('<script src="/marketing/home-navigation.js"></script>', ''));
-  for (const path of SMS_PUBLIC_FILES) {
-    const document = "SMS program file " + path;
+  for (const path of STATIC_PUBLIC_FILES) {
+    const document = "Static public file " + path;
     await put("app/astro-dist" + path, document);
     await put("production-dist" + path, document);
   }
@@ -41,6 +41,12 @@ test("full-site Astro release changes only declared documents and preserves hist
   assert.deepEqual(receipt.added.map(file => file.path), ["/_astro/new.87654321.js"]);
   for (const [path, bytes] of files) if (path !== "/application.html") assert.equal(await readFile(join(root, "production-dist" + path), "utf8"), bytes);
   assert.match(await readFile(join(root, "production-dist/application.html"), "utf8"), /client="only"/);
+}));
+
+test("Astro composition refuses a missing Stripe return page before changing its entry", async () => fixture(async ({ root }) => {
+  for (const output of ["app/astro-dist", "production-dist"]) await rm(join(root, output, "billing/return/index.html"));
+  await assert.rejects(composeAstroRelease(root), /Missing required public files: \/billing\/return\/index.html/);
+  assert.equal(await readFile(join(root, "production-dist/application.html"), "utf8"), "original app");
 }));
 
 test("Astro composition refuses baseline drift before changing its entry", async () => fixture(async ({ root, put }) => {

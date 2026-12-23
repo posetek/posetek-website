@@ -5,7 +5,8 @@ const httpOnly = process.argv.includes('--http-only');
 const applicationRelease = process.argv.includes('--application-release');
 const root = path.resolve(__dirname, '..'), dist = path.join(root, 'production-dist');
 const out = path.join(root, 'app/node_modules/.cache/planner-entry-tests');
-const cases = ['/signin', '/privacy', '/profile.html', '/insights', '/insights?orgId=club&teamId=team&weeks=12', '/dashboard', '/admin', '/admin/', '/admin/programs', '/admin/programs/personalized?orgId=club&players=p',
+const statsReport = '/athlete?userType=player&view=stats&screen=report';
+const cases = [statsReport, '/privacy', '/support', '/profile.html', '/insights', '/insights?orgId=club&teamId=team&weeks=12', '/dashboard', '/admin', '/admin/', '/admin/programs', '/admin/programs/personalized?orgId=club&players=p',
   '/admin/organizations', '/admin/accounts', '/admin/accounts/coach/c', '/admin/accounts/player/p',
   '/admin/accounts/player/p/plan/a/workout/w', '/admin/drills', '/admin/drills/d/edit',
   '/admin/analysis', '/admin/analysis/', '/admin/accounts/player/p/results',
@@ -13,13 +14,38 @@ const cases = ['/signin', '/privacy', '/profile.html', '/insights', '/insights?o
   '/organization', '/athlete', '/administrator'];
 (async () => {
   fs.mkdirSync(out, { recursive: true });
-  const config = fs.readFileSync(path.join(root, 'netlify.toml'), 'utf8');
+  const config = fs.readFileSync(path.join(root, 'netlify.toml'), 'utf8').replace(/\r\n/g, '\n');
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, 'deployment/homepage-baseline.json'), 'utf8'));
+  const isolatedSignIn = manifest.files.some(file => file.path === '/player-signin.html');
+  if (isolatedSignIn) {
+    const rewrite = config.indexOf('from = "/signin"\n  to = "/player-signin.html"\n  status = 200');
+    assert.ok(rewrite >= 0 && rewrite < config.indexOf('from = "/*"'), 'Isolated sign-in rewrite must precede app fallback');
+  } else cases.push('/signin'); // Historical baselines used the application shell.
+  for (const name of fs.readdirSync(dist, { recursive: true })) {
+    assert.doesNotMatch(name.replaceAll('\\', '/'), /(^|\/)subscription-drafts(\/|$)/i, 'Subscription drafts in release output');
+    if (/\.(html?|md)$/i.test(name)) {
+      const text = fs.readFileSync(path.join(dist, name), 'utf8');
+      // Report only the path, never the contents of an unpublished policy.
+      assert.ok(!/Draft for review · Not in effect|docs\/subscription-drafts\//i.test(text), 'Unapproved subscription policy in ' + name);
+    }
+  }
   assert.match(config, /publish = "production-dist"/);
   assert.match(config, /to = "\/application.html"/);
   for (const route of ['/coaches', '/coaches/']) {
     const rule = `from = "${route}"\n  to = "/coaches/index.html"\n  status = 200`;
-    assert.ok(config.replace(/\r\n/g, '\n').includes(rule), 'Coaches rewrite missing: ' + route);
+    assert.ok(config.includes(rule), 'Coaches rewrite missing: ' + route);
     assert.ok(config.indexOf(`from = "${route}"`) < config.indexOf('from = "/*"'), 'Coaches rewrite must precede app fallback');
+  }
+  const billingRoutes = ['/billing/return', '/billing/return/'];
+  const billingPage = '/billing/return/index.html';
+  for (const route of billingRoutes) {
+    const rule = 'from = "' + route + '"\n  to = "' + billingPage + '"\n  status = 200';
+    const offset = config.indexOf(rule);
+    assert.ok(offset >= 0 && offset < config.indexOf('from = "/*"'), 'Billing rewrite must precede app fallback: ' + route);
+  }
+  const billingHeaders = config.split('[[headers]]').find(block => block.trimStart().startsWith('for = "/billing/return*"')) || '';
+  for (const header of ['Cache-Control = "no-store"', 'Referrer-Policy = "no-referrer"', 'X-Frame-Options = "DENY"']) {
+    assert.ok(billingHeaders.includes(header), 'Missing billing protection: ' + header);
   }
   assert.ok(!config.includes('/personalized-app/'), 'Obsolete split-entry rewrite remains');
   let server, browser, base = process.argv.slice(2).find(arg => !arg.startsWith('--'));
@@ -28,7 +54,9 @@ const cases = ['/signin', '/privacy', '/profile.html', '/insights', '/insights?o
     if (!base) {
       server = http.createServer((req, res) => {
         const pathname = new URL(req.url, 'http://local').pathname;
-        const route = ['/coaches', '/coaches/'].includes(pathname) ? '/coaches/index.html' : pathname === '/' ? '/index.html' : pathname;
+        const route = billingRoutes.includes(pathname) ? billingPage :
+          isolatedSignIn && pathname === '/signin' ? '/player-signin.html' :
+          ['/coaches', '/coaches/'].includes(pathname) ? '/coaches/index.html' : pathname === '/' ? '/index.html' : pathname;
         let file = path.resolve(dist, '.' + route);
         if (!file.startsWith(dist + path.sep) && file !== dist) { res.writeHead(400); res.end(); return; }
         if (!fs.existsSync(file) || !fs.statSync(file).isFile()) file = path.join(dist, 'application.html');
@@ -38,7 +66,6 @@ const cases = ['/signin', '/privacy', '/profile.html', '/insights', '/insights?o
       await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
       base = 'http://127.0.0.1:' + server.address().port;
     }
-    const manifest = JSON.parse(fs.readFileSync(path.join(root, 'deployment/homepage-baseline.json'), 'utf8'));
     let reviewedApplication;
     if (applicationRelease) {
       const receipt = JSON.parse(fs.readFileSync(path.join(root, '.netlify/application-release-build.json'), 'utf8'));
@@ -62,6 +89,24 @@ const cases = ['/signin', '/privacy', '/profile.html', '/insights', '/insights?o
       assert.equal(typeof bytes === 'string' ? Buffer.byteLength(bytes) : bytes.length, expected.size, 'Verified file size changed: ' + file.path);
       assert.equal(hash(bytes), expected.sha, 'Verified file changed: ' + file.path);
     }
+    // A 200 response can be the React shell, which renders Page Not Found.
+    for (const route of [...billingRoutes, billingPage, '/billing/return/?status=cancel&session_id=untrusted']) {
+      const response = await fetch(base + route);
+      const html = await response.text();
+      assert.equal(response.status, 200, route);
+      assert.equal(new URL(response.url).origin, new URL(base).origin, 'Unexpected billing redirect');
+      if (!server) {
+        assert.match(response.headers.get('cache-control') || '', /\bno-store\b/i, route);
+        assert.equal(response.headers.get('referrer-policy'), 'no-referrer', route);
+      }
+      assert.match(response.headers.get('content-type') || '', /^text\/html\b/i, route);
+      assert.deepEqual([...html.matchAll(/<a\b[^>]*\bhref=["']([^"']+)["']/gi)].map(m => m[1]),
+        ['posetek://billing/return'], 'Missing or incorrect billing handoff: ' + route);
+      assert.doesNotMatch(html, /Refresh access/i, 'Outdated billing instructions: ' + route);
+      assert.match(html, /automatically checks your subscription/i, 'Missing automatic access check: ' + route);
+      assert.doesNotMatch(html, /<(?:script|form|iframe|base)\b|http-equiv=["']refresh|\son\w+=|untrusted|session_id|status=cancel/i, route);
+      assert.match(html, /name="referrer" content="no-referrer"/, route);
+    }
     const marketingPages = [
       { routes: ['/', '/index.html'], marker: '<!-- posetek-marketing-entry -->' },
       { routes: ['/coaches', '/coaches/', '/coaches/index.html'], marker: '<!-- posetek-coaches-entry -->' },
@@ -83,6 +128,15 @@ const cases = ['/signin', '/privacy', '/profile.html', '/insights', '/insights?o
         assert.equal(asset.status, 200, src);
         assert.match(asset.headers.get('content-type'), /javascript/, src);
       }
+    }
+    if (isolatedSignIn) for (const route of ['/signin', '/signin?returnTo=' + encodeURIComponent(statsReport)]) {
+      const response = await fetch(base + route, { redirect: 'error' });
+      const html = await response.text();
+      assert.equal(response.status, 200, route);
+      assert.match(html, /<!-- posetek-player-signin-entry -->/, 'Isolated player sign-in missing: ' + route);
+      assert.doesNotMatch(html, /home-navigation\.js|posetek-astro-application-entry|googletagmanager|google-analytics|clarity\.ms/i, route);
+      const script = html.match(/component-url="(\/_astro\/[^"]+\.js)"/)?.[1];
+      assert.ok(script && manifest.files.some(file => file.path.toLowerCase() === script.toLowerCase()), 'Missing preserved sign-in dependency');
     }
     let entry;
     for (const route of cases) {
@@ -123,8 +177,17 @@ const cases = ['/signin', '/privacy', '/profile.html', '/insights', '/insights?o
         assert.equal(new URL(page.url()).pathname, route);
       }
       await page.screenshot({ path: path.join(out, 'unified-admin-' + width + '.png'), fullPage: true });
+      if (applicationRelease && isolatedSignIn) {
+        await page.goto(base + statsReport);
+        await page.waitForURL(url => url.pathname === '/signin' && url.searchParams.get('returnTo') === statsReport);
+        await page.locator('#getStartedBtn').waitFor();
+        assert.ok((await page.content()).includes('<!-- posetek-player-signin-entry -->'), 'Stats must open isolated sign-in');
+        await page.goto(base + statsReport + '&preview=1');
+        await page.getByRole('heading', { name: 'Drill report', exact: true }).waitFor();
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'Stats overflow: ' + width);
+      }
       assert.deepEqual(errors, []); assert.deepEqual(failures, []);
-      results.push({ width, signInGates: 3, history: true, overflow: false, errors, failures });
+      results.push({ width, signInGates: 3, statsHandoff: applicationRelease && isolatedSignIn, history: true, overflow: false, errors, failures });
       await page.close();
     }
     }

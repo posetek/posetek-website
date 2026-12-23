@@ -6,10 +6,13 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { SMS_PUBLIC_FILES } from './astro-assets.mjs';
+import { STATIC_PUBLIC_FILES } from './astro-assets.mjs';
 import { ICON_ASSETS, mergeWebsiteIcons } from './website-icons.mjs';
 
 const source = fileURLToPath(new URL('./', import.meta.url));
+const billingPage = '/billing/return/index.html';
+const billingHTML = await readFile(join(source, '../app/astro/public', billingPage), 'utf8');
+const staticContent = path => path === billingPage ? billingHTML : 'Static public file ' + path;
 const app = '<!doctype html><html><head><script type="module" crossorigin src="/assets/current.js"></script></head><body>Current application</body></html>';
 const bridgeBlock = '\n<!-- homepage-navigation:start -->\n<script src="/marketing/home-navigation.js" defer></script>\n<!-- homepage-navigation:end -->\n';
 const applicationWithBridge = app.replace('</body>', bridgeBlock + '</body>');
@@ -27,7 +30,12 @@ async function fixture(mode, options, run) {
       ['/assets/current.js', '/* unchanged current application bundle */'],
       ['/bookperformancetest.html', '<!doctype html><form id="bookingForm"></form>'],
     ]);
-    if (modern) files.set('/marketing/home-navigation.js', '// current published bridge\n');
+    if (modern) {
+      files.set('/marketing/home-navigation.js', '// current published bridge\n');
+      files.set('/player-signin.html', options.signInFallback ? applicationWithBridge :
+        '<!-- posetek-player-signin-entry --><astro-island component-url="/_astro/PlayerSignInRoot.12345678.js"></astro-island>');
+      files.set('/_astro/PlayerSignInRoot.12345678.js', '/* preserved sign-in */');
+    }
     if (options.lineEndings) files.set('/bookperformancetest.html', '<!doctype html>\n<form id="bookingForm"></form>\n'.replace(/\n/g, options.lineEndings.pinned));
     if (options.localAlias) files.set('/booking-copy.html', files.get('/bookperformancetest.html'));
     if (options.marketingAlias) {
@@ -52,7 +60,7 @@ async function fixture(mode, options, run) {
     await put('app/astro-dist/coaches/index.html', options.missingMarker ? coaches.replace('<!-- posetek-coaches-entry -->', '') : coaches);
     await put('app/astro-dist/_astro/new.12345678.js', '/* new isolated homepage */');
     await put('app/astro-dist/_astro/coaches.12345678.js', '/* new isolated coaches page */');
-    for (const path of SMS_PUBLIC_FILES) await put('app/astro-dist' + path, 'SMS program file ' + path);
+    for (const path of STATIC_PUBLIC_FILES) await put('app/astro-dist' + path, staticContent(path));
     for (const path of ICON_ASSETS) {
       const bytes = 'fixture icon bytes ' + path;
       await put('app/astro/public' + path, bytes);
@@ -60,7 +68,7 @@ async function fixture(mode, options, run) {
     }
     await put('app/node_modules/typescript/bin/tsc', '// build tool fixture\n');
     await put('app/node_modules/astro/bin/astro.mjs', '// build tool fixture\n');
-    await put('netlify.toml', '[build]\npublish = "production-dist"\n[[redirects]]\n  from = "/coaches"\n  to = "/coaches/index.html"\n  status = 200\n[[redirects]]\n  from = "/coaches/"\n  to = "/coaches/index.html"\n  status = 200\n[[redirects]]\nfrom = "/*"\nto = "/application.html"\nstatus = 200\n');
+    await copyFile(join(source, '../netlify.toml'), join(directory, 'netlify.toml'));
     await put('production-dist/guard-sentinel.txt', 'unchanged until guard passes');
     await mkdir(join(directory, 'scripts'), { recursive: true });
     await copyFile(join(source, 'build-production.mjs'), join(directory, 'scripts/build-production.mjs'));
@@ -99,9 +107,61 @@ test('modern baseline preserves the complete app and bridge without reinjection'
     for (const [path, bytes] of files) assert.equal(await readFile(join(directory, 'production-dist', path.slice(1)), 'utf8'), bytes);
     assert.equal(await readFile(join(directory, 'production-dist/index.html'), 'utf8'), marketing);
     assert.equal(await readFile(join(directory, 'production-dist/coaches/index.html'), 'utf8'), coaches);
-    for (const path of SMS_PUBLIC_FILES) assert.equal(await readFile(join(directory, 'production-dist' + path), 'utf8'), 'SMS program file ' + path);
+    for (const path of STATIC_PUBLIC_FILES) assert.equal(await readFile(join(directory, 'production-dist' + path), 'utf8'), staticContent(path));
     const checks = execute('test-production-entry.cjs', ['--http-only']);
     assert.equal(checks.status, 0, checks.stderr);
+  });
+});
+
+test('the release check rejects a preserved sign-in document that renders the app instead', async () => {
+  await fixture('modern', { signInFallback: true }, async ({ execute, build }) => {
+    assert.equal(build.status, 0, build.stderr);
+    const checks = execute('test-production-entry.cjs', ['--http-only']);
+    assert.notEqual(checks.status, 0);
+    assert.match(checks.stderr, /Isolated player sign-in missing/);
+  });
+});
+
+test('the release check rejects copied subscription drafts even under a different filename', async () => {
+  await fixture('modern', {}, async ({ directory, execute, build }) => {
+    assert.equal(build.status, 0, build.stderr);
+    await copyFile(join(source, '../docs/subscription-drafts/terms.html'), join(directory, 'production-dist/terms.html'));
+    const checks = execute('test-production-entry.cjs', ['--http-only']);
+    assert.notEqual(checks.status, 0);
+    assert.match(checks.stderr, /Unapproved subscription policy/);
+  });
+});
+
+test('release check rejects outdated manual refresh instructions even with a valid app link', async () => {
+  await fixture('modern', {}, async ({ directory, execute, build }) => {
+    assert.equal(build.status, 0, build.stderr);
+    const stale = billingHTML.replace(/<p class="help">.*?<\/p>/, '<p class="help">Tap <strong>Refresh access</strong>.</p>');
+    await writeFile(join(directory, 'production-dist', billingPage), stale);
+    const checks = execute('test-production-entry.cjs', ['--http-only']);
+    assert.notEqual(checks.status, 0);
+    assert.match(checks.stderr, /Outdated billing instructions/);
+  });
+});
+
+test('release check rejects a billing URL served by the SPA or shadowed by its fallback', async () => {
+  await fixture('modern', {}, async ({ directory, execute, build }) => {
+    assert.equal(build.status, 0, build.stderr);
+    const landing = join(directory, 'production-dist', billingPage);
+    await writeFile(landing, app);
+    const fallback = execute('test-production-entry.cjs', ['--http-only']);
+    assert.notEqual(fallback.status, 0);
+    assert.match(fallback.stderr, /billing handoff/);
+    await writeFile(landing, billingHTML);
+    const config = join(directory, 'netlify.toml');
+    const toml = await readFile(config, 'utf8');
+    await writeFile(config, toml.replace('from = "/billing/return/"', 'from = "/missing/"'));
+    const missing = execute('test-production-entry.cjs', ['--http-only']);
+    assert.notEqual(missing.status, 0);
+    assert.match(missing.stderr, /Billing rewrite/);
+    await writeFile(config, toml.replace('for = "/billing/return*"', 'for = "/missing*"'));
+    const unprotected = execute('test-production-entry.cjs', ['--http-only']);
+    assert.notEqual(unprotected.status, 0);
+    assert.match(unprotected.stderr, /Missing billing protection/);
   });
 });
 

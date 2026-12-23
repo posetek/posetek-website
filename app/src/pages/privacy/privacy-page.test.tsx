@@ -33,6 +33,9 @@ describe("privacy policy page", () => {
 
   it("keeps the first-party usage measurement disclosure the Insights release relies on", () => {
     expect(html).toContain("estimated active time and feature categories");
+    expect(html).toContain("sharing app activity is optional for your own account");
+    expect(html).toContain("Account settings → Share app activity");
+    expect(html).toContain("Parent sessions do not share a child&#x27;s app activity");
     expect(html).toContain("selected buttons");
     expect(html).toContain("Detailed named journeys expire after 90 days");
     expect(html).toContain("phone or tablet browsers");
@@ -41,7 +44,7 @@ describe("privacy policy page", () => {
   });
 
   it("discloses prospective account attribution, anonymous shared visits and unchanged historical anonymity", () => {
-    expect(POLICY_LAST_UPDATED).toBe("November 21, 2026");
+    expect(POLICY_LAST_UPDATED).toBe("December 22, 2026");
     const section = html.match(/<section id="app-feedback"[\s\S]*?<\/section>/)?.[0] ?? "";
     expect(section).toContain("before you answer");
     expect(section).toContain("requires a signed-in account");
@@ -57,7 +60,8 @@ describe("privacy policy page", () => {
   });
 
   it("preserves the under-13 consent protections and limits on making children's information public", () => {
-    expect(html).toContain("without verifiable consent from a parent or legal guardian");
+    expect(html).toContain("must give verifiable consent before PoseTek collects personal information from a child under 13");
+    expect(html).toContain("A parent can create a separate login");
     expect(html).toContain("do not make children&#x27;s information publicly available");
     expect(html).toContain("withdraw consent previously given");
     expect(html).toContain("no public profiles");
@@ -73,7 +77,8 @@ describe("privacy policy page", () => {
   it("explains native provider permission, withdrawal limits and separate media choices", () => {
     const ai = html.match(/<section id="ai-and-automated-processing"[\s\S]*?<\/section>/)?.[0] ?? "";
     for (const text of ["Google Vertex AI", "Anthropic", "TypeSafe (Jev)", "OpenAI", "Account settings → AI sharing",
-      "microphone and speech-recognition", "recording remains available", "another account or device",
+      "microphone and speech-recognition", "recording remains available", "when you sign in on another browser",
+      "A browser where you turned AI sharing off keeps that local choice", "only to your account on that installation",
       "requests already sent may finish", "does not delete existing conversations", "asks you to retry",
       "athlete or guardian authority"]) expect(ai).toContain(text);
     const data = html.match(/<section id="information-we-collect"[\s\S]*?<\/section>/)?.[0] ?? "";
@@ -94,9 +99,9 @@ describe("privacy policy page", () => {
     for (const text of ["Account menu (the initials button) → Account settings → Delete account", "recordings and training videos",
       "workout logs", "AI conversations, reports and AI coach memories, and your AI-sharing permission",
       "community feed activity, comments, kudos and connections", "about a day after you confirm",
-      "always within 30 days", "statistics that can no longer be linked to you may remain",
+      "Our policy is to complete deletion within 30 days", "statistics that can no longer be linked to you may remain",
       "requests by email remain available"]) expect(choices).toContain(text);
-    expect(html).toContain("final cleanup pass runs about 24 hours later");
+    expect(html).toContain("A final cleanup pass runs about 24 hours later");
     const children = html.match(/<section id="childrens-privacy"[\s\S]*?<\/section>/)?.[0] ?? "";
     expect(children).toContain("request deletion of their child&#x27;s account");
   });
@@ -116,9 +121,48 @@ describe("privacy policy page", () => {
     expect(html).not.toContain("with their own AI-sharing permission");
   });
 
+  it("directs parents to email for their own deletion while the in-app option is held", () => {
+    const email = `<a href="mailto:${POLICY_CONTACT_EMAIL}">${POLICY_CONTACT_EMAIL}</a>`;
+    expect(html).toContain(`To delete a parent account, email ${email}.`);
+    const item = html.match(/<li><strong>Delete your parent account\.<\/strong>[\s\S]*?<\/li>/)?.[0] ?? "";
+    for (const text of [`Email ${email} from the email address on your parent account`,
+      "This deletes your parent login and links to your children",
+      "tell us whether to keep or permanently delete their profile, recordings, results and training history",
+      "your family loses direct access when your account is deleted",
+      "Children with their own login or another linked parent keep their profiles.",
+      "Do not email identity documents or your child&#x27;s training records."]) expect(item).toContain(text);
+    expect(item).not.toMatch(/receipt|in the (iPhone )?app|Account settings/i);
+    expect(html).not.toContain("Delete parent account");
+    expect(html).not.toMatch(/parents can delete their own account/i);
+    expect(html).toContain("For a deletion you start in the app, you can check the request status using your receipt");
+    expect(html).toContain("Players can request permanent deletion under Account menu (the initials button) → Account settings → Delete account.");
+  });
+
+  it("discloses opt-in outdoor audiences, the shared route and withdrawal", () => {
+    for (const text of ["If outdoor sharing is enabled for your organization", "distance, elapsed and moving time",
+      "team or friends in your organization", "contains no latitude or longitude values",
+      "Outdoor activities are private unless you choose an audience", "choose Only me",
+      "An offline change takes effect when the server confirms it"])
+      expect(html).toContain(text);
+  });
+
+  it("explains the scope of AI consent and response reports", () => {
+    for (const text of ["verified parent or legal guardian", "in addition to the athlete&#x27;s own AI-sharing choice",
+      "does not cover reusing individual analysis reviews", "conversation and response identifiers",
+      "response report does not include a diagnostic log"])
+      expect(html).toContain(text);
+    expect(html).not.toContain("temporarily unavailable for athletes under 18");
+  });
+
+  it("explains the Apple speech permission and how to withdraw it", () => {
+    expect(html).toContain("Account settings → Stop sharing audio with Apple");
+    expect(html).toContain("your account on this device");
+    expect(html).not.toContain("Voice mode sends the text of what you say, not an audio recording");
+  });
+
   it("discloses voice mode, camera uses and the community feed", () => {
     const data = html.match(/<section id="information-we-collect"[\s\S]*?<\/section>/)?.[0] ?? "";
-    for (const text of ["Speech recognition runs on your iPhone", "not an audio recording", "Warm-up tracking",
+    for (const text of ["Speech recognition runs on your iPhone", "sending audio to Apple&#x27;s speech service", "Warm-up tracking",
       "Watch mode", "do not save or upload video", "Save video to cloud"]) expect(data).toContain(text);
     const sharing = html.match(/<section id="how-we-share-information"[\s\S]*?<\/section>/)?.[0] ?? "";
     for (const text of ["signed-in players and authorized staff", "accepted connection with someone in a participating organization",

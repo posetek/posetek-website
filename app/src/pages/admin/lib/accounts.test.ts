@@ -24,9 +24,9 @@ const fake = vi.hoisted(() => {
   }
   return { documents, failures, reads, writes, serverTimestamp, db: { collection }, context: vi.fn() };
 });
-vi.mock("../../../lib/firebase", () => ({ default: { firestore: { FieldValue: { serverTimestamp: fake.serverTimestamp } } }, auth: {}, db: fake.db }));
+vi.mock("../../../lib/firebase", () => ({ default: { firestore: { FieldPath: { documentId: () => "__name__" }, FieldValue: { serverTimestamp: fake.serverTimestamp } } }, auth: {}, db: fake.db }));
 vi.mock("../../../lib/organization-data", () => ({ getClubContext: fake.context }));
-import { loadClubAccountData, loadCoachAccount, loadCoachOfPlayer, loadCoachRoster, loadCoaches, loadOrganizations, loadTeamPlayers, playerRow, resolvePlayerAge, savePlayerProfile } from "./accounts";
+import { loadClubAccountData, loadCoachAccount, loadCoachOfPlayer, loadCoachRoster, loadCoaches, loadOrganizations, loadPlayerIndex, loadTeamPlayers, playerRow, resolvePlayerAge, savePlayerProfile } from "./accounts";
 
 const team = { id: "team", organizationId: "club", name: "Team", coachUIDs: [], playerIds: ["wrong"] };
 function seedContext() {
@@ -90,6 +90,33 @@ describe("admin organization choices", () => {
 });
 
 describe("admin roster reads", () => {
+  it("resumes global lookup after the last included document, independently of displayed names", async () => {
+    const docs = Array.from({ length: 501 }, (_, i) => ({
+      id: String(i).padStart(3, "0"), data: () => ({ firstName: i === 0 ? "Zoe" : "Alex" }),
+    }));
+    const query = {
+      orderBy: vi.fn().mockReturnThis(), startAfter: vi.fn().mockReturnThis(), limit: vi.fn().mockReturnThis(),
+      get: vi.fn().mockResolvedValueOnce({ docs }).mockResolvedValueOnce({ docs: docs.slice(500) }),
+    };
+    const read = vi.spyOn(fake.db, "collection").mockReturnValue(query);
+    try {
+      const first = await loadPlayerIndex();
+      expect(read).toHaveBeenCalledWith("players");
+      expect(query.orderBy).toHaveBeenCalledWith("__name__");
+      expect(query.limit).toHaveBeenCalledWith(501);
+      expect(query.startAfter).not.toHaveBeenCalled();
+      expect(first.players).toHaveLength(500);
+      expect(first.players.at(-1)?.id).toBe("000");
+      expect(first).toMatchObject({ truncated: true, nextCursor: "499" });
+      const second = await loadPlayerIndex(first.nextCursor);
+      expect(query.startAfter).toHaveBeenCalledWith("499");
+      expect(second.players.map(player => player.id)).toEqual(["500"]);
+      expect(second.truncated).toBe(false);
+      expect(second.nextCursor).toBeUndefined();
+    } finally {
+      read.mockRestore();
+    }
+  });
   it("does not retain invitation secrets in the roster or raw planner inputs", () => {
     const source = { firstName: "Example", signupCode: "SAMPLE-123", code: "LEGACY-123", organizationId: "club", teamId: "team", maxDrillDifficulty: 3 };
     const row = playerRow("player", source);

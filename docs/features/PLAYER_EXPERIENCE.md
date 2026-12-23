@@ -12,6 +12,18 @@ shared-results access continue through their existing surfaces. Identity remains
 in `lib/identity.ts` and the portal loader: a player document ID is not assumed to
 be an authentication UID.
 
+## Drill report from iOS
+
+Players viewing their own results can tap **View full test results** below the
+skill radar in iOS Stats. The default browser opens
+`/athlete?userType=player&view=stats&screen=report`. The website uses its own
+signed-in account. The link carries no player ID or credentials.
+
+The standalone report shows drill results, replays and comparisons. The overall
+D1 score and skill radar stay in the app. **All attempts** opens the drill
+history with a link back to the report. In an individual pose replay, switching
+between **Follow player** and **Full view** preserves the selected frame.
+
 ## Responsibilities
 
 | Area | Implementation | Shared behavior |

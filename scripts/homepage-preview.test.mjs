@@ -1,9 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, writeFile, rm } from 'node:fs/promises';
 import { dirname, resolve, join, basename } from 'node:path';
 import { tmpdir } from 'node:os';
 import { once } from 'node:events';
+import { STATIC_PUBLIC_FILES } from './astro-assets.mjs';
+import { fileURLToPath } from 'node:url';
 import { createHomepagePreviewServer } from './serve-homepage-preview.mjs';
 
 test('marketing preview keeps coaches routes separate and serves seekable drill media', async () => {
@@ -34,6 +36,19 @@ test('marketing preview keeps coaches routes separate and serves seekable drill 
       const response = await fetch(base + route);
       assert.equal(response.status, 200, route);
       assert.equal(await response.text(), expected, route);
+    }
+    await put('reference/player-signin.html', 'Isolated player sign-in');
+    await put('reference/_astro/signin.12345678.js', 'Sign-in bundle');
+    const report = '/athlete?userType=player&view=stats&screen=report';
+    assert.equal(await (await fetch(base + report)).text(), 'Preserved application');
+    const signin = await fetch(base + '/signin?returnTo=' + encodeURIComponent(report));
+    assert.equal(new URL(signin.url).searchParams.get('returnTo'), report);
+    assert.equal(signin.headers.get('referrer-policy'), 'no-referrer');
+    assert.equal(await signin.text(), 'Isolated player sign-in');
+    assert.equal(await (await fetch(base + '/_astro/signin.12345678.js')).text(), 'Sign-in bundle');
+    for (const route of ['/billing/return', '/billing/return/', '/billing/return/index.html']) {
+      const missing = await fetch(base + route);
+      assert.equal(missing.status, 404, 'Never serve the SPA for a missing billing page');
     }
     const video = await fetch(base + '/marketing/assets/drill.mp4');
     assert.equal(video.status, 200);
@@ -68,5 +83,38 @@ test('marketing preview keeps coaches routes separate and serves seekable drill 
     assert.equal(dirname(directory), resolve(tmpdir()));
     assert.ok(basename(directory).startsWith('posetek-marketing-preview-'));
     await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('Stripe returns serve one static page with a fixed manual link into PoseTek', async t => {
+  assert.ok(STATIC_PUBLIC_FILES.includes('/billing/return/index.html'));
+  const marketingRoot = fileURLToPath(new URL('../app/astro/public/', import.meta.url));
+  const server = createHomepagePreviewServer({ marketingRoot });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => server.close());
+  const base = 'http://127.0.0.1:' + server.address().port;
+  const staticPage = await readFile(join(marketingRoot, 'billing/return/index.html'), 'utf8');
+  for (const path of [
+    '/billing/return/',
+    '/billing/return?status=cancel',
+    '/billing/return/index.html?session_id=untrusted',
+    '/billing/return/?status=success&session_id=untrusted',
+    '/billing/return/?source=portal&returnTo=https%3A%2F%2Foutside.example',
+  ]) {
+    const response = await fetch(base + path, { redirect: 'error' });
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('content-type'), /^text\/html/);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    assert.equal(response.headers.get('referrer-policy'), 'no-referrer');
+    const html = await response.text();
+    assert.equal(html, staticPage, 'Checkout and portal parameters cannot change the return page');
+    assert.deepEqual([...html.matchAll(/<a\s+href="([^"]+)"/g)].map(m => m[1]), ['posetek://billing/return']);
+    assert.match(html, />Open PoseTek<\/a>/);
+    assert.match(html, /automatically checks your subscription/i);
+    assert.match(html, /open PoseTek from your iPhone’s Home Screen/i);
+    assert.doesNotMatch(html, /Refresh access/i);
+    assert.match(html, /name="referrer" content="no-referrer"/);
+    assert.doesNotMatch(html, /<script|<form|<iframe|http-equiv="refresh"|\son\w+=|untrusted|session_id|status=cancel/i);
   }
 });

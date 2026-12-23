@@ -5,7 +5,7 @@ import { readFile, writeFile, readdir, mkdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { sha1, containedPath, assertPlainPath, mergeAstroAssets, SMS_PUBLIC_FILES } from "./astro-assets.mjs";
+import { sha1, containedPath, assertPlainPath, mergeAstroAssets, STATIC_PUBLIC_FILES } from "./astro-assets.mjs";
 import { readAstroMarketingSnapshot } from "./astro-marketing-snapshot.mjs";
 import { ICON_ASSETS } from "./website-icons.mjs";
 
@@ -36,7 +36,7 @@ export async function composeAstroRelease(root, { marketingSnapshot, preserveIso
   }
   if (preserveIsolatedEntries && preservedIsolated.size !== isolatedEntries.size) throw new Error("Both isolated entries require verified baseline records");
   const marketing = marketingSnapshot ? await readAstroMarketingSnapshot(root, marketingSnapshot, protectedFiles, { fetchImpl }) : null;
-  const prepared = [];
+  const prepared = [], pendingStatic = new Set(STATIC_PUBLIC_FILES);
   async function inspect(directory, prefix = "") {
     await assertPlainPath(source, directory);
     for (const item of await readdir(directory, { withFileTypes: true })) {
@@ -44,14 +44,16 @@ export async function composeAstroRelease(root, { marketingSnapshot, preserveIso
       if (path === "/_astro" && item.isDirectory()) continue;
       if (path === "/brand" && item.isDirectory()) { await inspect(join(directory, item.name), path); continue; }
       if (path === "/coaches" && item.isDirectory()) { await inspect(join(directory, item.name), path); continue; }
-      if (item.isDirectory() && SMS_PUBLIC_FILES.some(file => file.startsWith(path + "/"))) {
+      if (item.isDirectory() && STATIC_PUBLIC_FILES.some(file => file.startsWith(path + "/"))) {
         await inspect(join(directory, item.name), path);
         continue;
       }
-      if (item.isFile() && (ICON_ASSETS.includes(path) || SMS_PUBLIC_FILES.includes(path))) {
+      if (item.isFile() && (ICON_ASSETS.includes(path) || STATIC_PUBLIC_FILES.includes(path))) {
         const expected = await readFile(containedPath(source, path));
+        await assertPlainPath(output, containedPath(output, path));
         const actual = await readFile(containedPath(output, path));
         if (sha1(expected) !== sha1(actual) || expected.length !== actual.length) throw Error("Public file not verified: " + path);
+        pendingStatic.delete(path);
         continue;
       }
       if (!item.isFile() || !entries.has(path)) throw new Error("Unexpected Astro release output: " + path);
@@ -64,6 +66,7 @@ export async function composeAstroRelease(root, { marketingSnapshot, preserveIso
     }
   }
   await inspect(source);
+  if (pendingStatic.size) throw new Error("Missing required public files: " + [...pendingStatic].join(", "));
   if (prepared.length !== entries.size) throw new Error("All declared Astro documents are required");
   if (marketing) for (const entry of marketing.documents) {
     const index = prepared.findIndex(row => row.path === entry.path);

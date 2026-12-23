@@ -35,13 +35,48 @@ describe("support page", () => {
     expect(answer).toContain("no support email is required");
     expect(answer).toContain("Deletion is permanent");
     for (const text of ["Account menu (the initials button) → Account settings → Delete account", "AI conversations and memories",
-      "community feed posts and comments", "about a day after you confirm", "always within 30 days"])
+      "community feed posts and comments", "about a day after you confirm", "Our policy is to complete deletion within 30 days"])
       expect(answer).toContain(text);
   });
   it("gives native consent routes without conflating withdrawal, media and account deletion", () => {
     for (const text of ["Account settings → AI sharing", "retry when connected", "Drill Settings",
       "off by default", "including queued media", "Diagnostic logs still send", "it is not account deletion",
       "does not delete their players’ accounts or recordings"]) expect(html).toContain(text);
+  });
+
+  it("directs parents to their own invitation", () => {
+    expect(html).toContain("select Parent on the Create Account screen");
+    expect(html).toContain("enter your parent code or link");
+  });
+
+  it("directs parents to email for their own deletion while the in-app option is held", () => {
+    const email = `<a href="${SUPPORT_MAILTO}">${SUPPORT_EMAIL}</a>`;
+    const answer = html.match(/<p>To delete your own parent login[\s\S]*?<\/p>/)?.[0] ?? "";
+    for (const text of [`email ${email} from the email address on your parent account`,
+      "This deletes your parent login and links to your children",
+      "tell us whether to keep or delete their profile, recordings, results and training history",
+      "Keeping the profile leaves your family without direct access",
+      "Children with their own login or another linked parent keep their profiles",
+      "Do not email identity documents or your child’s training records."]) expect(answer).toContain(text);
+    expect(answer).not.toMatch(/receipt|in the (iPhone )?app|Account settings/i);
+    const parents = html.slice(html.indexOf('id="parents"'));
+    expect(parents).toContain("To delete your own parent account, email us from the email address on that account.");
+    expect(html).not.toContain("Delete parent account");
+  });
+
+  it("explains how to report an AI Coach reply", () => {
+    expect(html).toContain("Report response below the completed reply");
+  });
+
+  it("keeps the parent deletion exception consistent with the child’s account options", () => {
+    const parents = html.slice(html.indexOf('id="parents"'));
+    expect(parents).toContain("only linked parent, the child has no login and you choose to delete that profile");
+    expect(parents).toContain("Children with their own login or another linked parent keep their profiles");
+  });
+
+  it("explains how to withdraw the Apple speech choice", () => {
+    expect(html).toContain("Account settings → Stop sharing audio with Apple");
+    expect(html).toContain("your account on this device");
   });
 
   it("describes the owner-only AI restriction without a staff exception", () => {

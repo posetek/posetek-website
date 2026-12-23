@@ -4,7 +4,8 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { athleteFraming } from "../../../lib/pose-playback";
 import PosePlayback from "../../../components/PosePlayback";
 import {
   drawTrackingFrame,
@@ -47,6 +48,7 @@ interface SessionViewProps {
 }
 
 export default function SessionView({ drill, folder, selectedId, reps, access, playerId, shareToken, onBack, onSelectRep }: SessionViewProps) {
+  const [following, setFollowing] = useState(true);
   const sessionReps = reps
     .filter(rep => sessionFolder(rep) === folder)
     .sort((a, b) => repNumber(a) - repNumber(b));
@@ -80,6 +82,8 @@ export default function SessionView({ drill, folder, selectedId, reps, access, p
             key={`${drill.key}:${String(selected.id)}`}
             drill={drill}
             rep={selected}
+            following={following}
+            onFollowChange={setFollowing}
             access={access}
             playerId={playerId}
             shareToken={shareToken}
@@ -146,6 +150,8 @@ export async function loadRepReplay(drill: Drill, rep: any, access: Access, play
 }
 
 interface RepViewerProps {
+  following: boolean;
+  onFollowChange: (following: boolean) => void;
   drill: Drill;
   rep: any;
   access: Access;
@@ -153,7 +159,7 @@ interface RepViewerProps {
   shareToken: string | null;
 }
 
-function RepViewer({ drill, rep, access, playerId, shareToken }: RepViewerProps) {
+function RepViewer({ drill, rep, access, playerId, shareToken, following, onFollowChange }: RepViewerProps) {
   const [data, setData] = useState<ViewerData | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -166,6 +172,8 @@ function RepViewer({ drill, rep, access, playerId, shareToken }: RepViewerProps)
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const framing = useMemo(() => data && athleteFraming(data.frames, data.tracking), [data]);
 
   if (error !== null) {
     return (
@@ -181,7 +189,8 @@ function RepViewer({ drill, rep, access, playerId, shareToken }: RepViewerProps)
   return (
     <>
       {resultLabel(rep) ? <p role="status">{resultLabel(rep)}</p> : null}
-      <PosePlayback frames={data.frames} metadata={data.playbackMetadata} mediaUrl={data.mediaUrl} mediaSource={data.mediaSource} markers={data.markers} title={drill.label}
+      <PosePlayback focus={framing && { framing, following, onChange: onFollowChange }}
+        frames={data.frames} metadata={data.playbackMetadata} mediaUrl={data.mediaUrl} mediaSource={data.mediaSource} markers={data.markers} title={drill.label}
         frameCount={data.tracking?.frames.length}
         overlay={data.tracking ? (context, width, height, frame) => drawTrackingFrame(context, data.tracking!, frame, width, height) : undefined} />
       <div className="rep-metrics">

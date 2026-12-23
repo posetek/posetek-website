@@ -53,7 +53,7 @@ const INTERACTIONS = ['pointerdown', 'keydown', 'touchstart', 'scroll'];
 
 /** Where the workspace is, in the journey's words. A test's attempts page is "other": it is more Stats, not training. */
 export function journeyPlace(route: Pick<PlayerRoute, 'view' | 'screen'>, overlay = false): JourneyPlace {
-  if (overlay) return 'other';
+  if (overlay || route.screen === 'report') return 'other';
   if (route.view === 'stats') return route.screen === 'plan' ? 'plan' : 'stats';
   if (route.view === 'workouts') return route.screen === 'plan' ? 'plan' : route.screen === 'test' ? 'other' : 'workouts';
   return route.view;

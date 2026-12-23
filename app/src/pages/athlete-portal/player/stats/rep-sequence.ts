@@ -17,7 +17,7 @@
 import { groundFromMarkers, markerFrom, pointFrom } from '../../../admin/lib/repEvidence';
 import { framingRecording, recordingBounds } from '../../../home/pose-demo';
 import type { PoseCalibration, PoseCenterLine, PoseFrame, PosePhase, PosePoint, PoseReference, PoseSequence } from '../../../home/pose-demo';
-import type { PosePoint as ParsedPoint } from '../../../../lib/pose-playback';
+import { pictureSize, type PosePoint as ParsedPoint } from '../../../../lib/pose-playback';
 import type { ReplayTracking } from '../../../../lib/replay-tracking';
 import { finiteNumber as num, metricValue } from '../../../../lib/result-values';
 import type { Row } from '../execution';
@@ -74,24 +74,6 @@ const clamp = (value: number, low: number, high: number) => Math.max(low, Math.m
 const median = (values: number[]) => { const sorted = [...values].sort((a, b) => a - b); return sorted.length ? sorted[Math.floor(sorted.length / 2)] : null; };
 
 // MARK: - Picture and timing
-
-/**
- * The picture's size: saved with the rep, else read off an ArUco marker (its pixel position over its
- * normalized one — the jump stations save no picture size), else the recording's header.
- */
-export function pictureSize(meta: Record<string, any>, video: RepFiles['video'] = null, extraMarkers: any[] = []): { width: number; height: number } | null {
-  const width = num(meta.videoDisplayWidth ?? meta.frameWidth ?? meta.videoWidth ?? meta.imageWidth);
-  const height = num(meta.videoDisplayHeight ?? meta.frameHeight ?? meta.videoHeight ?? meta.imageHeight);
-  if (width && height && width > 0 && height > 0) return { width, height };
-  for (const raw of [...(Array.isArray(meta.arucoMarkers) ? meta.arucoMarkers : []), ...extraMarkers]) {
-    const pixel = raw?.centerPixel, normal = raw?.centerNormalized;
-    const px = num(pixel?.x), py = num(pixel?.y), nx = num(normal?.x), ny = num(normal?.y);
-    if (px === null || py === null || nx === null || ny === null || nx < .05 || ny < .05) continue;
-    const size = { width: Math.round(px / nx), height: Math.round(py / ny) };
-    if (size.width > 100 && size.height > 100 && size.width < 10000 && size.height < 10000) return size;
-  }
-  return video && video.width > 0 && video.height > 0 ? { width: video.width, height: video.height } : null;
-}
 
 /** A jump's frame rate from its flight: the frames between takeoff and landing over the measured flight time. */
 export function flightFrameRate(rep: Row, meta: Record<string, any>, fit: any = null): number | null {

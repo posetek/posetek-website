@@ -65,6 +65,10 @@ describe("account entry destinations", () => {
     expect(route("admin", target)).toBe(origin + target);
     for (const role of ["coach", "manager", "independent", "player", "pending"] as const) expect(route(role, target)).toBe(route(role));
   });
+  it("returns a signed-out player to the standalone drill report", () => {
+    const report = "/athlete?userType=player&view=stats&screen=report";
+    expect(route("player", report)).toBe(origin + report);
+  });
   it("returns players to Training and preserves canonical player parameters", () => {
     expect(route("player", "/programs?player=canonical-player")).toBe(origin + "/programs?player=canonical-player");
     const training = "/athlete?player=canonical-player&userType=player&view=training";

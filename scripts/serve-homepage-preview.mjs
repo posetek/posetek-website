@@ -21,6 +21,9 @@ return createServer(async (req, res) => {
     if (pathname === '/' || pathname === '/index.html' || pathname === '/marketing/' || pathname === '/marketing/index.html') {
       root = marketingRoot;
       filePath = '/index.html';
+    } else if (pathname === '/signin') {
+      // The composed release preserves this entry from the reference deployment.
+      filePath = '/player-signin.html';
     } else if (/^\/feedback(?:\.html|\/)?$/.test(pathname)) {
       root = marketingRoot;
       filePath = '/feedback.html';
@@ -30,6 +33,9 @@ return createServer(async (req, res) => {
     } else if (/^\/staff-sms-(terms|privacy)(?:\.html|\/)?$/.test(pathname)) {
       root = marketingRoot;
       filePath = pathname.replace(/(?:\.html|\/)?$/, '.html');
+    } else if (/^\/billing\/return(?:\/index\.html|\/)?$/.test(pathname)) {
+      root = marketingRoot;
+      filePath = '/billing/return/index.html';
     } else if (pathname.startsWith('/marketing/assets/')) {
       root = marketingRoot;
       filePath = resolve(marketingRoot) === resolve(referenceRoot) ? pathname : pathname.slice('/marketing'.length);
@@ -43,14 +49,21 @@ return createServer(async (req, res) => {
     let target = resolve(root, '.' + filePath);
     const rel = relative(root, target);
     if (!rel || rel.startsWith('..') || isAbsolute(rel) || rel === 'reference-manifest.json') { res.writeHead(400); res.end(); return; }
+    // The reference application's sign-in dependencies may predate the marketing build.
+    if (pathname.startsWith('/_astro/') && marketingRoot !== referenceRoot && !await stat(target).catch(() => null)) {
+      target = resolve(referenceRoot, rel);
+    }
     let details;
     try { details = await stat(target); if (!details.isFile()) throw new Error('not file'); }
     catch {
+      // A missing return page must never look like a successful SPA response.
+      if (filePath === '/billing/return/index.html') { res.writeHead(404); res.end(); return; }
       if ((extname(pathname) && extname(pathname) !== '.html') || pathname.startsWith('/_astro/') || pathname.startsWith('/marketing/assets/') || pathname === '/' || /^\/coaches(?:\/index\.html|\/)?$/.test(pathname)) { res.writeHead(404); res.end(); return; }
       target = resolve(referenceRoot, 'application.html');
       details = await stat(target);
     }
     const headers = { 'Content-Type': types[extname(target)] || 'application/octet-stream', 'Content-Length': details.size, 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
+    if (filePath === '/billing/return/index.html' || filePath === '/player-signin.html') headers['Referrer-Policy'] = 'no-referrer';
     let start = 0, end = details.size - 1, status = 200;
     if (req.headers.range && req.method === 'GET') {
       const match = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range);

@@ -72,7 +72,7 @@ async function runOuter() {
       `} });\n` +
       `const runtime = require(${JSON.stringify(path.join(backend.repo, 'functions/index.js'))});\n` +
       // Do not register background triggers, delivery workers or live integrations.
-      `for (const name of ['validatePlayerSignupInvitation', 'redeemPlayerSignupCode', 'joinOrganization', 'getClubContext', 'getAthleteEffectiveResults', 'getAthleteTestReport']) {\n` +
+      `for (const name of ['validatePlayerSignupInvitation', 'redeemPlayerSignupCode', 'joinOrganization', 'getClubContext', 'getOrganizationLeaderAccess', 'getAthleteEffectiveResults', 'getAthleteTestReport']) {\n` +
       `  if (runtime[name]) exports[name] = runtime[name];\n` +
       `}\n`);
     const config = {
@@ -213,7 +213,15 @@ async function runInside() {
     await expectTab('Stats', athletePath('stats'));
     await openSignIn();
     await page.getByRole('button', { name: 'Use a different account' }).click();
-    await signIn();
+    // The player fallback can still succeed if the leader lookup is missing.
+    // Exercise the real account check before accepting a restored player session.
+    const [leaderAccess] = await Promise.all([
+      page.waitForResponse(response => response.request().method() === 'POST'
+        && response.url() === `http://${host}:${ports.functions}/${projectId}/us-central1/getOrganizationLeaderAccess`),
+      signIn(),
+    ]);
+    assert.equal(leaderAccess.status(), 200);
+    assert.equal((await leaderAccess.json()).result.role, 'none');
     await expectTab('Stats', athletePath('stats'));
 
     // An existing login from the original invitation still requires a matching
