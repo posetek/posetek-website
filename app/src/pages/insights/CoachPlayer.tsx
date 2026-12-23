@@ -94,7 +94,7 @@ export default function CoachPlayer({ uid, scope, request, onName, onPrescribe, 
     <div className="insights-toolbar"><p className="insights-note">Player records checked {new Date(state.checkedAt!).toLocaleString('en-US', { timeZone: request.timezone, dateStyle: 'medium', timeStyle: 'short' })}. Checks again each minute while visible.</p><button type="button" className="quiet-button" disabled={state.refreshing} onClick={refresh}>Refresh activity</button></div>
     {state.refreshing && <p role="status" className="insights-note">Updating player records… Showing the last successful check.</p>}
     {state.stale && <p role="alert" className="insights-note">Refresh failed. These player records may be out of date. Refresh activity to retry.</p>}
-    <CoachPlayerOneScreen summary={ready.summary} performance={ready.comparison.performance} testScores={ready.comparison.testScores}
+    <CoachPlayerOneScreen playerId={request.playerId} summary={ready.summary} performance={ready.comparison.performance} testScores={ready.comparison.testScores}
       period={ready.comparison.period} generatedAtMillis={ready.comparison.generatedAtMillis} onPrescribe={onPrescribe} />
       <section className="coach-player-more" aria-label="Team comparison and full player records">
         <header className="coach-player-more-header"><h2>Team comparison and full player records</h2><span>Age {ready.comparison.player.age ?? "not recorded"} · current roster</span></header>

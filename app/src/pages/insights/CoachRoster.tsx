@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { coachProfilePath } from "../../lib/coach-navigation";
 import SignupStatus from "../admin/views/SignupStatus";
 import { TESTING_LABELS } from "./lib/expanded";
 import type { ExpandedInsights, ExpandedPlayer } from "./lib/expanded";
@@ -32,7 +33,9 @@ export default function CoachRoster({ data, search, page, onSearch, onPrevious, 
             if ((event.target as HTMLElement).closest("a, button, input, select, textarea, summary")) return;
             navigate(playerLink(player));
           }}>
-          <th scope="row"><Link to={playerLink(player)} onClick={onOpen}>{name}</Link></th>
+          <th scope="row"><Link to={playerLink(player)} onClick={onOpen}>{name}</Link>
+            {!preview && <a className="roster-profile-link" href={coachProfilePath(player.id)} aria-label={`View profile for ${name}`}>View profile</a>}
+          </th>
           <td data-label="Needs you">{reasons === null ? <span className="insights-subtle">Follow-up unavailable</span> : reasons.length ? <ul className="coach-needs-you">{reasons.map(reason => <li key={reason}>{reason}</li>)}</ul> : <span className="insights-subtle">No workout or testing flags</span>}</td>
           <td data-label="Latest testing">{coachTestingLabel(player.performance)}</td>
           <td data-label="Testing"><span className={`insights-status ${player.testing.status === "fullyTested" ? "full" : player.testing.status === "partiallyTested" ? "partial" : ""}`}>{TESTING_LABELS[player.testing.status] || player.testing.status}</span><span className="insights-subtle">{player.testing.exercisesComplete}/6</span>{player.testing.hasDateUnknownAttempts ? <span className="insights-subtle">Date unknown; needs review</span> : null}</td>

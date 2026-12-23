@@ -11,6 +11,8 @@ import OrganizationHeader from "../organization/OrganizationHeader";
 import AdminInsightsLayout, { AdminReportHeading } from "./AdminInsightsLayout";
 import CoachPageActivity from "../../lib/coach-page-activity/CoachPageActivity";
 import CoachRoster from "./CoachRoster";
+import CoachProfiles from "../coach-view/CoachProfiles";
+import { myPlayersPath } from "../coach-view/coachProfileList";
 import CoachOverviewSnapshot from "./CoachOverviewSnapshot";
 import PlayerFilters from "./PlayerFilters";
 import CoachPlayer from "./CoachPlayer";
@@ -40,6 +42,10 @@ export default function InsightsPage() {
     });
   }, [navigate, location.pathname, location.search, preview]);
   if (preview && Preview) return <Suspense fallback={<p>Loading synthetic preview…</p>}><Preview /></Suspense>;
+  if (uid && new URLSearchParams(location.search).get("view") === "profiles") {
+    const { orgId, teamId } = expandedRequest(location.search);
+    return <CoachProfiles key={JSON.stringify([uid, orgId, teamId])} uid={uid} orgId={orgId} teamId={teamId} />;
+  }
   return uid ? <InsightsWorkspace key={uid} uid={uid} /> : <p role="status">Checking your sign-in…</p>;
 }
 
@@ -262,6 +268,7 @@ export function InsightsWorkspace({ uid, embedded = false }: { uid: string; embe
   const content = <>
     {embedded || role === "admin" ? <AdminReportHeading uid={uid} scope={report?.scope.label} overview={activeView === "overview"} /> : (
       <section className="insights-heading">
+        {context?.role === "coach" && context.organization && <Link className="quiet-button coach-profile-link" to={myPlayersPath(context.organization.id, request.teamId)}>My players</Link>}
         <p className="eyebrow">{coach ? "Team Insights" : "Insights"}</p>
         <h1>{report?.scope.label || (scope?.kind === "global" ? "All organizations" : "Team Insights")}</h1>
         <p>{coach ? "Your roster, player progress and training in one place." : "Understand your roster, successful testing, completed workouts and estimated active use."}</p>

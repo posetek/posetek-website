@@ -32,6 +32,12 @@ const render = (value: ExpandedPlayer["performance"] = performance) => renderToS
   generatedAtMillis={now} period={{ endDate: "2026-09-16", timeZone: "UTC" }} onPrescribe={() => {}} />);
 
 describe("authoritative coach player summary", () => {
+  it("links the selected athlete without exposing live links in the sample dashboard", () => {
+    const html = renderToStaticMarkup(<CoachPlayerOneScreen summary={summary} playerId="player-2" onPrescribe={() => {}} />);
+    expect(html).toContain('/athlete?player=player-2&amp;workspace=player&amp;view=stats&amp;from=coach');
+    expect(html).toContain("Prescribe workouts");
+    expect(render()).not.toContain("/athlete?");
+  });
   it("matches roster standing and follow-up while distinguishing latest test score", () => {
     const html = render();
     expect(html).not.toContain("D1"); expect(html).not.toContain("No sign-in recorded"); expect(html).toContain("2.00 s"); expect(html).toContain("4.00 s");

@@ -9,7 +9,6 @@ import { EmptyState, PortalLoading } from "./shared";
 // own training flow can start/complete workouts; admin editing has its own page.
 export default function StaffTrainingView({ playerId }: { playerId: string }) {
   const [data, setData] = useState<{ plans: any[]; logs: any[] } | null>(null);
-  const [planId, setPlanId] = useState("");
   const [error, setError] = useState("");
   useEffect(() => {
     let active = true;
@@ -19,12 +18,16 @@ export default function StaffTrainingView({ playerId }: { playerId: string }) {
       const rows: any[] = plans.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       rows.sort((a, b) => Number(b.status === "active") - Number(a.status === "active"));
       setData({ plans: rows, logs: logs.docs.map(doc => ({ id: doc.id, ...doc.data() })) });
-      setPlanId(rows[0]?.id || "");
     }).catch(failure => { if (active) setError(failure.message || "Training plans could not be loaded."); });
     return () => { active = false; };
   }, [playerId]);
   if (error) return <p role="alert">{error}</p>;
   if (!data) return <PortalLoading message="Loading athlete training plans…" />;
+  return <StaffTrainingPlans {...data} />;
+}
+
+export function StaffTrainingPlans(data: { plans: any[]; logs: any[] }) {
+  const [planId, setPlanId] = useState(data.plans[0]?.id || "");
   if (!data.plans.length) return <EmptyState icon="assignment" title="No training plan yet" message="This athlete has no recorded training plans." />;
   const plan = data.plans.find(entry => entry.id === planId) || data.plans[0];
   return <section className="mobile-page"><label>Training plan<select value={plan.id} onChange={event => setPlanId(event.target.value)}>{data.plans.map(entry => <option key={entry.id} value={entry.id}>{entry.title || entry.name || "Training plan"} · {entry.status || "Recorded"}</option>)}</select></label>

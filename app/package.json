@@ -15,6 +15,7 @@
     "test": "vitest run",
     "screenshot:admin": "node scripts/capture-admin-dashboard.mjs",
     "preview": "vite preview",
+    "preview:coach": "vite build --config tests/coach-profile/vite.config.mjs && vite preview --config tests/coach-profile/vite.config.mjs",
     "check:player-parity": "node ../scripts/check-player-parity.mjs",
     "build:marketing": "astro build",
     "build:marketing:legacy": "vite build --config vite.marketing.config.ts",

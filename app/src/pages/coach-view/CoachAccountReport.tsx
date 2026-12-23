@@ -22,6 +22,7 @@ import "./coach-account-report.css";
 import "../../../fieldkit/assets/track-notes-fonts.css";
 import "./coach-reader-theme.css";
 import "./share/report-track-notes.css";
+import { myPlayersPath } from "./coachProfileList";
 import { CoachOpening, CoachOpeningRule } from "./CoachOpening";
 
 const trackCoachTime = import.meta.env.VITE_COACH_REPORT_ACTIVITY === "1";
@@ -233,7 +234,8 @@ function TeamPage({
             <main ref={navigation.reportRef} className="insights-shell cr-report">
               <div inert={navigation.section === "schedule"}>
                 <header className="cr-heading"><div><p>{scope.club}</p><h1>{scope.name}</h1></div></header>
-                <p className="ca-notice">The testing report for {scope.name} is awaiting publication.
+                <p className="ca-notice">The testing report for {scope.name} is awaiting publication.{" "}
+                  <Link to={myPlayersPath(organizationId, teamId)}>My players</Link>
                   {familyRemindersAvailable && " Family reminders will appear in Athlete Follow Up when the roster is published."}</p>
                 <SectionCards only={["schedule"]} canAddNotes={false} tested={0} players={0} open={navigation.open}/>
               </div>
@@ -361,7 +363,8 @@ function AssignedTeams({
         </>
       ) : (
         <p>
-          No team reports are available to this account. Ask your club administrator to check your access.
+          No team reports are available. You can still check your assigned roster in{" "}
+          <Link to={myPlayersPath(orgId || undefined, teamId || undefined)}>My players</Link>.
         </p>
       )}
       <button onClick={() => retry(n => n + 1)}>Refresh my teams</button>

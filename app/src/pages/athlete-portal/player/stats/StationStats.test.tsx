@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { stationRep, type StationRep } from './station-results';
 import { checkedReplay, displayedReplay, localTrial, postureStage, representativePosture, stationReplay, trialShadow, withTrialSpeed } from './station-replay';
 import { linkedEvent, profileMatches, profileMetadata } from './technique-profile';
-import { frameSource } from './TechniqueProfile';
+import { frameSource, reviewedAttempt } from './TechniqueProfile';
 import template from './Viewer.html?raw';
 import StationPosture from './StationPosture';
 import { loadStationResults, StationPicker } from './StationStats';
@@ -265,9 +265,22 @@ describe('Private Technique profile', () => {
     }
   });
 
+  it('matches the selected replay to details only within this reviewed profile', () => {
+    const shot = row('finishPass', { ...fields, profileRepNumber: 6, repNumber: 2 });
+    const all = [...rows, shot];
+    expect(reviewedAttempt(all, pointer, 6)).toBe(shot);
+    for (const value of [undefined, null, '6', 10018, 3.1]) expect(reviewedAttempt(all, pointer, value)).toBeUndefined();
+    for (const change of [{ player: 'other' }, { event: 'other' }, { generation: '999' }, { path: 'other' }]) {
+      expect(reviewedAttempt(all, { ...pointer, ...change }, 6)).toBeUndefined();
+    }
+  });
+
   it('isolates the reviewed viewer and keeps the camera and details separately accessible', () => {
     const html = text(rows);
-    expect(html).toContain('Rep details and camera');
+    expect(html).toContain('Rep details');
+    expect(html).not.toContain('and camera');
+    const video = { path: 'private', generation: '1', mime: 'video/mp4' as const };
+    expect(text([{ ...rows[0], video }])).toContain('Rep details and camera');
     expect(html).toContain('sandbox="allow-scripts allow-modals"');
     expect(html).not.toContain('allow-same-origin');
     expect(template).not.toContain('id="review-data"');

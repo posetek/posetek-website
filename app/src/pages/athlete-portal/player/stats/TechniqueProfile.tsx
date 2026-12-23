@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { ProfilePointer, StationRep } from './station-results';
 import { loadProfile } from './technique-profile';
 
@@ -11,20 +11,66 @@ export function frameSource(template: string, nonce: string) {
     const channel = new MessageChannel();
     channel.port1.onmessage = event => {
       try {
-        openSession(event.data);
+        const { input, selected, numbers } = event.data;
+        openSession(input);
+        // The authenticated adapter admits exactly one player. The outer
+        // portal owns roster selection and already shows that player's name.
+        document.querySelector('.picker')?.remove();
+        const panel = document.getElementById('viewer')?.shadowRoot;
+        const reps = panel.getElementById('reps');
+        for (const button of reps.querySelectorAll('button')) {
+          const number = numbers[button.id.slice(1)];
+          if (!number) continue;
+          const drill = button.parentElement.querySelector('small').textContent;
+          const label = drill + ' · Rep ' + number;
+          button.textContent = String(number);
+          button.title = label;
+          button.setAttribute('aria-label', label);
+        }
+        const target = selected && panel.getElementById('n' + selected);
+        if (target && !target.hidden && !target.classList.contains('active')) target.click();
+        // Only the already-authorized selection crosses back to the portal.
+        function reportRep() {
+          const active = reps.querySelector('button.active:not([hidden])');
+          if (!active) return;
+          panel.getElementById('rep').textContent = active.title;
+          channel.port1.postMessage(Number(active.id.slice(1)));
+        }
+        new MutationObserver(reportRep).observe(reps, {
+          attributes: true, attributeFilter: ['aria-pressed'], subtree: true
+        });
         channel.port1.postMessage('ready');
-      } catch { channel.port1.postMessage('unavailable'); }
-      channel.port1.close();
+        reportRep();
+      } catch { channel.port1.postMessage('unavailable'); channel.port1.close(); }
     };
     parent.postMessage('${nonce}', '*', [channel.port2]);
   </script>`;
-  return template.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, '<meta http-equiv="Content-Security-Policy" content="' + policy + '">')
+  const embedded = `<style>@media screen {
+    body > header .logo, body > header .sub, body > header #summaryNumbers,
+    main > .top .avatar, main > .top #title, main > .top #band { display: none; }
+    body > header .nav { justify-content: space-between; padding: 8px 14px; min-height: 0; }
+    body > header .end { margin-left: 0; }
+    main > .top { margin-block: 8px; padding-block: 0; }
+    main > .top #meta { font-size: 14px; }
+  }</style>`;
+  return template.replace('</head>', embedded + '</head>').replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, '<meta http-equiv="Content-Security-Policy" content="' + policy + '">')
     .replace('<script>', '<script nonce="' + nonce + '">').replace('</body>', bridge + '</body>');
 }
 
-type Props = { pointer: ProfilePointer; rows: StationRep[] };
+export function reviewedAttempt(rows: StationRep[], pointer: ProfilePointer, number: unknown) {
+  if (!Number.isSafeInteger(number)) return;
+  return rows.find(r => r.event === pointer.event && r.profile?.player === pointer.player
+    && r.profile.path === pointer.path && r.profile.generation === pointer.generation && r.profile.number === number);
+}
 
-export default function TechniqueProfile({ pointer, rows }: Props) {
+type Props = {
+  pointer: ProfilePointer; rows: StationRep[];
+  selected?: number; onSelect: (attempt: StationRep) => void;
+};
+
+export default function TechniqueProfile({ pointer, rows, selected, onSelect }: Props) {
+  const [initial] = useState(selected);
+  const pick = useEffectEvent(onSelect);
   const frame = useRef<HTMLIFrameElement>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'unavailable'>('loading');
   useEffect(() => {
@@ -38,11 +84,18 @@ export default function TechniqueProfile({ pointer, rows }: Props) {
       window.removeEventListener('message', handshake);
       port = event.ports[0];
       port.onmessage = result => {
-        window.clearTimeout(timeout);
-        if (live) setState(result.data === 'ready' ? 'ready' : 'unavailable');
-        port?.close();
+        if (!live) return;
+        if (result.data === 'ready' || result.data === 'unavailable') {
+          window.clearTimeout(timeout);
+          setState(result.data);
+          return;
+        }
+        const attempt = reviewedAttempt(rows, pointer, result.data);
+        if (attempt) pick(attempt);
       };
-      port.postMessage(input);
+      const numbers = Object.fromEntries(rows.filter(r => r.profile?.path === pointer.path)
+        .map(r => [r.profile!.number, r.repNumber]));
+      port.postMessage({ input, numbers, selected: initial });
       input = null;
     };
     setState('loading');
@@ -62,7 +115,7 @@ export default function TechniqueProfile({ pointer, rows }: Props) {
       window.removeEventListener('message', handshake);
       node.removeAttribute('srcdoc');
     };
-  }, [pointer, rows]);
+  }, [pointer, rows, initial]);
   return <>
     {state !== 'ready' && <p className="stats-caption" role="status">{state === 'loading'
       ? 'Loading reviewed profile…' : 'Profile unavailable. Open rep details for the available measurements.'}</p>}

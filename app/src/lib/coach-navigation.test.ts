@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { coachPlannerReturn, coachWorkspacePath, staffPlannerReturn } from "./coach-navigation";
+import { coachProfilePath, coachPlannerReturn, coachWorkspacePath, staffPlannerReturn } from "./coach-navigation";
 describe("one coaching destination", () => {
+  it("keeps the selected player inside one query parameter without inheriting redirects", () => {
+    const player = "team + 1&workspace=admin#outside";
+    const url = new URL(coachProfilePath(player), "https://posetek.net");
+    expect(url.pathname).toBe("/athlete");
+    expect(Object.fromEntries(url.searchParams)).toEqual({ player, workspace: "player", view: "stats", from: "coach" });
+  });
   it("maps legacy team and athlete links without losing reporting or community state", () => {
     const url = new URL(coachWorkspacePath("?team=A&athlete=P&weeks=4&activity=post&from=dashboard"), "https://posetek.net");
     expect(url.pathname).toBe("/insights");

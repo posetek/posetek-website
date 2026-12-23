@@ -235,6 +235,7 @@
   .coach-roster-table thead th.coach-training-heading span { display: block; }
   .coach-roster-table tbody th { min-width: 140px; }
   .coach-roster-table tbody th a { display: inline-flex; align-items: center; text-decoration: none; font-size: 13px; font-weight: 650; }
+  .coach-roster-table tbody th .roster-profile-link { display: flex; width: fit-content; min-height: 26px; color: var(--accent); font-size: 12px; font-weight: 500; }
   .coach-roster-table tbody th a:hover, .coach-roster-table tbody th a:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
   .coach-roster-table .insights-subtle { display: block; margin: 1px 0 0; font-size: 11px; }
   .coach-roster-table tbody tr { transition: background-color .12s ease; cursor: pointer; }
@@ -323,7 +324,9 @@
   .coach-personal-workouts li { display: grid; gap: 4px; padding: 10px 0; border-top: 1px solid var(--surface-border); }
   .coach-personal-workouts li span { color: var(--text-muted); font-size: 12px; }
   .coach-player-one-screen { display: grid; gap: 12px; margin: 14px 0; }
-  .coach-player-glance-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .coach-player-glance-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .coach-profile-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .coach-profile-actions .quiet-button { min-height: 40px; text-decoration: none; }
   .coach-player-glance-heading h2 { margin: 0; color: var(--text-primary); font-size: 22px; }
   .coach-player-glance-heading .primary-cta { min-height: 40px; flex: 0 0 auto; }
   .coach-player-summary { margin: 12px 0; }
