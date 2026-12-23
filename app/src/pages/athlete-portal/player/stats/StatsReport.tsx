@@ -5,12 +5,14 @@ import { reportDate } from './stats-format';
 
 type Props = {
   report: ReportState;
+  embedded?: boolean;
   /** Tests pin the zone; the page uses the viewer's, as the app uses the phone's. */
   timeZone?: string;
   /** Picks the test shown in the pose player under the cards. */
   onOpenTest?: (metric: ReportMetric) => void;
   /** The picked test, shown as the pressed card. */
   selectedId?: string | null;
+  selectedLatest?: boolean;
   /** The pose player for the picked test, rendered directly under the cards. */
   detail?: ReactNode;
 };
@@ -59,7 +61,7 @@ function ScoreCard({ metric, event, timeZone, selected, onOpen }: { metric: Repo
  * The testing report in the live one-pager's order: the score cards, then "Strong today". It sits
  * under the skill radar on Stats. The drills from the saved plan are not shown here (Nolan, 2026-11-12).
  */
-export default function StatsReport({ report: state, timeZone, onOpenTest, selectedId = null, detail = null }: Props) {
+export default function StatsReport({ report: state, timeZone, onOpenTest, selectedId = null, selectedLatest = false, detail = null, embedded }: Props) {
   const report = state.report;
   if (!report) return <section className="stats-report" aria-label="Your results">
     <div className="v4-card stats-report-empty">
@@ -70,14 +72,21 @@ export default function StatsReport({ report: state, timeZone, onOpenTest, selec
   </section>;
   // "Practice next" is not shown here (Nolan, 2026-11-11); Home still carries the report's focus line.
   const event = report.kind === 'event', strong = strongestMetric(report);
+  const personal = state.latest?.metrics ?? [];
+  const metrics = report.metrics.filter(m => m.status !== 'unavailable' || !personal.some(row => row.id === m.id));
   return <section className="stats-report" aria-label="Your results">
     <div className="stats-report-heading">
-      <h2 className="stats-section-title">Click on each drill to see more</h2>
+      <h2 className="stats-section-title">{embedded ? 'Tap a drill for details' : 'Click on each drill to see more'}</h2>
       {reportCaption(report.kind, state.limitedComparison) && <p className="stats-caption">{reportCaption(report.kind, state.limitedComparison)}</p>}
     </div>
-    {report.metrics.length
-      ? <div className="stats-score-grid">{report.metrics.map(metric => <ScoreCard key={metric.id} metric={metric} event={event} timeZone={timeZone} selected={metric.id === selectedId} onOpen={onOpenTest} />)}</div>
+    {metrics.length
+      ? <div className="stats-score-grid">{metrics.map(metric => <ScoreCard key={metric.id} metric={metric} event={event} timeZone={timeZone} selected={!selectedLatest && metric.id === selectedId} onOpen={onOpenTest} />)}</div>
       : <p className="stats-secondary">No recorded test measurements are available yet.</p>}
+    {personal.length > 0 && <>
+      <h3 className="stats-section-title">Other test dates</h3>
+      <div className="stats-score-grid">{personal.map(metric => <ScoreCard key={metric.id} metric={metric} event={false}
+        timeZone={timeZone} selected={selectedLatest && metric.id === selectedId} onOpen={onOpenTest} />)}</div>
+    </>}
     {detail}
     {strong && <div className="stats-findings">
       <div><h3>Strong today</h3><p>{strong.label}</p></div>
