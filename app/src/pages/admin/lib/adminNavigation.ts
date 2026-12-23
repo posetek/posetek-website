@@ -5,7 +5,7 @@ import { expandedRequest } from "../../insights/lib/expandedQuery";
 import type { ExpandedRequest } from "../../insights/lib/expandedQuery";
 import type { AdminActivityFollowUp, AdminActivitySort } from "./adminActivity";
 
-export const DIRECTORY_TABS = ["players", "staff", "teams", "settings"] as const;
+export const DIRECTORY_TABS = ["players", "subscriptions", "staff", "teams", "settings"] as const;
 export type DirectoryTab = typeof DIRECTORY_TABS[number];
 export type DirectoryLevel = "organizations" | "teams" | "people";
 export type PlayerPanel = "results" | "workouts" | "profile" | "ai-incidents";

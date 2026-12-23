@@ -16,6 +16,8 @@ import { adminDirectoryPath, adminPlayerPath, directoryLevelOf, directoryWorkspa
 import type { AdminDirectoryState } from "../lib/adminNavigation";
 import PlayerRosterRow, { AccountAvatar } from "./PlayerRosterRow";
 import SignupStatus from "./SignupStatus";
+import PlayerSubscriptions from "./PlayerSubscriptions";
+import SubscriptionLookup from "./SubscriptionLookup";
 import DirectoryManagement, { DirectoryPlayerActions } from "./DirectoryManagement";
 import { insightsLink } from "../../insights/lib/navigation";
 import PlayerFilters from "../../insights/PlayerFilters";
@@ -36,7 +38,7 @@ import Icon from "./AdminWorkspaceIcon";
 import "./admin-directory.scss";
 import "./admin-directory-lightning.scss";
 
-const tabs = [["players", "Players"], ["staff", "Staff"], ["teams", "Manage teams"], ["settings", "Organization settings"]] as const;
+const tabs = [["players", "Players"], ["subscriptions", "Subscriptions"], ["staff", "Staff"], ["teams", "Manage teams"], ["settings", "Organization settings"]] as const;
 type ChooseDirectory = (patch: Partial<AdminDirectoryState>, replace?: boolean) => void;
 
 /** Lookup and management are deliberately separate mounts from organization browsing. */
@@ -58,6 +60,7 @@ export default function MonitorAccounts({ source = directorySource, preview = fa
   const available = organizations.kind === "ready" ? organizations.data.filter(org => org.schemaVersion === 2) : [];
   const selected = available.find(org => org.id === state.orgId);
   const navigateScope: ChooseDirectory = patch => choose(selectDirectoryScope(state, patch));
+  const subscriptions = state.directoryTab === "subscriptions";
   const organizationIndex = state.directoryTab === "players" && directoryLevelOf(state) === "organizations" && directoryWorkspacePaneOf(state) === "list";
   const navigator = !organizationIndex && <DirectoryNavigator organizations={available} state={state} choose={navigateScope} pending={organizations.kind === "loading"} error={organizations.kind === "error" ? organizations.message : ""} retry={refresh} />;
   useEffect(() => { document.title = "People & organizations | PoseTek admin"; }, []);
@@ -65,14 +68,18 @@ export default function MonitorAccounts({ source = directorySource, preview = fa
     <section className="admin-heading directory-heading">
       <h1>People &amp; organizations</h1>
       <div className="admin-heading-actions">
-        {selected && !preview && <LeaderDashboardLinks key={selected.id} organization={selected} />}
+        {selected && !preview && !subscriptions && <LeaderDashboardLinks key={selected.id} organization={selected} />}
         {organizationIndex && <button type="button" className="primary-cta" onClick={() => navigateScope({ directoryLevel: "people" })}><Icon name="search" />Find a player</button>}
         <button type="button" className="quiet-button directory-refresh" aria-label="Refresh organizations" onClick={refresh}><Icon name="refresh" /><span>Refresh</span></button>
       </div>
     </section>
     <DirectoryTabs active={state.directoryTab} onChange={directoryTab => choose({ directoryTab, page: 1 })} />
-    {selected && state.directoryTab === "players" ? <OrganizationPlayers key={selected.id} org={selected} organizations={available} state={state} choose={choose} navigateScope={navigateScope} source={source} /> : <DirectoryFrame navigator={navigator} state={state}>
+    {subscriptions && (preview || state.preview) ? <DirectoryFrame navigator={null} state={state}><p className="admin-note">Subscriptions are unavailable in preview.</p></DirectoryFrame>
+    : selected && (state.directoryTab === "players" || subscriptions) ? <OrganizationPlayers key={selected.id} org={selected} organizations={available} state={state} choose={choose} navigateScope={navigateScope} source={source} /> : <DirectoryFrame navigator={navigator} state={state}>
         {state.orgId && organizations.kind === "ready" && !selected ? <p className="form-message" role="alert">That organization is no longer available. Choose a current organization.</p>
+          : state.directoryTab === "subscriptions" ? !state.orgId && (state.teamId
+            ? <p role="alert" className="form-message">Choose an organization to view that team’s subscriptions.</p>
+            : <SubscriptionLookup key={state.directoryLookup} source={source} initialSearch={state.search} unassigned={state.directoryLookup === "unassigned"} />)
           : selected ? <>
             <div className="directory-scope-title"><h2>{selected.name}</h2>{selected.schemaVersion !== 2 && <span className="admin-chip">Legacy</span>}</div>
             {state.directoryTab === "staff" && <p className="admin-note">Staff access is organization-wide. Team assignments are shown for each coach; the Players team selection does not filter staff.</p>}
@@ -152,7 +159,11 @@ function OrganizationPlayers({ org, organizations, state, choose, navigateScope,
     {loaded.kind === "loading" && <p role="status">{roster ? "Updating organization and teams…" : "Loading organization and teams…"}</p>}
     {loaded.kind === "error" && <LoadError message={loaded.message} retry={refresh} />}
     {roster && !teamValid && <section className="directory-invalid-team" role="alert"><h2>Team unavailable</h2><p>This team is no longer available in {org.name}. No team reporting or people are shown.</p><button type="button" className="quiet-button" onClick={() => navigateScope({ teamId: undefined, directoryLevel: "teams" })}>Back to organization</button></section>}
-    {roster && teamValid && <>{roster.notices.map(message => <p className="admin-note" role="status" key={message}>{message}</p>)}<PlayerReporting state={state} choose={choose} scope={scope} accountRows={people ? rows : undefined} roster={roster} accountCount={selectedRows.length} enabled directoryReady={directoryReady} legacy={org.schemaVersion !== 2} scopeLabel={identityScope?.label || org.name} showPeople={people}
+    {roster && teamValid && <>{roster.notices.map(message => <p className="admin-note" role="status" key={message}>{message}</p>)}
+    {state.directoryTab === "subscriptions" ? directoryReady && identityScope && <PlayerSubscriptions
+      key={JSON.stringify([state.teamId, state.directoryLookup])} initialSearch={state.search}
+      scope={team ? org.name + " · " + team.name : identityScope.label} players={selectedRows} teams={roster.context?.teams} />
+    : <PlayerReporting state={state} choose={choose} scope={scope} accountRows={people ? rows : undefined} roster={roster} accountCount={selectedRows.length} enabled directoryReady={directoryReady} legacy={org.schemaVersion !== 2} scopeLabel={identityScope?.label || org.name} showPeople={people}
     afterGraphs={!people ? metrics => <TeamDirectory organization={org} context={roster.context} players={roster.players} choose={navigateScope} metrics={metrics} state={state} /> : undefined}
     scopeControl={<><button type="button" className="directory-text-button" onClick={() => navigateScope({ orgId: undefined, teamId: undefined, directoryLevel: "organizations" })}>Organizations</button><span aria-hidden="true">/</span>{people ? <button type="button" className="directory-text-button" onClick={() => navigateScope({ teamId: undefined, directoryLevel: "teams" })}>{org.name}</button> : <span aria-current="page">{org.name}</span>}{team && <><span aria-hidden="true">/</span><span aria-current="page">{team.name}</span></>}</>}
     toolbar={<div className="directory-toolbar"><label className="directory-search"><span>Find a player in this organization</span><input type="search" value={state.search} placeholder="Name or email" onChange={event => choose({ search: event.target.value, page: 1, reportMode: "directory" }, true)} /></label>
@@ -160,7 +171,7 @@ function OrganizationPlayers({ org, organizations, state, choose, navigateScope,
     </div>}
     beforeRoster={unassigned && <p className="admin-note">The account roster shows unassigned or unavailable teams. Graphs use the unassigned reporting filter; each available account row retains its own recorded activity.</p>}
     afterRoster={org.schemaVersion === 2 && <DirectoryPlayerActions org={org} context={roster.context} currentTeamId={state.teamId} onChanged={refresh} />}
-  /></>}</DirectoryFrame>;
+  />}</>}</DirectoryFrame>;
 }
 
 /** Identity counts follow current context teams, including visible reporting-excluded accounts. */
