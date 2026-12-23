@@ -84,15 +84,47 @@
   .pass-steps { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--v4-accent); font-size: 13px; font-variant-numeric: tabular-nums; }
   .pass-steps button { width: 44px; font-size: 25px; padding: 0; line-height: 1; background: transparent; border: none; }
   .pass-steps button:disabled { cursor: default; }
+  .pass-title > strong { color: var(--v4-secondary); font-size: 14px; font-weight: 600; }
+  .rep-comparison { --focus: #ffd084; container-type: inline-size; font-variant-numeric: tabular-nums; }
+  .rep-comparison table { width: 100%; table-layout: fixed; border-spacing: 0; font-variant-numeric: tabular-nums; }
+  .rep-comparison :is(th, td) { padding: 0; text-align: center; vertical-align: middle; }
+  .rep-comparison tr > :first-child { width: clamp(26px, 9cqi, 46px); text-align: left; }
+  .rep-comparison thead th { color: #c6d4ce; font-size: clamp(10px, 3.55cqi, 14px); line-height: 1.25; font-weight: 600; }
+  .rep-comparison thead th[data-focus="true"] { color: var(--focus); }
+  .rep-comparison tbody th { font-size: clamp(12px, 4cqi, 16px); font-weight: 700; }
+  .rep-comparison tbody tr { color: var(--v4-accent); font-size: clamp(16px, 6.8cqi, 32px); line-height: 1.55; }
+  .rep-comparison tbody tr + tr { color: #c5a2ff; font-size: clamp(14px, 5.25cqi, 24px); }
+  .rep-comparison strong { font-weight: 800; letter-spacing: -.025em; white-space: nowrap; }
+  .rep-comparison .long-reading { font-size: min(4.75cqi, 1em); }
+  .rep-comparison em, .reviewed-readings em { font-size: .56em; font-weight: 700; font-style: normal; letter-spacing: 0; }
+  .rep-comparison:has(.practice-focus) td[data-focus] { position: relative; padding-bottom: 10px; }
+  .rep-comparison:has(.practice-focus) tbody tr + tr th { padding-bottom: 10px; }
+  .rep-comparison:has(.practice-focus) td[data-focus]::after {
+    content: ''; position: absolute; inset: auto 3px 1px; height: 1px; background: #ffffff26;
+  }
+  .rep-comparison:has(.practice-focus) td[data-focus="true"]::after { height: 3px; bottom: 0; border-radius: 2px; background: var(--focus); }
+  .practice-focus h3 { font-size: clamp(16px, 5cqi, 20px); font-weight: 700; color: var(--focus); margin: 10px 0 3px; line-height: 1.3; }
+  .practice-focus p { margin: 0; font-size: clamp(13px, 3.7cqi, 15px); line-height: 1.4; color: #e1ebe6; }
+  .pass-metrics summary:focus-visible, .original-only:focus-visible { outline: 2px solid var(--v4-accent); outline-offset: 2px; }
   .reviewed-readings { container-type: inline-size; gap: 0; padding: 14px 0; align-items: baseline; font-variant-numeric: tabular-nums; }
   .reviewed-readings > span + span { border-left: 1px solid #ffffff16; }
   .reviewed-readings strong, .reviewed-readings small { display: block; white-space: nowrap; }
   .reviewed-readings strong { color: var(--v4-accent); font-size: clamp(16px, 7.1cqi, 34px); font-weight: 850; letter-spacing: -.03em; line-height: 1.25; }
   .reviewed-readings .long-reading { font-size: clamp(12px, 5cqi, 25px); line-height: 1.775; }
-  .reviewed-readings em { font-size: .56em; font-weight: 700; font-style: normal; letter-spacing: 0; }
   .reviewed-readings small { font-size: clamp(10px, 3.3cqi, 13px); font-weight: 500; }
   .reviewed-readings strong + small { color: #c5a2ff; margin: 5px 0 0; }
-  .pass-metrics:has(.reviewed-readings) details { margin: 0; }
+  .pass-summary-board .pass-toggle { margin: 0 0 14px; }
+  .pass-summary-board ~ .pass-breakdown details { margin: 0; }
+  .pass-summary-board ~ .pass-breakdown summary { padding: 11px 0; min-height: 44px; }
+  @container (min-width: 780px) {
+    .pass-detail:has(.pass-summary-board) { grid-template-rows: auto 1fr; row-gap: 12px; }
+    .pass-summary-board { grid-column: 2; grid-row: 1; }
+    .pass-summary-board + .pass-replay { grid-column: 1; grid-row: 1 / 3; }
+    .pass-summary-board ~ .pass-breakdown { grid-column: 2; grid-row: 2; }
+  }
+  @container (max-width: 779px) {
+    .pass-summary-board { margin-bottom: 8px; }
+  }
   .pass-metrics > div > small { display: block; margin-top: 4px; color: var(--v4-secondary); }
   .movement-content { display: grid; gap: 10px; }
   .movement-pose { display: grid; grid-template-columns: minmax(0, 1fr) minmax(max-content, 46%); align-items: center; gap: 10px; }

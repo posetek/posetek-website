@@ -8,7 +8,7 @@ import type { ReportState } from '../report';
 import { playerProfile, defaultDataset } from '../scoring';
 import type { PlayerTabProps } from '../workspace';
 import PlayerStats from './PlayerStats';
-import SkillBenchmarks, { defaultRadarAxis, radarAxes } from './SkillBenchmarks';
+import SkillBenchmarks from './SkillBenchmarks';
 
 const data = previewData();
 const ctx = { ...data, notify: () => {}, allStatsReps: () => allStatsReps(data.reps) };
@@ -25,7 +25,7 @@ describe('Stats tab (V4 StatsView)', () => {
   it('shows the sections in the app order and nothing from the old profile screen', () => {
     const html = render(report()), text = visible(html);
     // Nolan's order (2026-11-11): the skill radar first, the one-pager's report beneath, then the next steps.
-    const order = ['Stats', 'Jordan Rivera', 'Skill benchmarks', 'SKILL MAP', '5/5 recorded',
+    const order = ['Stats', 'Jordan Rivera', 'Skill benchmarks', '5/5 recorded', 'D1 100',
       'Click on each drill to see more', 'Team avg 7.20 s · 8 results', 'Strong today',
       'So what do I do with these results?', 'Ask the AI Coach', 'Dive deeper on my results and get help on how to improve', 'Build my 6-week plan', 'Start a workout now', 'How to use PoseTek?', 'PoseTek is your personal assistant for your sport.'];
     let at = -1;
@@ -39,14 +39,24 @@ describe('Stats tab (V4 StatsView)', () => {
     expect(visible(render(report({ report: null })))).toContain('Your results will appear after your first assessment.');
   });
   it('labels each radar axis with its score against D1 and opens on the weakest', () => {
-    const axes = radarAxes(profile);
-    expect(axes.map(axis => axis.label)).toEqual(['Power', 'Speed', 'Agility', 'Ball Control', 'Striking']);
-    const html = renderToStaticMarkup(<SkillBenchmarks profile={profile} />);
-    const weakest = defaultRadarAxis(axes), label = axes.find(axis => axis.key === weakest)!.label;
-    expect(html).toMatch(new RegExp(`aria-pressed="true" aria-label="${label}, \\d+ versus D1"`));
+    const axes = profile.axes.map(axis => ({ ...axis, score: axis.key === 'agility' ? 82 : 94 }));
+    const html = renderToStaticMarkup(<SkillBenchmarks profile={{ ...profile, axes }} />);
+    const labels = [...html.matchAll(/aria-label="([^"]+), \d+ versus D1"/g)].map(match => match[1]);
+    expect(labels).toEqual(['Power', 'Speed', 'Agility', 'Ball Control', 'Striking']);
+    expect(html).toContain('aria-pressed="true" aria-label="Agility, 82 versus D1"');
+    expect(visible(html)).toContain('Agility 18 pts below D1 You 82 D1 100');
     expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
     const empty = renderToStaticMarkup(<SkillBenchmarks profile={playerProfile([])} />);
     expect(empty).toContain('0/5 recorded'); expect(empty).toContain('aria-label="Speed, no data"');
     expect(empty).not.toContain('stats-radar-athlete');
+    expect(visible(empty)).toContain('Speed No recorded score You — D1 100');
+    expect(empty).not.toContain('below D1');
+  });
+  it.each([
+    [0, '100 pts below D1'], [88.4, '12 pts below D1'], [99.5, 'Matches D1'], [101, '1 pt above D1'],
+  ] as const)('uses the displayed score of the selected skill for a D1 gap at %s', (score, gap) => {
+    const axes = profile.axes.map(axis => ({ ...axis, score: axis.key === 'ballControl' ? score : null }));
+    const html = renderToStaticMarkup(<SkillBenchmarks profile={{ ...profile, axes }} />);
+    expect(visible(html)).toContain('Ball Control ' + gap + ' You ' + Math.round(score) + ' D1 100');
   });
 });

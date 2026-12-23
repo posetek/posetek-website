@@ -8,13 +8,14 @@ type Reference = PassSampleData['reference'];
 type Props = {
   rep: PassSampleData;
   track: PassTrack;
+  summary?: (reference: Reference) => ReactNode;
   metrics: (reference: Reference, gap?: number | null) => ReactNode;
   progress?: (time: number, reference: Reference, jump: (mark: number) => void) => ReactNode;
   movie?: string;
   reviewed?: boolean;
 };
 
-export default function PassReplay({ rep, track, metrics, progress, movie, reviewed }: Props) {
+export default function PassReplay({ rep, track, summary, metrics, progress, movie, reviewed }: Props) {
   const drill = track.shooting ? 'shooting' : rep.lap || track.run ? 'dribbling' : 'passing';
   const goalFrame = rep.shot ? track.times.indexOf(rep.shot.line) : -1;
   const video = useRef<HTMLVideoElement>(null);
@@ -76,7 +77,14 @@ export default function PassReplay({ rep, track, metrics, progress, movie, revie
     const subject = player.estimated && ghost?.estimated ? 'Both balls' : player.estimated ? 'Ball' : 'D1 ball';
     ballNote = subject + (filter ? ' hidden' : ' estimated');
   }
+  const toggle = rep.reference && !cameraOn && <label className="pass-toggle">
+    <span>Show D1 ghost<small>{track.shooting
+      ? rep.reference.mirrored ? 'Mirrored · Estimated impact' : 'Estimated impact'
+      : rep.reference.mirrored ? 'Mirrored to match this gate' : 'Aligned at box entry'}</small></span>
+    <input type="checkbox" checked={showGhost} onChange={e => setShowGhost(e.target.checked)} />
+  </label>;
   return <div className="pass-detail">
+    {summary && <div className="pass-summary-board">{toggle}{summary(d1)}</div>}
     <div className="pass-replay">
       <div className="stats-stage">
         {movie && <video ref={video} hidden={!cameraOn} src={movie} muted playsInline preload="metadata" aria-label={track.shooting ? 'Shot recording' : drill === 'dribbling' ? 'Run recording' : 'Pass recording'}
@@ -122,13 +130,8 @@ export default function PassReplay({ rep, track, metrics, progress, movie, revie
         if (index >= 0) jump(index);
       })}
     </div>
-    <div>
-      {rep.reference && !cameraOn && <label className="pass-toggle">
-        <span>Show D1 ghost<small>{track.shooting
-          ? rep.reference.mirrored ? 'Mirrored · Estimated impact' : 'Estimated impact'
-          : rep.reference.mirrored ? 'Mirrored to match this gate' : 'Aligned at box entry'}</small></span>
-        <input type="checkbox" checked={showGhost} onChange={e => setShowGhost(e.target.checked)} />
-      </label>}
+    <div className="pass-breakdown">
+      {!summary && toggle}
       {metrics(d1, ghost && hipGap(player.joints, ghost.joints))}
     </div>
   </div>;

@@ -2,6 +2,8 @@
    16 px between sections, as the app's VStack(spacing: 16). */
 .pt-player {
   .stats-page { display: grid; gap: 16px; min-width: 0; }
+  /* Reserve a single glyph even while the icon font loads. */
+  .stats-page :is(.v4-account-button, .stats-next-card) > .material-symbols-outlined { display: block; width: 1em; overflow: hidden; }
   .stats-page > * { min-width: 0; margin: 0; }
   .stats-page > .v4-header { margin-bottom: -8px; }
   .stats-name { font-size: 28px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
@@ -18,25 +20,31 @@
 
   /* Skill benchmarks: V4Card(padding 16, spacing 8) holding the legend and the 258 px radar. */
   .stats-benchmarks { display: grid; gap: 16px; }
+  .stats-radar-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; flex-wrap: wrap; }
   .stats-radar-card { display: grid; gap: 8px; padding: 16px; }
-  .stats-radar-legend { display: flex; align-items: center; gap: 10px; font-size: 12px; color: #ffffff8c; min-width: 0; }
-  .stats-radar-count { color: var(--v4-secondary); margin-right: auto; white-space: nowrap; }
-  .stats-radar-key { display: inline-flex; align-items: center; gap: 4px; }
-  .stats-radar-key i { display: block; width: 14px; height: 0; border-top: 2.5px solid var(--v4-accent); }
-  .stats-radar-key i.d1 { border-top-style: dashed; border-top-color: #ffffff8c; }
+  .stats-radar-legend { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px;
+    font-size: 12px; color: var(--v4-secondary); font-variant-numeric: tabular-nums; }
+  .stats-radar-legend strong { display: block; font-size: 17px; color: white; }
+  .stats-radar-key { text-align: center; }
+  .stats-radar-key span { display: inline-flex; align-items: center; gap: 4px; }
+  .stats-radar-key span::before { content: ''; width: 14px; border-top: 2.5px solid var(--v4-accent); }
+  .stats-radar-key strong { color: var(--v4-accent); font-size: 23px; font-weight: 850; line-height: 1.15; }
+  .stats-radar-key.d1 span::before { border-top: 2.5px dashed #c5a2ff; }
+  .stats-radar-key.d1 strong { color: #c5a2ff; }
   .stats-radar { position: relative; width: 100%; }
   .stats-radar svg { position: absolute; inset: 0; display: block; overflow: visible; cursor: pointer; }
   .stats-radar-grid { fill: none; stroke: #ffffff17; stroke-width: 1; }
   .stats-radar-spoke { stroke: #ffffff24; stroke-width: 1; }
   .stats-radar-spoke.empty { stroke: #ffffff12; stroke-dasharray: 3 3; }
   .stats-radar-spoke.selected { stroke: #7cff1873; stroke-width: 1.5; }
-  .stats-radar-reference { fill: #ffffff0f; stroke: #ffffff8c; stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .stats-radar-reference { fill: #ffffff0f; stroke: #c5a2ff; stroke-width: 1.5; stroke-dasharray: 5 4; }
   .stats-radar-athlete { fill: #7cff1838; stroke: var(--v4-accent); stroke-width: 2.5; stroke-linejoin: round; }
   .stats-radar-vertex { fill: var(--v4-accent); stroke: #ffffffd9; stroke-width: 1.5; filter: drop-shadow(0 0 3px #7cff1899); pointer-events: none; }
   .stats-radar-vertex.selected { stroke-width: 2.5; filter: drop-shadow(0 0 6px #7cff1899); }
   .stats-radar-estimate { fill: none; stroke: var(--v4-accent); stroke-width: 2; pointer-events: none; }
   .stats-radar-label { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; align-content: center; min-height: 44px; min-width: 44px; padding: 0 7px;
     border: 1px solid transparent; border-radius: 9px; background: none; font-size: 12px; line-height: 1.25; white-space: nowrap; color: #fff; }
+  .stats-radar-label:focus-visible { outline: 2px solid white; outline-offset: 2px; }
   .stats-radar-label strong { font-weight: 400; color: var(--v4-accent); }
   .stats-radar-label.empty, .stats-radar-label.empty strong { color: #ffffff47; }
   .stats-radar-label[aria-pressed="true"] { background: #7cff1826; border-color: #7cff18b3; }
