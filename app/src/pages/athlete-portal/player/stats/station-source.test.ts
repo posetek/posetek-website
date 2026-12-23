@@ -1,6 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { techniqueRow, replayHash } from './reviewed-technique';
 import { stationSource } from './station-source';
+import { peerMedians } from './peer-medians';
 
 const sdk = vi.hoisted(() => ({
   auth: { currentUser: { uid: 'staff', isAnonymous: false } },
@@ -100,4 +101,55 @@ it('checks movie generation again after download before returning a typed blob',
   await expect(source.camera(row)).resolves.toMatchObject({ size: 2, type: 'video/mp4' });
   sdk.metadata.mockResolvedValueOnce(video).mockResolvedValueOnce({ ...video, generation: '4' });
   await expect(source.camera(row)).rejects.toThrow(/metadata/);
+});
+
+const profilePath = 'player/station-results/session/profile.v1.json';
+const binding = { profileStoragePath: profilePath, profileGeneration: '7', profileSlot: 'P01', profileRepNumber: 19 };
+const athlete = { slot: 'P01', name: 'Example', group: 'U12', ids: [19] };
+const medians = { allScope: 'team', all: { vpass: [14, 4], release: [0.5, 2], pass: [101, 4] },
+  band: { vpass: [13.5, 3], release: [false, 4], pass: [0, 3] } };
+const attempt = { rep: 19, slot: 'P01', drill: 'Pass', sourceTakeId: 'take', peerMedians: medians };
+const trials = [{ rep: 10002, drill: 'Pass' }, { rep: 10010, drill: 'Dribble', route: { score: 95 } },
+  { rep: 10018, drill: 'Shot' }];
+const profile = { format: 'technique-review-v1', roster: [athlete], cameraFiles: [], phases: [{ n: 19 }], reps: [attempt, ...trials] };
+
+it('downloads only the selected athlete’s verified profile and checks generations, tags and bytes', async () => {
+  const bytes = new TextEncoder().encode(JSON.stringify(profile));
+  const profileSha256 = await replayHash(bytes);
+  const data = { ...record, ...binding, profileSha256 };
+  const source = stationSource('player');
+  sdk.read.mockResolvedValue({ docs: [{ id: 'rep', metadata: {}, data: () => data }] });
+  const [item] = await source.results();
+  expect(techniqueRow('player', 'rep', { ...data, profileStoragePath: 'other/' + profilePath })?.profile).toBeUndefined();
+  await expect(source.peers!(row)).resolves.toEqual([]);
+  expect(sdk.metadata).not.toHaveBeenCalled();
+  const meta = { fullPath: profilePath, generation: '7', contentType: 'application/json', size: bytes.length,
+    customMetadata: { posetekLocalProcessed: 'true', playerDocId: 'player', testingEventId: 'session', profileSlot: 'P01', profileSha256 } };
+  sdk.metadata.mockResolvedValue(meta);
+  sdk.blob.mockResolvedValue(new Blob([bytes]));
+  await expect(source.peers!(item)).resolves.toMatchObject([
+    { label: 'Ball speed', team: 14, teamCount: 4, band: 13.5, bandCount: 3, group: 'U12' },
+    { label: 'Accuracy', team: undefined, band: 0, bandCount: 3 },
+  ]);
+  expect(sdk.read).toHaveBeenCalledOnce();
+  expect(sdk.blob).toHaveBeenCalledWith(profilePath, bytes.length);
+  sdk.metadata.mockResolvedValueOnce({ ...meta, customMetadata: { ...meta.customMetadata, profileSlot: 'P02' } });
+  await expect(source.peers!(item)).rejects.toThrow(/metadata/);
+  sdk.metadata.mockResolvedValueOnce(meta).mockResolvedValueOnce({ ...meta, generation: '8' });
+  await expect(source.peers!(item)).rejects.toThrow(/metadata/);
+  sdk.blob.mockResolvedValue(new Blob([new Uint8Array(bytes.length)]));
+  await expect(source.peers!(item)).rejects.toThrow(/checksum/);
+});
+
+it('withholds unconfirmed team and unknown age medians, unrelated takes, extra roster rows and orphaned phases', () => {
+  const item = techniqueRow('player', 'rep', { ...record, ...binding, profileSha256: 'a'.repeat(64) })!;
+  const read = (changes: object) => peerMedians({ ...profile, ...changes }, item, [item]);
+  expect(read({ roster: [{ ...athlete, group: 'Unknown' }] })).toMatchObject([{ team: 14, band: undefined }]);
+  expect(read({ reps: [{ ...attempt, peerMedians: { ...medians, allScope: 'event' } }, ...trials] })[0])
+    .toMatchObject({ team: undefined, band: 13.5 });
+  for (const bad of [
+    { roster: [athlete, athlete] }, { roster: [{ ...athlete, ids: [20] }] }, { phases: [{ n: 20 }] },
+    { reps: [{ ...attempt, sourceTakeId: 'other' }, ...trials] }, { reps: [attempt, ...trials.slice(1)] },
+    { reps: [attempt, { ...trials[0], slot: 'P02' }, ...trials.slice(1)] }, { cameraFiles: ['movie'] },
+  ]) expect(read(bad)).toEqual([]);
 });

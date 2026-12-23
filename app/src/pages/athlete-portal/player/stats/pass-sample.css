@@ -10,7 +10,7 @@
   .pass-summary svg { flex: none; }
   canvas { touch-action: none; cursor: grab; }
   canvas:active { cursor: grabbing; }
-  .pass-options { position: absolute; top: 10px; left: 10px; display: flex; gap: 6px; }
+  .pass-options { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
   .pass-options > * { width: auto; white-space: nowrap; padding: 6px 10px; min-height: 36px; color: white; background: #04130eed; font-size: 13px; font-weight: 600; border: 1px solid #ffffff38; border-radius: 20px; cursor: pointer; }
   container-type: inline-size;
   .pass-detail, .pass-replay, .pass-metrics { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
@@ -28,7 +28,7 @@
   .pass-metrics :is(th, td) { text-align: right; font-weight: 500; padding: 5px 0 5px 4px; white-space: nowrap; }
   .pass-metrics th:first-child { padding-left: 0; text-align: left; white-space: normal; }
   .pass-metrics thead { font-size: .92em; color: var(--v4-secondary); }
-  .pass-metrics tbody:not(.run-rows) tr:first-child > *, .pass-metrics .run-rows tr:nth-child(3) > * { font-weight: 700; color: var(--v4-accent); }
+  .pass-metrics details > table tbody:not(.run-rows) tr:first-child > *, .pass-metrics .run-rows tr:nth-child(3) > * { font-weight: 700; color: var(--v4-accent); }
   .pass-metrics tr > :nth-child(3) { color: #c5a2ff; }
   .pass-result { padding: 8px 0; }
   .pass-result strong { display: block; font-size: 28px; color: var(--v4-accent); }
@@ -84,10 +84,26 @@
   .pass-steps { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--v4-accent); font-size: 13px; font-variant-numeric: tabular-nums; }
   .pass-steps button { width: 44px; font-size: 25px; padding: 0; line-height: 1; background: transparent; border: none; }
   .pass-steps button:disabled { cursor: default; }
-  .reviewed-readings { gap: 0; padding: 14px 0; }
+  .reviewed-readings { container-type: inline-size; gap: 0; padding: 14px 0; align-items: baseline; font-variant-numeric: tabular-nums; }
+  .reviewed-readings > span + span { border-left: 1px solid #ffffff16; }
   .reviewed-readings strong, .reviewed-readings small { display: block; white-space: nowrap; }
-  .reviewed-readings strong { color: var(--v4-accent); font-size: clamp(11px, 3.8cqi, 16px); }
+  .reviewed-readings strong { color: var(--v4-accent); font-size: clamp(16px, 7.1cqi, 34px); font-weight: 850; letter-spacing: -.03em; line-height: 1.25; }
+  .reviewed-readings .long-reading { font-size: clamp(12px, 5cqi, 25px); line-height: 1.775; }
+  .reviewed-readings em { font-size: .56em; font-weight: 700; font-style: normal; letter-spacing: 0; }
   .reviewed-readings small { font-size: clamp(10px, 3.3cqi, 13px); font-weight: 500; }
   .reviewed-readings strong + small { color: #c5a2ff; margin: 5px 0 0; }
   .pass-metrics:has(.reviewed-readings) details { margin: 0; }
+  .pass-metrics > div > small { display: block; margin-top: 4px; color: var(--v4-secondary); }
+  .movement-content { display: grid; gap: 10px; }
+  .movement-pose { display: grid; grid-template-columns: minmax(0, 1fr) minmax(max-content, 46%); align-items: center; gap: 10px; }
+  .movement-pose svg { width: 100%; border-radius: 14px; background: #ffffff0c; cursor: grab; touch-action: pan-y; }
+  .movement-pose svg:active { cursor: grabbing; }
+  .movement-pose table { margin: 0; font-size: clamp(10px, 3.35cqi, 14px); }
+  .movement-pose tr > :nth-child(2) { color: var(--v4-accent); font-weight: 700; }
+  .movement-touches { display: grid; gap: 6px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .movement-touches > div { background: #ffffff0e; padding: 8px 0; border-radius: 10px; text-align: center; }
+  .movement-content .station-picker { display: flex; flex-wrap: wrap; border-radius: 16px; }
+  .movement-content .station-picker button { flex: auto; }
+  .original-only { font-size: 12px; color: white; padding: 6px 10px; border-radius: 18px; border: 1px solid #ffffff38; background: #04130eed; }
+  .original-only[aria-pressed="true"] { color: #04130e; background: var(--v4-accent); }
 }

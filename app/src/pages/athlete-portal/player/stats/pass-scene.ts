@@ -1,5 +1,7 @@
+import type { Movement } from './movement';
+
 // Both sample formats use camera A’s clock. Normalize to meters before drawing.
-type Point = [number, number, number];
+export type Point = [number, number, number];
 type Pose = { t: number; joints: Point[]; segment: number; planted: number[] };
 type Ball = { t: number; point: Point; segment: number; gap: boolean; observed?: boolean };
 export type PassTrack = {
@@ -19,6 +21,7 @@ export type Shot = {
 };
 type Result = {
   track: PassTrack | null; side: string; metrics: Measurements; lap?: Lap; manual?: string; strike?: Strike; shot?: Shot;
+  movement?: Movement;
 };
 export type PassSampleData = Result & {
   title: string; time: string; reference?: Result & { track: PassTrack; mirrored: boolean; mean: number | null };
@@ -207,7 +210,7 @@ const mix = (a: Point, b: Point, f: number): Point =>
   [a[0] + f*(b[0]-a[0]), a[1] + f*(b[1]-a[1]), a[2] + f*(b[2]-a[2])];
 const linked = (a: Ball, b: Ball) => a.segment === b.segment && !b.gap && b.t > a.t && b.t - a.t < 0.15;
 
-export function passFrame(track: PassTrack, frame: number) {
+export function passFrame(track: PassTrack, frame: number, observedOnly = false) {
   const t = track.times[frame], { pose, ball } = track;
   const near = <T extends { t: number }>(a?: T, b?: T) => {
     const sample = !a || (b && b.t - t <= t - a.t) ? b : a;
@@ -222,17 +225,21 @@ export function passFrame(track: PassTrack, frame: number) {
   }
   const j = ball.findLastIndex(b => b.t <= t), a = ball[j], b = ball[j+1];
   const nearest = a?.t === t ? a : track.trial ? near(a,b) : null;
-  const position = a && b && linked(a,b) ? mix(a.point, b.point, (t-a.t)/(b.t-a.t)) :
-    nearest?.observed === false ? null : nearest?.point ?? null;
-  return { joints, position, planted: p?.planted ?? [], lastBall: j };
+  // In observed-only mode use the closest recorded sample, never interpolate around a fit.
+  const blend = !observedOnly && a && b && t > a.t && linked(a,b);
+  const estimated = blend ? a.observed === false || b.observed === false : nearest?.observed === false;
+  let position = blend ? mix(a.point, b.point, (t-a.t)/(b.t-a.t)) : nearest?.point ?? null;
+  if ((observedOnly && !nearest?.observed) || (track.run && estimated)) position = null;
+  return { joints, position, estimated, planted: p?.planted ?? [], lastBall: j };
 }
 
-const edges = [[1,2],[1,3],[3,5],[2,4],[4,6],[1,7],[2,8],[7,8],[7,9],[8,10],[9,11],[10,12],
+export const edges = [[1,2],[1,3],[3,5],[2,4],[4,6],[1,7],[2,8],[7,8],[7,9],[8,10],[9,11],[10,12],
   [11,13],[12,14],[13,15],[14,16],[11,15],[12,16]];
 const field: Point[] = [[-4.8,-3.6,0],[4.8,-3.6,0],[4.8,10,0],[-4.8,10,0]];
 export const follow = { free: false, yaw: 26 * Math.PI / 180, pitch: Math.PI / 6 };
 
-export function drawPass(canvas: HTMLCanvasElement, track: PassTrack, frame: number, camera: typeof follow, reference?: PassTrack, lap?: Lap) {
+export function drawPass(canvas: HTMLCanvasElement, track: PassTrack, frame: number, camera: typeof follow,
+  reference?: PassTrack, lap?: Lap, observedOnly = false) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const w = canvas.clientWidth, h = canvas.clientHeight, ratio = Math.min(devicePixelRatio, 2);
@@ -242,8 +249,8 @@ export function drawPass(canvas: HTMLCanvasElement, track: PassTrack, frame: num
   ctx.setTransform(ratio,0,0,ratio,0,0);
   ctx.clearRect(0,0,w,h);
   ctx.lineCap = 'round';
-  const player = passFrame(track, frame);
-  const ghost = reference && passFrame(reference, frame);
+  const player = passFrame(track, frame, observedOnly);
+  const ghost = reference && passFrame(reference, frame, observedOnly);
   const c = Math.cos(camera.yaw), s = Math.sin(camera.yaw);
   const plane = ([x,y,z]: Point) => [c*x+s*y, (c*y-s*x)*Math.sin(camera.pitch)+z*Math.cos(camera.pitch)];
   const focus = player.joints ?? track.pose[0].joints;
@@ -303,15 +310,21 @@ export function drawPass(canvas: HTMLCanvasElement, track: PassTrack, frame: num
     for (let i = 1; i < 6; i++) line(mix(a,d,i/6), mix(b,c,i/6), '#96c7e666', .5);
     line(a,b,'white',2);
   }
-  const draw = (path: PassTrack, { joints, position, planted, lastBall }: typeof player, purple?: string) => {
+  const draw = (path: PassTrack, { joints, position, estimated, planted, lastBall }: typeof player, purple?: string) => {
     const tint = purple ?? '#ffbd3d';
+    const trail = (a: Ball, b: Ball, end = b.point) => {
+      if (!linked(a,b) || (observedOnly && (!a.observed || !b.observed))) return;
+      const fitted = a.observed === false || b.observed === false;
+      if (fitted) ctx.setLineDash([3,3]);
+      line(a.point,end,tint,1.5);
+      if (fitted) ctx.setLineDash([]);
+    };
     for (let i = 1; i <= lastBall; i++) {
-      const a = path.ball[i-1], b = path.ball[i];
-      if (linked(a,b)) line(a.point,b.point,tint,1.5);
+      trail(path.ball[i-1], path.ball[i]);
     }
     const prev = path.ball[lastBall], next = path.ball[lastBall+1];
-    if (position && prev && next && linked(prev, next)) line(prev.point,position,tint,1.5);
-    if (path.gate) dot(path.gate, 'transparent', 5, purple ?? 'white');
+    if (position && prev && next) trail(prev, next, position);
+    if (!observedOnly && path.gate) dot(path.gate, 'transparent', 5, purple ?? 'white');
     if (joints) {
       const width = Math.max(2,Math.min(10,scale*.068));
       const color = (i: number) => purple ?? (i === 0 ? '#78f5bf' : i%2 ? 'white' : '#27e5ff');
@@ -326,7 +339,9 @@ export function drawPass(canvas: HTMLCanvasElement, track: PassTrack, frame: num
     }
     if (position) {
       dot([position[0],position[1],0], '#0008', Math.max(2.5,scale*.065));
+      if (estimated) ctx.setLineDash([3,3]);
       dot(position, tint, Math.max(4,scale*.11), 'white');
+      if (estimated) ctx.setLineDash([]);
     }
   };
   if (ghost && reference) {

@@ -1,12 +1,14 @@
 import { hipGap, passFrame, point, value, type PassSampleData, type PassTrack, type Shot, type Strike } from './pass-scene';
+import { loadMovement, validPhase, type Phase, type Quality, type Touch } from './movement';
 
-export type TechniqueRow = {
+export type TechniqueRow = Quality & {
   id: string; player: string; event: string; take: string; recordedAt: number; number: number;
   video: { path: string; generation: string; mime: string } | null;
   replay: { path: string; generation: string; sha256: string } | null;
   interval: number | null; speed: number | null; accuracy: number | null; crossingX: number | null; hit: boolean | null;
   drill: 'passing' | 'dribbling' | 'shooting' | 'mastery'; touchCount: number | null; courseTime: number | null; efficiency: number | null;
   isGoal: boolean | null; shotScore: number | null;
+  profile?: { path: string; generation: string; sha256: string; slot: string; number: number };
   mastery?: { code: string; title: string; count: number; seconds: number; rate: number; unit: string };
 };
 
@@ -65,9 +67,18 @@ export function techniqueRow(player: string, id: string, data: Record<string, un
       touchCount: null, courseTime: null, efficiency: null, interval: null, crossingX: null, hit: null, speed: null, accuracy: null,
     };
   }
+  const { profileStoragePath, profileGeneration: generation, profileSha256: hash, profileSlot: slot, profileRepNumber: index } = data;
+  const profile = profileStoragePath === `${player}/station-results/${event}/profile.v1.json` &&
+    typeof generation === 'string' && /^[1-9][0-9]{0,19}$/.test(generation) &&
+    typeof hash === 'string' && /^[a-f0-9]{64}$/.test(hash) && typeof slot === 'string' && /^P[0-9]{1,4}$/.test(slot) &&
+    finite(index) && Number.isSafeInteger(index) && index > 0
+    ? { path: profileStoragePath, generation, sha256: hash, slot, number: index } : undefined;
+  const technique = { ...common, profile,
+    bodyCoveragePct: percentage(data.bodyCoveragePct), ballCoveragePct: percentage(data.ballCoveragePct),
+    longestBallGapS: measurement(data.longestBallGapS), medianComHeightCm: measurement(data.medianComHeightCm) };
   if (drillType === 'finishPass') {
     return {
-      ...common, drill: 'shooting', touchCount: null, courseTime: null, efficiency: null, interval: null, crossingX: null, hit: null,
+      ...technique, drill: 'shooting', touchCount: null, courseTime: null, efficiency: null, interval: null, crossingX: null, hit: null,
       speed: measurement(data.shotSpeedMps), isGoal: typeof data.isGoal === 'boolean' ? data.isGoal : null,
       accuracy: percentage(data.shotAccuracyPct), shotScore: percentage(data.shotScorePct),
     };
@@ -76,7 +87,7 @@ export function techniqueRow(player: string, id: string, data: Record<string, un
     const { touchCount, courseTimeS, pathEfficiencyPct: efficiency, bodyCoveragePct: coverage } = data;
     const courseTime = finite(courseTimeS) && courseTimeS > 0 ? courseTimeS : null;
     return {
-      ...common, drill: 'dribbling', interval: null, accuracy: null, crossingX: null, hit: null,
+      ...technique, drill: 'dribbling', interval: null, accuracy: null, crossingX: null, hit: null,
       speed: measurement(data.dribbleSpeedMps), courseTime,
       touchCount: finite(touchCount) && Number.isInteger(touchCount) && touchCount >= 0 && touchCount <= 20000 ? touchCount : null,
       efficiency: courseTime !== null && finite(coverage) && coverage >= 92 && coverage <= 100 &&
@@ -87,7 +98,7 @@ export function techniqueRow(player: string, id: string, data: Record<string, un
   const hit = typeof data.gateHit === 'boolean' ? data.gateHit : null;
   const expected = finite(x) && hit !== null ? gateScore(x, hit) : null;
   return {
-    ...common, drill: 'passing', touchCount: null, courseTime: null, efficiency: null,
+    ...technique, drill: 'passing', touchCount: null, courseTime: null, efficiency: null,
     interval: measurement(data.firstTouchToPassS), speed: measurement(data.passSpeedMps),
     hit: x === undefined || expected !== null ? hit : null,
     crossingX: expected !== null && finite(x) ? x : null,
@@ -106,7 +117,7 @@ type Replay = {
   schemaVersion: number; drillType: string; sourceTakeId: string; window: [number, number];
   pose: (Sample & { joints: Point[] })[]; points: (Sample & { position: Point; observed: boolean })[];
   motion: { t: number; speed?: number }[];
-  touches: { t: number; kind: string; side?: string; ball?: Point; uncertain?: boolean }[];
+  touches: Touch[]; phases?: Phase[];
 };
 type Marks = {
   sourceTakeId: string; entry: number; strike: number; gate: number; manual: number[];
@@ -134,7 +145,9 @@ function readTrack(json: string, take: string, drill: TechniqueRow['drill']): Re
       !r.points.every(p => point(p.position) && typeof p.observed === 'boolean') ||
       !Array.isArray(r.motion) || r.motion.length > 20000 || !r.motion.every((p, i) => finite(p?.t) && p.t >= 0 &&
         (!i || r.motion[i - 1].t <= p.t) && (p.speed == null || finite(p.speed))) ||
-      !Array.isArray(r.touches) || r.touches.length > 20000 || !r.touches.every(p => finite(p?.t) && typeof p.kind === 'string')) return null;
+      (r.phases != null && (!Array.isArray(r.phases) || r.phases.length > 20000 || !r.phases.every(validPhase))) ||
+      !Array.isArray(r.touches) || r.touches.length > 20000 || !r.touches.every(p => finite(p?.t) && p.t >= 0 &&
+        typeof p.kind === 'string' && (p.distanceCm == null || measurement(p.distanceCm) != null))) return null;
   return r;
 }
 
@@ -215,7 +228,7 @@ async function readReference(json: string, ref: Notes, row: TechniqueRow, player
   return { track, review, x, score, speed: measurement(run?.dribbleSpeedMps ?? pass?.passSpeedMps), mirrored: (playerX < 0) !== (x < 0) };
 }
 
-export async function techniqueSample(row: TechniqueRow, replay: string, review?: { context: string; reference: string }): Promise<PassSampleData | null> {
+export async function techniqueSample(row: TechniqueRow, replay: string, review?: { context: string; reference: string; movement?: string }): Promise<PassSampleData | null> {
   // The storage reader has already verified the athlete's bytes and generation.
   const player = readTrack(replay, row.take, row.drill);
   if (!player) return null;
@@ -261,8 +274,7 @@ export async function techniqueSample(row: TechniqueRow, replay: string, review?
       times, audit: times.indexOf(focus), trial: true, gate: (pass || run) && x !== null ? transform([x, 4, .11]) : null,
       pose: r.pose.map(({ t, segment, joints }) => ({ t: t + offset, segment, planted: [],
         joints: mirrored ? order.map(i => transform(joints[i])) : target ? joints.map(transform) : joints })),
-      ball: r.points.map(({ t, segment, position, observed }, i) => ({ t: t + offset, segment, point: transform(position),
-        observed: dribbling ? observed : undefined,
+      ball: r.points.map(({ t, segment, position, observed }, i) => ({ t: t + offset, segment, point: transform(position), observed,
         gap: i > 0 && (t - r.points[i-1].t > .06 || (dribbling && (!observed || !r.points[i-1].observed))) })),
     };
     if (row.drill === 'shooting') {
@@ -284,7 +296,9 @@ export async function techniqueSample(row: TechniqueRow, replay: string, review?
     const metrics = { speed: speed ?? undefined, accuracy: accuracy ?? undefined,
       time: run ? finish - start : pass && pass.gate - pass.entry, clearance: run && Math.abs(run.outerX) - .75 - .11,
       control: pass && pass.strike - pass.entry, flight: pass && pass.gate - pass.strike };
-    return { track, metrics, lap, shot, strike, side: x === null ? 'Unknown' : x < 0 ? 'Left' : 'Right',
+    const movement = loadMovement(r, reference ? undefined : row, review?.movement,
+      reference ? context?.reference?.replaySha256 : row.replay?.sha256);
+    return { track, metrics, lap, shot, strike, movement, side: x === null ? 'Unknown' : x < 0 ? 'Left' : 'Right',
       manual: pass?.manual.map(t => t.toFixed(2)).join('–') };
   }
 

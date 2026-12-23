@@ -24,21 +24,28 @@ repository root.
 - [Porting and routing conventions](PORTING.md)
 - [Latest homepage release receipt](../docs/releases/receipts/ANNOTATION_UPDATE_PRODUCTION.json)
 
-## Reviewed Technique and Ball Mastery on localhost
+## Reviewed Stats on localhost
 
 Use the mobile worktree’s `tools/stats-handoff/REVIEWED_PASS.md` to prepare the synthetic event and start the local emulators. Set `FIXTURE`, `RUN` and `SHOT` to the passing, dribbling and shooting export directories, then run these commands from `app`.
 
 ```sh
+cp "$FIXTURE/movement.json" pass-movement.json.local
 cp "$FIXTURE/context.json" context.json.local
 cp "$FIXTURE/reference.json" reference.json.local
+cp "$RUN/movement.json" run-movement.json.local
 cp "$RUN/context.json" run-context.json.local
 cp "$RUN/reference.json" run-reference.json.local
+cp "$SHOT/movement.json" shot-movement.json.local
 cp "$SHOT/context.json" shot-context.json.local
 cp "$SHOT/reference.json" shot-reference.json.local
 npm run dev -- --host 127.0.0.1 --port 5520 --strictPort
 ```
 
-Open [Ball Mastery](http://127.0.0.1:5520/reviewed-pass.html?drill=mastery), [Shooting](http://127.0.0.1:5520/reviewed-pass.html?drill=shooting), [Dribbling](http://127.0.0.1:5520/reviewed-pass.html?drill=dribbling) or [Passing](http://127.0.0.1:5520/reviewed-pass.html). The standalone development page signs the demo athlete in to the local Auth emulator. It loads the reviewed summaries from local Firestore and any available recordings from local Storage. The ignored files supply only the review notes, alignment and D1 recordings. Leave them out of production builds and commits.
+Open [Athletic Performance](http://127.0.0.1:5520/reviewed-pass.html?drill=athletic), [Ball Mastery](http://127.0.0.1:5520/reviewed-pass.html?drill=mastery), [Shooting](http://127.0.0.1:5520/reviewed-pass.html?drill=shooting), [Dribbling](http://127.0.0.1:5520/reviewed-pass.html?drill=dribbling) or [Passing](http://127.0.0.1:5520/reviewed-pass.html). The standalone development page signs the demo athlete in to the local Auth emulator. It loads the reviewed summaries from local Firestore and any available recordings from local Storage. The ignored files supply only the review notes, movement estimates, alignment and D1 recordings. Leave them out of production builds and commits.
+
+Seed the anonymous jump with the mobile tool’s `--jump` option. It uses the saved peak from the 504-frame regression capture as a locally reviewed result. Verify **10.3 in** and **26.2 cm**. From the trimmed replay, **Takeoff** goes to frame 181 and **Peak** to 205. No camera clip or peer dataset accompanies this sample.
+
+Expand **Movement** on Run 11. Check contact 2, mid-plant 3, the joint differences against D1 and six hip-to-ball distances. Posture is selected within the rep. Shot 14 has one impact sample. The single-camera pass has no supported posture. Turn on **Observed only** during a shot or pass to hide fitted positions without changing scores. The local estimates are optional and tied to each replay’s checksum. Peer medians stay hidden without a matching private profile and at least three other contributors per metric.
 
 Seed the synthetic Ball Mastery set using the mobile instructions. No additional local files are needed. Check **Toe Taps** for 64 touches, 30 s and 2.13 touches/s. This set has no video or 3D track. The review format allows a separately approved camera recording.
 

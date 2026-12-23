@@ -128,6 +128,19 @@ describe("a one-off pause on one frame (the vertical jump's full height)", () =>
   /** Frames shown over `count` ticks of 100 ms (one frame each at 10 fps). */
   const frames = (tick: (ms?: number) => number, count: number) => Array.from({ length: count }, () => tick());
 
+  it("changes speed without moving the playhead and reports the same frame for playback and scrubbing", () => {
+    let rate = .25;
+    const onFrame = vi.fn();
+    const { controller, tick } = fixture(clip, { playbackRate: () => rate, onFrame }, { playing: true });
+    expect(frames(tick, 4)).toEqual([0, 0, 0, 1]);
+    rate = 1;
+    expect(tick()).toBe(2);
+    expect(onFrame).toHaveBeenLastCalledWith(2);
+    controller.scrub("10");
+    expect(onFrame).toHaveBeenLastCalledWith(10);
+    controller.destroy();
+  });
+
   it("stays on the hold frame for its time once per pass, then carries on", () => {
     const { controller, tick } = fixture(clip, { hold }, { playing: true });
     expect(frames(tick, 10)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);

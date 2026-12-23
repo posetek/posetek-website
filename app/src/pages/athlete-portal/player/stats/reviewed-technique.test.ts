@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { liveCount, liveSpeed, passFrame } from './pass-scene';
+import { overlay, typical, type Phase } from './movement';
 import { techniqueRow, techniqueSample, replayHash } from './reviewed-technique';
 
 const folder = 'player/station-results/testing_event_technique_receivePass/rep/';
@@ -115,6 +116,18 @@ describe('reviewed Ball Mastery sets', () => {
 });
 
 describe('reviewed pass replay', () => {
+  it('labels fitted samples and blends, keeping only nearby observations when filtered', async () => {
+    const data = track(player);
+    data.points.splice(1, 0, { t: 1.04, segment: 0, position: [.8, 2, .11], observed: false, source: 'fit' });
+    const pass = (await techniqueSample(read()!, JSON.stringify(data)))!.track!;
+    expect(passFrame(pass, 0)).toMatchObject({ estimated: false, position: [.4, 2, .11] });
+    expect(passFrame(pass, 1).estimated).toBe(true);
+    expect(passFrame(pass, 1).position![0]).toBeCloseTo(.71);
+    expect(passFrame(pass, 1, true).position).toBeNull();
+    expect(passFrame(pass, 2, true).position).toEqual([.4, 2, .11]);
+    expect(passFrame(pass, 1, true).joints).toEqual(passFrame(pass, 1).joints);
+  });
+
   it('uses the source timestamps and leaves tracking gaps blank without inferring contact or entry', async () => {
     const solo = await techniqueSample(read()!, replay);
     expect(solo?.track?.times).toEqual([1, 1.031, 1.083, 1.5]);
@@ -181,6 +194,42 @@ function run(entry: number, sourceTakeId: string, speed: number) {
   return { marks, data };
 }
 
+function phase(t: number, number: number, patch: Partial<Phase> = {}): Phase {
+  return { t, number, frame: Math.round(t * 60), kind: 'touch', side: 'right', legLength: .8,
+    ball: [.25, 0, -.8], angles: [-10, 50, 45, null, 20, 30],
+    joints: Array.from({ length: 17 }, () => [0, 0, 0]), ...patch };
+}
+
+describe('movement on the original clock', () => {
+  it('selects a real mid-plant nearest the median and aligns the active foot in the player’s size', () => {
+    const plants = [10, 80, 50].map((bend, i) => phase(i + 1, i + 1, {
+      kind: 'plant', ball: undefined, angles: [null, bend, 50, null, 50, 60],
+    }));
+    const player = typical({ phases: plants, touches: [], estimated: false }, 'plant')!;
+    expect(player).toBe(plants[2]);
+    const other = phase(2, 1, { kind: 'plant', side: 'left', legLength: 1, ball: undefined });
+    other.joints[13] = [.25, .5, 0];
+    other.joints[15] = [.25, -.5, 0];
+    const joints = overlay(other, player)!;
+    expect(joints[14]).toEqual([0, .4, 0]);
+    expect(joints[16]).toEqual([0, -.4, 0]);
+    expect(joints[0]).toEqual([.2, 0, 0]);
+    expect(other.joints[13]).toEqual([.25, .5, 0]);
+    expect(overlay(other, phase(1, 1))).toBeUndefined();
+  });
+
+  it('uses verified contact data and summary quality, excluding uncertain or mismatched postures', async () => {
+    const { data } = run(1, 'take', 2);
+    const row = runRow({ bodyCoveragePct: 97, ballCoveragePct: 92, longestBallGapS: 0, medianComHeightCm: 89 });
+    const touches = [{ ...data.touches[0], distanceCm: 0 }, { ...data.touches[1], uncertain: true }];
+    const phases = [phase(1.5, 1), phase(3, 2), phase(2, 1), phase(1.5, 1, { legLength: .1 })];
+    const sample = await techniqueSample(row, JSON.stringify({ ...data, touches, phases }));
+    expect(sample?.movement).toMatchObject({ estimated: false, phases: [phases[0]], touches,
+      ballCoveragePct: 92, bodyCoveragePct: 97, longestBallGapS: 0, medianComHeightCm: 89 });
+    expect(runRow({ ballCoveragePct: 101, longestBallGapS: -1 })).toMatchObject({ ballCoveragePct: null, longestBallGapS: null });
+  });
+});
+
 describe('reviewed dribbling', () => {
   const athlete = run(1, 'take', 2.1), ref = run(4, 'd1', 3.8);
   const recording = JSON.stringify(athlete.data), reference = JSON.stringify(ref.data);
@@ -190,6 +239,29 @@ describe('reviewed dribbling', () => {
       player: { ...athlete.marks, ...changes }, reference: { ...ref.marks, replaySha256, ...ghost },
     }) };
   }
+
+  it('binds movement to each original take and aligns the contact ball without shifting its source frame', async () => {
+    const review = await notes();
+    const player = { ...athlete.marks, phases: [phase(1.5, 1)], touches: athlete.data.touches, bodyCoveragePct: 96,
+      ballCoveragePct: 80, longestBallGapS: .12, withheld: [] };
+    const d1 = { ...player, ...JSON.parse(review.context).reference, touches: ref.data.touches,
+      phases: [phase(4.5, 1, { side: 'left', legLength: 1, ball: [.25, 0, -.8] })] };
+    const sample = async (changes = {}, ghost = {}) => techniqueSample(runRow(), recording, {
+      ...review, movement: JSON.stringify({ player: { ...player, ...changes }, reference: { ...d1, ...ghost } }),
+    });
+    const loaded = (await sample())!;
+    const a = typical(loaded.movement!, 'touch')!, b = typical(loaded.reference!.movement!, 'touch')!;
+    expect(a.t).toBe(1.5);
+    expect(b.t).toBe(4.5);
+    expect(overlay(b, a)?.[0]).toEqual([.4, 0, 0]);
+    expect(loaded.movement?.estimated).toBe(true);
+    for (const bad of [{ sourceTakeId: 'other' }, { replaySha256: 'bad' }, { touches: [] }, { phases: [null] }]) {
+      const fallback = (await sample(bad, bad))!;
+      expect(fallback.movement).toMatchObject({ estimated: false, phases: [], bodyCoveragePct: 100 });
+      expect(fallback.reference?.movement).toBeUndefined();
+      expect(fallback.reference?.track).toBeDefined();
+    }
+  });
 
   it('requires a confirmed course and adequate body coverage to show efficiency', () => {
     expect(runRow()).toMatchObject({ drill: 'dribbling', speed: 2.8, hit: null, accuracy: null, touchCount: 2,
@@ -267,7 +339,7 @@ async function recordedShot(sourceTakeId: string, contacts: object[] = [{}]) {
   const json = JSON.stringify({
     ...rep, sourceTakeId, drillType: 'finishPass', window: [t - .25, t + .5],
     pose: times.map(time => ({ t: time === t ? time + .000003 : time, joints, segment: 0 })),
-    points: times.map(time => ({ t: time, segment: 0, observed: true,
+    points: times.map(time => ({ t: time, segment: 0, observed: time !== t,
       position: time === t + .5 ? cross : [ball[0], ball[1] + 16 * (time - t), ball[2]] })),
     touches: contacts.map(patch => ({ kind: 'shot', t, ball, side: athlete ? 'right' : 'left', ...patch })),
   });
@@ -306,6 +378,11 @@ describe('reviewed shooting', () => {
     expect(passFrame(a, a.audit).position).toEqual([.25, -1, .125]);
     const ghost = passFrame(b, a.audit);
     expect(ghost.position).toEqual(passFrame(a, a.audit).position);
+    for (const track of [a, b]) {
+      expect(passFrame(track, a.audit).estimated).toBe(true);
+      expect(passFrame(track, a.audit, true).position).toBeNull();
+      expect(passFrame(track, a.times.indexOf(1.03125), true).position).not.toBeNull();
+    }
     expect(ghost.joints![1]).toEqual([-.375, -1, 1.375]);
     expect(ghost.joints![2]).toEqual([-.3125, -1, 1.375]);
     expect(ghost.joints![15]).toEqual([-1.25, -1, 1.375]);

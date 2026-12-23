@@ -33,7 +33,7 @@ export interface RepFiles {
   tracking: ReplayTracking | null;
   /** The drill's other artifacts by file name (torso_midpoints.json, foot_piecewise_fit.json, …). */
   json: Record<string, any>;
-  /** The recording's size and length from its header only, when it was read (never shown). */
+  /** The recording's size and length from its header, when it was read. */
   video: { width: number; height: number; duration: number } | null;
 }
 
@@ -55,6 +55,9 @@ export interface RepReplay {
   sequence: PoseSequence & { fps: number };
   /** The sequence frame two replays line up on (takeoff, or the start of the run), or null. */
   anchor: number | null;
+  /** Source frame at playback index zero. Anonymous comparisons have no recording. */
+  frameOffset?: number;
+  recording?: { url: string; times: number[] };
   scene: RepScene;
   /** True when no frame rate was saved or measurable and the phone's nominal capture rate is used. */
   nominalRate: boolean;
@@ -293,11 +296,12 @@ export function buildRepReplay(files: RepFiles): RepReplay | null {
     const usable = all.map((frame, index) => hipsSeen(frame) ? index : -1).filter(index => index >= 0);
     if (!usable.length) return null;
     const keyFrames = (Array.isArray(json['key_frames.json']) ? json['key_frames.json'] : []).map(num);
-    let sequence: PoseSequence, anchor: number | null, originX: number | null, direction: 1 | -1 | null = null, peakFrame: number | null = null, result: number | null;
+    let frameOffset: number, sequence: PoseSequence, anchor: number | null, originX: number | null, direction: 1 | -1 | null = null, peakFrame: number | null = null, result: number | null;
     if (drill === 'jump') {
       // key_frames.json: [coil, mid-extension, takeoff, peak] (JumpProcessingService).
       const takeoff = keyFrames[2] ?? null, peak = keyFrames[3] ?? null;
       const [first, last] = clipWindow(usable, fps, takeoff, peak, 1.5, 1.4)!;
+      frameOffset = first;
       const length = last - first + 1, com = series(json['torso_midpoints.json'], size, first, last);
       const groundY = num(meta.ground_loc_y), baselineY = num(meta.chest_starting_loc), peakMeters = metricValue(rep, 'jumpHeight', meta);
       const overlay = groundY !== null && baselineY !== null && peakMeters !== null && com.some(Boolean);
@@ -320,6 +324,7 @@ export function buildRepReplay(files: RepFiles): RepReplay | null {
       const takeoff = num(fit.takeoffFrameIndex) ?? num(meta.takeoffFrame ?? rep.takeoffFrame) ?? keyFrames[0] ?? null;
       const landing = num(fit.landingFrameIndex) ?? num(meta.landingFrame ?? rep.landingFrame) ?? keyFrames[1] ?? null;
       const [first, last] = clipWindow(usable, fps, takeoff, landing, 1.5, 1.2)!;
+      frameOffset = first;
       const length = last - first + 1;
       const groundY = num(meta.ground_loc_y), takeoffX = num(fit.startFootXNorm), landingX = num(fit.endFootXNorm);
       const distance = metricValue(rep, 'broadJumpDistance', meta);
@@ -338,7 +343,7 @@ export function buildRepReplay(files: RepFiles): RepReplay | null {
     }
     const groundY = scene.ground && originX !== null ? groundAt(scene.ground, originX) : num(meta.ground_loc_y);
     return {
-      sequence: sequence as RepReplay['sequence'], anchor, scene: { aspect, groundY, metersPerWidth: positive(num(meta.m_to_normalized_units)), originX, direction }, nominalRate: measured === null, metadata: meta,
+      sequence: sequence as RepReplay['sequence'], frameOffset, anchor, scene: { aspect, groundY, metersPerWidth: positive(num(meta.m_to_normalized_units)), originX, direction }, nominalRate: measured === null, metadata: meta,
       ...(drill === 'jump' ? { peak: peakFrame } : {}), resultMeters: result,
     };
   }
@@ -369,7 +374,7 @@ export function buildRepReplay(files: RepFiles): RepReplay | null {
   const originX = gate ? (fromLeft ? gate.left : gate.right) : opening;
   const groundY = scene.ground ? groundAt(scene.ground, originX) : median(usable.map(index => lines[index]!.bottom));
   return {
-    sequence: sequence as RepReplay['sequence'], anchor, nominalRate: measured === null, metadata: meta,
+    sequence: sequence as RepReplay['sequence'], frameOffset: first, anchor, nominalRate: measured === null, metadata: meta,
     scene: { aspect, groundY, metersPerWidth: gate?.distanceMeters ? gate.distanceMeters / (gate.right - gate.left) : null, originX, direction: fromLeft === null ? null : fromLeft ? 1 : -1 },
   };
 }

@@ -22,6 +22,10 @@ export default function PassReplay({ rep, track, metrics, progress, movie, revie
   const cameraOn = watching && ready && !!movie;
   const [showGhost, setShowGhost] = useState(true);
   const d1 = showGhost && !cameraOn ? rep.reference : undefined;
+  const [observedOnly, setObservedOnly] = useState(false);
+  const canFilter = reviewed && !cameraOn && !track.run &&
+    (track.ball.some(p => p.observed === false) || d1?.track.ball.some(p => p.observed === false));
+  const filter = !!canFilter && observedOnly;
   const canvas = useRef<HTMLCanvasElement>(null);
   const [frame, setFrame] = useState(track.audit), [playing, setPlaying] = useState(false);
   const [restart, setRestart] = useState(0);
@@ -58,14 +62,20 @@ export default function PassReplay({ rep, track, metrics, progress, movie, revie
     return () => observer.disconnect();
   }, []);
   useLayoutEffect(() => {
-    drawPass(canvas.current!, track, frame, camera, d1?.track, rep.lap);
-  }, [track, frame, camera, size, d1, rep.lap]);
+    drawPass(canvas.current!, track, frame, camera, d1?.track, rep.lap, filter);
+  }, [track, frame, camera, size, d1, rep.lap, filter]);
 
   function orbit(dx: number, dy: number) {
     setCamera(c => ({ ...c, yaw: c.yaw - dx/150,
       pitch: c.free ? Math.max(.06, Math.min(Math.PI/2, c.pitch + dy/150)) : follow.pitch }));
   }
-  const player = passFrame(track, frame);
+  const player = passFrame(track, frame, filter);
+  const ghost = d1 && passFrame(d1.track, frame, filter);
+  let ballNote = player.position ? null : 'Ball tracking unavailable';
+  if (canFilter && (player.estimated || ghost?.estimated && player.position)) {
+    const subject = player.estimated && ghost?.estimated ? 'Both balls' : player.estimated ? 'Ball' : 'D1 ball';
+    ballNote = subject + (filter ? ' hidden' : ' estimated');
+  }
   return <div className="pass-detail">
     <div className="pass-replay">
       <div className="stats-stage">
@@ -81,7 +91,7 @@ export default function PassReplay({ rep, track, metrics, progress, movie, revie
             orbit(e.key === 'ArrowLeft' ? -20 : e.key === 'ArrowRight' ? 20 : 0,
               e.key === 'ArrowUp' ? -20 : e.key === 'ArrowDown' ? 20 : 0);
           }} />
-        {(reviewed || rep.lap) && !cameraOn && !player.position && <span className="run-gap">Ball tracking unavailable</span>}
+        {(reviewed || rep.lap) && !cameraOn && ballNote && <span className="run-gap">{ballNote}</span>}
         <div className="pass-options">
           {ready && movie && <button type="button" onClick={() => { setPlaying(false); setWatching(!watching); }}>
             {cameraOn ? '3D replay' : 'Camera'}</button>}
@@ -89,6 +99,8 @@ export default function PassReplay({ rep, track, metrics, progress, movie, revie
           <select aria-label="Playback speed" value={rate} onChange={e => setRate(Number(e.target.value))}>
             <option value={0.25}>¼×</option><option value={0.5}>½×</option><option value={1}>1×</option>
           </select>
+          {canFilter && <button type="button" className="original-only" aria-pressed={filter}
+            onClick={() => setObservedOnly(!observedOnly)}>Observed only</button>}
         </div>
       </div>
       <ReplayControls frame={frame} last={last} playing={playing}
@@ -117,7 +129,7 @@ export default function PassReplay({ rep, track, metrics, progress, movie, revie
           : rep.reference.mirrored ? 'Mirrored to match this gate' : 'Aligned at box entry'}</small></span>
         <input type="checkbox" checked={showGhost} onChange={e => setShowGhost(e.target.checked)} />
       </label>}
-      {metrics(d1, d1 && hipGap(player.joints, passFrame(d1.track, frame).joints))}
+      {metrics(d1, ghost && hipGap(player.joints, ghost.joints))}
     </div>
   </div>;
 }

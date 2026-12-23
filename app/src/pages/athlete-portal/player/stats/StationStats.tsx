@@ -1,8 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { stationSource, type StationSource } from './station-source';
+import { stationSource, type Peer, type StationSource } from './station-source';
 import { techniqueSample, type TechniqueRow } from './reviewed-technique';
 import { liveCount, liveSpeed, value, splits, type PassSampleData } from './pass-scene';
 import { reportDate } from './stats-format';
+import MovementDetails from './MovementDetails';
 import PassReplay, { RunSplits } from './PassReplay';
 
 const drills = ['passing', 'dribbling', 'shooting'] as const;
@@ -54,7 +55,7 @@ export default function StationStats({ playerId, children, active, athleticResul
     {failed && <div className="stats-caption" role="status">Couldn’t load reviewed results.{' '}
       <button type="button" className="stats-text-button" onClick={() => { setFailed(false); setRetry(n => n + 1); }}>Retry</button>
     </div>}
-    {demo ? !failed && <p role="status">{loaded ? 'No reviewed results available.' : 'Loading reviewed results…'}</p> : children}
+    {demo && !(athleticResults && (loaded || failed)) ? !failed && <p role="status">{loaded ? 'No reviewed results available.' : 'Loading reviewed results…'}</p> : children}
   </>;
   const graded = choices.filter(item => item.event === row.event && item.hit !== null);
   return <>
@@ -97,6 +98,14 @@ function attemptLabel(row: TechniqueRow) {
 
 function Attempt({ source, row }: { source: StationSource; row: TechniqueRow }) {
   const [retry, setRetry] = useState(0);
+  const [profile, setProfile] = useState<{ row: TechniqueRow; peers: Peer[] }>();
+  const peers = profile?.row === row ? profile.peers : [];
+  useEffect(() => {
+    if (!row.profile || !source.peers) return;
+    let current = true;
+    source.peers(row).then(peers => { if (current) setProfile({ row, peers }); }).catch(() => { /* The summary and replay work without a profile. */ });
+    return () => { current = false; };
+  }, [source, row]);
   const [media, setMedia] = useState<{ rep: PassSampleData | null; movie?: string }>();
   useEffect(() => {
     let current = true, url: string | undefined;
@@ -127,18 +136,32 @@ function Attempt({ source, row }: { source: StationSource; row: TechniqueRow }) 
         </div>
         {rep.lap && <RunSplits lap={rep.lap} time={time} jump={jump} />}
       </> : undefined}
-      metrics={(d1, gap) => <Readings row={row} rep={rep} d1={d1} gap={gap} />} /> : <>
+      metrics={(d1, gap) => <>
+        <Readings row={row} rep={rep} d1={d1} gap={gap} />
+        {rep.movement && <MovementDetails movement={rep.movement} reference={d1?.movement} />}
+      </>} /> : <>
       {movie ? <video aria-label={kind[0].toUpperCase() + kind.slice(1) + ' recording'} controls playsInline src={movie} /> :
         !row.mastery && !row.replay && !row.video && <p className="stats-caption">No recording available for this {kind}.</p>}
       {row.mastery ? <MasteryReadings set={row.mastery} /> : <Readings row={row} />}
     </>}
+    {peers.length > 0 && <details className="pass-metrics">
+      <summary>Peer medians</summary>
+      {peers.map(p => <div key={p.label}>
+        <strong>{p.label}</strong>
+        {p.team != null && <small>Team · {Number(p.team.toFixed(2))} {p.unit} · {p.teamCount} players</small>}
+        {p.band != null && <small>{p.group} · {Number(p.band.toFixed(2))} {p.unit} · {p.bandCount} players</small>}
+      </div>)}
+    </details>}
   </>;
 }
 
 function score(n?: number | null) { return n == null ? 'Ungraded' : Math.round(n) + ' / 100'; }
 
 function column(label: string, reading: string, other?: string) {
-  return <span><small>{label}</small><strong>{reading}</strong>{other && <small>D1 {other}</small>}</span>;
+  const [main, ...unit] = reading.split(' ');
+  return <span><small>{label}</small>
+    <strong className={main.length > 6 ? 'long-reading' : undefined}>{main}{unit.length > 0 && <em> {unit.join(' ')}</em>}</strong>
+    {other && <small>D1 {other}</small>}</span>;
 }
 
 type ReadingsProps = {
