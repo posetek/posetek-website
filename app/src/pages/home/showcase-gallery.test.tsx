@@ -5,15 +5,37 @@ import CoachesPage from "../coaches/CoachesPage";
 import { DemoPanelContent, useDemoDisclosure } from "./DemoDisclosure";
 
 describe("public showcase initial document", () => {
-  it("opts only the Players page into the fluid chapter policy", () => {
-    expect(renderToStaticMarkup(<HomePage />)).toContain('data-showcase-motion-policy="fluid"');
-    expect(renderToStaticMarkup(<CoachesPage />)).not.toContain('data-showcase-motion-policy="fluid"');
+  it("renders the Players story and app visuals before JavaScript", () => {
+    const html = renderToStaticMarkup(<HomePage />);
+    const offsets = ["profile", "training", "mobile-app", "ai-coach", "tests"].map(id => html.indexOf(`id="${id}"`));
+    expect(offsets.every(offset => offset > 0)).toBe(true);
+    expect(offsets).toEqual([...offsets].sort((a, b) => a - b));
+    expect(html).toContain("Pro-level training for every player.");
+    expect(html).toContain('href="#profile"');
+    expect(html).toContain('href="https://apps.apple.com/app/id6744976472"');
+    expect(html).toContain("Technique Lab");
+    expect(html).toContain("Athletic tests");
+    expect(html).not.toMatch(/What do I train next|What am I doing well|data-showcase-chapter/);
+    const clips = html.match(/<video[^>]*>/g) ?? [];
+    expect(clips.length).toBeGreaterThanOrEqual(8);
+    for (const clip of clips) {
+      expect(clip).toMatch(/poster="[^"]+"/);
+      expect(clip).toContain("aria-label=");
+      expect(clip).toContain("muted");
+      expect(clip).toMatch(/playsinline/i);
+      expect(clip).not.toMatch(/controls| src=|autoplay/i);
+    }
   });
-  it.each([
-    ["players", HomePage, ["tests", "profile", "training", "ai-coach", "mobile-app"]],
-    ["coaches", CoachesPage, ["club", "players", "development", "contact"]],
-  ] as const)("retains the %s story, ordinary links and artwork before JavaScript", (_audience, Page, chapters) => {
-    const html = renderToStaticMarkup(<Page />);
+
+  it("keeps the Players legacy anchors unique", () => {
+    const html = renderToStaticMarkup(<HomePage />);
+    for (const id of ["top", "how-it-works", "technique", "retest"]) expect(html.split(`id="${id}"`).length - 1).toBe(1);
+  });
+
+  it("retains the Coaches story, ordinary links and artwork before JavaScript", () => {
+    const html = renderToStaticMarkup(<CoachesPage />);
+    const chapters = ["club", "players", "development", "contact"];
+    expect(html).not.toContain('data-showcase-motion-policy="fluid"');
     const offsets = chapters.map(id => html.indexOf(`data-showcase-chapter="${id}"`));
     expect(offsets.every(offset => offset > 0)).toBe(true);
     expect(offsets).toEqual([...offsets].sort((a, b) => a - b));
@@ -22,13 +44,6 @@ describe("public showcase initial document", () => {
     expect(html).not.toContain('data-demo="movement"');
     expect(html).not.toContain('data-demo="workout"');
     expect(html).toContain('href="/signin"');
-  });
-
-  it("keeps each legacy alias unique before any full demo has mounted", () => {
-    const html = renderToStaticMarkup(<HomePage />);
-    for (const id of ["how-it-works", "technique", "retest"]) expect(html.split(`id="${id}"`).length - 1).toBe(1);
-    expect(html).toContain('data-showcase-demo-alias="tests"');
-    expect(html).toMatch(/id="demo-panel-tests"[^>]*hidden=""[^>]*inert=""/);
   });
 
   it("exposes complete demo presentation only for the active retained panel", () => {

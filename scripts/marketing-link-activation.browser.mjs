@@ -23,11 +23,11 @@ after(async () => {
   if (server) await new Promise(done => server.close(done));
 });
 
-async function pageFor(t, engine, route = '/', touch = false) {
+async function pageFor(t, engine, route = '/', touch = false, reducedMotion = 'no-preference') {
   if (!browsers.has(engine)) browsers.set(engine, await ({ chromium, webkit })[engine].launch());
   const context = await browsers.get(engine).newContext({
     viewport: touch ? { width: 390, height: 844 } : { width: 1440, height: 900 },
-    isMobile: touch, hasTouch: touch, reducedMotion: 'no-preference', serviceWorkers: 'block',
+    isMobile: touch, hasTouch: touch, reducedMotion, serviceWorkers: 'block',
   });
   await context.route('**/*', route => {
     const request = route.request();
@@ -110,8 +110,35 @@ for (const engine of ['chromium', 'webkit']) {
     await page.locator('summary.pt-marketing-menu-button').tap();
     await activateText(page, '.pt-menu-account a[href="/signin"]', true);
   });
+  for (const touch of [false, true]) {
+    test(`${engine} ${touch ? 'phone' : 'desktop'} Players opens on the field and app side by side`, { timeout: 20_000 }, async t => {
+      const page = await pageFor(t, engine, '/', touch);
+      const reel = page.locator('.players-reel');
+      await page.waitForFunction(() => document.querySelectorAll('.players-split video[src]').length === 2);
+      const clips = await reel.locator('video').evaluateAll(videos => videos.map(video => {
+        const { left, right, top, bottom, width } = video.getBoundingClientRect();
+        return { left, right, top, bottom, width, silent: video.muted && video.playsInline && !video.controls, poster: !!video.poster };
+      }));
+      assert.equal(clips.length, 2);
+      assert.ok(clips.every(v => v.silent && v.poster && v.width > 140 && v.left >= 0 && v.top > 88));
+      assert.ok(clips[1].left > clips[0].left && clips[1].right > clips[0].right);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      assert.ok(await reel.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight));
+      const link = page.getByRole('link', { name: 'How it works' });
+      if (touch) await link.tap();
+      else await link.click();
+      await page.waitForURL(origin + '/#profile');
+      await page.waitForFunction(() => document.getElementById('profile').getBoundingClientRect().top < innerHeight / 2);
+    });
+  }
+  test(`${engine} Players respects reduced motion and keeps posters visible`, { timeout: 20_000 }, async t => {
+    const page = await pageFor(t, engine, '/', true, 'reduce');
+    await page.getByRole('link', { name: 'How it works' }).tap();
+    await page.waitForURL(origin + '/#profile');
+    assert.ok(await page.locator('.players-page video').evaluateAll(videos =>
+      videos.length >= 8 && videos.every(v => v.paused && v.poster && !v.hasAttribute('src'))));
+  });
   for (const [route, label, chapter] of [
-    ['/', 'Explore a player profile', 'profile'],
     ['/coaches/', 'Explore the sample team report', 'club'],
   ]) {
     test(`${engine} phone ${chapter} link scrolls to the panel on first and repeat taps`, { timeout: 30_000 }, async t => {
