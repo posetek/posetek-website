@@ -49,10 +49,10 @@ async function pageFor(t, engine, route = '/', touch = false) {
   return page;
 }
 
-async function activateText(page, selector, touch = false) {
+async function activateText(page, selector, touch = false, labelSelector = '.interaction-text-visual') {
   const link = page.locator(selector);
   const destination = new URL(await link.getAttribute('href'), page.url()).href;
-  const label = link.locator('.interaction-text-visual');
+  const label = link.locator(labelSelector);
   assert.equal(await label.count(), 1, `${selector} must expose one decorative label`);
   await label.scrollIntoViewIfNeeded();
   const box = await label.boundingBox();
@@ -73,30 +73,39 @@ for (const engine of ['chromium', 'webkit']) {
       await activateText(page, '.pt-marketing-signin');
     });
   }
-  test(`${engine} desktop booking follows one text click`, { timeout: 20_000 }, async t => {
+  test(`${engine} desktop Coaches/Clubs opens the Coaches page`, { timeout: 20_000 }, async t => {
     const page = await pageFor(t, engine);
-    await activateText(page, '.pt-marketing-cta');
+    await activateText(page, '.pt-marketing-links a[href="/coaches"]');
   });
-  test(`${engine} desktop menu Sign in follows one text click`, { timeout: 20_000 }, async t => {
+  test(`${engine} desktop Performance Testing opens the tests chapter`, { timeout: 20_000 }, async t => {
+    const page = await pageFor(t, engine);
+    await activateText(page, '.pt-marketing-links a[href="#tests"]');
+  });
+  test(`${engine} desktop menu Sign in / Sign up follows one text click`, { timeout: 20_000 }, async t => {
     const page = await pageFor(t, engine);
     await page.locator('summary.pt-marketing-menu-button').click();
     await activateText(page, '.pt-menu-account a[href="/signin"]');
   });
-  test(`${engine} desktop menu section follows one text click and closes`, { timeout: 20_000 }, async t => {
-    const page = await pageFor(t, engine);
-    await page.locator('summary.pt-marketing-menu-button').click();
-    await activateText(page, '.pt-menu-sections a[href="#training"]');
-    await page.locator('.pt-marketing-menu').waitFor({ state: 'hidden' });
-    await page.waitForFunction(() => document.querySelector('#training')?.contains(document.activeElement) && document.activeElement.matches('h2'));
-  });
-  test(`${engine} phone menu section follows one text tap and closes`, { timeout: 20_000 }, async t => {
+  test(`${engine} phone menu Performance Testing follows one text tap and closes`, { timeout: 20_000 }, async t => {
     const page = await pageFor(t, engine, '/', true);
     await page.locator('summary.pt-marketing-menu-button').tap();
-    await activateText(page, '.pt-menu-sections a[href="#training"]', true);
+    await page.locator('[data-marketing-header][data-navigation="open"]').waitFor();
+    await activateText(page, '.pt-menu-pages a[href="#tests"]', true, 'strong');
     await page.locator('.pt-marketing-menu').waitFor({ state: 'hidden' });
-    await page.waitForFunction(() => document.querySelector('#training')?.contains(document.activeElement) && document.activeElement.matches('h2'));
+    await page.waitForFunction(() => document.querySelector('#tests')?.contains(document.activeElement) && document.activeElement.matches('h2'));
   });
-  test(`${engine} phone menu Sign in follows one text tap`, { timeout: 20_000 }, async t => {
+  test(`${engine} phone shows four tabs and opens the App chapter from Coaches`, { timeout: 20_000 }, async t => {
+    const page = await pageFor(t, engine, '/coaches', true);
+    const tabs = page.locator('.pt-marketing-links a');
+    assert.deepEqual(await tabs.locator('.interaction-text-source').allTextContents(), ['Players', 'Coaches/Clubs', 'Performance Testing', 'App']);
+    const bounds = await tabs.evaluateAll(links => links.map(link => {
+      const box = link.getBoundingClientRect();
+      return { left: box.left, right: box.right, top: box.top, height: box.height };
+    }));
+    assert.ok(bounds.every(box => box.left >= 0 && box.right <= 390 && box.top === bounds[0].top && box.height >= 44));
+    await activateText(page, '.pt-marketing-links a[href="/#mobile-app"]', true);
+  });
+  test(`${engine} phone menu Sign in / Sign up follows one text tap`, { timeout: 20_000 }, async t => {
     const page = await pageFor(t, engine, '/', true);
     await page.locator('summary.pt-marketing-menu-button').tap();
     await activateText(page, '.pt-menu-account a[href="/signin"]', true);

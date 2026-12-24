@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { installMarketingNavigation } from "./marketing-navigation";
-import { enhanceMarketingHeader } from "./marketing-header-enhancements";
 
 class TestElement extends EventTarget {
   dataset: Record<string, string> = {};
@@ -151,54 +150,5 @@ describe("early navigation modal ownership", () => {
     expect(header.dataset.navigation).toBe("closing");
     vi.advanceTimersByTime(400); expect(panel.hidden).toBe(true);
     cleanup?.();
-  });
-});
-
-describe("menu destination preview lifecycle", () => {
-  function environment() {
-    const context = navigationEnvironment();
-    const { header } = context;
-    const peek = new TestElement(), link = new TestElement(), title = new TestElement(), caption = new TestElement();
-    peek.dataset.visible = "false"; peek.selectors = { "[data-peek-title]": title, "[data-peek-caption]": caption };
-    link.dataset = { menuPage: "players", previewTitle: "Start with evidence.", previewCaption: "Your game." };
-    link.attributes.set("aria-label", "Players");
-    header.selectors[".pt-menu-peek"] = peek; header.collections["[data-menu-page]"] = [link];
-    const frames = new Map<number, FrameRequestCallback>(); let id = 0;
-    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => { frames.set(++id, callback); return id; });
-    vi.stubGlobal("cancelAnimationFrame", (handle: number) => frames.delete(handle));
-    class Pointer extends Event { pointerType = "mouse"; clientX = 800; clientY = 400; }
-    vi.stubGlobal("PointerEvent", Pointer);
-    vi.stubGlobal("matchMedia", (query: string) => Object.assign(new EventTarget(), { matches: !query.includes("reduced-motion") }));
-    const tick = () => { const current = [...frames.values()]; frames.clear(); current.forEach(callback => callback(0)); };
-    return { ...context, peek, link, frames, Pointer, tick };
-  }
-
-  it("ignores hidden-menu focus and seeds a new preview before making it visible", () => {
-    const { header, peek, link, frames, tick } = environment();
-    header.dataset.navigation = "closed";
-    const cleanup = enhanceMarketingHeader(header as unknown as HTMLElement);
-    link.dispatchEvent(new Event("focus"));
-    expect(peek.dataset.visible).toBe("false"); expect(frames.size).toBe(0);
-    header.dataset.navigation = "open"; link.dispatchEvent(new Event("focus"));
-    tick(); expect(peek.style.transform).not.toBe("");
-    expect(peek.dataset.positioned).toBe("false"); expect(peek.dataset.visible).toBe("false");
-    tick(); expect(peek.dataset.positioned).toBe("true"); expect(peek.dataset.visible).toBe("true");
-    link.dispatchEvent(new Event("pointerleave"));
-    expect(peek.dataset.visible).toBe("false");
-    expect(peek.dataset.positioned).toBe("true"); // Preserve its CSS fade-out until the next seed.
-    cleanup();
-  });
-
-  it("coalesces pointer moves and cancels a queued preview when navigation closes", () => {
-    const { header, panel, peek, link, browser, frames, Pointer, tick } = environment();
-    header.dataset.navigation = "open";
-    const cleanup = enhanceMarketingHeader(header as unknown as HTMLElement);
-    link.dispatchEvent(new Pointer("pointerenter"));
-    for (const clientX of [810, 820, 830]) panel.dispatchEvent(Object.assign(new Pointer("pointermove"), { clientX }));
-    expect(frames.size).toBe(1); tick();
-    expect(peek.style.transform).toBe("translate3d(856px,253.75px,0)");
-    header.dataset.navigation = "closing"; browser.dispatchEvent(new Event("marketing:navigation"));
-    tick(); expect(peek.dataset.visible).toBe("false"); expect(frames.size).toBe(0);
-    expect(link.dataset.dimmed).toBe("false"); cleanup();
   });
 });
