@@ -77,6 +77,20 @@ function playbackFixture(reduced = false) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("recovered movement playback lifecycle", () => {
+  it("keeps a chosen recording in view across loops and panel changes", () => {
+    const f = playbackFixture();
+    f.controller.selectDrill("shooting");
+    f.advance(1000);
+    f.controller.setActive(false);
+    f.controller.setActive(true);
+    f.advance(1000);
+    expect(f.changed.mock.calls.slice(1).map(([index]) => index)).toEqual([1, 1, 1]);
+    f.controller.stepSequence(-1);
+    f.advance(1000);
+    expect(f.changed.mock.lastCall).toEqual([0]);
+    f.controller.destroy();
+  });
+
   it("wraps automatically, suspends offscreen and while inactive, and releases observers", () => {
     const f = playbackFixture();
     f.advance(900); expect(f.changed.mock.lastCall).toEqual([1]);

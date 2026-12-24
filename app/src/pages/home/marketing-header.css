@@ -9,8 +9,8 @@
 .pt-revamp .marketing-header .pt-marketing-wordmark { font: 800 16px/1 Inter, sans-serif; letter-spacing: -.06em; }
 .pt-revamp .marketing-header .pt-marketing-links { display: flex; align-items: center; gap: clamp(14px, 2.6vw, 38px); font: 500 12px/1.4 Inter, sans-serif; }
 .pt-revamp .marketing-header .pt-marketing-links a { position: relative; display: flex; min-height: 44px; align-items: center; white-space: nowrap; color: #46544d; }
-.pt-revamp .marketing-header .pt-marketing-links a[aria-current="page"], .pt-revamp .marketing-header .pt-marketing-links a:hover { color: #04130e; }
-.pt-revamp .marketing-header .pt-marketing-links a[aria-current="page"]::before { content: ""; width: 4px; height: 4px; margin-right: 6px; background: currentColor; border-radius: 50%; }
+.pt-revamp .marketing-header .pt-marketing-links a[aria-current], .pt-revamp .marketing-header .pt-marketing-links a:hover { color: #04130e; }
+.pt-revamp .marketing-header .pt-marketing-links a[aria-current]::before { content: ""; position: absolute; left: -9px; width: 4px; height: 4px; background: currentColor; border-radius: 50%; }
 .pt-revamp .marketing-header .pt-marketing-actions { display: flex; align-items: center; margin-left: auto; white-space: nowrap; font: 500 11px/1.4 Inter, sans-serif; }
 .pt-revamp .marketing-header .pt-marketing-signin { display: flex; align-items: center; min-height: 44px; }
 .pt-revamp .marketing-header .pt-marketing-menu-button { display: inline-flex; gap: 15px; align-items: center; min-height: 44px; padding: 0; font: 500 11px/1.4 Inter, sans-serif; }
@@ -54,8 +54,9 @@
   .pt-revamp .marketing-header .pt-menu-top { min-height: 44px; padding-inline: 16px; }
   .pt-revamp .marketing-header .pt-marketing-wordmark { display: none; }
   .pt-revamp .marketing-header .pt-marketing-links { grid-column: 1 / -1; grid-row: 2; justify-content: space-between; gap: 8px; font-size: 11px; }
-  .pt-revamp .marketing-header .pt-marketing-links a[aria-current="page"]::before { display: none; }
-  .pt-revamp .marketing-header .pt-marketing-links a[aria-current="page"] { text-decoration: underline; text-underline-offset: 4px; }
+  .pt-revamp .marketing-header .pt-marketing-links a[aria-current]::before { display: none; }
+  .pt-revamp .marketing-header .pt-marketing-links a[aria-current]::after { content: ""; position: absolute; inset: auto 0 9px; height: 1px; background: currentColor; }
+  .pt-revamp .marketing-header [data-marketing-progress-slot] { display: none; }
   .pt-revamp .marketing-header .pt-marketing-actions { margin-right: 72px; }
   .pt-revamp .marketing-header .pt-marketing-menu-button { gap: 10px; }
   .pt-revamp .marketing-header .pt-menu-content { padding: 32px 24px; }

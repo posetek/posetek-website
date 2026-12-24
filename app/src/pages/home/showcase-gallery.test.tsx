@@ -3,8 +3,26 @@ import { describe, expect, it } from "vitest";
 import HomePage from "./HomePage";
 import CoachesPage from "../coaches/CoachesPage";
 import { DemoPanelContent, useDemoDisclosure } from "./DemoDisclosure";
+import recordings from "./movement/recorded-movement.json";
+import { TEAM_ENQUIRY_HREF } from "./marketing-links";
 
 describe("public showcase initial document", () => {
+  it("pairs every public test with its recorded result and offers booking before hydration", () => {
+    const html = renderToStaticMarkup(<HomePage />);
+    const tests = html.split('<section id="tests"')[1].split("</section>")[0];
+    const rows = [...tests.matchAll(/data-test-replay="([^"]+)"[^>]*>(.*?)<\/button>/g)];
+    expect(rows.map(row => row[1])).toEqual(recordings.sequences.map(rep => rep.key));
+    const labels = ["Top speed", "Jump height", "Distance", "Total", "Total", "Ball speed"];
+    recordings.sequences.forEach((rep, index) => {
+      const metric = rep.metrics.find(([name]) => name === labels[index]);
+      expect(metric).toBeDefined();
+      expect(rows[index][2]).toContain(`<b>${metric![1]}</b>`);
+    });
+    expect(tests).toContain("Est. top speed");
+    expect(tests).toContain('href="/bookPerformanceTest.html"');
+    expect(tests).toContain(`href="${TEAM_ENQUIRY_HREF}"`);
+  });
+
   it("opts only the Players page into the fluid chapter policy", () => {
     expect(renderToStaticMarkup(<HomePage />)).toContain('data-showcase-motion-policy="fluid"');
     expect(renderToStaticMarkup(<CoachesPage />)).not.toContain('data-showcase-motion-policy="fluid"');

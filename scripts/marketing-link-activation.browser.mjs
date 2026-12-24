@@ -77,16 +77,36 @@ for (const engine of ['chromium', 'webkit']) {
     const page = await pageFor(t, engine);
     await activateText(page, '.pt-marketing-links a[href="/coaches"]');
   });
-  test(`${engine} desktop Performance Testing opens the tests chapter`, { timeout: 20_000 }, async t => {
+  test(`${engine} desktop Performance Tests opens the tests chapter`, { timeout: 20_000 }, async t => {
     const page = await pageFor(t, engine);
     await activateText(page, '.pt-marketing-links a[href="#tests"]');
+    await page.locator('[data-showcase-enhanced]').waitFor();
+    await page.locator('.pt-marketing-links a[href="#tests"][aria-current="location"]').waitFor();
+    const tests = page.locator('#tests');
+    assert.deepEqual(await tests.locator('button[data-test-replay]').evaluateAll(rows => rows.map(row => row.dataset.testReplay)),
+      ['sprint', 'jump', 'broadJump', 'dribbling', 'changeOfDirection', 'shooting']);
+    await tests.locator('a[href="/bookPerformanceTest.html"]').waitFor();
+    await tests.locator('a[href^="mailto:dylank@posetek.net"]').waitFor();
+  });
+  test(`${engine} phone Performance Tests from Coaches opens the selected recording and returns focus`, { timeout: 30_000 }, async t => {
+    const page = await pageFor(t, engine, '/coaches', true);
+    await activateText(page, '.pt-marketing-links a[href="/#tests"]', true);
+    const shooting = page.locator('#tests button[data-test-replay="shooting"]');
+    assert.match(await shooting.innerText(), /50\.6\s*mph/i);
+    await shooting.tap();
+    const panel = page.locator('[data-showcase-panel="tests"]');
+    await panel.locator('#poseDrillTitle').filter({ hasText: 'Shooting' }).waitFor();
+    await panel.locator('#poseMetricGrid').getByText('50.6 mph', { exact: true }).waitFor();
+    await panel.getByRole('button', { name: 'Close demo', exact: true }).tap();
+    await panel.waitFor({ state: 'hidden' });
+    assert.ok(await shooting.evaluate(button => button === document.activeElement), 'Focus returns to the shooting row');
   });
   test(`${engine} desktop menu Sign in / Sign up follows one text click`, { timeout: 20_000 }, async t => {
     const page = await pageFor(t, engine);
     await page.locator('summary.pt-marketing-menu-button').click();
     await activateText(page, '.pt-menu-account a[href="/signin"]');
   });
-  test(`${engine} phone menu Performance Testing follows one text tap and closes`, { timeout: 20_000 }, async t => {
+  test(`${engine} phone menu Performance Tests follows one text tap and closes`, { timeout: 20_000 }, async t => {
     const page = await pageFor(t, engine, '/', true);
     await page.locator('summary.pt-marketing-menu-button').tap();
     await page.locator('[data-marketing-header][data-navigation="open"]').waitFor();
@@ -97,7 +117,7 @@ for (const engine of ['chromium', 'webkit']) {
   test(`${engine} phone shows four tabs and opens the App chapter from Coaches`, { timeout: 20_000 }, async t => {
     const page = await pageFor(t, engine, '/coaches', true);
     const tabs = page.locator('.pt-marketing-links a');
-    assert.deepEqual(await tabs.locator('.interaction-text-source').allTextContents(), ['Players', 'Coaches/Clubs', 'Performance Testing', 'App']);
+    assert.deepEqual(await tabs.locator('.interaction-text-source').allTextContents(), ['Players', 'Coaches/Clubs', 'Performance Tests', 'App']);
     const bounds = await tabs.evaluateAll(links => links.map(link => {
       const box = link.getBoundingClientRect();
       return { left: box.left, right: box.right, top: box.top, height: box.height };

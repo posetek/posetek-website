@@ -95,9 +95,10 @@ type ChapterProps = {
   artwork: ShowcaseArtworkId; kind?: string; caption?: string; children?: ReactNode;
   aliases?: string[]; demoAnchors?: string[]; requestToken?: number; footer?: ReactNode;
   action?: { href: string; label: string };
+  renderControls?: (openDemo: ((opener: HTMLElement) => void) | undefined) => ReactNode;
 };
 
-export function ShowcaseChapter({ id, titleId, number, label, title, description, artwork: artworkId, kind = id, caption, children, aliases = [], demoAnchors = [], requestToken = 0, footer, action }: ChapterProps) {
+export function ShowcaseChapter({ id, titleId, number, label, title, description, artwork: artworkId, kind = id, caption, children, aliases = [], demoAnchors = [], requestToken = 0, footer, action, renderControls }: ChapterProps) {
   const { active, enhanced, open, close } = useContext(ShowcaseContext);
   const expanded = active === id;
   const [mounted, setMounted] = useState(false);
@@ -117,15 +118,16 @@ export function ShowcaseChapter({ id, titleId, number, label, title, description
     <section id={id} className="showcase-chapter" data-showcase-chapter={id} aria-labelledby={titleId}>
       {aliases.map(alias => <span key={alias} id={alias} className="section-anchor" />)}
       {action ? <a className="showcase-preview" href={action.href} aria-label={action.label}>{visual}</a>
-        : <button className="showcase-preview" type="button" disabled={!enhanced} data-showcase-open={id} aria-label={`Explore ${label.toLowerCase()} demo`} aria-controls={`demo-panel-${id}`} aria-expanded={expanded} onClick={event => expanded ? close(id) : open(id, { opener: event.currentTarget })}>{visual}</button>}
+        : <button className="showcase-preview" type="button" disabled={!enhanced} data-showcase-open={id} data-showcase-primary={renderControls ? "" : undefined} aria-label={`Explore ${label.toLowerCase()} demo`} aria-controls={`demo-panel-${id}`} aria-expanded={expanded} onClick={event => expanded ? close(id) : open(id, { opener: event.currentTarget })}>{visual}</button>}
       <div className="showcase-caption">
         <div className="showcase-heading"><p className="eyebrow">{number} / {label}</p><h2 id={titleId} tabIndex={-1}>{title}</h2></div>
         <p className="showcase-description">{description}</p>
         <p className="showcase-provenance">{artwork.qualifier}</p>
         {caption && <p className="showcase-facts">{caption}</p>}
+        {renderControls ? renderControls(enhanced ? opener => open(id, { opener }) : undefined) :
         <div className="showcase-actions">{action ? <a className="showcase-action" href={action.href}><span>{action.label}</span><span aria-hidden="true">↗</span></a>
           : <button className="showcase-action" type="button" disabled={!enhanced} data-showcase-open={id} data-showcase-primary="" aria-controls={`demo-panel-${id}`} aria-expanded={expanded} onClick={event => expanded ? close(id) : open(id, { opener: event.currentTarget })}><span>{expanded ? "Close demo" : "Explore full demo"}</span><span aria-hidden="true">{expanded ? "−" : "+"}</span></button>}
-        {!action && footer && <div className="showcase-footer">{footer}</div>}</div>
+        {!action && footer && <div className="showcase-footer">{footer}</div>}</div>}
         {action && footer && <div className="showcase-footer">{footer}</div>}
       </div>
     </section>
