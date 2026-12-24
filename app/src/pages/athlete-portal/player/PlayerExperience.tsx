@@ -11,7 +11,8 @@ import CoachChat from './CoachChat';
 import { usePersonalWorkouts } from './use-personal-workouts';
 import { useCoachConfig } from './gateway';
 import { personalDraftLink } from './personal-conversation';
-import { defaultDataset, intakeSnapshot, playerProfile } from './scoring';
+import { intakeSnapshot, playerProfile } from './scoring';
+import { usePlayerBenchmarks } from './use-player-benchmarks';
 import type { Row } from './execution';
 import PlayerShell, { PlayerHeader, playerInitials } from './PlayerShell';
 import type { PlayerView } from './PlayerShell';
@@ -39,7 +40,8 @@ export default function PlayerExperience({ ctx, initialReps }: { ctx: PortalCont
   const preview = ctx.access === 'preview';
   const coachConfig = useCoachConfig(preview);
   const personal = usePersonalWorkouts(ctx.playerId!, preview, coachConfig);
-  const [reps, setReps] = useState(initialReps), [athlete, setAthlete] = useState(ctx.athlete), [dataset, setDataset] = useState(defaultDataset);
+  const [reps, setReps] = useState(initialReps), [athlete, setAthlete] = useState(ctx.athlete);
+  const dataset = usePlayerBenchmarks(preview);
   const [provisionalEstimates, setProvisionalEstimates] = useState(ctx.provisionalEstimates || []);
   const [visited, setVisited] = useState(new Set<PlayerView>([route.view])), [request, setRequest] = useState<Row | null>(null), [refreshError, setRefreshError] = useState('');
   const [feedbackInvitation, setFeedbackInvitation] = useState(false), [accountSettings, setAccountSettings] = useState(false), [guided, setGuided] = useState(false);
@@ -104,11 +106,7 @@ export default function PlayerExperience({ ctx, initialReps }: { ctx: PortalCont
         setRefreshError('');
       }).catch(e => { if (alive && version === refreshVersion) { setProvisionalEstimates([]); setRefreshError(e.message); } });
     }, e => setRefreshError(e.message));
-    const stopBenchmarks = db.collection('benchmarks').doc('d1').onSnapshot(d => {
-      const value = d.data();
-      if (value?.schemaVersion === 1 && value.tier === 'd1' && value.cells && Number.isInteger(value.generation)) setDataset(old => value.generation > old.generation ? value : old);
-    }, () => { /* bundled generation remains valid offline */ });
-    return () => { alive = false; ++refreshVersion; stopPlayer(); stopReps(); stopBenchmarks(); };
+    return () => { alive = false; ++refreshVersion; stopPlayer(); stopReps(); };
   }, [ctx.playerId, preview]);
   const all = useMemo(() => allStatsReps(reps), [reps]);
   const profile = useMemo(() => playerProfile(all, athlete, dataset), [all, athlete, dataset]);

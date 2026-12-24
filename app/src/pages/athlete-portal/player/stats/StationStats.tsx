@@ -31,17 +31,20 @@ type Props = {
 export default function StationStats({ playerId, ...props }: Props) {
   const [rows, setRows] = useState<StationRep[]>([]);
   const [failed, setFailed] = useState(false);
+  const [pending, setPending] = useState(Boolean(playerId));
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     if (!playerId) return;
     let current = true;
     loadStationResults(playerId).then(results => { if (current) setRows(results); })
-      .catch(() => { if (current) setFailed(true); });
+      .catch(() => { if (current) setFailed(true); })
+      .finally(() => { if (current) setPending(false); });
     return () => { current = false; };
   }, [playerId, retry]);
+  if (pending && !props.athleticResults) return <p className="stats-caption" role="status">Loading test results…</p>;
   return <>
     {failed && <div className="stats-caption" role="status">Couldn’t load other stations.{' '}
-      <button type="button" className="stats-text-button" onClick={() => { setFailed(false); setRetry(value => value + 1); }}>Try again</button>
+      <button type="button" className="stats-text-button" onClick={() => { setPending(true); setFailed(false); setRetry(value => value + 1); }}>Try again</button>
     </div>}
     <StationPicker {...props} rows={rows} />
   </>;
@@ -95,6 +98,7 @@ function StationResults({ rows, timeZone, active = true, linked }: {
       </select></label> : <span className="stats-caption">Tested {reportDate(item.recordedAt, timeZone)}</span>;
   function openProfile() {
     if (!profile) return;
+    setRep(item.id);
     setSummary(false);
     // The fragment is a slot label for the player already selected in Stats.
     window.history.replaceState(window.history.state, '', '#' + profile.slot);
@@ -102,9 +106,13 @@ function StationResults({ rows, timeZone, active = true, linked }: {
   if (profile && !summary) return <>
     <div className="station-selectors">
       {selector}
-      <button className="stats-text-button" type="button" onClick={() => setSummary(true)}>Rep details and camera</button>
+      <button className="stats-text-button" type="button" onClick={() => setSummary(true)}>
+        {attempts.some(row => row.video) ? 'Rep details and camera' : 'Rep details'}
+      </button>
     </div>
-    {active && <TechniqueProfile key={profile.path + profile.generation} pointer={profile} rows={rows} />}
+    {active && <TechniqueProfile key={profile.path + profile.generation} pointer={profile} rows={rows}
+      selected={rep ? item.profile?.number : undefined}
+      onSelect={attempt => { setDrill(attempt.drill); setRep(attempt.id); }} />}
   </>;
   return <section className="v4-card station-results" aria-label={stationTitles[item.station]}>
     {profile && <button className="stats-text-button" type="button" onClick={openProfile}>Open reviewed profile</button>}

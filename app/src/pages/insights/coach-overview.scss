@@ -1,6 +1,12 @@
 // Shared coach controls only. Administrator and manager views retain their theme.
 .pt-insights.is-coach-workspace {
   .insights-heading { margin-bottom: 24px; }
+  .insights-heading .coach-profile-link {
+    float: right;
+    margin: 0 0 8px 12px;
+    min-height: 44px;
+    color: var(--accent);
+  }
   .insights-heading h1 { font-size: clamp(28px, 3vw, 34px); font-weight: 650; letter-spacing: -.035em; }
   .insights-heading p:not(.eyebrow) { margin-top: 8px; font-size: 14px; }
   .insights-controls { padding: 16px; }

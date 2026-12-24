@@ -4,7 +4,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import "../../styles/pose-portal.css";
 import { auth, cloud } from "../../lib/firebase";
 import type { ProvisionalEstimate } from "../../lib/provisional-estimates";
@@ -14,6 +14,7 @@ import { allStatsReps, avatarInitials, fullName } from "./lib/metrics";
 import { VIEW_LABELS } from "./lib/mobile";
 import type { Access, PortalData } from "./lib/loaders";
 import { loadAuthenticated, loadShared } from "./lib/loaders";
+import { watchCoachAssignment } from "./lib/coach-review-access";
 import { athleteRosterNavigation } from "./lib/navigation";
 import { previewData } from "./lib/preview";
 import DrillDashboard from "./views/DrillDashboard";
@@ -25,6 +26,7 @@ import LeaderboardsView from "./views/LeaderboardsView";
 import { PortalLoading } from "./views/shared";
 import type { PortalContext } from "./views/shared";
 import PlayerExperience from "./player/PlayerExperience";
+import CoachReview from "./player/CoachReview";
 
 const NAV_ITEMS = [
   { view: "home", icon: "home", title: "Athlete Home", subtitle: "Skill chart and breakdown" },
@@ -53,6 +55,12 @@ function allowedViews(access: Access | null): string[] {
 }
 
 export default function AthletePortalPage() {
+  const search = new URLSearchParams(useLocation().search);
+  const scope = ["player", "share", "preview", "workspace"].map(key => search.get(key));
+  return <AthletePortalSession key={JSON.stringify(scope)} />;
+}
+
+function AthletePortalSession() {
   const navigate = useNavigate();
   // Legacy captured URLSearchParams once at script start.
   const [params] = useState(() => new URLSearchParams(window.location.search));
@@ -117,7 +125,8 @@ export default function AthletePortalPage() {
 
   // Legacy finishLoad().
   const finishLoad = (data: PortalData) => {
-    document.title = `${fullName(data.athlete)} | PoseTek`;
+    document.title = data.access === "coach" && params.get("workspace") === "player"
+      ? "Player profile | PoseTek" : `${fullName(data.athlete)} | PoseTek`;
     const requested = params.has("drill") ? "drills" : params.get("view") || "home";
     const allowed = allowedViews(data.access);
     const nextView = allowed.includes(requested) ? requested : "home";
@@ -158,18 +167,44 @@ export default function AthletePortalPage() {
         .catch(error => fail(error, "shared"));
       return () => { cancelled = true; };
     }
+    let request = 0;
+    let stopReview: (() => void) | undefined;
     const unsubscribe = auth.onAuthStateChanged(user => {
+      const current = ++request;
+      stopReview?.();
+      stopReview = undefined;
+      document.title = "Athlete Profile | PoseTek";
+      setPhase("loading");
+      setAccess(null);
+      setAthlete(null);
+      setPlayerId(null);
       if (!user) {
         const returnTo = encodeURIComponent(`${window.location.pathname}${window.location.search}`);
         navigate(`/signin?returnTo=${returnTo}`, { replace: true });
         return;
       }
+      const valid = () => !cancelled && request === current && user.uid === auth.currentUser?.uid;
       loadAuthenticated(user, params.get("player"))
-        .then(data => { if (!cancelled) finishLoad(data); })
-        .catch(error => fail(error));
+        .then(data => {
+          if (!valid()) return;
+          if (data.access === "coach" && params.get("workspace") === "player" && data.athlete.organizationId) {
+            if (!data.playerId || !data.athlete.teamId) throw new Error("This profile is unavailable.");
+            stopReview = watchCoachAssignment(user.uid, data.playerId, data.athlete.organizationId, data.athlete.teamId, () => {
+              if (!valid()) return;
+              stopReview?.();
+              setAccess(null);
+              setPlayerId(null);
+              setAthlete(null);
+              fail(new Error("This profile is no longer available. Check your team assignment."));
+            });
+          }
+          finishLoad(data);
+        })
+        .catch(error => { if (valid()) fail(error); });
     });
     return () => {
       cancelled = true;
+      stopReview?.();
       unsubscribe();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -226,9 +261,12 @@ export default function AthletePortalPage() {
   const activeDrill = drillByKey(drill);
   const rosterNavigation = athleteRosterNavigation(access, athlete, params.toString());
 
-  // Staff see the player's own workspace when the link asks for it (`workspace=player`), so an
-  // admin, manager or coach can check exactly what that athlete lands on.
+  // Only the server-checked role selects a coach review. Tab and conversation
+  // parameters can never turn it into a personal workspace.
   const staffPlayerView = params.get('workspace') === 'player' && !!access && ['admin', 'manager', 'coach'].includes(access);
+  if (phase === 'ready' && staffPlayerView && access === 'coach') {
+    return <CoachReview key={playerId} ctx={ctx} reps={reps} />;
+  }
   if (phase === 'ready' && (access === 'athlete' || access === 'preview' || staffPlayerView)) {
     return <PlayerExperience key={playerId} ctx={ctx} initialReps={reps} />;
   }
@@ -355,6 +393,7 @@ export default function AthletePortalPage() {
               <span className="material-symbols-outlined">link_off</span>
               <h2>Profile unavailable</h2>
               <p>{loadError?.message || "This profile could not be opened."}</p>
+              {params.get("from") === "coach" && <a className="quiet-button" href="/insights?view=profiles">Back to roster</a>}
               {/* The signed-in account cannot open this profile: sign out and come back here with another one. */}
               {access !== "shared" && <button type="button" className="primary-cta" id="switchAccountButton" onClick={() => {
                 const returnTo = encodeURIComponent(`${window.location.pathname}${window.location.search}`);
