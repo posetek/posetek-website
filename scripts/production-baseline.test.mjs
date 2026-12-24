@@ -15,6 +15,7 @@ const bridgeBlock = '\n<!-- homepage-navigation:start -->\n<script src="/marketi
 const applicationWithBridge = app.replace('</body>', bridgeBlock + '</body>');
 const marketing = '<!doctype html><!-- posetek-marketing-entry --><script type="module" src="/_astro/new.12345678.js"></script>';
 const coaches = '<!doctype html><!-- posetek-coaches-entry --><title>PoseTek for coaches</title><meta name="description" content="Team-by-team support"><link rel="canonical" href="https://posetek.net/coaches"><script type="module" src="/_astro/coaches.12345678.js"></script>';
+const tour = '<!doctype html><!-- posetek-app-entry --><link rel="canonical" href="https://posetek.net/app"><script type="module" src="/_astro/app.12345678.js"></script>';
 const sha = bytes => createHash('sha1').update(bytes).digest('hex');
 
 async function fixture(mode, options, run) {
@@ -50,6 +51,8 @@ async function fixture(mode, options, run) {
     await put('deployment/home-navigation.js', '// local legacy-only bridge\n');
     await put('app/astro-dist/index.html', marketing);
     await put('app/astro-dist/coaches/index.html', options.missingMarker ? coaches.replace('<!-- posetek-coaches-entry -->', '') : coaches);
+    await put('app/astro-dist/app/index.html', options.missingAppMarker ? marketing : tour);
+    await put('app/astro-dist/_astro/app.12345678.js', '/* isolated App tour */');
     await put('app/astro-dist/_astro/new.12345678.js', '/* new isolated homepage */');
     await put('app/astro-dist/_astro/coaches.12345678.js', '/* new isolated coaches page */');
     for (const path of SMS_PUBLIC_FILES) await put('app/astro-dist' + path, 'SMS program file ' + path);
@@ -60,7 +63,7 @@ async function fixture(mode, options, run) {
     }
     await put('app/node_modules/typescript/bin/tsc', '// build tool fixture\n');
     await put('app/node_modules/astro/bin/astro.mjs', '// build tool fixture\n');
-    await put('netlify.toml', '[build]\npublish = "production-dist"\n[[redirects]]\n  from = "/coaches"\n  to = "/coaches/index.html"\n  status = 200\n[[redirects]]\n  from = "/coaches/"\n  to = "/coaches/index.html"\n  status = 200\n[[redirects]]\nfrom = "/*"\nto = "/application.html"\nstatus = 200\n');
+    await copyFile(join(source, '../netlify.toml'), join(directory, 'netlify.toml'));
     await put('production-dist/guard-sentinel.txt', 'unchanged until guard passes');
     await mkdir(join(directory, 'scripts'), { recursive: true });
     await copyFile(join(source, 'build-production.mjs'), join(directory, 'scripts/build-production.mjs'));
@@ -98,6 +101,7 @@ test('modern baseline preserves the complete app and bridge without reinjection'
     assert.equal(build.status, 0, build.stderr);
     for (const [path, bytes] of files) assert.equal(await readFile(join(directory, 'production-dist', path.slice(1)), 'utf8'), bytes);
     assert.equal(await readFile(join(directory, 'production-dist/index.html'), 'utf8'), marketing);
+    assert.equal(await readFile(join(directory, 'production-dist/app/index.html'), 'utf8'), tour);
     assert.equal(await readFile(join(directory, 'production-dist/coaches/index.html'), 'utf8'), coaches);
     for (const path of SMS_PUBLIC_FILES) assert.equal(await readFile(join(directory, 'production-dist' + path), 'utf8'), 'SMS program file ' + path);
     const checks = execute('test-production-entry.cjs', ['--http-only']);
@@ -134,6 +138,27 @@ test('candidate verification accepts only the exact built entry from the current
     await writeFile(join(directory, 'production-dist/application.html'), next + ' changed after build');
     result = execute('test-production-entry.cjs', ['--http-only', '--application-release']);
     assert.notEqual(result.status, 0); assert.match(result.stderr, /Verified file size changed/);
+  });
+});
+
+test('a marketing freeze cannot accidentally include the local App tour', async () => {
+  await fixture('modern', {}, async ({ directory, execute, build, files }) => {
+    assert.equal(build.status, 0, build.stderr);
+    const bytes = files.get('/application.html');
+    const receipt = { baselineDeploymentId: 'test-pinned-deployment', marketingDeploymentId: 'approved-marketing',
+      application: { path: '/application.html', sha: sha(bytes), size: Buffer.byteLength(bytes) } };
+    await mkdir(join(directory, '.netlify'), { recursive: true });
+    const verify = async () => {
+      await writeFile(join(directory, '.netlify/application-release-build.json'), JSON.stringify(receipt));
+      return execute('test-production-entry.cjs', ['--http-only', '--application-release']);
+    };
+    assert.match((await verify()).stderr, /unreleased App tour/);
+    receipt.preservedMarketing = [{ path: '/index.html' }, { path: '/coaches/index.html' }];
+    assert.match((await verify()).stderr, /unreleased App tour/);
+    receipt.preservedMarketing.push({ path: '/app/index.html', size: Buffer.byteLength(tour), sha: sha(tour) });
+    assert.equal((await verify()).status, 0);
+    await writeFile(join(directory, 'production-dist/app/index.html'), tour.replace('canonical', 'different'));
+    assert.match((await verify()).stderr, /Preserved App tour changed/);
   });
 });
 
@@ -177,11 +202,18 @@ test('marketing filename alias restores a rewritten noscript only when the whole
   });
 });
 
-for (const overlap of ['/marketing/assets/stale.js', '/coaches', '/coaches/index.html']) test(`modern preservation cannot overlap ${overlap}`, async () => {
+for (const overlap of ['/marketing/assets/stale.js', '/coaches', '/coaches/index.html', '/app', '/app/index.html']) test(`modern preservation cannot overlap ${overlap}`, async () => {
   await fixture('modern', { overlap }, async ({ directory, build }) => {
     assert.notEqual(build.status, 0);
     assert.match(build.stderr, /Preservation baseline overlaps the marketing output/);
     assert.equal(await readFile(join(directory, 'production-dist/guard-sentinel.txt'), 'utf8'), 'unchanged until guard passes');
+  });
+});
+
+test('the App tour cannot be replaced by the Players entry', async () => {
+  await fixture('modern', { missingAppMarker: true }, async ({ build }) => {
+    assert.notEqual(build.status, 0);
+    assert.match(build.stderr, /Missing app entry marker/);
   });
 });
 

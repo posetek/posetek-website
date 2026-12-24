@@ -54,6 +54,7 @@
   .pt-revamp .marketing-header .pt-menu-top { min-height: 44px; padding-inline: 16px; }
   .pt-revamp .marketing-header .pt-marketing-wordmark { display: none; }
   .pt-revamp .marketing-header .pt-marketing-links { grid-column: 1 / -1; grid-row: 2; justify-content: space-between; gap: 8px; font-size: 11px; }
+  .pt-revamp .marketing-header .pt-marketing-links a { justify-content: center; }
   .pt-revamp .marketing-header .pt-marketing-links a[aria-current]::before { display: none; }
   .pt-revamp .marketing-header .pt-marketing-links a[aria-current]::after { content: ""; position: absolute; inset: auto 0 9px; height: 1px; background: currentColor; }
   .pt-revamp .marketing-header [data-marketing-progress-slot] { display: none; }
@@ -63,6 +64,13 @@
   .pt-revamp .marketing-header .pt-menu-pages a { gap: 15px; padding-block: 17px; }
   .pt-revamp .marketing-header .pt-menu-pages strong { font-size: clamp(30px,7.5vw,52px); }
   .pt-revamp .marketing-header .pt-menu-link-arrow { font-size: 30px; }
+}
+@media (min-width: 701px) and (max-width: 820px) {
+  .pt-revamp .marketing-header .pt-marketing-wordmark { display: none; }
+  .pt-revamp .marketing-header .pt-marketing-links { gap: 14px; }
+}
+@media (max-width: 359px) {
+  .pt-revamp .marketing-header .pt-marketing-links { gap: 4px; font-size: 10px; }
 }
 @media (max-height: 650px) and (min-width: 701px) {
   .pt-revamp .marketing-header .pt-menu-content { padding-block: 12px; }

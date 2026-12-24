@@ -1,0 +1,12 @@
+---
+import Document from "../../layouts/Document.astro";
+import AppPage from "../../../src/pages/home/AppPage";
+import MarketingNavigation from "../../components/MarketingNavigation.astro";
+---
+<Document marketing title="Explore the PoseTek soccer training app | PoseTek"
+  description="Follow a demo player through the PoseTek iPhone app. Explore skill benchmarks, movement replays, weekly plans and soccer workouts."
+  socialDescription="See 12 iPhone screens from PoseTek, from a player’s first tests to a week of training."
+  canonical="https://posetek.net/app">
+  <Fragment set:html={"<!-- posetek-app-entry -->"} />
+  <div class="pt-home pt-revamp pt-marketing-shell"><MarketingNavigation audience="app" /><div id="root"><AppPage client:load /></div></div>
+</Document>

@@ -114,16 +114,31 @@ for (const engine of ['chromium', 'webkit']) {
     await page.locator('.pt-marketing-menu').waitFor({ state: 'hidden' });
     await page.waitForFunction(() => document.querySelector('#tests')?.contains(document.activeElement) && document.activeElement.matches('h2'));
   });
-  test(`${engine} phone shows four tabs and opens the App chapter from Coaches`, { timeout: 20_000 }, async t => {
+  test(`${engine} phone shows four tabs and opens the App page from Coaches`, { timeout: 20_000 }, async t => {
     const page = await pageFor(t, engine, '/coaches', true);
     const tabs = page.locator('.pt-marketing-links a');
-    assert.deepEqual(await tabs.locator('.interaction-text-source').allTextContents(), ['Players', 'Coaches/Clubs', 'Performance Tests', 'App']);
+    assert.deepEqual(await tabs.locator('.interaction-text-source').allTextContents(), ['Players', 'Coaches/Clubs', 'App', 'Performance Tests']);
     const bounds = await tabs.evaluateAll(links => links.map(link => {
       const box = link.getBoundingClientRect();
       return { left: box.left, right: box.right, top: box.top, height: box.height };
     }));
     assert.ok(bounds.every(box => box.left >= 0 && box.right <= 390 && box.top === bounds[0].top && box.height >= 44));
-    await activateText(page, '.pt-marketing-links a[href="/#mobile-app"]', true);
+    await activateText(page, '.pt-marketing-links a[href="/app"]', true);
+    await page.locator('.pt-marketing-links a[href="/app"][aria-current="page"]').waitFor();
+    const gallery = page.locator('.native-gallery');
+    await page.locator('astro-island:not([ssr]) .native-gallery').waitFor();
+    await gallery.getByRole('button', { name: 'Plan your week' }).tap();
+    await gallery.getByRole('button', { name: /Enlarge Today.s session screenshot/ }).tap();
+    const viewer = gallery.getByRole('dialog');
+    await viewer.getByRole('button', { name: 'Next app screen' }).tap();
+    const weekly = viewer.getByRole('img', { name: 'Weekly programming' });
+    await weekly.evaluate(image => image.decode());
+    assert.equal(await weekly.evaluate(image => image.naturalWidth), 1206);
+    await page.keyboard.press('Escape');
+    await viewer.waitFor({ state: 'hidden' });
+    await gallery.getByRole('button', { name: 'Enlarge Weekly programming screenshot' }).waitFor();
+    await page.locator('main + footer .marketing-footer-invitation').waitFor();
+    assert.equal(await page.locator('main section').count(), 1);
   });
   test(`${engine} phone menu Sign in / Sign up follows one text tap`, { timeout: 20_000 }, async t => {
     const page = await pageFor(t, engine, '/', true);

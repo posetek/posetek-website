@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { MarketingHeader } from "./MarketingHeader";
 
 describe("marketing navigation", () => {
-  it.each(["players", "coaches"] as const)("shows the same destinations in the %s header and menu", audience => {
+  it.each(["players", "coaches", "app"] as const)("shows the same destinations in the %s header and menu", audience => {
     const html = renderToStaticMarkup(<MarketingHeader audience={audience} />);
     const header = html.match(/<nav class="pt-marketing-bar"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? "";
     const menu = html.match(/<nav class="pt-menu-pages"[^>]*>([\s\S]*?)<\/nav>/)?.[1] ?? "";
@@ -11,8 +11,8 @@ describe("marketing navigation", () => {
     const destinations = [
       ["/", "Players"],
       ["/coaches", "Coaches/Clubs"],
+      ["/app", "App"],
       [home + "#tests", "Performance Tests"],
-      [home + "#mobile-app", "App"],
     ];
 
     const headerLinks = Array.from(header.matchAll(/<a href="([^"]+)"[^>]*><span[^>]*><span class="interaction-text-source">([^<]+)/g));
@@ -25,7 +25,7 @@ describe("marketing navigation", () => {
     }
     for (const nav of [header, menu]) {
       expect(nav.match(/aria-current="page"/g)).toHaveLength(1);
-      const activeHref = audience === "players" ? "/" : "/coaches";
+      const activeHref = audience === "players" ? "/" : audience === "coaches" ? "/coaches" : "/app";
       expect(nav).toMatch(new RegExp(`href="${activeHref}"[^>]* aria-current="page"`));
     }
 

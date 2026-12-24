@@ -89,7 +89,7 @@ export function MarketingJourney({ audience }: { audience: MarketingAudience }) 
         } else if (nearestVisible === Infinity && distance < nearest) current = index;
         nearest = Math.min(nearest, distance);
       });
-      const fragment = currentSection === "tests" || currentSection === "mobile-app" ? "#" + currentSection : "";
+      const fragment = currentSection === "tests" ? "#tests" : "";
       if (selectedTab !== fragment) {
         selectedTab = fragment;
         selectTab(fragment);

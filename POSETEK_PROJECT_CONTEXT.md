@@ -1,12 +1,19 @@
 ## Public Performance Tests — draft PR #263
 
-The shared bar and Menu use Players, Coaches/Clubs, Performance Tests and App,
+The shared bar and Menu use Players, Coaches/Clubs, App and Performance Tests,
 with one **Sign in / Sign up** link to `/signin`. Performance Tests opens the
 Players chapter at `/#tests`. Its six public sample results open the matching
 recorded attempts in the existing viewer. Choosing a test keeps that recording
 on repeat. Individual bookings use `/bookPerformanceTest.html` and team testing
 uses the existing enquiry address. See the [marketing UI skill](.agents/skills/posetek-marketing-ui/SKILL.md)
 for layout, source and interaction checks. This is a source proposal only.
+
+## App tour on draft PR #263
+
+The [App tour](docs/features/APP_TOUR.md) has its own public route at `/app`. Keep
+the iPhone gallery followed directly by the “Start with evidence” invitation.
+The older Players workout sample remains available through `/#mobile-app`.
+The source proposal uses synthetic simulator data. No production release has been made.
 
 ## MGA Camp baseline in Admin — December 19, 2026
 

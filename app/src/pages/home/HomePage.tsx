@@ -95,7 +95,7 @@ export default function HomePage() {
             <div className="hero-actions hero-enter" style={{ "--enter-delay": "240ms" } as CSSProperties}>
               <a className="hero-explore" href="#profile" onClick={openProfile}><span className="hero-explore-label"><ScrambleText>Explore a player profile</ScrambleText><span className="hero-explore-track" aria-hidden="true" /></span><span className="hero-explore-orbit" aria-hidden="true"><Arrow down /></span></a>
             </div>
-            <a className="hero-mobile-link" href="#mobile-app"><svg viewBox="0 0 16 22" fill="none" aria-hidden="true"><rect x="2" y="1" width="12" height="20" rx="3" stroke="currentColor" strokeWidth="1.3"/><path d="M6 4h4M6 18h4" stroke="currentColor" strokeLinecap="round"/></svg><ScrambleText>Explore the PoseTek mobile app</ScrambleText> <span aria-hidden="true">↗</span></a>
+            <a className="hero-mobile-link" href="/app"><svg viewBox="0 0 16 22" fill="none" aria-hidden="true"><rect x="2" y="1" width="12" height="20" rx="3" stroke="currentColor" strokeWidth="1.3"/><path d="M6 4h4M6 18h4" stroke="currentColor" strokeLinecap="round"/></svg><ScrambleText>Explore the PoseTek mobile app</ScrambleText> <span aria-hidden="true">↗</span></a>
             </div>
           </div>
           <RevealFrame className="hero-art">
@@ -135,10 +135,10 @@ export default function HomePage() {
             </ShowcaseChapter>
           </ShowcasePair>
           <ShowcasePair>
-            <ShowcaseChapter id="ai-coach" aliases={["retest"]} titleId="retest-title" number="04" label="Retest with AI Coach" title={<>Train. Retest. <em>See what changes.</em></>} description="Alex ran the same dribbling course in 6.62 seconds on the first test and 6.18 on the latest. Ask the sample AI Coach what changed across all four tests." artwork="players-coach" kind="coach" caption="Sample athlete · Previous and latest results · Your next training focus" footer={<a href="#mobile-app">Explore the mobile app ↓</a>}>
+            <ShowcaseChapter id="ai-coach" aliases={["retest"]} titleId="retest-title" number="04" label="Retest with AI Coach" title={<>Train. Retest. <em>See what changes.</em></>} description="Alex ran the same dribbling course in 6.62 seconds on the first test and 6.18 on the latest. Ask the sample AI Coach what changed across all four tests." artwork="players-coach" kind="coach" caption="Sample athlete · Previous and latest results · Your next training focus" footer={<a href="/app">Explore the mobile app ↗</a>}>
               <LazyHomepageDemo load={loadCoach} demoProps={{ onOpenWorkout: openWorkout }} forceLoad kind="coach" label="AI Coach sample conversation" />
             </ShowcaseChapter>
-            <ShowcaseChapter id="mobile-app" titleId="closing-title" number="05" label="The PoseTek mobile app" title={<>Your next session. <em>In your pocket.</em></>} description="Sign in to see your own Stats. If you’ve already tested, your linked results are waiting. If your first assessment is coming up, your results will appear afterward." artwork="players-mobile" kind="mobile" caption="Interactive preview · No workout is recorded" footer={<a href="/bookPerformanceTest.html">Establish your baseline ↗</a>}>
+            <ShowcaseChapter id="mobile-app" titleId="closing-title" number="05" label="The PoseTek mobile app" title={<>Your next session. <em>In your pocket.</em></>} description="Sign in to see your own Stats. If you’ve already tested, your linked results are waiting. If your first assessment is coming up, your results will appear afterward." artwork="players-mobile" kind="mobile" caption="Interactive preview · No workout is recorded" footer={<a href="/app">Explore the full app ↗</a>}>
               <div className="mobile-showcase"><MobileAppPreview /></div>
             </ShowcaseChapter>
           </ShowcasePair>
