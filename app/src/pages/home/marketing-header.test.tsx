@@ -29,7 +29,7 @@ describe("marketing navigation", () => {
       expect(nav).toMatch(new RegExp(`href="${activeHref}"[^>]* aria-current="page"`));
     }
 
-    expect(Array.from(html.matchAll(/href="([^"]+)"/g), match => match[1])).toEqual([
+    expect(Array.from(html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g), match => match[1])).toEqual([
       "/", ...destinations.map(([href]) => href), "/signin",
       "/", ...destinations.map(([href]) => href), "/signin",
     ]);
