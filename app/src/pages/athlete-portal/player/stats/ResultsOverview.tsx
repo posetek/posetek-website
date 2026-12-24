@@ -25,7 +25,6 @@ type Reading = {
   label: string;
   date: string;
   note?: string;
-  video?: boolean;
   value: ReactNode;
   open: () => void;
 };
@@ -37,10 +36,6 @@ function Group({ title, readings }: { title: string; readings: Reading[] }) {
     <header><h2>{title}</h2>{date && <small>{date}</small>}</header>
     {readings.map(row => <button type="button" key={row.id} onClick={row.open}>
       <span className="result-name">{row.label}
-        {row.video && <svg role="img" aria-label="Video available" width="15" height="15" viewBox="0 0 16 16" fill="currentColor">
-          <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1.3" />
-          <path d="M6.5 4.8v6.4l5-3.2z" />
-        </svg>}
         {(!date || row.note) && <small>{[row.note, !date && row.date].filter(Boolean).join(' · ')}</small>}
       </span>
       <span className="result-number">{row.value}</span>
@@ -71,7 +66,7 @@ export function SessionReadings({ session }: { session: TechniqueRow[] }) {
       <small>{score.label}</small>
       <Score {...score} />
       {score.count < session.length && <small>From {score.count} of {session.length}</small>}
-    </div>)}</div> : <p className="stats-caption">These attempts don’t have comparable measurements. View them individually below.</p>}
+    </div>)}</div> : <p className="stats-caption">These attempts don’t have comparable measurements. Choose an attempt to see its results.</p>}
   </section>;
 }
 
@@ -102,7 +97,6 @@ export default function ResultsOverview({ rows, report, timeZone, onAttempt, onT
       id: row.id, label: set?.title ?? titles[row.drill], date: reportDate(row.recordedAt, timeZone),
       note: [metric, attempts && count].filter(Boolean).join(' · '),
       value: score ? <Score {...score} /> : 'View attempts',
-      video: !set && !!attempt.video,
       open: () => onAttempt(attempt),
     };
   }

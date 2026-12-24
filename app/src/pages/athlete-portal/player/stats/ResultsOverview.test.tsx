@@ -33,7 +33,7 @@ it('chooses the newest session independently per drill, with separate mastery ex
   expect(sessionFor([...rows, { ...passes[0], player: 'd1' }], base)).toEqual(passes);
 });
 
-it('opens the latest filmed attempt in the displayed session without borrowing footage from another session', () => {
+it('prefers the latest wireframe, then a recording, within the displayed session', () => {
   const video = { path: 'video.mp4', generation: '1', mime: 'video/mp4' };
   const filmed = { ...passes[1], video };
   const earlier = { ...passes[0], video };
@@ -44,7 +44,12 @@ it('opens the latest filmed attempt in the displayed session without borrowing f
   expect(openingAttempt(sessionFor([other, row, { ...shot, video }], row), row)).toBe(row);
   expect(openingAttempt([{ ...set, video }, set], set)).toBe(set);
   const overview = renderToStaticMarkup(<ResultsOverview rows={[...rows, shot, set]} onAttempt={vi.fn()} onTest={vi.fn()} />);
-  expect(overview.match(/Video available/g)).toHaveLength(1);
+  const replay = { path: 'replay.v1.json', generation: '1', sha256: 'a'.repeat(64) };
+  const tracked = { ...passes[0], replay };
+  const newer = { ...passes[1], replay };
+  expect(openingAttempt([tracked, filmed, row], row)).toBe(tracked);
+  expect(openingAttempt([tracked, row, newer], row)).toBe(newer);
+  expect(openingAttempt([newer, { ...row, replay }], { ...row, replay }).id).toBe(row.id);
   expect(overview).not.toContain('video.mp4');
 });
 

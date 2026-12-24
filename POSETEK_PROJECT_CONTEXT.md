@@ -2,14 +2,16 @@
 
 This builds on [the reviewed Stats work in PR #261](https://github.com/posetek/posetek-website/pull/261).
 Keep the results tabs visible on Overview and on each drill. Opening Passing,
-Dribbling or Shooting shows the newest recorded attempt from the displayed
-session in Technique Lab. The selector, individual scores and video describe
-the same attempt. An explicit selection never borrows a recording. Session
-averages still include every eligible measurement, with or without video.
+Dribbling or Shooting shows the newest available wireframe from that session
+above both individual scores and session averages. It plays once, or starts
+paused for reduced motion. The player can scrub, rotate and step through frames
+in place. Selecting an attempt keeps its own scores and media together. Session
+averages include every eligible measurement.
 
-Only the open drill requests its authenticated recording. Keep the existing
-reviewed media checks, 3D replay, D1 comparison and direct review links.
-The signed-in player's Stats and Workouts headers link to the
+Keep authenticated media checks, D1 comparisons and direct review links. When
+both views exist, Camera is optional and only fetched when selected. Camera-only
+attempts use the inline video player. Score-only attempts retain their results.
+**Start Training** in the player's Stats and Workouts headers links to the
 [iPhone app](https://apps.apple.com/app/id6744976472) for training, including
 when no plan is ready. The link contains no account or results data. Sign in
 with the same account and open Workouts. Direct native training launch stays

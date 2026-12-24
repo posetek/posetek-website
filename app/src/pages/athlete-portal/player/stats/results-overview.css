@@ -23,7 +23,6 @@
   .results-group button:is(:hover, :focus-visible)::after { border-color: var(--v4-accent); }
   .results-group button:is(:hover, :focus-visible) .result-name { color: var(--v4-accent); }
   .result-name { min-width: 0; }
-  .result-name svg { display: inline-block; margin-left: 6px; vertical-align: -2px; color: var(--v4-secondary); }
   .result-name small { display: block; margin-top: 2px; font-weight: 450; }
   .result-number { text-align: right; margin-left: auto; flex: none; color: var(--v4-secondary); font-size: 13px; }
   .result-number strong, .session-readings strong {

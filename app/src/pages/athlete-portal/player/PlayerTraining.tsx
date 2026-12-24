@@ -396,7 +396,7 @@ export default function PlayerTraining({ ctx, statsProfile, personal, request, o
     </>;
     else content = <>{banners}<PlanInvitationCard onCreate={openPlan} />{actions}{links}</>;
     return <section className="wk-root">
-      <PlayerHeader title="Workouts">{ctx.access === 'athlete' && ctx.playerId && <TrainingAppLink compact />}</PlayerHeader>
+      <PlayerHeader title="Workouts">{ctx.access === 'athlete' && ctx.playerId && <TrainingAppLink />}</PlayerHeader>
       {notices}{content}{sheet}
     </section>;
   }
