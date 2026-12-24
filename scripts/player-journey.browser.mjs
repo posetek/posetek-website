@@ -86,17 +86,46 @@ export const cloud = {httpsCallable:name=>async input=>{
 }};
 export default {auth:Object.assign(()=>auth,{Auth:{Persistence:{LOCAL:'local',SESSION:'session'}}}),firestore:{FieldValue:{serverTimestamp:()=>0}}};`;
 
+// Only the middle pass in the latest session has video and a 3D replay.
+const stations = `
+window.fixtureClips = [];
+export const stationSource = player => ({
+  watchResults(show) {
+    const attempt = (drill, number, scores) => ({
+      player, drill, number, id: drill + number, event: 'synthetic', recordedAt: 1793472000000 + number,
+      video: { generation: '1', mime: 'video/mp4' }, replay: null, hit: null, ...scores,
+    });
+    show([
+      attempt('passing', 3, { accuracy: 80, video: null }),
+      attempt('passing', 2, { accuracy: 90, interval: .86, speed: 12.1, replay: { generation: '1' } }),
+      attempt('passing', 1, { accuracy: 70, video: null }),
+      attempt('dribbling', 1, { courseTime: 6.1, dribbleStart: 'fed' }),
+      attempt('shooting', 1, { speed: 19.5, isGoal: true }),
+      attempt('mastery', 1, { mastery: { code: 'BM-001', title: 'Toe Taps', count: 64, unit: 'touches', seconds: 30, rate: 64 / 30 } }),
+    ]);
+    return () => {};
+  },
+  async camera(row) {
+    window.fixtureClips.push(row.id);
+    if (row.drill === 'dribbling' && window.fixtureClips.filter(id => id === row.id).length === 1)
+      throw new Error('Temporary recording failure');
+    return (await fetch('/src/pages/admin/fixtures/jump-review-synthetic.mp4')).blob();
+  },
+});
+export async function loadAttempt() {
+  const pose = [0, .05].map(t => ({ t, segment: 0, joints: Array(17).fill([0, 0, 1]) }));
+  const track = { times: [0, .05], audit: 0, pose, ball: [] };
+  return { peers: [], rep: { title: 'Solo replay', track, metrics: {} } };
+}`;
+
 async function install(context) {
   await context.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.origin !== origin) return route.abort();
     if (url.pathname === '/src/lib/firebase.ts') return route.fulfill({ contentType: 'text/javascript', body: firebase });
-    // This synthetic account has no station attempts or plans. These two readers
-    // use modular Firebase, outside the compat fixture above.
+    // These two readers use modular Firebase, outside the compat fixture above.
     if (url.pathname === '/src/pages/athlete-portal/player/stats/station-source.ts') {
-      return route.fulfill({ contentType: 'text/javascript', body: `
-        export const stationSource = () => ({ watchResults(show) { show([]); return () => {}; } });
-        export function loadAttempt() { throw new Error('No attempts in this fixture'); }` });
+      return route.fulfill({ contentType: 'text/javascript', body: stations });
     }
     if (url.pathname === '/src/pages/athlete-portal/player/stats/training-ready.ts') {
       return route.fulfill({ contentType: 'text/javascript', body: 'export function watchTraining(_id, show) { show(null); return () => {}; }' });
@@ -106,6 +135,64 @@ async function install(context) {
     if (url.pathname === '/__plan-outcome.html') return route.fulfill({ contentType: 'text/html', body: planOutcome });
     return route.continue();
   });
+}
+
+async function checkTechniqueRecordings(page, touch) {
+  const lab = page.getByRole('region', { name: 'Technique Lab' });
+  const tabs = page.getByRole('group', { name: 'Results', exact: true });
+  const press = button => touch ? button.tap() : button.click();
+  const h264 = await page.evaluate(() => document.createElement('video').canPlayType('video/mp4; codecs="avc1.64001e"'));
+  const requests = [];
+  await lab.waitFor();
+  assert.deepEqual(await tabs.getByRole('button').allTextContents(), ['Overview', 'Technique Lab', 'Ball Mastery', 'Athletic']);
+  await press(tabs.getByRole('button', { name: 'Ball Mastery' }));
+  await page.getByRole('heading', { name: 'Toe Taps' }).waitFor();
+  await press(tabs.getByRole('button', { name: 'Overview' }));
+  for (const [drill, label, id] of [
+    ['Passing', 'Pass', 'passing2'], ['Dribbling', 'Run', 'dribbling1'], ['Shooting', 'Shot', 'shooting1'],
+  ]) {
+    await tabs.getByRole('button', { name: 'Overview', pressed: true }).waitFor();
+    assert.deepEqual(await page.evaluate(() => window.fixtureClips), requests, 'Overview must not fetch recordings');
+    await press(lab.getByRole('button', { name: new RegExp(drill) }));
+    await tabs.getByRole('button', { name: 'Technique Lab', pressed: true }).waitFor();
+    if (drill === 'Dribbling') {
+      await press(page.getByRole('button', { name: /retry|try again/i }));
+      requests.push(id);
+    }
+    const video = page.locator(`video[controls][playsinline][aria-label="${label} recording"][src^="blob:"]`);
+    if (h264) {
+      await video.waitFor();
+      assert.equal(await video.evaluate(async clip => {
+        clip.muted = true;
+        await clip.play();
+        clip.pause();
+        return clip.videoWidth;
+      }), 480);
+    } else {
+      // A build without H.264 must still show the scores and allow a retry.
+      await page.getByRole('button', { name: /Recording unavailable/ }).waitFor();
+      await page.locator('.reviewed-attempt .reviewed-readings').waitFor();
+    }
+    assert.equal(await page.getByRole('dialog').count(), 0);
+    requests.push(id);
+    assert.deepEqual(await page.evaluate(() => window.fixtureClips), requests);
+    if (drill === 'Passing') {
+      assert.equal(await page.getByLabel('Choose a pass').inputValue(), id);
+      if (h264) {
+        await press(page.getByRole('button', { name: 'Solo replay' }));
+        const dialog = page.getByRole('dialog');
+        await press(dialog.getByRole('button', { name: 'Camera' }));
+        await dialog.getByRole('button', { name: '3D replay' }).waitFor();
+        await press(dialog.getByRole('button', { name: 'Done' }));
+      }
+      await page.getByLabel('Choose a pass').selectOption('passing1');
+      await video.waitFor({ state: 'detached' });
+      await page.getByText(/No recording available/).waitFor();
+    }
+    await press(page.getByRole('button', { name: 'Overview', exact: true }));
+    await lab.waitFor();
+    assert.equal(await video.count(), 0);
+  }
 }
 
 async function checkFocusBoundary(browser, options) {
@@ -197,6 +284,8 @@ try {
       if (options.hasTouch) await work.tap();
       else { await work.focus(); await page.keyboard.press('Enter'); }
       await page.getByRole('heading', { name: 'Workouts', exact: true }).waitFor();
+      const trainingLink = page.getByRole('link', { name: /Get the app to train/ });
+      assert.equal(await trainingLink.getAttribute('href'), 'https://apps.apple.com/app/id6744976472');
       await page.waitForFunction(() => window.fixtureCalls.filter(call => call.name === 'recordPlayerJourney').flatMap(call => call.input.events)
         .some(event => event.kind === 'page_view' && event.page === 'workouts'), undefined, { timeout: 25000 }).catch(async error => {
         const evidence = await page.evaluate(() => ({ calls: window.fixtureCalls, focused: document.hasFocus(), visibility: document.visibilityState }));
@@ -234,6 +323,9 @@ try {
       await page.getByRole('region', { name: 'Athletic Performance' })
         .getByRole('button', { name: /Sprint.*2\.07/ }).waitFor();
       await page.locator('.stats-name').filter({ hasText: 'Synthetic Athlete' }).waitFor();
+      assert.equal(await trainingLink.getAttribute('href'), 'https://apps.apple.com/app/id6744976472');
+      assert.equal(await trainingLink.getAttribute('rel'), 'noopener noreferrer');
+      await checkTechniqueRecordings(page, options.hasTouch);
 
       const preview = await context.newPage();
       await preview.goto(`${origin}/athlete?preview=1&view=stats`);

@@ -23,6 +23,7 @@ export default function PassReplay({ rep, track, summary, metrics, progress, mov
   const drill = track.shooting ? 'shooting' : rep.lap || track.run ? 'dribbling' : 'passing';
   const goalFrame = rep.shot ? track.times.indexOf(rep.shot.line) : -1;
   const video = useRef<HTMLVideoElement>(null);
+  const [unsynced, setUnsynced] = useState(false);
   const [ready, setReady] = useState<string>(), [watching, setWatching] = useState(false);
   const cameraOn = watching && !!movie && ready === movie;
   const loadingCamera = watching && movie !== null && !cameraOn;
@@ -106,10 +107,11 @@ export default function PassReplay({ rep, track, summary, metrics, progress, mov
   const detail = <div className="pass-detail">
     <div className="pass-replay">
       <div className="stats-stage">
-        {movie && <video ref={video} hidden={!cameraOn} src={movie} muted playsInline preload="metadata" aria-label={track.shooting ? 'Shot recording' : drill === 'dribbling' ? 'Run recording' : 'Pass recording'}
+        {watching && movie && !unsynced && <video ref={video} hidden={!cameraOn} src={movie} muted playsInline preload="metadata" aria-label={track.shooting ? 'Shot recording' : drill === 'dribbling' ? 'Run recording' : 'Pass recording'}
           onLoadedMetadata={({ currentTarget: clip }) => {
             if (clip.videoWidth > 0 && Number.isFinite(clip.duration) && clip.duration + 1/60 >= track.times[last]) setReady(movie);
-            else cameraFailed?.();
+            // The native player can still play a clip that doesn't cover the full 3D timeline.
+            else setUnsynced(true);
           }} onError={cameraFailed} />}
         <canvas aria-hidden={cameraOn} style={cameraOn ? { visibility: 'hidden' } : undefined} ref={canvas} tabIndex={0} role="img" aria-label={`3D ${drill} replay. Drag or use arrow keys to rotate.`}
           onPointerDown={e => e.currentTarget.setPointerCapture(e.pointerId)}
@@ -128,8 +130,9 @@ export default function PassReplay({ rep, track, summary, metrics, progress, mov
         <button type="button" aria-label="Previous frame" disabled={frame === 0} onClick={() => jump(frame - 1)}>
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><path d="M2 2h3v14H2zM16 2v14L5 9z" /></svg>
         </button>
-        {requestCamera ? <button type="button" className="camera-mode" disabled={loadingCamera} onClick={() => {
+        {unsynced ? <span role="status">Camera sync unavailable</span> : requestCamera ? <button type="button" className="camera-mode" disabled={loadingCamera} onClick={() => {
           setPlaying(false);
+          setReady(undefined);
           if (!movie) requestCamera();
           setWatching(!cameraOn);
         }}>

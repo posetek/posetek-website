@@ -4,7 +4,7 @@ import { useCloseOnHistoryNavigation } from '../PlayerShell';
 import { loadAttempt, stationSource, type Peer, type StationSource } from './station-source';
 import type { TechniqueRow } from './reviewed-technique';
 import type { ReportMetric, ReportState } from '../report';
-import { drills, titles, sessionFor } from './session-results';
+import { drills, openingAttempt, titles, sessionFor } from './session-results';
 import ResultsOverview, { SessionReadings, type ResultsStatus } from './ResultsOverview';
 import { linkedReview } from './review-link';
 import { liveCount, liveSpeed, value, splits, type PassSampleData } from './pass-scene';
@@ -144,7 +144,7 @@ export default function StationStats({ playerId, children, active, report, selec
     selectStation(choice);
   }
   const navigation = <div className="results-tabs" role="group" aria-label="Results">
-    <button type="button" ref={overviewButton} onClick={() => selectStation('overview')}>Overview</button>
+    <button type="button" ref={overviewButton} aria-pressed={station === 'overview'} onClick={() => selectStation('overview')}>Overview</button>
     {technique.length > 0 && <button type="button" aria-pressed={station === 'technique'} onClick={() => selectStation('technique')}>Technique Lab</button>}
     {mastery.length > 0 && <button type="button" aria-pressed={station === 'mastery'} onClick={() => selectStation('mastery')}>Ball Mastery</button>}
     <button type="button" aria-label="Athletic Performance" aria-pressed={station === 'athletic'} onClick={() => selectStation('athletic')}>Athletic</button>
@@ -152,9 +152,10 @@ export default function StationStats({ playerId, children, active, report, selec
   const status = failed ? <div className="stats-caption" role="status">Couldn’t load reviewed results.{' '}
     <button type="button" className="stats-text-button" onClick={() => { setFailed(false); setRetry(n => n + 1); }}>Retry</button>
   </div> : (!loaded || waitingForNotes) && <p className="stats-loading" role="status">Loading reviewed results…</p>;
-  if (station === 'overview' && waitingForNotes) return status;
+  if (station === 'overview' && waitingForNotes) return <>{navigation}{status}</>;
   if (station === 'athletic') return <>{navigation}{status}{children}</>;
   if (station === 'overview' || !loaded) return <>
+    {navigation}
     {status}
     <ResultsOverview stationsReady={!!loaded} stationsFailed={failed} onStatus={onStatus}
       onBenchmarks={showBenchmarks ? () => openFromOverview('athletic') : undefined}
@@ -170,9 +171,11 @@ export default function StationStats({ playerId, children, active, report, selec
   </>;
 
   const sets = station === 'mastery' ? mastery : technique;
-  const row = sets.find(item => item.id === selection) ?? sets.find(item => item.mastery ? item.mastery.code === code : item.drill === drill) ?? sets[0];
-  const choices = sets.filter(item => item.drill === row.drill && item.mastery?.code === row.mastery?.code);
-  const session = sessionFor(choices, row);
+  const selected = sets.find(item => item.id === selection);
+  const latest = selected ?? sets.find(item => item.mastery ? item.mastery.code === code : item.drill === drill) ?? sets[0];
+  const choices = sets.filter(item => item.drill === latest.drill && item.mastery?.code === latest.mastery?.code);
+  const session = sessionFor(choices, latest);
+  const row = selected ?? openingAttempt(session, latest);
   const graded = session.filter(item => item.hit !== null);
   const gateCount = graded.length ? `${graded.filter(item => item.hit).length} of ${graded.length} graded` : undefined;
   const date = <span className="stats-caption">Tested {reportDate(row.recordedAt, timeZone)}</span>;
@@ -252,22 +255,36 @@ function Attempt({ source, row, gateCount, open, setOpen }: {
   const track = rep?.track;
   const loading = row.replay && rep === undefined;
   const cameraOnly = !!row.video && !track && !loading;
+  // A drill opens inline. A direct review link starts in the existing dialog,
+  // where a tracked attempt only needs footage when Camera is selected.
+  const [inlineCamera] = useState(!open && !row.mastery && !!row.video);
+  const recording = useRef<HTMLVideoElement>(null);
   const [movie, setMovie] = useState<string | null>();
   const [cameraRequest, setCameraRequest] = useState(0);
-  // Camera-only links need the clip immediately. With a track, wait for Camera.
-  const loadCamera = cameraRequest > 0 || (open && cameraOnly);
+  const loadCamera = inlineCamera || cameraRequest > 0 || (open && cameraOnly);
   useEffect(() => {
     if (!loadCamera) return;
     let current = true, url: string | undefined;
-    source.camera(row).then(clip => {
+    // Skip a discarded mount before starting a potentially large download.
+    queueMicrotask(async () => {
       if (!current) return;
-      url = URL.createObjectURL(clip);
-      setMovie(url);
-    }).catch(() => { if (current) setMovie(null); });
-    return () => { current = false; if (url) URL.revokeObjectURL(url); };
+      try {
+        const clip = await source.camera(row);
+        if (!current) return;
+        url = URL.createObjectURL(clip);
+        setMovie(url);
+      } catch { if (current) setMovie(null); }
+    });
+    const pauseHidden = () => { if (document.hidden) recording.current?.pause(); };
+    document.addEventListener('visibilitychange', pauseHidden);
+    return () => {
+      current = false;
+      document.removeEventListener('visibilitychange', pauseHidden);
+      if (url) URL.revokeObjectURL(url);
+    };
   }, [source, row, cameraRequest, loadCamera]);
   const requestCamera = () => {
-    if (cameraRequest && movie !== null) return;
+    if (loadCamera && movie !== null) return;
     setMovie(undefined);
     setCameraRequest(n => n + 1);
   };
@@ -275,6 +292,11 @@ function Attempt({ source, row, gateCount, open, setOpen }: {
 
   const run = row.drill === 'dribbling';
   const kind = attempts[row.drill];
+  // A tiny start offset lets iPhone Safari paint the first frame before Play.
+  const clip = movie ? <video ref={recording} aria-label={kind[0].toUpperCase() + kind.slice(1) + ' recording'}
+    controls playsInline preload="metadata" src={movie + '#t=0.001'} onError={cameraFailed} /> :
+    movie === null ? <button type="button" className="stats-text-button" onClick={requestCamera}>Recording unavailable · Retry</button>
+      : <p className="stats-loading" role="status"><span className="stats-spinner" aria-hidden="true" />Loading recording…</p>;
   const Details = row.drill === 'shooting' ? ShotDetails : run ? RunDetails : PassDetails;
   const title = (row.mastery?.title ?? titles[row.drill]) + ' · ' + attemptLabel(row);
   const close = () => setOpen(false);
@@ -296,13 +318,13 @@ function Attempt({ source, row, gateCount, open, setOpen }: {
     </div>
     {filter}
   </>;
-  return <>
+  const overview =
     <div className="pass-overview">
       {row.mastery ? <MasteryReadings set={row.mastery} /> : <Comparison row={row} rep={rep} d1={reference} showFocus />}
       <div>
         {loading && <p className="stats-caption" role="status">Loading replay…</p>}
-        {(track || cameraOnly) && <button type="button" className="primary-cta" aria-haspopup="dialog"
-          onClick={event => { event.currentTarget.focus(); if (cameraOnly) requestCamera(); setOpen(true); }}>
+        {(track || (cameraOnly && !inlineCamera)) && <button type="button" className="primary-cta" aria-haspopup="dialog"
+          onClick={event => { recording.current?.pause(); event.currentTarget.focus(); if (cameraOnly) requestCamera(); setOpen(true); }}>
           <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
             <circle cx="10" cy="10" r="10" fill="currentColor" /><path d="M8 5.5v9l7-4.5z" fill="var(--v4-accent)" />
           </svg>
@@ -310,10 +332,15 @@ function Attempt({ source, row, gateCount, open, setOpen }: {
         </button>}
         {rep === null &&
           <button type="button" className="stats-text-button" onClick={() => { setRep(undefined); setRetry(n => n + 1); }}>Some media is unavailable · Retry</button>}
-        {!row.mastery && !row.replay && !row.video && <p className="stats-caption">No recording available for this {kind}.</p>}
+        {!row.mastery && !row.video && <p className="stats-caption">No recording available for this {kind}.</p>}
       </div>
       {!row.mastery && metrics(reference)}
-    </div>
+    </div>;
+  return <>
+    {inlineCamera ? <div className="recorded-attempt">
+      <div className="attempt-video">{clip}</div>
+      {overview}
+    </div> : overview}
     {open && (track || cameraOnly) && <ReplayDialog title={title} onClose={close}>
       {rep && track ? <PassReplay rep={rep} track={track} movie={movie} header={header} ghostState={ghostState}
         requestCamera={row.video ? requestCamera : undefined} cameraFailed={cameraFailed}
@@ -325,9 +352,7 @@ function Attempt({ source, row, gateCount, open, setOpen }: {
           </div>
           {rep.lap && <RunSplits lap={rep.lap} time={time} jump={jump} />}
         </> : undefined} /> :
-        <>{header()}{movie ? <video aria-label={kind[0].toUpperCase() + kind.slice(1) + ' recording'} controls playsInline src={movie} onError={cameraFailed} />
-          : movie === null ? <button type="button" className="stats-text-button" onClick={requestCamera}>Recording unavailable · Retry</button>
-          : <p role="status">Loading recording…</p>}</>}
+        <>{header()}{clip}</>}
     </ReplayDialog>}
     {peers.length > 0 && <details className="pass-metrics">
       <summary>Peer medians</summary>

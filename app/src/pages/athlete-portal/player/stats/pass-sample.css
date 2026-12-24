@@ -79,7 +79,10 @@
 .pt-player .pass-sample {
   .pass-title { align-items: center; }
   .pass-title h2 { color: white; margin-bottom: 4px; }
-  .pass-title select { width: auto; max-width: 58%; }
+  .pass-title select {
+    width: auto; max-width: 58%; appearance: none; padding-right: 34px;
+    background: var(--v4-background) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%237cff18' stroke-width='2'%3E%3Cpath d='m3 6 5 5 5-5'/%3E%3C/svg%3E") right 10px center / 16px no-repeat;
+  }
   video { width: 100%; max-height: 65vh; background: #000; }
   .stats-stage video { position: absolute; inset: 0; height: 100%; object-fit: contain; }
   .pass-steps { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--v4-accent); font-size: 13px; font-variant-numeric: tabular-nums; }
@@ -128,6 +131,14 @@
 
 .pt-player .reviewed-attempt {
   display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px;
+  .recorded-attempt { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .attempt-video { display: grid; place-items: center; border-radius: 16px; overflow: hidden; background: var(--v4-background); }
+  .attempt-video video { display: block; object-fit: contain; max-height: clamp(180px, 38svh, 360px); }
+  @media (max-height: 680px) {
+    .attempt-video video { max-height: max(150px, 30svh); }
+  }
+  .attempt-video :is(.stats-loading, .stats-text-button) { justify-self: center; text-align: center; padding: 24px 12px; }
+  .attempt-video video:focus-visible { outline: 2px solid var(--v4-accent); outline-offset: -3px; }
   .pass-title > h2 { margin: 0; }
   .pass-title > span { text-align: right; }
   .pass-overview { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-items: center; }
@@ -144,9 +155,11 @@
   .attempt-breakdown summary { color: var(--v4-secondary); font-size: 14px; }
   .attempt-breakdown details > small { font-size: 13px; }
   @container (min-width: 780px) {
-    .pass-overview:has(.primary-cta) { grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); column-gap: 40px; }
+    .recorded-attempt { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; gap: 24px; }
+    .attempt-video video { max-height: min(44svh, 420px); }
+    & > .pass-overview:has(.primary-cta) { grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); column-gap: 40px; }
     .pass-overview > .pass-metrics { grid-column: 1 / -1; }
-    .pass-overview .attempt-breakdown { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); column-gap: 40px; align-items: start; }
+    & > .pass-overview .attempt-breakdown { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); column-gap: 40px; align-items: start; }
     .pass-overview .attempt-breakdown > :first-child { grid-row: 1 / span 2; }
   }
   .reviewed-replay {

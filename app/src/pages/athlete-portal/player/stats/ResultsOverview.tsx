@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { resultText, valueText, type ReportMetric, type ReportState } from '../report';
 import type { TechniqueRow } from './reviewed-technique';
-import { drills, latestSessions, sessionScores, titles } from './session-results';
+import { drills, latestSessions, openingAttempt, sessionScores, titles } from './session-results';
 import { reportDate } from './stats-format';
 import './results-overview.css';
 
@@ -25,6 +25,7 @@ type Reading = {
   label: string;
   date: string;
   note?: string;
+  video?: boolean;
   value: ReactNode;
   open: () => void;
 };
@@ -36,6 +37,10 @@ function Group({ title, readings }: { title: string; readings: Reading[] }) {
     <header><h2>{title}</h2>{date && <small>{date}</small>}</header>
     {readings.map(row => <button type="button" key={row.id} onClick={row.open}>
       <span className="result-name">{row.label}
+        {row.video && <svg role="img" aria-label="Video available" width="15" height="15" viewBox="0 0 16 16" fill="currentColor">
+          <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1.3" />
+          <path d="M6.5 4.8v6.4l5-3.2z" />
+        </svg>}
         {(!date || row.note) && <small>{[row.note, !date && row.date].filter(Boolean).join(' · ')}</small>}
       </span>
       <span className="result-number">{row.value}</span>
@@ -85,6 +90,7 @@ export default function ResultsOverview({ rows, report, timeZone, onAttempt, onT
   }, [hasResults, stationsReady, stationsFailed, report?.loading, report?.error, onStatus]);
   function drillRow({ row, session }: typeof sessions[number]): Reading {
     const set = row.mastery;
+    const attempt = openingAttempt(session, row);
     const scores = sessionScores(session);
     const score = set ? { number: String(set.count), unit: set.unit, label: set.seconds + ' s set', count: 1, average: false }
       : row.drill === 'passing' ? scores.find(s => s.label === 'Accuracy') ?? scores[0] : scores[0];
@@ -96,7 +102,8 @@ export default function ResultsOverview({ rows, report, timeZone, onAttempt, onT
       id: row.id, label: set?.title ?? titles[row.drill], date: reportDate(row.recordedAt, timeZone),
       note: [metric, attempts && count].filter(Boolean).join(' · '),
       value: score ? <Score {...score} /> : 'View attempts',
-      open: () => onAttempt(row),
+      video: !set && !!attempt.video,
+      open: () => onAttempt(attempt),
     };
   }
   return <>

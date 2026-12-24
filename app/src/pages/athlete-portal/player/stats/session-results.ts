@@ -9,6 +9,13 @@ export function sessionFor(rows: TechniqueRow[], selected: TechniqueRow) {
   return rows.filter(r => r.player === selected.player && r.event === selected.event && drillCode(r) === drillCode(selected));
 }
 
+// Overview represents a session. Prefer its latest recorded attempt, keeping
+// the selector and individual scores on that same attempt.
+export function openingAttempt(session: TechniqueRow[], latest: TechniqueRow) {
+  if (latest.mastery || latest.video) return latest;
+  return session.filter(r => r.video).sort((a, b) => b.recordedAt - a.recordedAt || b.number - a.number)[0] ?? latest;
+}
+
 export function latestSessions(rows: TechniqueRow[]) {
   const newest = new Map<string, TechniqueRow>();
   for (const row of rows) {

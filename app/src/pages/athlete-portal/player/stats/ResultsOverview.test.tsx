@@ -4,7 +4,7 @@ import { DEMO_REPORT, parseReportResponse } from '../report';
 import StatsReport from './StatsReport';
 import { publishedSummary } from './coach-summary';
 import { techniqueRow, type TechniqueRow } from './reviewed-technique';
-import { latestSessions, sessionFor, sessionScores } from './session-results';
+import { latestSessions, openingAttempt, sessionFor, sessionScores } from './session-results';
 import ResultsOverview, { SessionReadings } from './ResultsOverview';
 
 vi.mock('../../../../lib/firebase', () => ({ auth: {}, cloud: {} }));
@@ -31,6 +31,21 @@ it('chooses the newest session independently per drill, with separate mastery ex
   expect(latestSessions(rows).map(s => [s.row.id, s.session.length]))
     .toEqual([['shot', 1], ['pass3', 3], ['set', 1], ['two', 1]]);
   expect(sessionFor([...rows, { ...passes[0], player: 'd1' }], base)).toEqual(passes);
+});
+
+it('opens the latest filmed attempt in the displayed session without borrowing footage from another session', () => {
+  const video = { path: 'video.mp4', generation: '1', mime: 'video/mp4' };
+  const filmed = { ...passes[1], video };
+  const earlier = { ...passes[0], video };
+  const other = { ...passes[2], event: 'prior', recordedAt: when - 1, video };
+  const rows = [earlier, other, filmed, passes[2]];
+  const [{ row, session }] = latestSessions(rows);
+  expect(openingAttempt(session, row)).toBe(filmed);
+  expect(openingAttempt(sessionFor([other, row, { ...shot, video }], row), row)).toBe(row);
+  expect(openingAttempt([{ ...set, video }, set], set)).toBe(set);
+  const overview = renderToStaticMarkup(<ResultsOverview rows={[...rows, shot, set]} onAttempt={vi.fn()} onTest={vi.fn()} />);
+  expect(overview.match(/Video available/g)).toHaveLength(1);
+  expect(overview).not.toContain('video.mp4');
 });
 
 it('rounds after averaging each measurement and counts zeroes without imputing missing scores', () => {

@@ -1,3 +1,24 @@
+## Player results on phones and computers — source change, December 24, 2026
+
+This builds on [the reviewed Stats work in PR #261](https://github.com/posetek/posetek-website/pull/261).
+Keep the results tabs visible on Overview and on each drill. Opening Passing,
+Dribbling or Shooting shows the newest recorded attempt from the displayed
+session in Technique Lab. The selector, individual scores and video describe
+the same attempt. An explicit selection never borrows a recording. Session
+averages still include every eligible measurement, with or without video.
+
+Only the open drill requests its authenticated recording. Keep the existing
+reviewed media checks, 3D replay, D1 comparison and direct review links.
+The signed-in player's Stats and Workouts headers link to the
+[iPhone app](https://apps.apple.com/app/id6744976472) for training, including
+when no plan is ready. The link contains no account or results data. Sign in
+with the same account and open Workouts. Direct native training launch stays
+disabled pending device verification.
+
+Run `node --test scripts/player-journey.browser.mjs` for synthetic desktop and
+phone coverage. This work has no production receipt or change to the protected
+release, backend, rules or native app.
+
 ## MGA Camp baseline in Admin — December 19, 2026
 
 Production `6b26cd31839ae764050d0e8f` shows the December 13 G6 reference on approved MGA Camp profiles and in the focused Admin planner. The 30-yard sprint uses seconds and the best vertical jump uses inches. Preserve the separate read-only callable and keep these results out of automated plan inputs and native scores. Application runtime `b36eea16` extends `17a28e02` with the Admin changes from [PR #251](https://github.com/posetek/posetek-website/pull/251). Preserve the December 17 sign-in entry and its seven dependencies. The protected baseline contains 3,471 files and 49 local recovery mappings. [Production receipt](docs/releases/receipts/MGA_ADMIN_BASELINE_PRODUCTION.json)
