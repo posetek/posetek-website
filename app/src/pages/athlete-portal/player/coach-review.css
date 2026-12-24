@@ -1,0 +1,26 @@
+.pt-player.coach-review {
+  .player-main { max-width: 920px; padding-block: max(12px, env(safe-area-inset-top)) 48px; }
+  .review-header { margin-bottom: 20px; }
+  .review-context, .review-identity { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
+  .review-context { color: var(--v4-secondary); font-weight: 500; font-size: 13px; margin-bottom: 12px; }
+  .review-context a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--v4-accent); font-weight: 650; text-decoration: none; }
+  .review-context a:hover { text-decoration: underline; }
+  .review-context a span { font-size: 21px; }
+  .review-identity h1 { overflow-wrap: anywhere; margin: 4px 0; }
+  .review-identity [role="group"] { display: flex; border: 1px solid var(--v4-border); border-radius: 28px; padding: 3px; background: var(--v4-navigation); }
+  .review-identity button { border: none; border-radius: 24px; background: transparent; font-weight: 600; min-width: 96px; flex: 1; }
+  .review-identity button[aria-pressed="true"] { background: var(--v4-accent); color: var(--v4-background); }
+  .review-training .training-grid, .review-training .workout-block { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .review-training .training-targets { display: flex; flex-wrap: wrap; }
+  .review-training .plan-weeks { display: flex; flex-wrap: wrap; gap: 6px; }
+  .review-training .week-ring { display: grid; }
+  .review-training .week-ring.active { border-color: var(--v4-accent); }
+  .review-training .workout-card, .review-training .workout-block { border-top: 1px solid var(--v4-border); padding-top: 12px; }
+  .review-training .workout-block { margin: 8px 0; }
+  .review-training .status-chip { display: inline-block; margin-right: 12px; }
+  @media (max-width: 560px) {
+    .review-identity { gap: 12px; }
+    .review-identity [role="group"] { width: 100%; }
+    .review-context { font-size: 12px; }
+  }
+}

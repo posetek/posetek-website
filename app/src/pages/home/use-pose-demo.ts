@@ -254,6 +254,15 @@ export function createPoseDemoController(
       });
       context.stroke();
     }
+    const ball = sequence.ball?.[index];
+    const center = ball && project([ball.x, ball.y]);
+    if (center && ball) {
+      context.beginPath();
+      context.arc(center.x, center.y, Math.max(3, ball.radius * state.viewport.scale), 0, Math.PI * 2);
+      context.strokeStyle = SHADOW_COLOR;
+      context.lineWidth = 2;
+      context.stroke();
+    }
     context.restore();
   }
 

@@ -131,7 +131,15 @@ export function recordingBounds(recording: FramedRecording, aspect: number): Rec
   if (recording.overlays) points.push([recording.overlays.takeoffX, recording.overlays.groundY], [recording.overlays.landingX, recording.overlays.groundY]);
   const valid = points.filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]));
   if (!valid.length) return { minX: 0, maxX: aspect, minY: 0, maxY: 1 };
-  return { minX: Math.min(...valid.map(p => p[0] * aspect)), maxX: Math.max(...valid.map(p => p[0] * aspect)), minY: Math.min(...valid.map(p => p[1])), maxY: Math.max(...valid.map(p => p[1])) };
+  // Long two-pose replays can exceed a browser's maximum function argument count.
+  const bounds = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
+  for (const [x, y] of valid) {
+    bounds.minX = Math.min(bounds.minX, x * aspect);
+    bounds.maxX = Math.max(bounds.maxX, x * aspect);
+    bounds.minY = Math.min(bounds.minY, y);
+    bounds.maxY = Math.max(bounds.maxY, y);
+  }
+  return bounds;
 }
 
 /** movement/framing.ts `fitRecording` (copied for the same reason): the viewport that shows `bounds` whole. */
@@ -152,7 +160,7 @@ export function framingRecording(sequence: PoseSequence, shadow?: PoseSequence |
     for (const line of source.centerLine ?? []) if (line) frames.push([[line.x, line.top], [line.x, line.bottom]]);
   }
   if (reference) frames.push([reference.point]);
-  return { frames, ball: sequence.ball, calibration: sequence.calibration, verticalJump: sequence.verticalJump, overlays: sequence.overlays };
+  return { frames, ball: shadow?.ball ? [...(sequence.ball ?? []), ...shadow.ball] : sequence.ball, calibration: sequence.calibration, verticalJump: sequence.verticalJump, overlays: sequence.overlays };
 }
 
 export interface PoseDemoData {

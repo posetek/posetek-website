@@ -1,3 +1,4 @@
+import { coachProfilePath } from "../../lib/coach-navigation";
 import { useMemo } from "react";
 import type { AthleteSummary } from "../coach-dashboard/lib/logic";
 import type { ExpandedPlayer, CoachTestScore } from "./lib/expanded";
@@ -6,8 +7,8 @@ import { coachPlanLabel, coachSessionRows, completedWorkoutsInPeriod, summaryDat
 import CoachMeasuredTests from './CoachMeasuredTests';
 import { coachFollowUp, coachTestingLabel } from './lib/coachFollowUp';
 
-export default function CoachPlayerOneScreen({ summary, performance, period, generatedAtMillis = Date.now(), onPrescribe, disabled = false }: {
-  summary: AthleteSummary; performance?: ExpandedPlayer["performance"]; testScores?: CoachTestScore[];
+export default function CoachPlayerOneScreen({ playerId, summary, performance, period, generatedAtMillis = Date.now(), onPrescribe, disabled = false }: {
+  playerId?: string; summary: AthleteSummary; performance?: ExpandedPlayer["performance"]; testScores?: CoachTestScore[];
   period?: { startDate?: string; endDate: string; timeZone: string }; generatedAtMillis?: number; onPrescribe: () => void; disabled?: boolean;
 }) {
   const plan = summary.plan, asOf = Number.isFinite(generatedAtMillis) ? generatedAtMillis : Date.now();
@@ -20,7 +21,9 @@ export default function CoachPlayerOneScreen({ summary, performance, period, gen
   const trainingKnown = performance?.activePlan && performance.sessionsDone !== null && performance.sessionsPlanned !== null;
   const completed = completedWorkoutsInPeriod(summary.logs || [], period, asOf);
   return <section className="coach-player-one-screen" aria-label="Player progress at a glance">
-    <header className="coach-player-glance-heading"><h2>{currentName}</h2><button className="primary-cta" type="button" onClick={onPrescribe} disabled={disabled}>Prescribe workouts</button></header>
+    <header className="coach-player-glance-heading"><h2>{currentName}</h2><div className="coach-profile-actions">
+      {playerId && <a className="quiet-button" href={coachProfilePath(playerId)}>View player profile</a>}
+      <button className="primary-cta" type="button" onClick={onPrescribe} disabled={disabled}>Prescribe workouts</button></div></header>
     <div className="coach-player-workout-total"><div><span>Completed workouts</span><strong>{completed === null ? 'Unavailable' : completed}</strong></div><p>Personal, assigned and extra sessions{period?.startDate && ` · ${period.startDate}–${period.endDate} · ${period.timeZone}`}.</p></div>
     <dl className="coach-snapshot-stats coach-player-summary" aria-label={`${currentName}: workout and testing follow-up`}>
       <div className={reasons?.length ? "coach-snapshot-need" : ""}><dt>Needs you</dt><dd className="coach-snapshot-value">{reasons === null ? "—" : reasons.length ? "Review" : "No flags"}</dd><dd>{reasons === null ? "Follow-up unavailable" : reasons.length ? <ul className="coach-needs-you">{reasons.map(reason => <li key={reason}>{reason}</li>)}</ul> : "No workout or testing flags"}</dd></div>

@@ -1,3 +1,8 @@
+/** This link selects a player. The signed-in portal verifies the current team assignment. */
+export function coachProfilePath(playerId: string) {
+  return "/athlete?" + new URLSearchParams({ player: playerId, workspace: "player", view: "stats", from: "coach" });
+}
+
 /** Compatibility routes converge on one workspace without dropping deep-link context. */
 export function coachWorkspacePath(search = "", patch: Record<string, string | undefined> = {}) {
   const query = new URLSearchParams(search);
