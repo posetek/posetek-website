@@ -9,6 +9,13 @@ export function sessionFor(rows: TechniqueRow[], selected: TechniqueRow) {
   return rows.filter(r => r.player === selected.player && r.event === selected.event && drillCode(r) === drillCode(selected));
 }
 
+// The selected attempt owns both the replay and the individual scores.
+export function openingAttempt(session: TechniqueRow[], latest: TechniqueRow) {
+  if (latest.mastery || latest.replay) return latest;
+  const newest = [...session].sort((a, b) => b.recordedAt - a.recordedAt || b.number - a.number);
+  return newest.find(r => r.replay) ?? newest.find(r => r.video) ?? latest;
+}
+
 export function latestSessions(rows: TechniqueRow[]) {
   const newest = new Map<string, TechniqueRow>();
   for (const row of rows) {

@@ -23,8 +23,9 @@ export function TrainingInvitationView({ kind }: { kind: TrainingKind }) {
   return <section className="v4-card training-invitation" aria-labelledby="training-invitation-title">
     <div>
       <h2 id="training-invitation-title">{kind === 'team' ? 'Follow your team program' : 'Follow your training plan'}</h2>
-      <p>Sign in to PoseTek on your iPhone with the same email and password.</p>
-      <a className="primary-cta" href={appStoreUrl} target="_blank" rel="noopener noreferrer">Download on the App Store</a>
+      <p>Sign in on your iPhone with the same email and password, then open Workouts.</p>
+      <a className="primary-cta" href={appStoreUrl} target="_blank" rel="noopener noreferrer"
+        aria-label="Start Training · PoseTek on the App Store">Start Training</a>
     </div>
     {qr && <img src={qr} width="116" height="116" alt="Scan with your iPhone to get PoseTek on the App Store" />}
   </section>;

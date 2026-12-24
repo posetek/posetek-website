@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { resultText, valueText, type ReportMetric, type ReportState } from '../report';
 import type { TechniqueRow } from './reviewed-technique';
-import { drills, latestSessions, sessionScores, titles } from './session-results';
+import { drills, latestSessions, openingAttempt, sessionScores, titles } from './session-results';
 import { reportDate } from './stats-format';
 import './results-overview.css';
 
@@ -66,7 +66,7 @@ export function SessionReadings({ session }: { session: TechniqueRow[] }) {
       <small>{score.label}</small>
       <Score {...score} />
       {score.count < session.length && <small>From {score.count} of {session.length}</small>}
-    </div>)}</div> : <p className="stats-caption">These attempts don’t have comparable measurements. View them individually below.</p>}
+    </div>)}</div> : <p className="stats-caption">These attempts don’t have comparable measurements. Choose an attempt to see its results.</p>}
   </section>;
 }
 
@@ -85,6 +85,7 @@ export default function ResultsOverview({ rows, report, timeZone, onAttempt, onT
   }, [hasResults, stationsReady, stationsFailed, report?.loading, report?.error, onStatus]);
   function drillRow({ row, session }: typeof sessions[number]): Reading {
     const set = row.mastery;
+    const attempt = openingAttempt(session, row);
     const scores = sessionScores(session);
     const score = set ? { number: String(set.count), unit: set.unit, label: set.seconds + ' s set', count: 1, average: false }
       : row.drill === 'passing' ? scores.find(s => s.label === 'Accuracy') ?? scores[0] : scores[0];
@@ -96,7 +97,7 @@ export default function ResultsOverview({ rows, report, timeZone, onAttempt, onT
       id: row.id, label: set?.title ?? titles[row.drill], date: reportDate(row.recordedAt, timeZone),
       note: [metric, attempts && count].filter(Boolean).join(' · '),
       value: score ? <Score {...score} /> : 'View attempts',
-      open: () => onAttempt(row),
+      open: () => onAttempt(attempt),
     };
   }
   return <>

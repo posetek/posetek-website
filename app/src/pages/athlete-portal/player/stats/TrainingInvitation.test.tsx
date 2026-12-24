@@ -40,6 +40,7 @@ it.each([['team', 'Follow your team program'], ['personal', 'Follow your trainin
     const html = renderToStaticMarkup(<TrainingInvitationView kind={kind} />);
     expect(html).toContain(heading);
     expect(html).toContain('same email and password');
+    expect(html).toContain('>Start Training</a>');
     expect(html).toContain('href="https://apps.apple.com/app/id6744976472"');
     expect(html).toContain('rel="noopener noreferrer"');
   });

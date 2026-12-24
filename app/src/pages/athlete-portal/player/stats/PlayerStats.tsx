@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { PlayerHeader } from '../PlayerShell';
+import { PlayerHeader, TrainingAppLink } from '../PlayerShell';
 import { PlayerResultsFeedbackLink } from '../PlayerFeedbackInvitation';
 import { showResultsFeedback } from '../feedback-invitation';
 import { fullName } from '../../lib/metrics';
@@ -131,7 +131,7 @@ export default function PlayerStats({ ctx, active, go, profile, athlete, report,
     </button>)}
   </div>;
   return <div className="stats-page">
-    <PlayerHeader title="Stats" />
+    <PlayerHeader title="Stats">{self && <TrainingAppLink />}</PlayerHeader>
     <PlayerResults ctx={ctx} active={active} go={go} athlete={athlete} report={report} reps={reps} preview={preview} timeZone={timeZone}>
       <SkillBenchmarks profile={profile} estimates={estimates} />
     </PlayerResults>
