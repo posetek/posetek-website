@@ -42,8 +42,8 @@ export default function HomePage() {
         </section>
 
         <section className="players-row" id="profile" aria-labelledby="players-plan">
-          <div className="players-copy" id="how-it-works">
-            <p className="eyebrow">01 / Your plan</p>
+          <div className="players-copy">
+            <p className="eyebrow" id="how-it-works">01 / Your plan</p>
             <h2 id="players-plan">A week built around your game.</h2>
             <p>See how your results compare with players your age. PoseTek uses your starting point, position and goals to plan your week.</p>
             <p id="training">Your workouts draw from over 600 drills for field training, ball mastery, speed and agility, strength and core.</p>

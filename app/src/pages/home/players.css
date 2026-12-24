@@ -168,6 +168,22 @@
   .players-examples { margin-top: 26px; }
 }
 @media (max-width: 580px) {
+  /* At phone width, show the relevant part of each screen beside its explanation. */
+  #profile .players-copy, .players-plan-media { display: contents; }
+  #profile .players-copy .eyebrow { margin: 0; }
+  .players-page #profile .players-copy h2 { margin-top: -12px; }
+  .players-page #profile .players-copy > p:not(.eyebrow) { margin: 0; }
+  .players-plan-media video {
+    width: 100%;
+    border: 0;
+    border-radius: 14px;
+    box-shadow: none;
+    object-position: center 38%;
+  }
+  .players-plan-media video:first-child { transform: none; grid-row: 4; aspect-ratio: .92; }
+  .players-plan-media video:last-child { transform: none; aspect-ratio: .81; }
+  .players-progress video { width: 48%; aspect-ratio: 9 / 20; object-position: 35% center; }
+  .players-progress img { width: 55%; margin-left: -6%; }
   .players-examples { grid-template-columns: 1fr; }
   .players-examples video { width: min(74%, 264px); }
 }

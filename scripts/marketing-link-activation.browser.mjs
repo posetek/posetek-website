@@ -129,6 +129,15 @@ for (const engine of ['chromium', 'webkit']) {
       else await link.click();
       await page.waitForURL(origin + '/#profile');
       await page.waitForFunction(() => document.getElementById('profile').getBoundingClientRect().top < innerHeight / 2);
+      const [stats, plan] = await page.locator('.players-plan-media video').evaluateAll(videos => videos.map(video => {
+        const { top, bottom, width } = video.getBoundingClientRect();
+        return { top, bottom, width };
+      }));
+      if (touch) {
+        assert.ok(stats.width > 300 && plan.width > 300 && plan.top > stats.bottom, 'Phone stats and plan each get a full row');
+      } else {
+        assert.ok(plan.top < stats.bottom, 'Desktop keeps the two screens side by side');
+      }
     });
   }
   test(`${engine} Players respects reduced motion and keeps posters visible`, { timeout: 20_000 }, async t => {
