@@ -72,6 +72,10 @@ export const storage = {ref:()=>({listAll:async()=>({items:[],prefixes:[]})})};
 window.fixtureCalls = [];
 export const cloud = {httpsCallable:name=>async input=>{
   if(name==='getClubContext') return {data:{role:'player',organization:{id:'test-club',name:'Synthetic Club',schemaVersion:2},organizations:[],teams:[],players:[{id:playerId}]}};
+  if(name==='getAthleteTestReport') return {data:{version:1,report:{
+    playerId, kind:'individual', testDateMillis:1793472000000,
+    metrics:[{id:'sprint',label:'Sprint',status:'measured',result:'2.07 s'}],
+  }}};
   if(name==='getAthleteEffectiveResults') return {data:{reps:[]}};
   if(name.startsWith('record')) {
     window.fixtureCalls.push({name,input});
@@ -87,6 +91,16 @@ async function install(context) {
     const url = new URL(route.request().url());
     if (url.origin !== origin) return route.abort();
     if (url.pathname === '/src/lib/firebase.ts') return route.fulfill({ contentType: 'text/javascript', body: firebase });
+    // This synthetic account has no station attempts or plans. These two readers
+    // use modular Firebase, outside the compat fixture above.
+    if (url.pathname === '/src/pages/athlete-portal/player/stats/station-source.ts') {
+      return route.fulfill({ contentType: 'text/javascript', body: `
+        export const stationSource = () => ({ watchResults(show) { show([]); return () => {}; } });
+        export function loadAttempt() { throw new Error('No attempts in this fixture'); }` });
+    }
+    if (url.pathname === '/src/pages/athlete-portal/player/stats/training-ready.ts') {
+      return route.fulfill({ contentType: 'text/javascript', body: 'export function watchTraining(_id, show) { show(null); return () => {}; }' });
+    }
     if (url.pathname === '/player-signin.html') return route.fulfill({ contentType: 'text/html', body: signIn });
     if (url.pathname === '/__focus-boundary.html') return route.fulfill({ contentType: 'text/html', body: focusBoundary });
     if (url.pathname === '/__plan-outcome.html') return route.fulfill({ contentType: 'text/html', body: planOutcome });
@@ -207,11 +221,19 @@ try {
         window.fixtureJourneyOutage = true;
         window.fixtureOutageStartsAt = window.fixtureCalls.length;
       });
+      await page.getByText('More on the web', { exact: true }).click();
       await page.getByRole('button', { name: /Ask the AI Coach/ }).click();
       await page.getByRole('heading', { name: 'Coach', exact: true }).first().waitFor();
       await page.waitForFunction(() => window.fixtureCalls.slice(window.fixtureOutageStartsAt)
         .some(call => call.name === 'recordPlayerJourney'), undefined, { timeout: 25000 });
       assert.equal(new URL(page.url()).searchParams.get('view'), 'coach');
+
+      // The iPhone's full-results link carries no player ID or session token.
+      await page.goto(`${origin}/athlete?userType=player&view=stats&screen=report`);
+      await page.getByRole('heading', { name: 'Stats', exact: true }).waitFor();
+      await page.getByRole('region', { name: 'Athletic Performance' })
+        .getByRole('button', { name: /Sprint.*2\.07/ }).waitFor();
+      await page.locator('.stats-name').filter({ hasText: 'Synthetic Athlete' }).waitFor();
 
       const preview = await context.newPage();
       await preview.goto(`${origin}/athlete?preview=1&view=stats`);
