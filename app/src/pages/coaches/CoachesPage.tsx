@@ -35,7 +35,8 @@ function ClubFilm({ onPlayback }: { onPlayback: (playing: boolean) => void }) {
         aria-label="How PoseTek works for clubs, with open captions"
         onPlay={() => onPlayback(true)} onPause={() => onPlayback(false)}
         onEnded={() => { setStarted(false); onPlayback(false); }} />
-      {!started && <button type="button" aria-label="Play the club overview, 2 minutes 26 seconds" onClick={() => {
+      {!started && <button type="button" aria-label="Play the club overview, 2 minutes 26 seconds"
+          data-marketing-action="coaches_overview_clicked" data-marketing-selection="hero" onClick={() => {
         setStarted(true);
         void filmRef.current?.play().catch(() => { /* Leave native controls available. */ });
       }}>
@@ -104,7 +105,7 @@ export default function CoachesPage() {
           <TestingReel filmPlaying={filmPlaying} />
           <div className="players-lead">
             <p><strong>You run practice as usual.</strong> PoseTek takes a few players aside at a time to test ball control, technique and athletic performance. They rejoin practice as the next group steps out.</p>
-            <ClubEnquiry />
+            <ClubEnquiry placement="hero" />
             <ClubFilm onPlayback={setFilmPlaying} />
           </div>
         </section>
@@ -148,7 +149,7 @@ export default function CoachesPage() {
 
         <section id="contact" className="players-row" aria-labelledby="club-contact-title">
           <div className="players-copy"><h2 id="club-contact-title">Bring PoseTek to your club.</h2></div>
-          <div><p>Enter your email to learn more about testing your team.</p><ClubEnquiry /></div>
+          <div><p>Enter your email to learn more about testing your team.</p><ClubEnquiry placement="contact" /></div>
         </section>
       </main>
       <MarketingFooter />

@@ -4,7 +4,6 @@
 // relied on by docs/insights/EXPANDED_INSIGHTS_HANDOFF.md; keep them in step
 // with functions/insight-usage.js retention.
 import { useEffect, type ReactNode } from "react";
-import { Link } from "react-router-dom";
 import { useThemeColor } from "../../lib/use-theme-color";
 import { injectClarity } from "./clarity";
 import {
@@ -46,8 +45,8 @@ export default function PrivacyPage() {
   return (
     <div className="pt-privacy">
       <header>
-        <Link to="/" className="logo">Pose<span>Tek</span></Link>
-        <Link to="/" className="back-btn">← Home</Link>
+        <a href="/" className="logo">Pose<span>Tek</span></a>
+        <a href="/" className="back-btn">← Home</a>
       </header>
 
       <main>
@@ -101,6 +100,7 @@ export default function PrivacyPage() {
             <li><strong>Outdoor activities and location:</strong> when you start tracking a run, walk, hike or bike ride and allow location access, the app records precise GPS coordinates on your iPhone, including while the activity continues in the background. The full route is stored on that device. Activity summaries, such as distance and duration, can be saved to your training history. If you share an outdoor activity, its summary may include a simplified route drawing with the areas around the start and finish removed; that drawing contains no latitude or longitude values.</li>
             <li><strong>Community activity:</strong> when you use the feed, we collect the comments and kudos you post, the athletes you connect with, and your sharing settings.</li>
             <li><strong>Coach and club input:</strong> feedback, comments, workout adjustments, and notes that coaches or administrators add to a player's profile.</li>
+            <li><strong>Optional website analytics:</strong> If you allow website analytics, PostHog receives page visits, traffic and campaign sources, browser and device category, and selected page actions such as choosing a test or completing a club enquiry. Website events use a random browser-session identifier and do not include account details, form contents, or session recordings.</li>
             <li><strong>Communications:</strong> information you send us when you contact support or submit an interest or booking form on our website.</li>
           </ul>
 
@@ -203,7 +203,7 @@ export default function PrivacyPage() {
               <ul>
                 <li>Google (Firebase and Google Cloud) for authentication, databases, file and video storage, hosting, analytics, and crash reporting;</li>
                 <li>Google (Vertex AI) and Anthropic for generating coaching responses and training plans, TypeSafe (Jev) for supported voice-request routing, and OpenAI for live spoken responses (see <a href="#ai-and-automated-processing">Section {sectionNumber("ai-and-automated-processing")}</a>);</li>
-                <li>PostHog for optional app usage sharing only in explicitly enabled internal development tests, as described above;</li>
+                <li>PostHog for optional public website analytics and, in explicitly enabled internal development tests only, optional app usage sharing;</li>
                 <li>Stripe for processing payments made through our website; and</li>
                 <li>Microsoft (Clarity) for website usage analytics, such as clicks, scrolling, and page interactions, on parts of posetek.net.</li>
               </ul>
@@ -279,6 +279,7 @@ export default function PrivacyPage() {
               Deletion normally completes about a day after you confirm, and always within 30 days (see <a href="#data-retention">Data retention</a>). You can check completion using the deletion receipt on the sign-in screen. De-identified or aggregated statistics that can no longer be linked to you may remain. You may also contact <ContactEmail /> for help; email is not required to use in-app deletion, and requests by email remain available. Deletion is permanent. Deleting a coach's account does not delete their players' accounts or recordings, and removing a player from a team is not account deletion.
             </li>
             <li><strong>AI sharing.</strong> Allow, decline or withdraw AI sharing at any time in Account settings → AI sharing. In the AI coach you can review and delete its memories, or turn memory off.</li>
+            <li><strong>Website analytics.</strong> Use <a href="/?website_analytics=preferences">Website analytics preferences</a> to allow or decline PostHog. We remember your choice in your browser. Changes apply to future website activity.</li>
             <li><strong>App usage sharing.</strong> PostHog is disabled in App Store and TestFlight versions. During an enabled internal development test, turn sharing off in Account settings → Share app usage. Turning it off stops new events; queued or sent events may remain.</li>
             <li><strong>Community feed.</strong> On the website, open <a href="/feed?panel=settings">Community sharing settings</a> to allow or withdraw workout or video sharing. Saving your withdrawal hides previously shared workouts from other feed viewers or stops issuing them new video links. You can also narrow your audience or hide an individual activity.</li>
             <li><strong>Diagnostic media.</strong> Sharing diagnostic videos and images for troubleshooting is off unless you turn it on in Drill Settings, and you can turn it off at any time.</li>
@@ -312,7 +313,7 @@ export default function PrivacyPage() {
       </main>
 
       <footer>
-        <p>© 2026 PoseTek · <Link to="/">Home</Link> · <Link to="/support">Support</Link> · <Link to="/privacy" onClick={() => window.scrollTo(0, 0)}>Privacy Policy</Link></p>
+        <p>© 2026 PoseTek · <a href="/">Home</a> · <a href="/support">Support</a> · <a href="/privacy">Privacy Policy</a></p>
       </footer>
     </div>
   );

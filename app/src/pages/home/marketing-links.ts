@@ -15,9 +15,9 @@ export const TEAM_ENQUIRY_HREF = "mailto:dylank@posetek.net?subject=PoseTek%20te
 export function marketingLinks(audience: MarketingPage) {
   const home = audience === "players" ? "" : "/";
   return [
-    { label: "Players", href: "/", current: audience === "players" },
-    { label: "Coaches/Clubs", href: "/coaches", current: audience === "coaches" },
-    { label: "App", href: "/app", current: audience === "app" },
-    { label: "Performance Tests", href: home + "#tests" },
+    { label: "Players", analyticsId: "players", href: "/", current: audience === "players" },
+    { label: "Coaches/Clubs", analyticsId: "coaches", href: "/coaches", current: audience === "coaches" },
+    { label: "App", analyticsId: "app", href: "/app", current: audience === "app" },
+    { label: "Performance Tests", analyticsId: "performance_tests", href: home + "#tests" },
   ];
 }

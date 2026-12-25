@@ -1,0 +1,8 @@
+---
+import Document from "../layouts/Document.astro";
+import PrivacyPage from "../../src/pages/privacy/PrivacyPage";
+---
+<Document title="Privacy Policy | PoseTek" canonical="https://posetek.net/privacy">
+  <Fragment set:html={"<!-- posetek-public-privacy-entry -->"} />
+  <PrivacyPage client:load />
+</Document>

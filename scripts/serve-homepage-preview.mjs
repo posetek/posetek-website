@@ -28,6 +28,9 @@ return createServer(async (req, res) => {
     } else if (marketingPage) {
       root = marketingRoot;
       filePath = '/' + marketingPage[1] + '/index.html';
+    } else if (/^\/privacy(?:\.html|\/)?$/.test(pathname)) {
+      root = marketingRoot;
+      filePath = '/privacy.html';
     } else if (/^\/staff-sms-(terms|privacy)(?:\.html|\/)?$/.test(pathname)) {
       root = marketingRoot;
       filePath = pathname.replace(/(?:\.html|\/)?$/, '.html');

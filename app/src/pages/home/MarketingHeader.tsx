@@ -25,10 +25,11 @@ export function MarketingHeader({ audience, legacy = false }: { audience: Market
     <nav className="pt-marketing-bar" aria-label="Primary navigation">
       <a className="pt-marketing-brand" href="/" aria-label="PoseTek home"><Brand /></a>
       <div className="pt-marketing-links">
-        {pages.map(page => <a key={page.label} href={page.href} aria-current={page.current ? "page" : undefined}><Label>{page.label}</Label></a>)}
+        {pages.map(page => <a key={page.label} href={page.href} aria-current={page.current ? "page" : undefined}
+          data-marketing-action="tab_selected" data-marketing-selection={page.analyticsId}><Label>{page.label}</Label></a>)}
       </div>
       <div className="pt-marketing-actions">
-        <a className="pt-marketing-signin" href="/signin"><Label>Sign in / Sign up</Label></a>
+        <a className="pt-marketing-signin" href="/signin" data-marketing-action="account_link_clicked" data-marketing-selection="header"><Label>Sign in / Sign up</Label></a>
       </div>
     </nav>
     <div data-marketing-progress-slot aria-hidden="true" />

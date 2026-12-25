@@ -1,5 +1,6 @@
 import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { TEAM_ENQUIRY_HREF } from "../home/marketing-links";
+import { reportEnquirySubmitted, type EnquiryPlacement } from "../home/marketing-events";
 
 // Netlify injects the field at deployment. Unconfigured hosts may return a
 // successful HTML fallback even for an unknown POST, so default to a draft.
@@ -7,7 +8,7 @@ import { TEAM_ENQUIRY_HREF } from "../home/marketing-links";
 const subscribe = () => () => {};
 const hasForm = () => !!document.querySelector('#club-interest input[name="form-name"][value="club-interest"]');
 
-export function ClubEnquiry() {
+export function ClubEnquiry({ placement }: { placement: EnquiryPlacement }) {
   const registered = useSyncExternalStore(subscribe, hasForm, () => false);
   const [status, setStatus] = useState<"ready" | "sending" | "sent" | "draft" | "error">("ready");
 
@@ -33,6 +34,7 @@ export function ClubEnquiry() {
         signal: AbortSignal.timeout(15000),
       });
       setStatus(response.ok ? "sent" : "error");
+      if (response.ok && !fields.get("bot-field")) reportEnquirySubmitted(placement);
     } catch {
       setStatus("error");
     }

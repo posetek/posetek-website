@@ -41,7 +41,7 @@ describe("privacy policy page", () => {
   });
 
   it("discloses prospective account attribution, anonymous shared visits and unchanged historical anonymity", () => {
-    expect(POLICY_LAST_UPDATED).toBe("November 21, 2026");
+    expect(POLICY_LAST_UPDATED).toBe("December 25, 2026");
     const section = html.match(/<section id="app-feedback"[\s\S]*?<\/section>/)?.[0] ?? "";
     expect(section).toContain("before you answer");
     expect(section).toContain("requires a signed-in account");
@@ -130,4 +130,11 @@ describe("privacy policy page", () => {
       expect(sharing).toContain(text);
   });
 
+});
+
+it("discloses optional PostHog website analytics and links to visitor preferences", () => {
+  expect(html).toContain("Optional website analytics");
+  expect(html).toContain("PostHog for optional public website analytics");
+  expect(html).toContain('href="/?website_analytics=preferences"');
+  expect(html).toContain("PostHog analytics are disabled in App Store and TestFlight versions");
 });

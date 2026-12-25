@@ -1,0 +1,73 @@
+---
+const token = import.meta.env.PUBLIC_POSTHOG_KEY;
+const host = import.meta.env.PUBLIC_POSTHOG_HOST;
+const releaseConfig = import.meta.env.PUBLIC_POSTHOG_RELEASE_CONFIG === "true";
+---
+{((token && host) || releaseConfig) && <aside hidden class="analytics-choice" aria-label="Optional website analytics"
+  data-website-analytics data-project-key={token} data-ingestion-host={host} data-release-config={releaseConfig || undefined}>
+  <div>
+    <strong>Help us improve PoseTek</strong>
+    <p>Allow optional PostHog analytics for page visits, campaign sources and selected actions.
+      <a href="/privacy#your-choices-and-rights"> Privacy and choices</a>
+    </p>
+  </div>
+  <div class="analytics-actions">
+    <button type="button" data-decline-analytics>Decline</button>
+    <button type="button" data-accept-analytics>Allow analytics</button>
+  </div>
+</aside>}
+<script>
+  const panel = document.querySelector<HTMLElement>("[data-website-analytics]");
+  async function configure(panel: HTMLElement) {
+    const { projectKey, ingestionHost } = panel.dataset;
+    if (projectKey && ingestionHost) return { token: projectKey, host: ingestionHost };
+    if (!panel.hasAttribute("data-release-config")) return;
+    const response = await fetch("/marketing/posthog-config.json", { cache: "no-store" });
+    if (!response.ok) return;
+    const config: { token?: unknown; host?: unknown } = await response.json();
+    if (typeof config.token === "string" && typeof config.host === "string" &&
+        /^phc_[a-z0-9_-]+$/i.test(config.token) && /^https:\/\/[a-z0-9.-]+$/i.test(config.host)) {
+      return { token: config.token, host: config.host };
+    }
+  }
+  if (panel) {
+    configure(panel).then(async config => {
+      if (!config) return;
+      const { installMarketingAnalytics } = await import("../../src/pages/home/marketing-analytics");
+      installMarketingAnalytics(panel, config.token, config.host);
+    }).catch(() => { /* Marketing pages remain usable when analytics fails. */ });
+  } else if (import.meta.env.DEV) {
+    const key = import.meta.env.PUBLIC_POSTHOG_KEY ? "PUBLIC_POSTHOG_HOST" : "PUBLIC_POSTHOG_KEY";
+    console.error(key + " variable required by PostHog is missing or un-configured, this causes events to be silently missed. This error stops appearing once " + key + " is configured");
+  }
+</script>
+<style>
+  .analytics-choice {
+    position: fixed;
+    z-index: 100;
+    inset: auto 1rem max(1rem, env(safe-area-inset-bottom)) auto;
+    width: min(calc(100% - 2rem), 27rem);
+    box-sizing: border-box;
+    padding: 1rem;
+    background: #f1f1f3;
+    border: 1px solid #668575;
+    color: #11261d;
+    font: 400 .875rem/1.45 Inter, sans-serif;
+    box-shadow: 0 .35rem 1.6rem #11261d26;
+  }
+  .analytics-choice[hidden] { display: none; }
+  p { margin: .375rem 0 .75rem; }
+  a { color: inherit; text-decoration: underline; }
+  .analytics-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+  button {
+    min-height: 44px;
+    padding: .5rem .75rem;
+    background: transparent;
+    border: 1px solid #315342;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+  [data-accept-analytics] { color: #fff; background: #143121; }
+  button:focus-visible, a:focus-visible { outline: 2px solid #178446; outline-offset: 2px; }
+</style>

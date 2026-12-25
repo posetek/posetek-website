@@ -1,5 +1,6 @@
 ---
 import WebsiteIcons from "../components/WebsiteIcons.astro";
+import MarketingAnalytics from "../components/MarketingAnalytics.astro";
 interface Props {
   title: string;
   description?: string;
@@ -35,5 +36,5 @@ const { title, description, socialDescription, canonical, marketing = false } = 
     <title>{title}</title>
     {marketing && <style is:inline>html,body{margin:0;background:#f1f1f3}</style>}
   </head>
-  <body><slot /></body>
+  <body><slot />{marketing && <MarketingAnalytics />}</body>
 </html>
