@@ -4,9 +4,14 @@ import CoachesPage from "../../../src/pages/coaches/CoachesPage";
 import MarketingNavigation from "../../components/MarketingNavigation.astro";
 ---
 <Document marketing title="Soccer team testing for coaches and clubs | PoseTek"
-  description="Turn soccer testing into a practice plan. See team standings, compare age groups across your club, assign player workouts and follow up between tests."
-  socialDescription="Explore a coach one-pager with team standings, a club development pathway and soccer workouts for individual players."
+  description="PoseTek tests your team in one practice, builds a plan for every player and comes back to measure progress."
+  socialDescription="See how your players’ test results, your coaching and the team calendar shape training at home."
   canonical="https://posetek.net/coaches">
   <Fragment set:html={"<!-- posetek-coaches-entry -->"} />
+  <!-- Netlify detects this static definition outside the hydrated React tree. -->
+  <form hidden id="club-interest" name="club-interest" method="post" data-netlify="true" netlify-honeypot="bot-field">
+    <input name="email" type="email" />
+    <input name="bot-field" />
+  </form>
   <div class="pt-home pt-revamp pt-marketing-shell"><MarketingNavigation audience="coaches" /><div id="root"><CoachesPage client:load /></div></div>
 </Document>

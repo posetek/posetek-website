@@ -1,0 +1,142 @@
+/* Use the Players grid, type scale and spacing for both audiences. */
+.clubs-page { --club-mono: 500 clamp(11px, .9vw, 14px)/1.4 "IBM Plex Mono", monospace; }
+.clubs-page :where(button:not(.club-report *)), .club-film button { border: 0; background: transparent; padding: 0; color: inherit; }
+.clubs-page .players-intro { padding-bottom: calc(var(--players-gap) * .55); }
+.club-headline { align-self: end; }
+.club-headline .eyebrow { margin-bottom: 18px; font-size: 12px; }
+.clubs-page .players-lead { min-width: 0; }
+.club-enquiry { margin-top: 24px; max-width: 495px; }
+.club-enquiry form { display: flex; }
+.club-enquiry input[type=email] {
+  flex: 1; border: 1px solid #88968e; border-right: 0; padding: 0 16px;
+  color: var(--ink); background: transparent; min-width: 0; font-size: 16px; border-radius: 0;
+}
+.club-enquiry input::placeholder { color: var(--muted); }
+.club-enquiry .button-primary { gap: 12px; white-space: nowrap; }
+.club-enquiry button span { font: 20px/1 Inter, sans-serif; }
+.club-enquiry [role=status] { margin-top: 8px; font-size: 13px; color: var(--muted); }
+.clubs-page .club-enquiry a { font: inherit; text-decoration: underline; }
+.clubs-page .club-watch { gap: 10px; margin-top: 6px; }
+.club-film { border: 0; padding: 0; background: #071a13; width: min(95vw, 1180px); }
+.club-film::backdrop { background: #01140fed; }
+.club-film button { display: block; margin-left: auto; color: white; padding: 10px 16px; }
+.club-film video { width: 100%; max-height: 78dvh; display: block; aspect-ratio: 16/9; }
+
+.club-measure {
+  position: relative; display: grid; grid-template-rows: 17% 56% 27%; justify-items: center;
+  min-width: 0; min-height: 0; align-items: center; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 45%, #224e39, #0b251c 73%); color: #eff8ec;
+}
+.club-measure::before {
+  content: ""; position: absolute; inset: 0;
+  background-image: linear-gradient(#ddffdb0b 1px, transparent 1px), linear-gradient(90deg,#ddffdb0b 1px,transparent 1px);
+  background-size: 5cqw 5cqw;
+  mask-image: linear-gradient(transparent, black 25%, black 65%, transparent);
+}
+.club-measure span { display: block; font: 400 clamp(10px, 2cqw, 16px)/1.5 "IBM Plex Mono", monospace; text-transform: uppercase; letter-spacing: .04em; }
+.club-pose { width: 100%; height: 100%; min-height: 0; }
+.club-counter { width: 100%; height: 100%; }
+.clubs-page .club-counter video { height: 100%; object-position: 14% center; }
+.club-measure > div:last-child { text-align: center; align-self: start; }
+.club-measure strong { display: block; color: var(--lime); font-size: 10cqw; font-weight: 450; letter-spacing: -.06em; line-height: 1.25; }
+.club-measure small { font-size: .52em; letter-spacing: -.03em; }
+.club-stations { display: grid; grid-template-columns: 1fr 1fr 1.45fr auto; align-items: stretch; }
+.club-stations button {
+  color: var(--muted); font-size: clamp(13px, 1.12vw, 19px); font-weight: 500; letter-spacing: -.025em;
+  border-bottom: 2px solid var(--line); padding: 15px 2px; line-height: 1.1;
+}
+.club-stations button:is([aria-pressed=true],:hover) { border-color: var(--players-green); color: var(--ink); }
+.club-stations [aria-pressed=true] { font-weight: 650; }
+.club-stations .club-cycle { display: grid; min-width: 38px; min-height: 44px; place-content: center; }
+.clubs-page .club-reel figcaption {
+  display: block; min-height: 6.8em; padding-top: 14px; font-size: clamp(14px, 1.05vw, 17px);
+}
+.clubs-page .club-reel figcaption p { font-weight: 400; color: var(--muted); text-wrap: pretty; }
+.clubs-page .club-reel .button-text { min-height: 44px; }
+.club-stations button:focus-visible { outline-offset: -3px; }
+.club-steps { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); }
+.pt-home.pt-revamp .clubs-page .club-steps a {
+  display: flex; align-items: center; justify-content: space-between; min-height: 50px;
+  font-size: clamp(18px, 2.2vw, 38px); letter-spacing: -.045em; padding: 1em 0; margin-right: 16%;
+}
+.clubs-page .club-steps a span { font-size: 1em; color: #69816c; }
+.club-steps a:hover { text-decoration: underline; text-underline-offset: 5px; }
+.clubs-page .club-reverse { grid-template-columns: minmax(0, 52fr) minmax(0, 43fr); }
+.club-reverse .players-copy { grid-column: 2; margin-left: 6%; }
+.club-reverse > :last-child { grid-area: 1 / 1; }
+.club-label, .club-calendar span { font: var(--club-mono); text-transform: uppercase; letter-spacing: .035em; }
+.clubs-page :is(.club-sheet,.club-roster,.club-comparison) h3 {
+  font-size: clamp(24px, 2.45vw, 44px); font-weight: 500; line-height: 1.1; letter-spacing: -.045em; margin: .35em 0;
+}
+.club-plan { background: var(--players-sage); padding: 9% 8%; }
+.club-sheet { background: #fcfdf9; padding: 7%; box-shadow: 0 12px 36px #10271c12; }
+.club-sheet .club-label { color: var(--muted); display: flex; justify-content: space-between; }
+.club-baseline { color: var(--muted); font-size: clamp(14px, 1.15vw, 18px); }
+.club-focus { display: flex; gap: 8px; margin-block: 6% 4%; }
+.club-focus button {
+  border: 1px solid var(--line); padding: 8px 14px; border-radius: 4px; font-size: clamp(14px, 1.1vw, 18px);
+}
+.club-focus button[aria-pressed=true] { color: white; background: var(--players-green); }
+.club-focus button span { color: var(--lime); margin-left: 5px; }
+.club-sheet p { min-height: 3.1em; font-size: clamp(17px, 1.5vw, 26px); line-height: 1.35; letter-spacing: -.03em; }
+.club-calendar { display: grid; grid-template-columns: 1fr 1.8fr 1fr; gap: 4px; margin-top: 5%; font-size: clamp(13px, 1vw, 17px); }
+.club-calendar div { padding: 14px 10%; background: #ecf0e9; }
+.club-calendar span, .club-calendar strong { display: block; }
+.club-calendar span { margin-bottom: 12px; font-size: .85em; }
+.club-calendar div:nth-child(2) { background: var(--lime); }
+.club-calendar strong { font-size: 1.1em; }
+.club-activity, .club-comparison { display: flex; background: var(--players-green); align-items: center; container-type: inline-size; }
+.club-activity { color: #f3f6f1; padding: 7% 5%; gap: 7%; }
+.clubs-page .club-activity video { width: 34%; aspect-ratio: 540/1174; border: .6cqw solid #080f0a; border-radius: 4cqw; }
+.club-roster { flex: 1; }
+.club-roster .club-label { color: #c1d4c6; }
+.club-roster [role=group] { margin-block: 7%; }
+.club-roster button {
+  width: 100%; display: grid; grid-template-columns: 1fr 26% auto; gap: 6%; text-align: left;
+  align-items: center; border-top: 1px solid #ffffff30; padding: 10px 0; font-size: clamp(14px, 1.12vw, 19px);
+}
+.club-roster button[aria-pressed=true] { color: var(--lime); }
+.club-ticks { display: flex; gap: 3px; }
+.club-ticks i { flex: 1; height: 6px; background: #486352; }
+.club-ticks [data-done=true] { background: var(--lime); }
+.club-roster p { margin-top: 8px; font-size: clamp(16px, 1.35vw, 24px); line-height: 1.35; letter-spacing: -.02em; min-height: 3em; }
+.clubs-page #development { padding-bottom: 22px; }
+.club-report { margin-bottom: calc(var(--players-gap) * .75); }
+.club-report summary { width: fit-content; cursor: pointer; font: var(--club-mono); text-transform: uppercase; padding-block: 14px; }
+.club-report summary:focus-visible { outline: 2px solid #427b26; outline-offset: 2px; }
+.club-report > h3 { font-size: 24px; font-weight: 500; margin-block: 18px; }
+.club-comparison { background: var(--players-sage); }
+.clubs-page .club-comparison video { width: 44%; aspect-ratio: 9/16; }
+.club-comparison figcaption { padding: 6%; flex: 1; }
+.club-comparison :is(p,.club-label) { color: #415647; }
+.club-comparison dl { margin-block: 14%; }
+.club-comparison dl div { display: flex; align-items: baseline; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.club-comparison dd { margin: 0; font-size: 4cqw; letter-spacing: -.04em; }
+.club-comparison strong { font-size: 4.6cqw; letter-spacing: -.05em; font-weight: 500; color: #19512e; }
+.clubs-page #contact { padding-bottom: 0; font-size: clamp(16px, 1.25vw, 21px); }
+
+@media (max-width: 800px) {
+  .clubs-page .club-headline { grid-row: 1; }
+  .clubs-page .players-lead { grid-row: 2; }
+  .club-headline .eyebrow { margin-bottom: 10px; }
+  .club-enquiry { margin-top: 16px; }
+  .club-enquiry form { max-width: 100%; }
+  .club-enquiry .button-primary { padding-inline: 14px; gap: 6px; }
+  .clubs-page .club-reverse { grid-template-columns: minmax(0, 1fr); }
+  .club-reverse .players-copy, .club-reverse > :last-child { grid-area: auto; margin: 0; }
+  .clubs-page .club-reel figcaption { min-height: 8.25em; }
+  .pt-home.pt-revamp .clubs-page .club-steps a { gap: 4px; margin-right: 10%; font-size: clamp(15px, 4.2vw, 23px); }
+}
+@media (max-width: 1000px) and (min-width: 801px), (max-width: 540px) {
+  .club-plan { padding: 5%; }
+  .club-sheet { padding: 6%; }
+  .club-focus button { font-size: 13px; padding-inline: 8px; }
+  .club-calendar div { padding: 12px 6px; }
+  .club-calendar { font-size: 12px; }
+  .club-activity { flex-direction: column; align-items: stretch; padding: 6%; gap: 24px; }
+  .clubs-page .club-activity video { width: 100%; aspect-ratio: 1.12; object-position: center 42%; border: none; }
+  .club-roster button { font-size: 13px; gap: 4%; grid-template-columns: 1fr 20% auto; }
+  .club-roster p { font-size: 15px; }
+  .club-comparison figcaption { padding: 4%; font-size: 13px; }
+  .club-stations button { font-size: 13px; padding-block: 10px; }
+}

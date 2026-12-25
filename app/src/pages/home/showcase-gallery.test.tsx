@@ -32,18 +32,21 @@ describe("public showcase initial document", () => {
     for (const id of ["top", "how-it-works", "technique", "retest"]) expect(html.split(`id="${id}"`).length - 1).toBe(1);
   });
 
-  it("retains the Coaches story, ordinary links and artwork before JavaScript", () => {
+  it("renders the Coaches testing story and both enquiry forms before JavaScript", () => {
     const html = renderToStaticMarkup(<CoachesPage />);
-    const chapters = ["club", "players", "development", "contact"];
-    expect(html).not.toContain('data-showcase-motion-policy="fluid"');
-    const offsets = chapters.map(id => html.indexOf(`data-showcase-chapter="${id}"`));
+    const offsets = ["testing", "players", "development", "retest", "contact"].map(id => html.indexOf(`id="${id}"`));
     expect(offsets.every(offset => offset > 0)).toBe(true);
     expect(offsets).toEqual([...offsets].sort((a, b) => a - b));
-    expect((html.match(/data-showcase-image=""/g) || []).length).toBe(chapters.length);
-    expect(html).toContain("Enable JavaScript to explore");
-    expect(html).not.toContain('data-demo="movement"');
-    expect(html).not.toContain('data-demo="workout"');
+    for (const name of ["Ball Mastery", "Technique Lab", "Athletic Performance", "over 500 drills", "Figure-8 dribble", "0.15 s faster"]) {
+      expect(html).toContain(name);
+    }
+    expect(html.match(/type="email"/g)).toHaveLength(2);
+    expect(html.match(/Learn more/g)).toHaveLength(2);
+    expect(html).toContain('href="/#tests"');
+    expect(html).toContain('id="team-report"');
+    expect(html).toContain('id="workout-time"');
     expect(html).toContain('href="/signin"');
+    expect(html).toMatch(/<video[^>]*preload="none"[^>]*club-platform/);
   });
 
   it("exposes complete demo presentation only for the active retained panel", () => {

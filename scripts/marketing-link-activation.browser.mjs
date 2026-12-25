@@ -147,32 +147,78 @@ for (const engine of ['chromium', 'webkit']) {
     assert.ok(await page.locator('.players-page video').evaluateAll(videos =>
       videos.length >= 8 && videos.every(v => v.paused && v.poster && !v.hasAttribute('src'))));
   });
-  for (const [route, label, chapter] of [
-    ['/coaches/', 'Explore the sample team report', 'club'],
-  ]) {
-    test(`${engine} phone ${chapter} link scrolls to the panel on first and repeat taps`, { timeout: 30_000 }, async t => {
-      const page = await pageFor(t, engine, route, true);
-      const link = page.getByRole('link', { name: label });
-      await page.locator('[data-showcase-enhanced]').waitFor();
-      for (let tap = 0; tap < 2; tap++) {
-        await link.tap();
-        await page.waitForFunction(id => {
-          const heading = document.getElementById('demo-heading-' + id);
-          if (!heading || document.activeElement !== heading) return false;
-          const rect = heading.getBoundingClientRect();
-          return rect.top >= 0 && rect.bottom < innerHeight / 2;
-        }, chapter);
-        // A smooth scroll can briefly cross the panel on its way to the chapter.
-        await page.waitForTimeout(600);
-        const settled = await page.locator('#demo-heading-' + chapter).evaluate(heading => {
-          const rect = heading.getBoundingClientRect();
-          return document.activeElement === heading && rect.top >= 0 && rect.bottom < innerHeight / 2;
-        });
-        assert.ok(settled, 'The focused demo heading stays in the viewport after the tap.');
-      }
-      assert.equal(new URL(page.url()).hash, '#' + chapter);
+  for (const touch of [false, true]) {
+    test(`${engine} ${touch ? 'phone' : 'desktop'} Coaches testing, focus, follow-up and retest`, { timeout: 30_000 }, async t => {
+      const page = await pageFor(t, engine, '/coaches/', touch, 'reduce');
+      const press = locator => touch ? locator.tap() : locator.click();
+      const reel = page.locator('.club-reel');
+      const station = name => reel.getByRole('button', { name, exact: true });
+      await press(station('Technique Lab'));
+      assert.match(await reel.innerText(), /50\.6/);
+      assert.equal(await reel.locator('.club-pose').count(), 1);
+      await press(station('Athletic Performance'));
+      assert.match(await reel.innerText(), /12\.5/);
+      await press(station('Ball Mastery'));
+      assert.match(await reel.innerText(), /101 toe taps/);
+      assert.ok(await reel.locator('video').evaluateAll(videos => videos.every(v => v.paused && v.poster && !v.hasAttribute('src'))));
+      assert.equal(await reel.locator('a').getAttribute('href'), '/#tests');
+      await press(page.locator('.club-watch'));
+      const film = page.getByRole('dialog');
+      await film.waitFor();
+      assert.equal(await film.locator('video').getAttribute('preload'), 'none');
+      await press(film.getByRole('button', { name: /Close video/ }));
+      await film.waitFor({ state: 'hidden' });
+      await press(page.locator('.club-steps a[href="#players"]'));
+      await press(page.getByRole('button', { name: 'First touch', exact: true }));
+      assert.equal(await page.locator('.club-calendar strong').innerText(), 'Wall pass rhythm');
+      assert.match(await page.locator('.club-roster p').innerText(), /into space/);
+      await press(page.locator('.club-roster button').last());
+      assert.match(await page.locator('.club-roster p').innerText(), /change of direction/);
+      await press(page.locator('.club-report summary'));
+      await press(page.getByRole('button', { name: /See Sam’s practice focus/ }));
+      await press(page.getByRole('button', { name: /Open Sam’s workout/ }));
+      await page.getByRole('table', { name: 'Workout minutes by player' }).waitFor();
+      await press(page.locator('.club-report summary'));
+      await press(page.locator('.club-steps a[href="#retest"]'));
+      assert.match(await page.locator('.club-comparison').innerText(), /0\.15 s faster/);
+      assert.ok(await page.locator('.clubs-page > section').evaluateAll(rows => rows.every(row => row.scrollWidth <= row.clientWidth + 1)));
     });
   }
+
+  test(`${engine} coach forms require a valid email and report only confirmed submissions`, { timeout: 20_000 }, async t => {
+    const page = await pageFor(t, engine, '/coaches/', true);
+    const forms = page.locator('.club-enquiry');
+    assert.equal(await forms.count(), 2);
+    assert.match(await forms.first().innerText(), /Opens your email app/);
+    // Model the static host's registration. Never dispatch a real submission.
+    const posts = [];
+    await page.route(origin + '/coaches/', async route => {
+      if (route.request().method() === 'GET') {
+        const response = await route.fetch();
+        const body = (await response.text()).replace(/(<form [^>]*id="club-interest"[^>]*>)/,
+          '$1<input type="hidden" name="form-name" value="club-interest">');
+        return route.fulfill({ response, body });
+      }
+      if (route.request().method() !== 'POST') return route.fallback();
+      posts.push(Object.fromEntries(new URLSearchParams(route.request().postData())));
+      return route.fulfill({ status: posts.length === 1 ? 503 : 200, body: '' });
+    });
+    await page.reload();
+    await forms.first().getByText(/Opens your email app/).waitFor({ state: 'hidden' });
+    await forms.first().getByRole('button').tap();
+    assert.equal(posts.length, 0);
+    for (const [i, form] of [forms.first(), forms.last()].entries()) {
+      await form.getByRole('textbox').fill('club+example@example.invalid');
+      await form.getByRole('button').tap();
+      if (i === 0) {
+        await form.getByText(/couldn’t confirm/).waitFor();
+        await form.getByRole('button').tap();
+      }
+      await form.getByText(/Thanks!/).waitFor();
+    }
+    assert.deepEqual(posts, Array(3).fill({ 'form-name': 'club-interest', email: 'club+example@example.invalid', 'bot-field': '' }));
+  });
+
   test(`${engine} phone closing Sign in follows one text tap`, { timeout: 20_000 }, async t => {
     const page = await pageFor(t, engine, '/', true);
     await activateText(page, '.marketing-footer-secondary', true);

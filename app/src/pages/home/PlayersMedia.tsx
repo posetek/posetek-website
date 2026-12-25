@@ -36,15 +36,21 @@ const clips = {
   jump: [jump, jumpStill, "A vertical jump replay plots hip height and shows a result of 49.5 cm."],
 } as const;
 
-type ClipName = keyof typeof clips;
-
-export function PlayerClip({ name, onEnded, loop = true }: {
-  name: ClipName;
+type ClipOptions = {
   onEnded?: () => void;
   loop?: boolean;
+  paused?: boolean;
+};
+
+export function PlayerClip({ name, ...options }: ClipOptions & { name: keyof typeof clips }) {
+  return <MarketingClip media={clips[name]} {...options} />;
+}
+
+export function MarketingClip({ media, onEnded, loop = true, paused = false }: ClipOptions & {
+  media: readonly [src: string, poster: string, label: string];
 }) {
   const ref = useRef<HTMLVideoElement>(null);
-  const [src, poster, label] = clips[name];
+  const [src, poster, label] = media;
 
   useEffect(() => {
     const video = ref.current;
@@ -55,7 +61,7 @@ export function PlayerClip({ name, onEnded, loop = true }: {
       if (!video) return;
       const menuOpen = document.documentElement.dataset.marketingNavigation !== "closed"
         && document.documentElement.dataset.marketingNavigation !== undefined;
-      if (!visible || document.hidden || motion.matches || menuOpen) {
+      if (paused || !visible || document.hidden || motion.matches || menuOpen) {
         video.pause();
         return;
       }
@@ -79,7 +85,7 @@ export function PlayerClip({ name, onEnded, loop = true }: {
       document.removeEventListener("visibilitychange", update);
       window.removeEventListener("marketing:navigation", update);
     };
-  }, [src]);
+  }, [src, paused]);
 
   return <video ref={ref} aria-label={label} poster={poster} muted playsInline loop={loop}
     preload="none" disablePictureInPicture onEnded={onEnded} />;

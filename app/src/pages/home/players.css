@@ -1,4 +1,4 @@
-/* Players only. The public header and footer share the marketing styles. */
+/* Players and Coaches share this page grid and type scale. The header and footer use the marketing styles. */
 .pt-home.pt-revamp .players-page {
   --players-green: #112d21;
   --players-sage: #dce4d9;

@@ -1,3 +1,19 @@
+## Coaches and clubs page, local source only — December 24, 2026
+
+The public `/coaches` page uses the Players layout, video component and navigation.
+It follows one practice through three testing stations, a coach’s feedback, home
+workouts and retesting. The interactive U13 example uses fictional data. The
+recorded pose samples and workout scores illustrate the tests independently of
+the field clips. The page links to `/#tests` and keeps the sample team report
+at `/coaches#club`. The full walkthrough is Club Platform, video 1, cut 3.
+
+Both Learn more forms prepare a draft for the existing team enquiries address
+unless Netlify has processed the static `club-interest` form. Verify form
+detection and notifications before relying on direct lead capture. No production
+changes or submissions are part of this source update. Before public release,
+confirm clearance for the added field clips and walkthrough, and reconcile the
+drill count across Coaches (over 500) and Players (over 600).
+
 ## MGA Camp baseline in Admin — December 19, 2026
 
 Production `6b26cd31839ae764050d0e8f` shows the December 13 G6 reference on approved MGA Camp profiles and in the focused Admin planner. The 30-yard sprint uses seconds and the best vertical jump uses inches. Preserve the separate read-only callable and keep these results out of automated plan inputs and native scores. Application runtime `b36eea16` extends `17a28e02` with the Admin changes from [PR #251](https://github.com/posetek/posetek-website/pull/251). Preserve the December 17 sign-in entry and its seven dependencies. The protected baseline contains 3,471 files and 49 local recovery mappings. [Production receipt](docs/releases/receipts/MGA_ADMIN_BASELINE_PRODUCTION.json)
