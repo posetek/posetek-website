@@ -39,7 +39,7 @@ function ChapterLabel({ text }: { text: string }) {
 }
 
 /** Real fragment links preserve history and work before hydration. */
-export function MarketingJourney({ audience }: { audience: MarketingAudience }) {
+export function MarketingJourney({ audience, tabsOnly = false }: { audience: MarketingAudience; tabsOnly?: boolean }) {
   const chapters = MARKETING_CHAPTERS[audience];
   const [active, setActive] = useState(0);
   const [showProgress, setShowProgress] = useState(false);
@@ -107,6 +107,8 @@ export function MarketingJourney({ audience }: { audience: MarketingAudience }) 
     chapters.forEach(chapter => { const section = document.getElementById(chapter.id); if (section) observer?.observe(section); });
     return () => { selectTab(""); cancelAnimationFrame(frame); observer?.disconnect(); window.removeEventListener("scroll", schedule); window.removeEventListener("resize", schedule); document.removeEventListener("marketing-gallery-position", schedule); };
   }, [audience, chapters]);
+
+  if (tabsOnly) return null;
 
   const progress = <div className="chapter-progress" data-visible={showProgress} aria-hidden="true"><span className="chapter-progress-cross">+</span><span>CHAPTER {String(active + 1).padStart(2, "0")} / {String(chapters.length).padStart(2, "0")}</span><ChapterLabel key={active} text={chapters[active].label.toUpperCase()} /></div>;
   return <>

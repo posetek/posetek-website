@@ -23,11 +23,11 @@ after(async () => {
   if (server) await new Promise(done => server.close(done));
 });
 
-async function pageFor(t, engine, route = '/', touch = false) {
+async function pageFor(t, engine, route = '/', touch = false, reducedMotion = 'no-preference') {
   if (!browsers.has(engine)) browsers.set(engine, await ({ chromium, webkit })[engine].launch());
   const context = await browsers.get(engine).newContext({
     viewport: touch ? { width: 390, height: 844 } : { width: 1440, height: 900 },
-    isMobile: touch, hasTouch: touch, reducedMotion: 'no-preference', serviceWorkers: 'block',
+    isMobile: touch, hasTouch: touch, reducedMotion, serviceWorkers: 'block',
   });
   await context.route('**/*', route => {
     const request = route.request();
@@ -80,26 +80,46 @@ for (const engine of ['chromium', 'webkit']) {
   test(`${engine} desktop Performance Tests opens the tests chapter`, { timeout: 20_000 }, async t => {
     const page = await pageFor(t, engine);
     await activateText(page, '.pt-marketing-links a[href="#tests"]');
-    await page.locator('[data-showcase-enhanced]').waitFor();
+    await page.locator('#tests button[data-test-replay="sprint"]:enabled').waitFor();
     await page.locator('.pt-marketing-links a[href="#tests"][aria-current="location"]').waitFor();
     const tests = page.locator('#tests');
     assert.deepEqual(await tests.locator('button[data-test-replay]').evaluateAll(rows => rows.map(row => row.dataset.testReplay)),
       ['sprint', 'jump', 'broadJump', 'dribbling', 'changeOfDirection', 'shooting']);
     await tests.locator('a[href="/bookPerformanceTest.html"]').waitFor();
     await tests.locator('a[href^="mailto:dylank@posetek.net"]').waitFor();
+    const replay = tests.locator('#landingPoseCanvas');
+    await replay.waitFor();
+    for (const width of [1440, 862]) {
+      await page.setViewportSize({ width, height: 708 });
+      const selector = await tests.locator('.test-results').boundingBox();
+      const canvas = await replay.boundingBox();
+      assert.ok(selector.x + selector.width < canvas.x, 'Selector and replay sit side by side');
+      assert.ok((await tests.boundingBox()).height < 610, 'The whole section fits below the header');
+    }
   });
-  test(`${engine} phone Performance Tests from Coaches opens the selected recording and returns focus`, { timeout: 30_000 }, async t => {
+  test(`${engine} phone Performance Tests from Coaches switches recordings in place`, { timeout: 30_000 }, async t => {
     const page = await pageFor(t, engine, '/coaches', true);
     await activateText(page, '.pt-marketing-links a[href="/#tests"]', true);
     const shooting = page.locator('#tests button[data-test-replay="shooting"]');
     assert.match(await shooting.innerText(), /50\.6\s*mph/i);
     await shooting.tap();
-    const panel = page.locator('[data-showcase-panel="tests"]');
+    const panel = page.locator('#demo-panel-tests');
     await panel.locator('#poseDrillTitle').filter({ hasText: 'Shooting' }).waitFor();
     await panel.locator('#poseMetricGrid').getByText('50.6 mph', { exact: true }).waitFor();
-    await panel.getByRole('button', { name: 'Close demo', exact: true }).tap();
-    await panel.waitFor({ state: 'hidden' });
-    assert.ok(await shooting.evaluate(button => button === document.activeElement), 'Focus returns to the shooting row');
+    const tests = page.locator('#tests');
+    assert.equal(await shooting.getAttribute('aria-pressed'), 'true');
+    assert.equal(await tests.locator('.test-booking').count(), 1);
+    const before = await tests.boundingBox();
+    assert.ok(before.height < 700, 'The whole selector and replay fit on a phone');
+    const jump = tests.locator('[data-test-replay="jump"]');
+    await jump.focus();
+    await jump.press('Enter');
+    await panel.locator('#poseDrillTitle').filter({ hasText: 'Vertical Jump' }).waitFor();
+    await panel.locator('#poseMetricGrid').getByText('21.8 in', { exact: true }).waitFor();
+    assert.equal(await jump.getAttribute('aria-pressed'), 'true');
+    assert.ok(await jump.evaluate(button => button === document.activeElement));
+    assert.equal((await tests.boundingBox()).height, before.height);
+    assert.equal((await tests.boundingBox()).y, before.y);
   });
   test(`${engine} desktop menu Sign in / Sign up follows one text click`, { timeout: 20_000 }, async t => {
     const page = await pageFor(t, engine);
@@ -130,8 +150,96 @@ for (const engine of ['chromium', 'webkit']) {
     await page.locator('summary.pt-marketing-menu-button').tap();
     await activateText(page, '.pt-menu-account a[href="/signin"]', true);
   });
+  for (const touch of [false, true]) {
+    test(`${engine} ${touch ? 'phone' : 'desktop'} Players opens on the field and app side by side`, { timeout: 20_000 }, async t => {
+      const page = await pageFor(t, engine, '/', touch);
+      const reel = page.locator('.players-reel');
+      await page.waitForFunction(() => document.querySelectorAll('.players-split video[src]').length === 2);
+      const clips = await reel.locator('video').evaluateAll(videos => videos.map(video => {
+        const { left, right, top, bottom, width } = video.getBoundingClientRect();
+        return { left, right, top, bottom, width, silent: video.muted && video.playsInline && !video.controls, poster: !!video.poster };
+      }));
+      assert.equal(clips.length, 2);
+      assert.ok(clips.every(v => v.silent && v.poster && v.width > 140 && v.left >= 0 && v.top > 88));
+      assert.ok(clips[1].left > clips[0].left && clips[1].right > clips[0].right);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      assert.ok(await reel.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight));
+      const link = page.getByRole('link', { name: 'How it works' });
+      if (touch) await link.tap();
+      else await link.click();
+      await page.waitForURL(origin + '/#profile');
+      await page.waitForFunction(() => document.getElementById('profile').getBoundingClientRect().top < innerHeight / 2);
+      const film = page.locator('.players-week-film video[src]');
+      await film.waitFor();
+      const box = await film.boundingBox();
+      assert.ok(box.width >= 300 && Math.abs(box.width / box.height - .9) < .01);
+      assert.ok(await film.evaluate(v => v.muted && v.playsInline && v.loop && !v.controls && !!v.poster));
+      assert.ok(await page.locator('.players-week').isHidden());
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    });
+    test(`${engine} ${touch ? 'phone' : 'desktop'} reduced motion offers the schedule and both workout reviews`, { timeout: 20_000 }, async t => {
+      const page = await pageFor(t, engine, '/#profile', touch, 'reduce');
+      assert.ok(await page.locator('.players-week-film').isHidden());
+      const week = page.locator('.players-week');
+      const review = week.locator('#players-review');
+      const monday = week.getByRole('button', { name: /Passing/ });
+      const wednesday = week.getByRole('button', { name: /Finishing/ });
+      assert.equal(await week.locator('li').count(), 7);
+      assert.equal(await monday.getAttribute('aria-pressed'), 'true');
+      await review.getByText('3 drills · 17 min').waitFor();
+      const [calendar, preview] = await week.locator('ol, figure').evaluateAll(elements => elements.map(element => {
+        const { top, bottom, left, right, width } = element.getBoundingClientRect();
+        return { top, bottom, left, right, width };
+      }));
+      if (touch) {
+        assert.ok(calendar.width > 300 && preview.width > 300 && preview.top >= calendar.bottom);
+      } else {
+        assert.ok(preview.left >= calendar.right && preview.top < calendar.bottom);
+      }
+      if (touch) await wednesday.tap();
+      else await wednesday.click();
+      await review.getByText('5 drills · 24 min').waitFor();
+      await review.locator('video[aria-label*="finishing"][poster]:not([src])').waitFor();
+      assert.equal(await wednesday.getAttribute('aria-pressed'), 'true');
+      assert.equal(await review.locator('video').evaluate(video => video.loop || video.controls), false);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await monday.press('Enter');
+      await review.locator('video[aria-label*="passing"][poster]:not([src])').waitFor();
+      assert.equal(await monday.getAttribute('aria-pressed'), 'true');
+    });
+  }
+  test(`${engine} testing advances through each matched attempt before repeating`, { timeout: 20_000 }, async t => {
+    const page = await pageFor(t, engine, '/#retest');
+    await page.waitForFunction(() => document.querySelectorAll('.players-test-reel video[src]').length === 2);
+    const reels = page.locator('.players-test-reel');
+    const cycles = [
+      [['Vertical jump', '49.7 cm'], ['Broad jump', '2.41 m'], ['Sprint', '2.63 s'], ['Change of direction', '5.34 s']],
+      [['Shooting', '17.52 m/s'], ['Passing', '0.93 s'], ['Dribbling', '4.08 s']],
+    ];
+    for (const [index, cycle] of cycles.entries()) {
+      const reel = reels.nth(index);
+      const video = reel.locator('video');
+      const posters = new Set();
+      for (const [name, result] of cycle) {
+        await reel.getByText(name, { exact: true }).waitFor();
+        assert.ok(await reel.getByText(result, { exact: true }).isVisible());
+        assert.equal(await video.evaluate(v => v.loop || v.controls), false);
+        posters.add(await video.getAttribute('poster'));
+        // Drive the same end event even on runners without H.264 decoding.
+        await video.dispatchEvent('ended');
+      }
+      assert.equal(posters.size, cycle.length);
+      await reel.getByText(cycle[0][0], { exact: true }).waitFor();
+    }
+  });
+  test(`${engine} Players respects reduced motion and keeps posters visible`, { timeout: 20_000 }, async t => {
+    const page = await pageFor(t, engine, '/', true, 'reduce');
+    await page.getByRole('link', { name: 'How it works' }).tap();
+    await page.waitForURL(origin + '/#profile');
+    assert.ok(await page.locator('.players-page video').evaluateAll(videos =>
+      videos.length >= 8 && videos.every(v => v.paused && v.poster && !v.hasAttribute('src'))));
+  });
   for (const [route, label, chapter] of [
-    ['/', 'Explore a player profile', 'profile'],
     ['/coaches/', 'Explore the sample team report', 'club'],
   ]) {
     test(`${engine} phone ${chapter} link scrolls to the panel on first and repeat taps`, { timeout: 30_000 }, async t => {
