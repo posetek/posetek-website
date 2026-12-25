@@ -25,6 +25,10 @@ outside the approved change. The latest production receipt below identifies the 
 also use the current published deploy to carry forward the app and sign-in
 entry. Keep `[skip netlify]` on every source and receipt merge.
 
+## Public landing-page analytics — December 25, 2026
+
+Production deploy 6b2e9140d7ed2d86d6126242 adds opt-in PostHog analytics to the four public tabs. The guarded build preserves the public privacy policy and browser SDK configuration at their pinned paths. PostHog measures campaign visits, Coaches enquiries, App Store and booking clicks, App tour starts and Performance Tests activity. [Event guide](docs/features/LANDING_PAGE_ANALYTICS.md) · [Production receipt](docs/releases/receipts/LANDING_PAGE_ANALYTICS_PRODUCTION.json)
+
 ## Public website tabs — December 24, 2026
 
 Production `6b2dc0daa249f248cac860b6` combines Players, Coaches/Clubs, App and Performance Tests from [PR #267](https://github.com/posetek/posetek-website/pull/267). The [Coaches landing page](https://posetek.net/coaches/) is the public destination for coaches, trainers and clubs. The protected baseline now lists 3,584 files and 50 local recovery mappings. It carries forward all 3,521 previous protected files, including application runtime `b36eea16` and the isolated sign-in entry. [Production receipt](docs/releases/receipts/PUBLIC_WEBSITE_TABS_PRODUCTION.json)
