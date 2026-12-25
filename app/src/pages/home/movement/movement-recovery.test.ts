@@ -46,7 +46,7 @@ describe("accepted deployment recording fidelity", () => {
   });
 });
 
-function playbackFixture(reduced = false) {
+function playbackFixture(reduced = false, station?: { key: string; onAdvance: () => void }) {
   let visible: (entries: { isIntersecting: boolean }[]) => void = () => {};
   let nextId = 0;
   const callbacks = new Map<number, FrameRequestCallback>();
@@ -66,8 +66,13 @@ function playbackFixture(reduced = false) {
   vi.stubGlobal("IntersectionObserver", class { constructor(callback: typeof visible) { visible = callback; } observe() {} disconnect() { intersectionDisconnect(); } });
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() { resizeDisconnect(); } });
   const data: PoseDemoData = { version: 3, layout: "mediapipe33", fps: 10, sourceAspectRatio: 16 / 9, autoAdvance: true, sequences: ["sprint", "shooting"].map(key => ({ key, title: key, label: key, frames: [[], []], markers: {}, metrics: [] })) };
+  if (station) {
+    data.autoAdvance = false;
+    data.fps = recordings.fps;
+    data.sequences = recordings.sequences.filter(rep => rep.key === station.key);
+  }
   const changed = vi.fn();
-  const controller = createMovementController(data, { canvas, playIcon, playButton: node(), scrubber, timer: node(), phaseChip: node(), measurementValue } as unknown as MovementNodes, changed)!;
+  const controller = createMovementController(data, { canvas, onAdvance: station?.onAdvance, playIcon, playButton: node(), scrubber, timer: node(), phaseChip: node(), measurementValue } as unknown as MovementNodes, changed)!;
   visible([{ isIntersecting: true }]);
   let time = 1;
   const advance = (ms: number) => { for (let elapsed = 0; elapsed < ms; elapsed += 50) { time += 50; const pending = [...callbacks.values()]; callbacks.clear(); pending.forEach(callback => callback(time)); } };
@@ -77,6 +82,46 @@ function playbackFixture(reduced = false) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("recovered movement playback lifecycle", () => {
+  it("finishes one short rep and holds the result for four seconds total on the active clock", () => {
+    const onAdvance = vi.fn();
+    const f = playbackFixture(false, { key: "broadJump", onAdvance });
+    f.advance(1600);
+    expect(f.scrubber.value).toBe(f.scrubber.max);
+    f.controller.togglePlay();
+    f.advance(5000);
+    f.controller.togglePlay();
+    expect(f.scrubber.value).toBe(f.scrubber.max);
+    f.controller.setActive(false);
+    f.advance(5000);
+    f.controller.setActive(true);
+    f.setVisible(false);
+    f.advance(5000);
+    f.setVisible(true);
+    f.advance(2350);
+    expect(onAdvance).not.toHaveBeenCalled();
+    f.advance(200);
+    expect(onAdvance).toHaveBeenCalledOnce();
+    expect(f.scrubber.value).toBe(f.scrubber.max);
+    expect(f.callbacks.size).toBe(0);
+    f.controller.destroy();
+  });
+
+  it("waits for long reps to finish and suppresses automatic switches under reduced motion", () => {
+    const onAdvance = vi.fn();
+    const f = playbackFixture(false, { key: "dribbling", onAdvance });
+    f.advance(8000);
+    expect(onAdvance).not.toHaveBeenCalled();
+    f.advance(250);
+    expect(onAdvance).toHaveBeenCalledOnce();
+    f.controller.destroy();
+
+    const reduced = playbackFixture(true, { key: "sprint", onAdvance });
+    reduced.controller.togglePlay();
+    reduced.advance(9000);
+    expect(onAdvance).toHaveBeenCalledOnce();
+    reduced.controller.destroy();
+  });
+
   it("keeps a chosen recording in view across loops and panel changes", () => {
     const f = playbackFixture();
     f.controller.selectDrill("shooting");

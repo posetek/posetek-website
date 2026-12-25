@@ -6,6 +6,11 @@ type Camera = "player" | "reference";
 type FrameSpan = readonly [number, number];
 export const fps = 60;
 
+// Keep the result visible through one complete replay and a short final hold.
+export function stationEndHold(duration: number, rate: number) {
+  return Math.max(.5, 4 - duration / rate);
+}
+
 // Inclusive frame spans with paired ball observations in the source edit.
 // The portal can hide fitted positions without changing the recorded scores.
 // The comparison is already mirrored and synchronized to the player.

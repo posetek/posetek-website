@@ -31,14 +31,19 @@ Playback includes the feed into the drill, so its total duration differs
 from the timed course. Scores come from the original
 reviewed measurements, independently of projection and playback speed.
 
-The portal’s **Observed only** switch uses the paired ball flags on each
-motion track. The inclusive ranges in `station-replay.ts` use the fixed-rate
+The public station shows the full track, including labels for estimated ball
+positions. The signed-in portal also offers the **Observed only** switch. The inclusive ranges in `station-replay.ts` use the fixed-rate
 player and reference clocks, respectively. Count a position only where the
 nearest point is a paired sample within 18 ms. Where the position falls
 between samples, both bracketing points must be paired, in the same segment
 and less than 60 ms apart. Exclude the interpolated gap and held reference
 endpoints. This is stricter than reviewed coverage. Keep all original frames
 in the default comparison so neither the pose nor playhead jumps during a gap.
+
+During autoplay each example plays once. Its final tracked frame stays
+visible for at least half a second, extending short replays to four seconds.
+Pausing and leaving the viewport suspend the playback clock. With reduced
+motion enabled, visitors play and select examples manually.
 
 For the dribble, the ball enters the box 125 ms into the clip, then crosses
 the four-metre line through the middle and left gates at display frames 140

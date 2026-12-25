@@ -2,9 +2,10 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { passFrame } from "../../athlete-portal/player/stats/pass-scene";
+import PassReplay from "../../athlete-portal/player/stats/PassReplay";
 import StationTechnique from "./StationTechnique";
 import { technique } from "../testing-stations";
-import { fps, loadReplay, type TechniqueTest } from "./station-replay";
+import { fps, loadReplay, stationEndHold, type TechniqueTest } from "./station-replay";
 import samples from "./station-tracks.json";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -58,14 +59,28 @@ describe.each(Object.keys(evidence) as TechniqueTest[])("%s station replay", tes
     }
   });
 
+  it("plays one complete rep and holds the last pose long enough to read the result", () => {
+    const duration = replay.track.times.at(-1)! - replay.track.times[0];
+    for (const rate of [.25, .5, 1]) {
+      const hold = stationEndHold(duration, rate);
+      expect(hold).toBeGreaterThanOrEqual(.5);
+      expect(duration / rate + hold).toBeCloseTo(Math.max(4, duration / rate + .5));
+    }
+  });
+
   it("renders the actual portal controls with no recording or account dependencies", () => {
     vi.stubGlobal("window", { matchMedia: () => ({ matches: true }) });
     vi.stubGlobal("document", { hidden: false });
-    const html = renderToStaticMarkup(createElement(StationTechnique, { test }));
+    const html = renderToStaticMarkup(createElement(StationTechnique, { test, onAdvance: vi.fn() }));
     expect(html).toContain("3D " + test + " replay");
     expect(html).toContain("Play pose playback");
     expect(html).toContain("Show D1 ghost");
-    expect(html).toContain("Observed only");
+    expect(html).not.toContain("Observed only");
+    expect(html).toContain("estimated");
+    const portal = renderToStaticMarkup(createElement(PassReplay, {
+      rep: replay, track: replay.track, metrics: (_reference, _gap, filter) => filter,
+    }));
+    expect(portal).toContain("Observed only");
     expect(html).toContain("Free view");
     expect(html).toContain("Replay position");
     expect(html).toContain("Playback speed");

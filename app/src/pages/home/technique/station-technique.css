@@ -58,7 +58,7 @@
   white-space: nowrap;
 }
 
-/* Keep the portal's longer comparison and filtering help for assistive technology. */
+/* Keep the portal's comparison help for assistive technology. */
 .pt-home .station-technique .pass-breakdown .pass-toggle small {
   position: absolute;
   width: 1px;
@@ -66,8 +66,6 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
-
-.pt-home .station-technique .pass-toggle.original-only { color: white; }
 
 @container (max-width: 380px) {
   .pt-home .station-technique .pass-breakdown .pass-toggle input {

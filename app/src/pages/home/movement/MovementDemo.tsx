@@ -8,12 +8,13 @@ import "./station.css";
 
 export interface MovementDemoProps {
   onDrillChange?: (key: string) => void;
+  onAdvance?: () => void;
   hideChoices?: boolean;
   requestedDrill?: { key: string } | null;
   active?: boolean;
 }
 
-function AthleticReplay({ requestedDrill, active = true, onDrillChange }: MovementDemoProps) {
+function AthleticReplay({ requestedDrill, active = true, onDrillChange, onAdvance }: MovementDemoProps) {
   const sequence = recordings.sequences.find(item => item.key === requestedDrill?.key) ?? recordings.sequences[0];
   const canvas = useRef<HTMLCanvasElement>(null);
   const playButton = useRef<HTMLButtonElement>(null);
@@ -21,17 +22,19 @@ function AthleticReplay({ requestedDrill, active = true, onDrillChange }: Moveme
   const timer = useRef<HTMLSpanElement>(null);
   const scrubber = useRef<HTMLInputElement>(null);
   const controller = useRef<MovementController | null>(null);
+  const advance = useRef(onAdvance);
+  useEffect(() => { advance.current = onAdvance; }, [onAdvance]);
 
   useEffect(() => {
     if (!canvas.current || !playButton.current || !playIcon.current || !timer.current || !scrubber.current) return;
-    // Only the selected recording loops. Reuse Kai's clock, observers, frame
-    // stepping, reduced-motion preview, point data and pause semantics.
+    // Keep the current frame and pause state when the parent changes callbacks.
     const playback = createMovementController({ ...recordings, autoAdvance: false, sequences: [sequence] }, {
       canvas: canvas.current,
       playButton: playButton.current,
       playIcon: playIcon.current,
       timer: timer.current,
       scrubber: scrubber.current,
+      get onAdvance() { return advance.current; },
       drawStation: createStationRenderer(sequence, sequence.sourceAspectRatio ?? recordings.sourceAspectRatio),
     }, () => {}, false);
     controller.current = playback;

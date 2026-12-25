@@ -10,6 +10,7 @@ export interface MovementNodes {
   scrubber: HTMLInputElement;
   timer: HTMLElement;
   phaseChip?: HTMLElement;
+  onAdvance?: () => void;
   drawStation?: (context: CanvasRenderingContext2D, frame: number, viewport: PoseViewport) => void;
   telemetryPhase?: HTMLElement | null;
   measurementLabel?: HTMLElement | null;

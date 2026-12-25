@@ -1,5 +1,5 @@
 import { athleticTests, masteryResults, outcomes, setSeconds, type Metric } from "./station-results";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { LazyHomepageDemo } from "./LazyHomepageDemo";
 import { mastery, technique } from "./testing-stations";
 import { MasteryReplay } from "./MasteryReplay";
@@ -34,15 +34,23 @@ function Choices({ items, label, index, select, athletic = false }: {
   </div>;
 }
 
-export function AthleticViewer() {
+// Each viewer signals the end of its own recording. Selection and the
+// corresponding measurements change together, without a second timer.
+function useStationSelection(count: number) {
   const [index, select] = useState(0);
+  const onAdvance = useCallback(() => select(i => (i + 1) % count), [count]);
+  return { index, select, onAdvance };
+}
+
+export function AthleticViewer() {
+  const { index, select, onAdvance } = useStationSelection(athleticTests.length);
   const selected = athleticTests[index];
   return <>
     <Choices items={athleticTests.map(({ key, title, results }) => ({
       key, title, result: results.find(([name]) => name === "Total time")?.[1] ?? results[0][1],
     }))} label="Choose a performance test" athletic index={index} select={select} />
     <div className="station-view">
-      <LazyHomepageDemo load={loadMovement} demoProps={{ requestedDrill: selected, hideChoices: true }}
+      <LazyHomepageDemo load={loadMovement} demoProps={{ requestedDrill: selected, hideChoices: true, onAdvance }}
         kind="movement" label="Athletic replay" />
     </div>
     <Readout results={selected.results} />
@@ -50,13 +58,13 @@ export function AthleticViewer() {
 }
 
 export function MasteryViewer() {
-  const [index, select] = useState(0);
+  const { index, select, onAdvance } = useStationSelection(mastery.length);
   const { count, unit } = masteryResults[index];
   return <>
     <Choices items={mastery.map(({ field, title }, i) => ({
       key: field, title, result: masteryResults[i].count + " " + masteryResults[i].unit,
     }))} label="Choose a ball mastery drill" index={index} select={select} />
-    <div className="station-view"><MasteryReplay key={index} scene={mastery[index]} /></div>
+    <div className="station-view"><MasteryReplay key={index} scene={mastery[index]} onAdvance={onAdvance} /></div>
     <Readout caption="Sample set" results={[
       ["Count", count + " " + unit], ["Set length", setSeconds + " s"],
       ["Per second", (count / setSeconds).toFixed(2) + " " + unit],
@@ -65,14 +73,14 @@ export function MasteryViewer() {
 }
 
 export function TechniqueViewer() {
-  const [index, select] = useState(0);
+  const { index, select, onAdvance } = useStationSelection(technique.length);
   const selected = technique[index];
   return <>
     <Choices items={technique.map(({ clip, title, metrics }) => ({
       key: "lab_" + clip, title, result: metrics[clip === "dribbling" ? 2 : 0][1],
     }))} label="Choose a technique test" index={index} select={select} />
     <div className="station-view">
-      <LazyHomepageDemo load={loadTechnique} demoProps={{ test: selected.clip }} forceLoad kind="technique" label="3D technique replay" />
+      <LazyHomepageDemo load={loadTechnique} demoProps={{ test: selected.clip, onAdvance }} forceLoad kind="technique" label="3D technique replay" />
     </div>
     <Readout results={[...selected.metrics, outcomes[selected.clip]]} />
   </>;

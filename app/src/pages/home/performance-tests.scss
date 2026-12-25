@@ -13,8 +13,8 @@
     grid-template-columns: minmax(0, 2.35fr) minmax(270px, 1fr);
     grid-template-rows: auto minmax(200px, 1fr) auto;
     grid-template-areas: "title title" "viewer choices" "readout readout";
-    padding-block: clamp(14px, 3vh, 46px);
-    gap: clamp(14px, 2.8vh, 34px) 4%;
+    padding-block: clamp(16px, 3.5vh, 50px);
+    gap: clamp(16px, 3.3vh, 38px) 4.5%;
     scroll-margin-top: var(--bar);
     & + .test-station { border-top: 1px solid var(--line); }
     > header { grid-area: title; display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; align-items: center; }
@@ -65,8 +65,8 @@
   .circuit-report {
     grid-area: choices; align-self: center;
     h3 { font-size: clamp(22px, 2.4vw, 38px); font-weight: 500; letter-spacing: -.055em; }
-    p { color: var(--muted); border-top: 1px solid var(--line); padding-top: 10px; margin-top: 12px; font-size: clamp(13px, 1.05vw, 16px); line-height: 1.45; }
-    strong { color: var(--ink); font-weight: 550; display: block; margin-bottom: 3px; }
+    p { color: var(--muted); border-top: 1px solid var(--line); padding-top: clamp(12px, 2vh, 22px); margin-top: clamp(14px, 2.3vh, 24px); font-size: clamp(14px, 1.12vw, 16px); line-height: 1.5; }
+    strong { color: var(--ink); font-weight: 550; display: block; margin-bottom: 6px; }
   }
   .practice-map {
     background: #0a211a; display: grid; align-items: center;
@@ -85,7 +85,7 @@
       grid-template-columns: minmax(0, 1fr);
       grid-template-areas: "title" "choices" "viewer" "readout";
       grid-template-rows: auto auto minmax(180px, 1fr) auto;
-      gap: 14px; padding-block: 20px;
+      gap: 16px; padding-block: 22px;
       > header { grid-template-columns: 1fr; gap: 8px; }
       h2 { font-size: clamp(28px, 8.2vw, 48px); }
       header p { max-width: 68ch; justify-self: start; font-size: 14px; line-height: 1.4; }
@@ -106,11 +106,12 @@
       dd { font-size: clamp(16px, 4.38vw, 28px); white-space: nowrap; }
     }
     .mastery-film > div video { width: 98%; margin-left: -12%; }
-    #how-it-works { grid-template-areas: "title" "viewer" "choices" "readout"; grid-template-rows: auto minmax(142px, 1fr) auto auto; gap: 10px; padding-block: 16px; }
+    #how-it-works { grid-template-areas: "title" "viewer" "choices" "readout"; grid-template-rows: auto minmax(142px, 1fr) auto auto; gap: 14px; padding-block: 18px; }
     .circuit-report {
       h3 { font-size: 19px; }
-      p { font-size: 13px; padding-top: 6px; margin-top: 6px; line-height: 1.32; }
+      p { font-size: 13px; padding-top: 9px; margin-top: 9px; line-height: 1.4; }
       strong { display: inline; margin-right: 8px; }
+      @media (min-height: 820px) { strong { display: block; margin-bottom: 3px; } }
     }
     .circuit-end {
       display: grid; grid-template-columns: minmax(0, 1fr); padding-top: 8px;
@@ -122,7 +123,11 @@
     .test-station, #how-it-works { gap: 8px 3%; padding-block: 12px; }
     .test-station header p { font-size: 13px; line-height: 1.3; }
     .station-choices button { padding-block: 5px; }
-    .circuit-report p { padding-top: 4px; margin-top: 4px; line-height: 1.25; }
+    .circuit-report p { padding-top: 7px; margin-top: 7px; line-height: 1.35; }
+    @media (min-width: 881px) {
+      .test-station, #how-it-works { gap: 16px 4%; padding-block: 16px; }
+      .circuit-report p { padding-top: 10px; margin-top: 10px; }
+    }
     .test-readout dd { margin-top: 3px; }
   }
   @media (max-width: 370px) {
@@ -135,7 +140,8 @@
   @media (max-height: 670px) and (max-width: 880px) {
     .test-station, #how-it-works { gap: 6px; padding-block: 6px; }
     .circuit-report h3 { position: absolute; clip-path: inset(50%); }
-    .circuit-report p, .circuit-end p { font-size: 12px; }
+    .circuit-report p, .circuit-end p { font-size: 12px; line-height: 1.25; }
+    .circuit-report p { margin-top: 5px; padding-top: 5px; }
     .circuit-end { gap: 6px; padding-top: 5px; }
     .test-station header p { font-size: 12px; }
   }

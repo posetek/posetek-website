@@ -96,6 +96,7 @@ function createMovementController(e, t, n, r = !0) {
     // An explicit test choice keeps replaying that rep until the visitor switches.
     let autoAdvance = e.autoAdvance !== false;
     const drawStation = t.drawStation;
+    let stationElapsed = 0;
     let { canvas: i, playButton: o, playIcon: d, scrubber: _, timer: y, phaseChip: T, telemetryPhase: k } = t, A = i.getContext(`2d`);
     if (!A)
         return null;
@@ -247,16 +248,30 @@ function createMovementController(e, t, n, r = !0) {
     function q() { !N.animationId && N.playing && N.visible && N.active && !document.hidden && (N.animationId = requestAnimationFrame(le)); }
     function J() { !N.visible || !N.active || document.hidden || (N.playing = !0, N.lastTimestamp = 0, G(), q()); }
     function Y(r, a, o = 1) { let s = wrapIndex(r, e.sequences.length); s !== N.sequenceIndex && !M.matches && (i.getAnimations?.().forEach(e => e.cancel()), i.animate?.([{ opacity: .1, transform: `translateX(${o * 28}px)`, filter: `blur(3px)` }, { opacity: 1, transform: `translateX(0)`, filter: `blur(0)` }], { duration: 380, easing: `cubic-bezier(.16,1,.3,1)` }), t.scan?.getAnimations?.().forEach(e => e.cancel()), t.scan?.animate?.([{ transform: `translateX(${o * -100}%)`, opacity: 0 }, { opacity: .7, offset: .25 }, { transform: `translateX(${o * 100}%)`, opacity: 0 }], { duration: 560, easing: `cubic-bezier(.16,1,.3,1)` })), N.sequenceIndex = s, N.accumulator = 0, N.endHold = 0; let c = P(); N.frame = restingFrame(c, M.matches, a), _.max = String(lastFrame(c)), n(N.sequenceIndex), W(), a && J(); }
-    function le(t) {
+    function le(timestamp) {
         if (N.animationId = 0, !N.playing || !N.visible || !N.active || document.hidden)
             return;
-        N.lastTimestamp ||= t;
-        let n = elapsedTime(t, N.lastTimestamp);
-        N.lastTimestamp = t;
+        N.lastTimestamp ||= timestamp;
+        let n = elapsedTime(timestamp, N.lastTimestamp);
+        N.lastTimestamp = timestamp;
         let r = P();
-        if (N.frame >= lastFrame(r))
-            N.endHold += n, N.endHold >= 650 && Y(N.sequenceIndex + (autoAdvance ? 1 : 0), !1);
-        else {
+        // Use the replay clock, including its end hold. Inactive, paused and
+        // offscreen time never advances the station, even after a long break.
+        const next = !M.matches && t.onAdvance;
+        if (next) stationElapsed += n;
+        if (N.frame >= lastFrame(r)) {
+            N.endHold += n;
+            if (N.endHold >= 650 && (!next || stationElapsed >= 4000)) {
+                stationElapsed = 0;
+                if (next) {
+                    // Keep the final frame visible until React switches tests.
+                    K();
+                    next();
+                    return;
+                }
+                Y(N.sequenceIndex + (autoAdvance ? 1 : 0), !1);
+            }
+        } else {
             let e = advanceFrame(N.frame, N.accumulator, n, F(), lastFrame(r));
             N.accumulator = e.accumulator, e.advanced && (N.frame = e.frame, U());
         }
@@ -280,8 +295,12 @@ function createMovementController(e, t, n, r = !0) {
                 N.userPaused = !0, K();
                 return;
             }
-            N.frame >= lastFrame(P()) && (N.frame = 0), N.userPaused = !1, N.endHold = 0, U(), J();
-        }, scrub(e) { N.userPaused = !0, K(), N.frame = clampFrame(e, lastFrame(P())), U(); },
+            if (!t.onAdvance || M.matches || !N.endHold) {
+                if (N.frame >= lastFrame(P())) N.frame = 0;
+                N.endHold = 0;
+            }
+            N.userPaused = !1, U(), J();
+        }, scrub(e) { N.userPaused = !0, K(), N.endHold = 0, N.frame = clampFrame(e, lastFrame(P())), U(); },
         selectDrill(key) {
             const index = e.sequences.findIndex(sequence => sequence.key === key);
             if (index < 0) return;

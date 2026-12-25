@@ -169,7 +169,7 @@ for (const engine of ['chromium', 'webkit']) {
       await lab.getByRole('button', {name:'Free view'}).tap();
       await lab.getByRole('button', {name:'Follow'}).tap();
       await lab.getByRole('checkbox', {name:/Show D1 ghost/}).uncheck();
-      await lab.getByRole('switch', {name:/Observed only/}).check();
+      assert.equal(await lab.getByText('Observed only').count(), 0);
       await lab.getByLabel('Playback speed').selectOption('1');
       await lab.getByRole('button', {name:'Play pose playback'}).tap();
       await page.waitForFunction(f => document.querySelector('#technique input[type=range]').value !== f, frame);
@@ -180,6 +180,34 @@ for (const engine of ['chromium', 'webkit']) {
     assert.ok(await page.locator('#ball-mastery video').evaluateAll(nodes => nodes.every(v => v.paused)));
     assert.equal(await page.locator('.circuit-runner').count(), 2);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  });
+  test(`${engine} each station advances on playback and updates its results`, { timeout: 55_000 }, async t => {
+    const page = await pageFor(t, engine, '/performance-tests/', true);
+    await page.locator('#technique .pass-replay canvas').waitFor();
+    // Some Linux test browsers have no H.264 decoder. In that case
+    // drive the native player boundary explicitly, including a phone
+    // ending first. With a decoder both clips play through normally.
+    const simulated = await page.locator('#ball-mastery video').evaluateAll(clips => {
+      if (clips[0].canPlayType('video/mp4; codecs="avc1.42E01E"')) return false;
+      for (const clip of clips) clip.play = async () => {};
+      return true;
+    });
+    for (const [id, metric] of [['technique','17.25 m/s'], ['tests','21.8 in'], ['ball-mastery','52 reps']]) {
+      await scrollToStation(page, id);
+      const station = page.locator('#' + id);
+      if (id === 'ball-mastery' && simulated) {
+        await station.locator('video[src]').first().waitFor();
+        await station.locator('video').evaluateAll(([field, phone]) => {
+          for (const video of [phone, field]) {
+            Object.defineProperty(video, 'ended', {value:true});
+            video.dispatchEvent(new Event('ended'));
+          }
+        });
+      }
+      await station.locator('.station-choices button:nth-child(2)[aria-pressed="true"]').waitFor({timeout: 16_000});
+      await station.locator('dd').filter({hasText:metric}).waitFor();
+    }
+    assert.equal(await page.locator('#technique .station-choices button').nth(1).getAttribute('aria-pressed'), 'true');
   });
   test(`${engine} reduced motion leaves every station idle until a user controls it`, { timeout: 20_000 }, async t => {
     const page = await pageFor(t, engine, '/performance-tests/', true, 'reduce');
