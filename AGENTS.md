@@ -25,6 +25,10 @@ outside the approved change. The latest production receipt below identifies the 
 also use the current published deploy to carry forward the app and sign-in
 entry. Keep `[skip netlify]` on every source and receipt merge.
 
+## Performance Tests replay and email enquiries — December 25, 2026
+
+Production `6b2ea4d87b5d04cbe571ed70` serves the [scrolling Performance Tests page](https://posetek.net/performance-tests/) with Technique Lab first. Keep the shared enquiry form on Coaches and Performance Tests, preserve all four marketing documents and the protected inventory of 3,630 files with 50 recovery mappings. [Production receipt](docs/releases/receipts/PERFORMANCE_TESTS_PORTAL_PRODUCTION.json)
+
 ## Public Performance Tests stations — December 25, 2026
 
 Production `6b2e9acbf8f602906cfedcc1` serves [Performance Tests](https://posetek.net/performance-tests/) separately from Players. Preserve all four marketing documents during future releases, including `/performance-tests/index.html`. The protected baseline now contains 3,611 files and all 50 recovery mappings, including the prior app runtime, isolated sign-in, privacy policy and public analytics configuration. [Production receipt](docs/releases/receipts/PERFORMANCE_TESTS_PRODUCTION.json)

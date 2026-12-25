@@ -1,0 +1,47 @@
+{
+  "scope": "Scrolling Performance Tests with the athlete portal replay, nine-minute circuit and shared Netlify email form",
+  "source": {
+    "pullRequest": "https://github.com/posetek/posetek-website/pull/274",
+    "merge": "9cb55f3a097f9bdc8fb6e76ea68964137af0f84f",
+    "head": "5c706aeb22844ff3a6a62240c9be0bfdd7908076",
+    "ci": "https://github.com/posetek/posetek-website/actions/runs/51820412250"
+  },
+  "deployment": {
+    "previous": "6b2e9acbf8f602906cfedcc1",
+    "id": "6b2ea4d87b5d04cbe571ed70",
+    "publishedAt": "2026-12-25T17:23:30.717Z",
+    "site": "https://posetek.net/performance-tests/",
+    "method": "First publication of the verified draft after the GitHub merge, with the same source tree and inventory."
+  },
+  "artifact": {
+    "artifactSha256": "8b47181ef6ba70158f5cf1639520d3f73da268f89c64ce088caa66bcc7abb311",
+    "providerInventorySha256": "9741b0c05a9cd9714bbed892e5ab97d4ac9caefdcb820febabc080caca319246",
+    "previousProviderInventorySha256": "e5d668452a1795bb3523cfa4b3c2e2513e6fb26e95636a9e37e594f13e275a53",
+    "providerRecords": 3635,
+    "previousProtectedFilesPreserved": 3611,
+    "reconciledProtectedFiles": 3630,
+    "localRecoveryMappings": 50,
+    "platformConfigSha1": "39b3a972b7c8f011d87ed087e74cab970a00e25f",
+    "replacedDocuments": [
+      "/index.html",
+      "/coaches/index.html",
+      "/app/index.html",
+      "/performance-tests/index.html"
+    ],
+    "addedDocuments": [],
+    "newHashedAssets": 19,
+    "applicationRuntime": "b36eea16 and the isolated sign-in entry"
+  },
+  "verification": {
+    "ci": "All six hosted jobs including the required aggregate gate",
+    "local": "16 website lanes on Node 22.23.3 and Python 3.12, plus browser checks on the final modules.",
+    "http": {
+      "routesPerSite": 22,
+      "referencedAssetsPerSite": 124,
+      "draftAndLivePassed": true
+    },
+    "browsers": "Chromium and WebKit verified all 12 test selections, automatic playback through all three stations and wraparound, paired playback, 3D rotation and comparison, team map, page navigation, campaign attribution, consent, withdrawal and GPC. The hosted browser suite intercepted external analytics and form posts. Desktop and phone checks tested all three inputs, failed requests and retries with analytics consent undecided.",
+    "evidence": "The athletic replays retain the 827 recorded frames. The Technique Lab includes 400 player/reference frames. The athlete portal replay flags fitted positions with full ball tracks visible and no public filter. The circuit uses confirmed elapsed times of 3, 2 and 4 minutes, including rotations.",
+    "enquiry": "One authorized, clearly marked submission via the live Coaches form returned HTTP 200 and showed the confirmation. The Netlify last-submission timestamp advanced at the time of that request. This does not establish mailbox delivery."
+  }
+}
