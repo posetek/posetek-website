@@ -46,6 +46,11 @@ async function pageFor(t, engine, route = '/', touch = false, reducedMotion = 'n
   // This is the actual enhancement which used to replace the hit text node
   // during pointerdown; an unhydrated static link cannot exercise that defect.
   if (javaScriptEnabled) await page.locator('[data-marketing-header][data-polished="true"]').waitFor();
+  // The header and the page island initialize separately. The station buttons
+  // exist in the static markup before React has attached their handlers.
+  if (javaScriptEnabled && route.startsWith('/coaches')) {
+    await page.locator('astro-island:not([ssr]) main.clubs-page').waitFor();
+  }
   return page;
 }
 
@@ -309,19 +314,45 @@ for (const engine of ['chromium', 'webkit']) {
       const page = await pageFor(t, engine, '/coaches/', touch);
       const focus = page.getByRole('group', { name: 'Choose a coaching focus' });
       const film = page.locator('#players .players-week-film video');
-      // An assigned src can still be opening in WebKit when the next click
-      // unmounts the video. Check the selected film before switching either way.
+      // Linux WebKit can stall input while tearing down a playing MP4.
+      // Exercise autoplay denial on the first two selections there, then
+      // restore native playback for the final selection. Other browsers
+      // use native playback throughout. Check the MP4 bytes in both cases.
+      let denied = engine === 'webkit' && process.platform === 'linux';
+      const restorePlayback = denied && await page.evaluateHandle(() => {
+        const play = HTMLMediaElement.prototype.play;
+        HTMLMediaElement.prototype.play = function () {
+          if (!this.closest('#players .players-week-film')) return play.call(this);
+          this.dataset.autoplayDenied = 'true';
+          return Promise.reject(new DOMException('Autoplay blocked', 'NotAllowedError'));
+        };
+        return () => { HTMLMediaElement.prototype.play = play; };
+      });
       const expectFilm = async clip => {
         await film.scrollIntoViewIfNeeded();
-        await page.waitForFunction(expected => {
+        await page.waitForFunction(({ clip, denied }) => {
           const video = document.querySelector('#players .players-week-film video');
-          return video?.src.includes(expected) && (video.readyState >= 1 || !video.canPlayType('video/mp4; codecs="avc1.42E01E"'));
-        }, clip);
+          if (!video?.src.includes(clip)) return false;
+          if (denied) return video.paused && video.dataset.autoplayDenied === 'true';
+          return video.readyState >= 1 || !video.canPlayType('video/mp4; codecs="avc1.42E01E"');
+        }, { clip, denied });
         assert.ok(await film.isVisible());
+        const { src, poster } = await film.evaluate(video => ({ src: video.src, poster: video.poster }));
+        assert.equal(new URL(src).origin, origin);
+        assert.ok(new URL(poster).pathname.includes(clip));
+        const response = await fetch(src, { headers: { Range: 'bytes=0-31' }, redirect: 'error' });
+        assert.equal(response.status, 206);
+        assert.equal(response.headers.get('content-type'), 'video/mp4');
+        assert.equal(Buffer.from(await response.arrayBuffer()).toString('ascii', 4, 8), 'ftyp');
       };
       await expectFilm('first-touch');
       assert.equal(await focus.getByRole('button', { name: 'First touch' }).getAttribute('aria-pressed'), 'true');
       for (const [name, clip] of [['Finishing', 'finishing-plan'], ['First touch', 'first-touch']]) {
+        if (restorePlayback && name === 'First touch') {
+          await restorePlayback.evaluate(restore => restore());
+          await restorePlayback.dispose();
+          denied = false;
+        }
         const button = focus.getByRole('button', { name });
         if (touch) await button.tap();
         else await button.click();
