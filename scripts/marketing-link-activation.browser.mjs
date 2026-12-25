@@ -296,16 +296,33 @@ for (const engine of ['chromium', 'webkit']) {
       await press(page.locator('.club-steps a[href="#retest"]'));
       const results = page.locator('.club-results');
       assert.match(await results.innerText(), /New focus area/i);
+      const stations = results.locator('.club-station');
+      assert.deepEqual(await stations.locator('h3').allTextContents(), ['Ball Mastery', 'Technique Lab', 'Athletic Performance']);
+      assert.deepEqual(await stations.evaluateAll(nodes => nodes.map(el => el.querySelectorAll('tbody tr').length)), [8,9,4]);
+      assert.equal(await results.locator('video').count(), 3);
       const posters = new Set();
-      for (const [label, value] of [['Shot speed', '17.52 m/s'], ['Sprint', '2.63 s'], ['Ball Mastery', '93'],
-        ['Vertical jump', '49.7 cm'], ['Dribble course', '4.08 s'], ['Touch to pass', '0.93 s']]) {
-        await press(results.getByRole('button', { name: label, exact: true }));
-        await results.locator('.players-test-result').getByText(value, { exact: true }).waitFor();
-        posters.add(await results.locator('video').getAttribute('poster'));
+      for (const [i, tests] of [
+        [['Toe taps', '101'], ['Inside touches', '52'], ['Sole rolls', '35']],
+        [['Shot speed', '17.52'], ['Dribble course', '4.08'], ['Touch to pass', '0.93']],
+        [['Vertical jump', '49.7'], ['Broad jump', '2.41'], ['Sprint', '2.63'], ['Change of direction', '5.34']],
+      ].entries()) {
+        const station = stations.nth(i);
+        for (const [label, value] of tests) {
+          const others = () => stations.locator('video').evaluateAll((videos, index) =>
+            videos.filter((_, j) => j !== index).map(video => video.poster), i);
+          const before = await others();
+          await press(station.getByRole('button', { name: label, exact: true }));
+          assert.equal(await station.locator('figcaption > span').first().innerText(), label);
+          assert.equal(await station.locator('figcaption strong').evaluate(el => el.firstChild.textContent), value);
+          assert.deepEqual(await others(), before);
+          posters.add(await station.locator('video').getAttribute('poster'));
+        }
       }
-      assert.equal(posters.size, 6);
-      assert.equal(await results.getByRole('img', { name: 'improved' }).count(), 5);
+      assert.equal(posters.size, 10);
+      assert.equal(await results.locator('tr[data-trend="declined"]').count(), 1);
+      assert.equal(await results.locator('tr[data-trend="improved"]').count(), 15);
       assert.match(await results.innerText(), /0\.07 seconds longer/);
+      assert.ok(await stations.evaluateAll(rows => rows.every(row => row.scrollWidth <= row.clientWidth + 1)));
       assert.ok(await page.locator('.clubs-page > section').evaluateAll(rows => rows.every(row => row.scrollWidth <= row.clientWidth + 1)));
     });
   }
@@ -341,7 +358,7 @@ for (const engine of ['chromium', 'webkit']) {
       }
       await form.getByText(/Thanks!/).waitFor();
     }
-    assert.deepEqual(posts, Array(3).fill({ 'form-name': 'club-interest', email: 'club+example@example.invalid', 'bot-field': '' }));
+    assert.deepEqual(posts, Array(3).fill({ 'form-name': 'club-interest', subject: 'PoseTek club enquiry', email: 'club+example@example.invalid', 'bot-field': '' }));
   });
 
   test(`${engine} phone closing Sign in follows one text tap`, { timeout: 20_000 }, async t => {

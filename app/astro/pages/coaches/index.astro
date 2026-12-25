@@ -10,6 +10,7 @@ import MarketingNavigation from "../../components/MarketingNavigation.astro";
   <Fragment set:html={"<!-- posetek-coaches-entry -->"} />
   <!-- Netlify detects this static definition outside the hydrated React tree. -->
   <form hidden id="club-interest" name="club-interest" method="post" data-netlify="true" netlify-honeypot="bot-field">
+    <input type="hidden" name="subject" value="PoseTek club enquiry" />
     <input name="email" type="email" />
     <input name="bot-field" />
   </form>

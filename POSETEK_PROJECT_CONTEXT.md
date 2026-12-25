@@ -1,4 +1,4 @@
-## Coaches and clubs page, local source only — December 24, 2026
+## Coaches and clubs page, release pending — December 24, 2026
 
 The public `/coaches` page shares `PlayersScene`, `TestReel` and `PlayersWeek`
 with Players. It shows players rotating through three stations while practice
@@ -11,15 +11,22 @@ The weekly plan uses the Players film template with coach input. First touch
 shows Monday’s passing workout and finishing opens Wednesday’s shooting drills.
 Reduced motion keeps the interactive schedule and workout reviews. The coach dashboard
 uses `CompactFollowUp` with three fictional rosters and messaging disabled.
-The detailed team report remains at `/coaches#club`. The six retest replays
-use illustrative progress histories to explain how to choose a new focus.
+The detailed team report remains at `/coaches#club`. The retest report keeps all three
+stations in view with ten replays, 21 measurements and a new coaching focus.
+The comparison uses illustrative starting values and the current figures
+from the public Players recordings and Ball Mastery report.
 
-Both Learn more forms prepare a draft for the existing team enquiries address
-unless Netlify has processed the static `club-interest` form. Verify form
-detection and notifications before relying on direct lead capture. No production
-changes or submissions are part of this source update. Before public release,
-confirm clearance for the added field clips and walkthrough, and reconcile the
-drill count across Coaches (over 500) and Players (over 600).
+Both Learn more forms post to the same `club-interest` form on the published
+Coaches page. Netlify form detection is enabled. Local previews use a draft
+email until Netlify registers the static form. On release, run
+`node scripts/club-alerts.mjs --apply` with the authenticated Netlify CLI.
+The helper checks the production page and the registered form ID before
+adding missing notifications for Nolan and Dylan. It does not read submissions.
+Verify both recipients in Netlify and confirm any address that is pending.
+The helper is safe to repeat. No alerts should be set up for unrelated forms.
+
+Before public release, confirm clearance for the added field clips and walkthrough,
+and reconcile the drill count across Coaches (over 500) and Players (over 600).
 
 ## Public Performance Tests — draft PR #263
 

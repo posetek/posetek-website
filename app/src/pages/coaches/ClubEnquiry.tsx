@@ -26,7 +26,10 @@ export function ClubEnquiry() {
     try {
       const response = await fetch("/coaches/", {
         method: "POST",
-        body: new URLSearchParams({ "form-name": "club-interest", email, "bot-field": String(fields.get("bot-field") ?? "") }),
+        body: new URLSearchParams({
+          "form-name": "club-interest", subject: "PoseTek club enquiry", email,
+          "bot-field": String(fields.get("bot-field") ?? ""),
+        }),
         signal: AbortSignal.timeout(15000),
       });
       setStatus(response.ok ? "sent" : "error");
@@ -36,11 +39,13 @@ export function ClubEnquiry() {
   }
 
   return <div className="club-enquiry" data-clarity-mask="true">
-    {status !== "sent" && <form method="post" action={TEAM_ENQUIRY_HREF} encType="text/plain" onSubmit={enquire}>
+    {status !== "sent" && <form method="post" action="/coaches/" onSubmit={enquire}>
+      <input type="hidden" name="form-name" value="club-interest" />
+      <input type="hidden" name="subject" value="PoseTek club enquiry" />
       <input type="email" name="email" aria-label="Your email address" placeholder="Your email address"
         required autoComplete="email" maxLength={254} readOnly={status === "sending"}
         onChange={() => setStatus("ready")} />
-      <input type="hidden" name="bot-field" />
+      <label hidden>Leave blank<input type="text" name="bot-field" tabIndex={-1} autoComplete="off" /></label>
       <button className="button-primary" type="submit" disabled={status === "sending"}>
         {status === "sending" ? "Sending…" : "Learn more"} <span aria-hidden="true">↗</span>
       </button>

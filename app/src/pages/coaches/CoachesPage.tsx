@@ -141,7 +141,7 @@ export default function CoachesPage() {
           <div className="players-copy">
             <p className="eyebrow">04 / Retesting</p>
             <h2 id="club-retest-title">See what changed.</h2>
-            <p>We come back to run the same tests. Pick a result to watch the replay and compare it with the first test. Your feedback helps set the next training goal.</p>
+            <p>We come back to run the same three stations. Compare each player’s results side by side and use the replays to decide what to work on next.</p>
           </div>
           <Retesting paused={filmPlaying} />
         </section>
