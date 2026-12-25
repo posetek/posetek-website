@@ -11,7 +11,7 @@ describe("marketing navigation", () => {
     const destinations = [
       ["/", "Players"],
       ["/coaches", "Coaches/Clubs"],
-      [home + "#tests", "Performance Testing"],
+      [home + "#tests", "Performance Tests"],
       [home + "#mobile-app", "App"],
     ];
 

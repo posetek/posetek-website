@@ -4,7 +4,7 @@
   --players-sage: #dce4d9;
   --players-gap: clamp(48px, 6vw, 110px);
   max-width: 1640px;
-  padding-block: clamp(124px, 10vw, 168px) var(--players-gap);
+  padding-top: clamp(124px, 10vw, 168px);
 }
 .players-page [id] { scroll-margin-top: 110px; }
 .players-page figure { margin: 0; }
@@ -234,7 +234,7 @@
   font-variant-numeric: tabular-nums;
 }
 .players-test-reel video { aspect-ratio: 648 / 984; }
-.players-tests #technique video { aspect-ratio: 648 / 720; }
+.players-tests #technique-lab video { aspect-ratio: 648 / 720; }
 .players-test-result {
   display: flex;
   align-items: center;

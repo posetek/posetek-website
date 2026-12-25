@@ -63,7 +63,7 @@ export function PlayersTesting() {
         <p>See how high and far you jump, how fast you sprint and how quickly you change direction.</p>
       </figcaption>
     </figure>
-    <figure id="technique">
+    <figure id="technique-lab">
       <TestReel drills={technique} />
       <figcaption>
         <h3>Technique Lab</h3>

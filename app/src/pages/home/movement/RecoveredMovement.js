@@ -93,6 +93,8 @@ function advanceFrame(e, t, n, r, i) { let a = t + n * r / 1e3, o = Math.floor(a
 function createMovementController(e, t, n, r = !0) {
     if (!isPoseData(e))
         return null;
+    // An explicit test choice keeps replaying that rep until the visitor switches.
+    let autoAdvance = e.autoAdvance !== false;
     let { canvas: i, playButton: o, playIcon: d, scrubber: _, timer: y, phaseChip: T, telemetryPhase: k } = t, A = i.getContext(`2d`);
     if (!A)
         return null;
@@ -247,7 +249,7 @@ function createMovementController(e, t, n, r = !0) {
         N.lastTimestamp = t;
         let r = P();
         if (N.frame >= lastFrame(r))
-            N.endHold += n, N.endHold >= 650 && Y(N.sequenceIndex + (e.autoAdvance === !1 ? 0 : 1), !1);
+            N.endHold += n, N.endHold >= 650 && Y(N.sequenceIndex + (autoAdvance ? 1 : 0), !1);
         else {
             let e = advanceFrame(N.frame, N.accumulator, n, F(), lastFrame(r));
             N.accumulator = e.accumulator, e.advanced && (N.frame = e.frame, U());
@@ -273,7 +275,16 @@ function createMovementController(e, t, n, r = !0) {
                 return;
             }
             N.frame >= lastFrame(P()) && (N.frame = 0), N.userPaused = !1, N.endHold = 0, U(), J();
-        }, scrub(e) { N.userPaused = !0, K(), N.frame = clampFrame(e, lastFrame(P())), U(); }, selectDrill(t) { let n = e.sequences.findIndex(e => e.key === t); n < 0 || (K(), N.userPaused = M.matches, Y(n, !N.userPaused, n < N.sequenceIndex ? -1 : 1)); }, stepSequence(e) { K(), Y(N.sequenceIndex + e, !N.userPaused, e); }, setActive(e) { N.active = e, e ? (W(), N.userPaused || J()) : K(); }, destroy() { N.animationId && cancelAnimationFrame(N.animationId), N.animationId = 0, N.playing = !1, X.disconnect(), $.disconnect(), document.removeEventListener(`visibilitychange`, Z), M.removeEventListener?.(`change`, Q); } };
+        }, scrub(e) { N.userPaused = !0, K(), N.frame = clampFrame(e, lastFrame(P())), U(); },
+        selectDrill(key) {
+            const index = e.sequences.findIndex(sequence => sequence.key === key);
+            if (index < 0) return;
+            autoAdvance = false;
+            K();
+            N.userPaused = M.matches;
+            Y(index, !N.userPaused, index < N.sequenceIndex ? -1 : 1);
+        },
+        stepSequence(e) { K(), Y(N.sequenceIndex + e, !N.userPaused, e); }, setActive(e) { N.active = e, e ? (W(), N.userPaused || J()) : K(); }, destroy() { N.animationId && cancelAnimationFrame(N.animationId), N.animationId = 0, N.playing = !1, X.disconnect(), $.disconnect(), document.removeEventListener(`visibilitychange`, Z), M.removeEventListener?.(`change`, Q); } };
 }
 function useMovementPlayback(e, t, n = !0) {
     let { canvas: r, playButton: a, playIcon: o, scrubber: s, timer: c, phaseChip: l, telemetryPhase: u, measurementLabel: d, measurementValue: f, measurementUnit: p, measurementCaption: m, scan: h } = t, g = (0, React.useRef)(null), _ = (0, React.useRef)(n), [v, y] = (0, React.useState)(0);

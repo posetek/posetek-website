@@ -14,6 +14,16 @@ changes or submissions are part of this source update. Before public release,
 confirm clearance for the added field clips and walkthrough, and reconcile the
 drill count across Coaches (over 500) and Players (over 600).
 
+## Public Performance Tests — draft PR #263
+
+The shared bar and Menu use Players, Coaches/Clubs, Performance Tests and App,
+with one **Sign in / Sign up** link to `/signin`. Performance Tests opens the
+Players chapter at `/#tests`. Its six public sample results open the matching
+recorded attempts in the existing viewer. Choosing a test keeps that recording
+on repeat. Individual bookings use `/bookPerformanceTest.html` and team testing
+uses the existing enquiry address. See the [marketing UI skill](.agents/skills/posetek-marketing-ui/SKILL.md)
+for layout, source and interaction checks. This is a source proposal only.
+
 ## MGA Camp baseline in Admin — December 19, 2026
 
 Production `6b26cd31839ae764050d0e8f` shows the December 13 G6 reference on approved MGA Camp profiles and in the focused Admin planner. The 30-yard sprint uses seconds and the best vertical jump uses inches. Preserve the separate read-only callable and keep these results out of automated plan inputs and native scores. Application runtime `b36eea16` extends `17a28e02` with the Admin changes from [PR #251](https://github.com/posetek/posetek-website/pull/251). Preserve the December 17 sign-in entry and its seven dependencies. The protected baseline contains 3,471 files and 49 local recovery mappings. [Production receipt](docs/releases/receipts/MGA_ADMIN_BASELINE_PRODUCTION.json)

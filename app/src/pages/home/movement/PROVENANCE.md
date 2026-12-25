@@ -24,6 +24,11 @@ The typed React wrapper is `MovementDemo.tsx`. The accepted demo CSS remains
 scoped to `.pt-home`. Run the extractor only deliberately: it overwrites the
 recovered module/data/CSS and pose JSON from the pinned local reference.
 
+The Performance Tests chapter uses the same six recordings. The controller
+loops the selected test after an explicit test choice so the player can
+review it. The general preview still advances before a choice. Preserve
+this change if the recovered controller is regenerated.
+
 ## September 16, 2026 rendering refinement
 
 Following visual review, the recorded 2D viewer uses thin 1.5 px primary limb

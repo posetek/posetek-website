@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import HomePage from "./HomePage";
 import CoachesPage from "../coaches/CoachesPage";
 import { DemoPanelContent, useDemoDisclosure } from "./DemoDisclosure";
+import recordings from "./movement/recorded-movement.json";
+import { TEAM_ENQUIRY_HREF } from "./marketing-links";
 
 describe("public showcase initial document", () => {
   it("renders the Players story and app visuals before JavaScript", () => {
@@ -15,7 +17,7 @@ describe("public showcase initial document", () => {
     expect(html).toContain('href="https://apps.apple.com/app/id6744976472"');
     expect(html).toContain("Technique Lab");
     expect(html).toContain("Athletic tests");
-    expect(html).not.toMatch(/What do I train next|What am I doing well|data-showcase-chapter/);
+    expect(html).not.toMatch(/What do I train next|What am I doing well/);
     const clips = html.match(/<video[^>]*>/g) ?? [];
     expect(clips.length).toBeGreaterThanOrEqual(7);
     for (const clip of clips) {
@@ -25,6 +27,27 @@ describe("public showcase initial document", () => {
       expect(clip).toMatch(/playsinline/i);
       expect(clip).not.toMatch(/controls| src=|autoplay/i);
     }
+  });
+
+  it("pairs every public test with its recorded result and offers booking before hydration", () => {
+    const html = renderToStaticMarkup(<HomePage />);
+    const tests = html.split('<section id="tests"')[1].split("</section>")[0];
+    const rows = [...tests.matchAll(/data-test-replay="([^"]+)"[^>]*>(.*?)<\/button>/g)];
+    expect(rows.map(row => row[1])).toEqual(recordings.sequences.map(rep => rep.key));
+    const labels = ["Top speed", "Jump height", "Distance", "Total", "Total", "Ball speed"];
+    recordings.sequences.forEach((rep, index) => {
+      const metric = rep.metrics.find(([name]) => name === labels[index]);
+      expect(metric).toBeDefined();
+      expect(rows[index][2]).toContain(`<b>${metric![1]}</b>`);
+    });
+    expect(tests).toContain("Est. top speed");
+    expect(tests).toContain('href="/bookPerformanceTest.html"');
+    expect(tests).toContain(`href="${TEAM_ENQUIRY_HREF}"`);
+  });
+
+  it("opts only the Players page into the fluid chapter policy", () => {
+    expect(renderToStaticMarkup(<HomePage />)).toContain('data-showcase-motion-policy="fluid"');
+    expect(renderToStaticMarkup(<CoachesPage />)).not.toContain('data-showcase-motion-policy="fluid"');
   });
 
   it("shows the player, test and goal before the sample week and first app review", () => {
