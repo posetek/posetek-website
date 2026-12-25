@@ -12,7 +12,8 @@ __pycache__/
 /app/.astro/
 /artifacts/
 .DS_Store
-.claude/
+.claude/*
+!.claude/settings.json
 
 firestore-debug.log*
 storage-debug.log*
