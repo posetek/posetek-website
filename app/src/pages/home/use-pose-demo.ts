@@ -92,6 +92,8 @@ export interface PoseDemoOptions {
    * recorded-movement demo (`recordingBounds` / `fitRecording`) instead of letterboxing the camera frame.
    */
   fitRecording?: boolean;
+  onFrame?: (frame: number) => void;
+  playbackRate?: () => number;
   /**
    * The recorded-movement presentation (movement/PROVENANCE.md, September 16 refinement): thin
    * limbs with finer hand and foot detail, nose/ear dots only, and trails that fade with age.
@@ -534,6 +536,7 @@ export function createPoseDemoController(
     if (telemetryPhase && telemetryPhase.textContent !== phase.title) telemetryPhase.textContent = phase.title;
     scrubber.value = String(state.frame);
     scrubber.setAttribute("aria-valuetext", scrubberValueText(phase, elapsed));
+    options.onFrame?.(state.frame);
   }
 
   function drawFrame(): void {
@@ -646,7 +649,7 @@ export function createPoseDemoController(
       state.endHold += delta;
       if (state.endHold >= hold.ms) { state.endHold = 0; state.held = true; state.accumulator = 0; }
     } else {
-      const next = advanceFrame(state.frame, state.accumulator, delta, currentFps(), last);
+      const next = advanceFrame(state.frame, state.accumulator, delta * (options.playbackRate?.() ?? 1), currentFps(), last);
       state.accumulator = next.accumulator;
       if (next.advanced) {
         // Never step over the hold frame: stop on it and pause there on the next tick.

@@ -1,12 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ViewerData } from '../../views/SessionView';
 import type { AthleteTestReport, ReportMetric } from '../report';
 
 // The athlete's media loader is stubbed so an accidental teammate-media request fails the assertions.
-const loadRepReplay = vi.hoisted(() => vi.fn(async () => ({ frames: [], metadata: {}, tracking: null, artifactUrls: {}, mediaUrl: null })));
+const stub = { frames: [], metadata: {}, playbackMetadata: {}, tracking: null, artifactUrls: {}, mediaUrl: null, markers: [], metrics: [] };
+const loadRepReplay = vi.hoisted(() => vi.fn<() => Promise<ViewerData>>());
+loadRepReplay.mockResolvedValue(stub);
 // Staff replay warming also asks Storage for an optional marker file. Keep this
 // fixture credential-free and deterministic when that optional file is absent.
 vi.mock('../../../../lib/firebase', async original => ({
   ...(await original<typeof import('../../../../lib/firebase')>()),
+  auth: { currentUser: { uid: 'viewer' } },
   storage: { ref: () => ({ child: () => ({ getDownloadURL: async () => { throw new Error('Synthetic optional file absent'); } }) }) },
 }));
 vi.mock('../../views/SessionView', () => ({ loadRepReplay }));
@@ -14,7 +18,7 @@ vi.mock('../../lib/warm-rep-files', () => ({ warmRepFiles: vi.fn(async () => {})
 vi.mock('../../lib/replay-cache', () => ({ remember: (_key: string, load: () => unknown) => load() }));
 
 const { drillByKey } = await import('../../lib/drills');
-const { medianReplay, teamShadow, warmStatsReplays } = await import('./test-replay');
+const { medianReplay, repReplay, teamShadow, warmStatsReplays } = await import('./test-replay');
 
 const metric = (id: string, result: string): ReportMetric => ({ id, label: id, status: 'measured', result, percentile: 50, band: 'middle', count: 8, estimatedCount: 0, average: result, recordedAtMillis: null });
 const day = Date.UTC(2026, 10, 9, 12);
@@ -61,4 +65,20 @@ describe('warming the Stats replays', () => {
     expect(medianReplay(drillByKey('dribbling'), { status: 'estimate', rep: {}, artifacts: { ...artifacts, 'metadata.json': { poseComputed: false } } })).toBeNull();
     expect(loadRepReplay).not.toHaveBeenCalled();
   });
+});
+
+it('limits the camera to the signed recording and maps its timestamps to the trimmed pose frames', async () => {
+  const mediaUrl = 'https://storage.googleapis.com/bucket/recording.mov?generation=1';
+  const pose = Array.from({ length: 33 }, () => ({ x: .5, y: .5 }));
+  const data = { ...stub, frames: [[], pose, pose, []], metadata: { fps: 120 }, playbackMetadata: { frameTimestampsMs: [0, 9, 17, 25] },
+    mediaSource: 'recording', mediaUrl };
+  const load = (changes: Partial<ViewerData>, access: 'athlete' | 'shared' | 'preview' = 'athlete') => {
+    loadRepReplay.mockResolvedValueOnce({ ...data, ...changes });
+    return repReplay(drillByKey('jump'), { id: 'jump' }, access, 'athlete');
+  };
+  expect((await load({}))?.recording).toEqual({ url: mediaUrl, times: [.009, .017] });
+  for (const changes of [{ mediaSource: 'diagnostic' }, { mediaUrl: 'https://example.org/clip.mov' }, { metadata: {} }])
+    expect((await load(changes))?.recording).toBeUndefined();
+  expect((await load({}, 'shared'))?.recording).toBeUndefined();
+  expect((await load({}, 'preview'))?.recording).toBeUndefined();
 });
