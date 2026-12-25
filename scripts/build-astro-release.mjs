@@ -1,7 +1,7 @@
 // Deliberate full-site application release. First run the ordinary live-drift
-// guard, then replace only Astro's three declared documents. All historical
+// guard, then replace only Astro's declared documents. All historical
 // assets and public files remain checksum protected.
-import { readFile, writeFile, readdir, mkdir } from "node:fs/promises";
+import { readFile, writeFile, readdir, mkdir, unlink } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
@@ -12,6 +12,7 @@ import { ICON_ASSETS } from "./website-icons.mjs";
 const entries = new Map([
   ["/index.html", "<!-- posetek-marketing-entry -->"],
   ["/coaches/index.html", "<!-- posetek-coaches-entry -->"],
+  ["/app/index.html", "<!-- posetek-app-entry -->"],
   ["/application.html", "<!-- posetek-astro-application-entry -->"],
   ["/feedback.html", "<!-- posetek-feedback-entry -->"],
   ["/coach-join.html", "<!-- posetek-coach-enrollment-entry -->"],
@@ -26,6 +27,7 @@ export async function composeAstroRelease(root, { marketingSnapshot, preserveIso
   const protectedFiles = new Map(), preservedIsolated = new Map();
   for (const file of baseline.files) {
     const key = file.path.toLowerCase(), prior = protectedFiles.get(key);
+    if (key === "/app" || key === "/app/index.html") throw Error("Preservation baseline overlaps the App page");
     if (prior && (prior.sha !== file.sha || prior.size !== file.size)) throw new Error("Conflicting folded baseline path");
     protectedFiles.set(key, file);
     const target = resolve(output, "." + file.path);
@@ -43,7 +45,7 @@ export async function composeAstroRelease(root, { marketingSnapshot, preserveIso
       const path = prefix + "/" + item.name;
       if (path === "/_astro" && item.isDirectory()) continue;
       if (path === "/brand" && item.isDirectory()) { await inspect(join(directory, item.name), path); continue; }
-      if (path === "/coaches" && item.isDirectory()) { await inspect(join(directory, item.name), path); continue; }
+      if ((path === "/coaches" || path === "/app") && item.isDirectory()) { await inspect(join(directory, item.name), path); continue; }
       if (item.isDirectory() && SMS_PUBLIC_FILES.some(file => file.startsWith(path + "/"))) {
         await inspect(join(directory, item.name), path);
         continue;
@@ -65,6 +67,18 @@ export async function composeAstroRelease(root, { marketingSnapshot, preserveIso
   }
   await inspect(source);
   if (prepared.length !== entries.size) throw new Error("All declared Astro documents are required");
+  // Before the tour launches, a verified two-page snapshot must not publish
+  // the local page staged by build-production. Only remove its exact bytes.
+  if (marketing && !marketing.documents.some(entry => entry.path === "/app/index.html")) {
+    const [tour] = prepared.splice(prepared.findIndex(entry => entry.path === "/app/index.html"), 1);
+    const target = containedPath(output, tour.path);
+    await assertPlainPath(output, target);
+    try {
+      const staged = await readFile(target);
+      if (!staged.equals(tour.bytes)) throw Error("Unexpected staged App page");
+      await unlink(target);
+    } catch (error) { if (error.code !== "ENOENT") throw error; }
+  }
   if (marketing) for (const entry of marketing.documents) {
     const index = prepared.findIndex(row => row.path === entry.path);
     prepared[index] = entry;

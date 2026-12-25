@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accountDestination, accountError } from "./account-entry";
+import { accountDestination, accountError, athleteSignInUrl } from "./account-entry";
 import type { AccountRole } from "./account-entry";
 import { getSafeReturnToUrl } from "./landing-helpers";
 
@@ -8,6 +8,20 @@ const base = origin + "/signin";
 const route = (role: AccountRole, target = "", player = "canonical-player") => accountDestination(role, player, target ? "?returnTo=" + encodeURIComponent(target) : "", base, origin);
 
 describe("account entry destinations", () => {
+  it("keeps the app's Stats selection through sign-in without putting it in the query", () => {
+    for (const key of ["review", "test"]) {
+      const hash = "#" + key + "=" + "a2".repeat(32);
+      const result = new URL("/athlete?view=stats" + hash, origin);
+      const signIn = new URL(athleteSignInUrl(result), origin);
+      expect(signIn.searchParams.get("returnTo")).toBe("/athlete?view=stats");
+      expect(signIn.hash).toBe(hash);
+      expect(accountDestination("player", "player", signIn.search, signIn.href, origin)).toBe(result.href);
+      expect(accountDestination("coach", null, signIn.search, signIn.href, origin)).not.toContain(hash);
+      expect(athleteSignInUrl(new URL("/athlete?view=workouts" + hash, origin))).not.toContain("#");
+    }
+    expect(athleteSignInUrl(new URL("/athlete?view=stats#review=other", origin))).not.toContain("#");
+  });
+
   it("returns only signed-in club coaches to their selected report", () => {
     const target = "/coach-report?orgId=school&teamId=varsity";
     expect(route("coach", target)).toBe(origin + target);

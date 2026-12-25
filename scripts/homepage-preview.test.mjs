@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { once } from 'node:events';
 import { createHomepagePreviewServer } from './serve-homepage-preview.mjs';
 
-test('marketing preview keeps coaches routes separate and serves seekable drill media', async () => {
+test('marketing preview keeps the app tour and coaches separate from the application and serves seekable drill media', async () => {
   const directory = await mkdtemp(join(resolve(tmpdir()), 'posetek-marketing-preview-'));
   const marketingRoot = join(directory, 'marketing'), referenceRoot = join(directory, 'reference');
   const put = async (file, value) => { const target = join(directory, file); await mkdir(dirname(target), { recursive: true }); await writeFile(target, value); };
@@ -14,6 +14,7 @@ test('marketing preview keeps coaches routes separate and serves seekable drill 
   try {
     await put('marketing/index.html', 'Players entry');
     await put('marketing/coaches/index.html', 'Coaches entry');
+    await put('marketing/app/index.html', 'App tour');
     await put('marketing/feedback.html', 'Isolated feedback entry');
     await put('marketing/assets/drill.mp4', Buffer.from('0123456789'));
     await put('marketing/_astro/react.12345678.js', 'Astro React island');
@@ -25,6 +26,8 @@ test('marketing preview keeps coaches routes separate and serves seekable drill 
     for (const [route, expected] of [
       ['/', 'Players entry'], ['/index.html', 'Players entry'],
       ['/coaches', 'Coaches entry'], ['/coaches/', 'Coaches entry'], ['/coaches/index.html', 'Coaches entry'],
+      ['/app', 'App tour'], ['/app/', 'App tour'], ['/app/index.html', 'App tour'], ['/app?source=home', 'App tour'],
+      ['/application.html', 'Preserved application'], ['/app/other', 'Preserved application'],
       ['/feedback', 'Isolated feedback entry'], ['/feedback/', 'Isolated feedback entry'], ['/feedback.html', 'Isolated feedback entry'],
       ['/admin/organizations', 'Preserved application'], ['/signin', 'Preserved application'],
       ['/marketing/home-navigation.js', 'Preserved navigation bridge'],
@@ -63,6 +66,8 @@ test('marketing preview keeps coaches routes separate and serves seekable drill 
     }
     assert.equal((await fetch(base + '/marketing/assets/missing.mp4')).status, 404);
     assert.equal((await fetch(base + '/coaches', { method: 'POST' })).status, 405);
+    await rm(join(marketingRoot, 'app/index.html'));
+    assert.equal((await fetch(base + '/app')).status, 404, 'a missing tour must not serve the application');
   } finally {
     await new Promise(resolveClose => server.close(resolveClose));
     assert.equal(dirname(directory), resolve(tmpdir()));

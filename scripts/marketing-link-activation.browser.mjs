@@ -134,16 +134,91 @@ for (const engine of ['chromium', 'webkit']) {
     await page.locator('.pt-marketing-menu').waitFor({ state: 'hidden' });
     await page.waitForFunction(() => document.querySelector('#tests')?.contains(document.activeElement) && document.activeElement.matches('h2'));
   });
-  test(`${engine} phone shows four tabs and opens the App chapter from Coaches`, { timeout: 20_000 }, async t => {
+  test(`${engine} phone shows four tabs and opens the App page from Coaches`, { timeout: 20_000 }, async t => {
     const page = await pageFor(t, engine, '/coaches', true);
     const tabs = page.locator('.pt-marketing-links a');
-    assert.deepEqual(await tabs.locator('.interaction-text-source').allTextContents(), ['Players', 'Coaches/Clubs', 'Performance Tests', 'App']);
+    assert.deepEqual(await tabs.locator('.interaction-text-source').allTextContents(), ['Players', 'Coaches/Clubs', 'App', 'Performance Tests']);
     const bounds = await tabs.evaluateAll(links => links.map(link => {
       const box = link.getBoundingClientRect();
       return { left: box.left, right: box.right, top: box.top, height: box.height };
     }));
     assert.ok(bounds.every(box => box.left >= 0 && box.right <= 390 && box.top === bounds[0].top && box.height >= 44));
-    await activateText(page, '.pt-marketing-links a[href="/#mobile-app"]', true);
+    await activateText(page, '.pt-marketing-links a[href="/app"]', true);
+    await page.locator('.pt-marketing-links a[href="/app"][aria-current="page"]').waitFor();
+    const gallery = page.locator('.native-gallery');
+    await page.locator('astro-island:not([ssr]) .native-gallery').waitFor();
+    await gallery.getByRole('button', { name: 'Plan your week' }).tap();
+    await gallery.getByRole('button', { name: /Enlarge Today.s session screenshot/ }).tap();
+    const viewer = gallery.getByRole('dialog');
+    await viewer.getByRole('button', { name: 'Next app screen' }).tap();
+    const weekly = viewer.getByRole('img', { name: 'Weekly programming' });
+    await weekly.evaluate(image => image.decode());
+    assert.equal(await weekly.evaluate(image => image.naturalWidth), 1206);
+    await page.keyboard.press('Escape');
+    await viewer.waitFor({ state: 'hidden' });
+    await gallery.getByRole('button', { name: 'Enlarge Weekly programming screenshot' }).waitFor();
+    await page.locator('main + footer .marketing-footer-invitation').waitFor();
+    assert.equal(await page.locator('main section').count(), 1);
+  });
+  test(`${engine} phone auto-advances while keeping Pause in reach`, { timeout: 25_000 }, async t => {
+    const page = await pageFor(t, engine, '/app', true);
+    const gallery = page.locator('astro-island:not([ssr]) .native-gallery');
+    await gallery.getByRole('button', { name: 'Play tour', exact: true }).tap();
+    await gallery.getByRole('button', { name: 'Open all attempts' }).waitFor({ timeout: 14_000 });
+    const pause = gallery.getByRole('button', { name: 'Pause tour', exact: true });
+    const header = await page.locator('[data-marketing-header]').boundingBox();
+    assert.ok((await pause.boundingBox()).y >= header.y + header.height);
+    await pause.tap();
+    await gallery.getByRole('button', { name: 'Play from here' }).waitFor();
+  });
+  test(`${engine} short phone landscape keeps a Pause control beside the preview`, { timeout: 20_000 }, async t => {
+    const page = await pageFor(t, engine, '/app', true);
+    await page.setViewportSize({ width: 568, height: 320 });
+    const gallery = page.locator('astro-island:not([ssr]) .native-gallery');
+    await gallery.getByRole('button', { name: 'Play tour', exact: true }).tap();
+    const pause = gallery.getByRole('button', { name: 'Pause walkthrough' });
+    await page.waitForFunction(() => {
+      const box = document.querySelector('.tour-compact').getBoundingClientRect();
+      const header = document.querySelector('[data-marketing-header]').getBoundingClientRect();
+      return box.top >= header.bottom && box.bottom <= innerHeight;
+    });
+    await pause.tap();
+    await gallery.getByRole('button', { name: 'Play walkthrough' }).waitFor();
+  });
+  test(`${engine} App tour moves from Stats to a separate, scrubbable recorded rep`, { timeout: 25_000 }, async t => {
+    const page = await pageFor(t, engine, '/app');
+    const gallery = page.locator('astro-island:not([ssr]) .native-gallery');
+    const click = name => gallery.getByRole('button', { name, exact: true }).click();
+    await click('Play tour');
+    await click('Pause tour');
+    await click('Open left-course dribble');
+    await click('Open all attempts');
+    await click('Open Session 1');
+    const rep = gallery.locator('[data-rep="dribbling"]');
+    await rep.locator('canvas').waitFor();
+    const slider = rep.getByRole('slider');
+    await page.waitForFunction(() => document.querySelector('[data-rep="dribbling"] input')?.valueAsNumber > 0);
+    await click('Pause sample replay');
+    await slider.press('Home');
+    await slider.press('ArrowRight');
+    assert.equal(await slider.inputValue(), '1');
+    await click('Enlarge sample replay');
+    const viewer = gallery.getByRole('dialog');
+    await viewer.getByRole('button', { name: 'Play sample replay' }).waitFor();
+    await page.waitForFunction(() => document.querySelector('dialog input')?.valueAsNumber === 1);
+    await page.keyboard.press('Escape');
+    await viewer.waitFor({ state: 'hidden' });
+    await page.waitForFunction(() => document.querySelector('.native-device input')?.valueAsNumber === 1);
+    await click('View app screen');
+    await gallery.getByRole('button', { name: 'Enlarge Break down the turn screenshot' }).waitFor();
+    await click('Next app screen');
+    const still = gallery.getByRole('button', { name: 'Enlarge Watch the sprint screenshot' });
+    await still.waitFor();
+    await gallery.locator('[data-rep="sprint"] canvas').waitFor();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await still.waitFor();
+    await click('Play a separate sample rep');
+    await gallery.locator('[data-rep="sprint"] canvas').waitFor();
   });
   test(`${engine} phone menu Sign in / Sign up follows one text tap`, { timeout: 20_000 }, async t => {
     const page = await pageFor(t, engine, '/', true);

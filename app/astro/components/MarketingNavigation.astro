@@ -1,8 +1,8 @@
 ---
 import { MarketingHeader } from "../../src/pages/home/MarketingHeader";
 import { installMarketingNavigation } from "../../src/pages/home/marketing-navigation";
-import type { MarketingAudience } from "../../src/pages/home/marketing-links";
-interface Props { audience: MarketingAudience }
+import type { MarketingPage } from "../../src/pages/home/marketing-links";
+interface Props { audience: MarketingPage }
 const { audience } = Astro.props;
 const controller = `(${installMarketingNavigation.toString()})(document.querySelector('[data-marketing-header]'));`;
 ---

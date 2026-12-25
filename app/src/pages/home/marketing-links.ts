@@ -10,13 +10,14 @@ export function openDemoFromLink(event: MouseEvent<HTMLAnchorElement>, open: () 
 }
 
 export type MarketingAudience = "players" | "coaches";
+export type MarketingPage = MarketingAudience | "app";
 export const TEAM_ENQUIRY_HREF = "mailto:dylank@posetek.net?subject=PoseTek%20team%20enquiry";
-export function marketingLinks(audience: MarketingAudience) {
+export function marketingLinks(audience: MarketingPage) {
   const home = audience === "players" ? "" : "/";
   return [
     { label: "Players", href: "/", current: audience === "players" },
     { label: "Coaches/Clubs", href: "/coaches", current: audience === "coaches" },
+    { label: "App", href: "/app", current: audience === "app" },
     { label: "Performance Tests", href: home + "#tests" },
-    { label: "App", href: home + "#mobile-app" },
   ];
 }

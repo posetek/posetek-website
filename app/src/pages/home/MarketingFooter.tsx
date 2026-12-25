@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, type CSSProperties } from "react";
 import { DimensionalMark } from "./DimensionalMark";
 import { ScrambleText } from "./MarketingEffects";
 import { TEAM_ENQUIRY_HREF } from "./marketing-links";
-import type { MarketingAudience } from "./marketing-links";
+import type { MarketingPage } from "./marketing-links";
 import "./marketing-footer.css";
 
 function FooterArrow({ diagonal = false }: { diagonal?: boolean }) {
@@ -14,10 +14,11 @@ function FooterTitleLine({ children }: { children: string }) {
 }
 
 /** Shared public closing chapter. All destinations remain ordinary links. */
-export function MarketingFooter({ audience }: { audience: MarketingAudience }) {
+export function MarketingFooter({ audience }: { audience: MarketingPage }) {
   const footer = useRef<HTMLElement>(null);
   const headingId = useId();
   const coaches = audience === "coaches";
+  const app = audience === "app";
 
   useEffect(() => {
     const element = footer.current;
@@ -60,7 +61,7 @@ export function MarketingFooter({ audience }: { audience: MarketingAudience }) {
       previousTime = now;
       progress += (targetProgress - progress) * (1 - Math.exp(-elapsed * 10));
       if (Math.abs(targetProgress - progress) < .0005) progress = targetProgress;
-      if (focused || bounds.top <= viewport * .45) {
+      if (focused || bounds.top <= viewport * .45 || (app && window.scrollY >= maximumScroll - 3)) {
         entered = true;
         element.dataset.footerState = "in";
       } else element.dataset.footerState = entered ? "out" : "before";
@@ -169,12 +170,12 @@ export function MarketingFooter({ audience }: { audience: MarketingAudience }) {
       delete element.dataset.footerMotion;
       delete element.dataset.footerState;
     };
-  }, []);
+  }, [app]);
 
   return <footer className="marketing-footer" ref={footer} aria-labelledby={headingId}>
     <div className="marketing-footer-rules" aria-hidden="true"><i/><i/><i/></div>
     <div className="marketing-footer-inner">
-      <div className="marketing-footer-topline"><span>POSETEK / {coaches ? "FOR COACHES" : "FOR PLAYERS"}</span><a href="#top"><ScrambleText>Back to top</ScrambleText><span className="marketing-footer-back-arrow" aria-hidden="true">↑</span></a></div>
+      <div className="marketing-footer-topline"><span>POSETEK / {app ? "APP" : coaches ? "FOR COACHES" : "FOR PLAYERS"}</span><a href="#top"><ScrambleText>Back to top</ScrambleText><span className="marketing-footer-back-arrow" aria-hidden="true">↑</span></a></div>
       <div className="marketing-footer-invitation">
         <p className="marketing-footer-kicker"><span aria-hidden="true">[</span> YOUR NEXT STEP <span aria-hidden="true">]</span></p>
         <h2 id={headingId} aria-label="Start with evidence. Train what’s next."><FooterTitleLine>Start with evidence.</FooterTitleLine><FooterTitleLine>Train what’s next.</FooterTitleLine></h2>
@@ -184,7 +185,7 @@ export function MarketingFooter({ audience }: { audience: MarketingAudience }) {
           <a className="marketing-footer-secondary" href="/signin"><ScrambleText>Already with PoseTek? Sign in</ScrambleText><FooterArrow/></a>
         </div>}
       </div>
-      <div className="marketing-footer-stage">
+      {!app && <div className="marketing-footer-stage">
         <a className="marketing-footer-next" href={coaches ? "/" : "/coaches"} data-cursor={coaches ? "Explore players" : "Explore coaches"}>
           <span className="marketing-footer-next-label">KEEP EXPLORING <span aria-hidden="true">↗</span></span>
           <span className="marketing-footer-next-preview" aria-hidden="true"><span className="marketing-footer-next-scene"><span className="marketing-footer-next-grid"/><span className="marketing-footer-next-number">{coaches ? "01" : "02"}</span><span className="marketing-footer-next-word">{coaches ? "Your\ngame." : "Your\nteam."}</span><span className="marketing-footer-next-dot"/></span><span className="marketing-footer-next-progress"/></span>
@@ -193,7 +194,7 @@ export function MarketingFooter({ audience }: { audience: MarketingAudience }) {
         </a>
         <DimensionalMark/>
         <span className="marketing-footer-register" aria-hidden="true">TEST / UNDERSTAND / TRAIN / RETEST</span>
-      </div>
+      </div>}
       <div className="marketing-footer-bottom">
         <a className="marketing-footer-brand" href="/" aria-label="PoseTek home"><img src="/brand/posetek-p.svg" alt="" width="32" height="32" loading="lazy"/><span>POSETEK</span></a>
         <nav aria-label="Footer navigation"><a href="/bookPerformanceTest.html"><ScrambleText>Book a test</ScrambleText></a><a href={TEAM_ENQUIRY_HREF}><ScrambleText>Team enquiries</ScrambleText></a><a href="/signin"><ScrambleText>Sign in</ScrambleText></a><a href="/privacy"><ScrambleText>Privacy</ScrambleText></a></nav>

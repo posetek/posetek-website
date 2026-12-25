@@ -658,8 +658,12 @@ check('touch menu and closing links require explicit taps', async t => {
   await page.getByRole('button', { name: 'Open navigation', exact: true }).tap();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('link', { name: 'App', exact: true }).tap();
-  await page.waitForURL(url => url.pathname === '/' && url.hash === '#mobile-app');
+  await page.waitForURL(url => url.pathname === '/app' || url.pathname === '/app/');
   await dialog.waitFor({ state: 'hidden' });
+  await page.locator('main + footer .marketing-footer-invitation').waitFor();
+  assert.equal(await page.locator('.marketing-footer-next').count(), 0);
+  await page.locator('.pt-marketing-links a[href="/"]').tap();
+  await page.waitForURL(url => url.pathname === '/');
   await page.locator('.marketing-footer-next').scrollIntoViewIfNeeded();
   assert.equal(await page.locator('.marketing-cursor').getAttribute('data-visible'), 'false');
   const address = page.url();

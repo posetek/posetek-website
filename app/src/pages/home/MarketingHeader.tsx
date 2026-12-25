@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, type CSSProperties } from "react";
-import { marketingLinks, type MarketingAudience } from "./marketing-links";
+import { marketingLinks, type MarketingPage } from "./marketing-links";
 import { installMarketingNavigation } from "./marketing-navigation";
 import "./marketing-header.css";
 
@@ -20,7 +20,7 @@ function MenuLabel({ label, row }: { label: string; row: number }) {
   </Fragment>)}</strong>;
 }
 /** Astro renders this without hydration. Legacy entries use the same DOM controller. */
-export function MarketingHeader({ audience, legacy = false }: { audience: MarketingAudience; legacy?: boolean }) {
+export function MarketingHeader({ audience, legacy = false }: { audience: MarketingPage; legacy?: boolean }) {
   const host = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!legacy) return;

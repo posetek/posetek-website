@@ -13,7 +13,7 @@ const DEFAULT_WIDTH = 324;
 type Axis = { key: string; label: string; score: number | null };
 
 /** The five axes in the app's order, with the score each one plots. */
-export function radarAxes(profile: PlayerProfile): Axis[] {
+function radarAxes(profile: PlayerProfile): Axis[] {
   return RADAR_ORDER.map(key => {
     const axis = profile.axes.find(item => item.key === key)!;
     return { key, label: axis.label, score: axis.score };
@@ -21,18 +21,21 @@ export function radarAxes(profile: PlayerProfile): Axis[] {
 }
 
 /** Opens on the weakest scored axis (`rankedAxes.last`), else Speed. */
-export function defaultRadarAxis(axes: Axis[]): string {
+function defaultRadarAxis(axes: Axis[]): string {
   const scored = axes.filter(axis => axis.score !== null).sort((a, b) => b.score! - a.score!);
   return scored[scored.length - 1]?.key ?? 'speed';
 }
 
 const scoreText = (score: number | null) => score === null ? '—' : score.toFixed(0);
 
-/**
- * "Skill benchmarks" (the app's `V4ProfileStatsView` top half): the legend and the radar with the
- * D1 reference in one card, then the reference caption. Tapping a label or a sector selects that
- * axis, as the app does; the V4 layout has no detail panel under it.
- */
+function benchmarkGap(score: number | null) {
+  if (score === null) return 'No recorded score';
+  const difference = Math.round(score) - 100;
+  if (!difference) return 'Matches D1';
+  const points = Math.abs(difference);
+  return points + (points === 1 ? ' pt ' : ' pts ') + (difference < 0 ? 'below D1' : 'above D1');
+}
+
 export default function SkillBenchmarks({ profile, estimates = [] }: { profile: PlayerProfile; estimates?: ProvisionalEstimate[] }) {
   const axes = radarAxes(profile), count = axes.length;
   const [selected, setSelected] = useState(() => defaultRadarAxis(axes));
@@ -73,12 +76,17 @@ export default function SkillBenchmarks({ profile, estimates = [] }: { profile: 
     const index = nearestRadarAxis(event.clientX - box.left - cx, event.clientY - box.top - cy, count);
     if (index !== null) setSelected(axes[index].key);
   };
+  const current = axes.find(axis => axis.key === selected)!;
   return <section className="stats-benchmarks" aria-labelledby="stats-benchmarks-title">
-    <h2 id="stats-benchmarks-title" className="stats-section-title">Skill benchmarks</h2>
+    <div className="stats-radar-heading">
+      <h2 id="stats-benchmarks-title" className="stats-section-title">Skill benchmarks</h2>
+      <span className="stats-caption">{recorded.length}/{count} recorded</span>
+    </div>
     <div className="v4-card stats-radar-card">
-      <div className="stats-radar-legend">
-        <span>SKILL MAP</span><span className="stats-radar-count">{recorded.length}/{count} recorded</span>
-        <span className="stats-radar-key"><i className="you" />You</span><span className="stats-radar-key"><i className="d1" />D1</span>
+      <div className="stats-radar-legend" aria-live="polite" aria-atomic="true">
+        <div><strong>{current.label}</strong>{benchmarkGap(current.score)}</div>
+        <div className="stats-radar-key"><span>You</span><strong>{scoreText(current.score)}</strong></div>
+        <div className="stats-radar-key d1"><span>D1</span><strong>100</strong></div>
       </div>
       <div className="stats-radar" ref={frame} style={{ height: HEIGHT }}>
         <svg width={width} height={HEIGHT} viewBox={`0 0 ${width} ${HEIGHT}`} aria-hidden="true" onClick={selectSector}>

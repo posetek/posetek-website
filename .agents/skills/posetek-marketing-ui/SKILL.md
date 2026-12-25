@@ -15,8 +15,8 @@ Use the shared links in `app/src/pages/home/marketing-links.ts` for both the bar
 | --- | --- |
 | Players · `/` | Start with a sample player profile. Connect results to a workout and an AI Coach retest. |
 | Coaches/Clubs · `/coaches` | Team report, player check-in, follow-up and a team testing enquiry. |
+| App · `/app` | Show the [native iPhone gallery](../../../docs/features/APP_TOUR.md), then the “Start with evidence” invitation. Keep the guided workout sample on Players at `/#mobile-app`. |
 | Performance Tests · `/#tests` | Compare the six public example results, pick one to replay, then book an individual test or arrange team testing. |
-| App · `/#mobile-app` | Try the guided workout preview. Label it as a sample and leave workout history untouched. |
 
 Keep the combined account link at `/signin`. Put booking next to the evidence it acts on. Reuse `/bookPerformanceTest.html` for individuals and `TEAM_ENQUIRY_HREF` for teams. Preserve plain fragment links on Players and root-relative links from Coaches.
 

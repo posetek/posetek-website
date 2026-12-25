@@ -98,6 +98,24 @@ export async function restoreMarketingSnapshot(root, manifestPath, { fetchImpl =
     if (response.url && new URL(response.url).origin !== "https://posetek.net") throw new Error("Unexpected marketing verification redirect");
     if (sha(Buffer.from(await response.arrayBuffer())) !== file.sha) throw new Error("Production marketing changed; refresh the approved snapshot: " + file.path);
   }
+  // Historical Vite snapshots contain only Players and Coaches. Never let
+  // them replace a released App page or publish the local tour by accident.
+  const baseline = JSON.parse(await readFile(join(root, "deployment/homepage-baseline.json"), "utf8"));
+  const fallback = baseline.files.find(file => file.path === "/application.html");
+  const live = await fetchImpl("https://posetek.net/app", { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(30000) });
+  if (baseline.files.some(file => file.path.toLowerCase() === "/app/index.html") ||
+      (live.status !== 404 && (!live.ok || sha(Buffer.from(await live.arrayBuffer())) !== fallback?.sha))) {
+    throw new Error("Historical snapshots cannot preserve a live App page. Use --preserve-marketing with an approved Astro snapshot.");
+  }
+  const tour = containedPath(output, "/app/index.html");
+  await assertPlainPath(root, tour);
+  const staged = await readFile(tour).catch(error => { if (error.code !== "ENOENT") throw error; });
+  if (staged) {
+    const generated = join(root, "app/astro-dist/app/index.html");
+    await assertPlainPath(root, generated);
+    if (!staged.includes("<!-- posetek-app-entry -->") || !staged.equals(await readFile(generated))) throw new Error("Unexpected staged App page");
+    await rm(tour);
+  }
   for (const target of obsolete) {
     // Check again immediately before removal; only files under marketing/assets
     // are candidates, never application assets or other public marketing files.

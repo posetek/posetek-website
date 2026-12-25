@@ -1,12 +1,44 @@
 ## Public Performance Tests — draft PR #263
 
-The shared bar and Menu use Players, Coaches/Clubs, Performance Tests and App,
+The shared bar and Menu use Players, Coaches/Clubs, App and Performance Tests,
 with one **Sign in / Sign up** link to `/signin`. Performance Tests opens the
 Players chapter at `/#tests`. Its six public sample results open the matching
 recorded attempts in the existing viewer. Choosing a test keeps that recording
 on repeat. Individual bookings use `/bookPerformanceTest.html` and team testing
 uses the existing enquiry address. See the [marketing UI skill](.agents/skills/posetek-marketing-ui/SKILL.md)
 for layout, source and interaction checks. This is a source proposal only.
+
+## Guided App tour — PR #265
+
+The [App tour](docs/features/APP_TOUR.md) has its own public route at `/app`. Keep
+the iPhone gallery followed directly by the “Start with evidence” invitation.
+The older Players workout sample remains available through `/#mobile-app`.
+The 16 steps show a synthetic player from the iPhone 1.1 (52) simulator.
+Four separately labeled public sample replays have their own measurements.
+Check the production receipt before relying on a release.
+
+## Player results on phones and computers — source change, December 24, 2026
+
+This builds on [the reviewed Stats work in PR #261](https://github.com/posetek/posetek-website/pull/261).
+Keep the results tabs visible on Overview and on each drill. Opening Passing,
+Dribbling or Shooting shows the newest available wireframe from that session
+above both individual scores and session averages. It plays once, or starts
+paused for reduced motion. The player can scrub, rotate and step through frames
+in place. Selecting an attempt keeps its own scores and media together. Session
+averages include every eligible measurement.
+
+Keep authenticated media checks, D1 comparisons and direct review links. When
+both views exist, Camera is optional and only fetched when selected. Camera-only
+attempts use the inline video player. Score-only attempts retain their results.
+**Start Training** in the player's Stats and Workouts headers links to the
+[iPhone app](https://apps.apple.com/app/id6744976472) for training, including
+when no plan is ready. The link contains no account or results data. Sign in
+with the same account and open Workouts. Direct native training launch stays
+disabled pending device verification.
+
+Run `node --test scripts/player-journey.browser.mjs` for synthetic desktop and
+phone coverage. This work has no production receipt or change to the protected
+release, backend, rules or native app.
 
 ## MGA Camp baseline in Admin — December 19, 2026
 

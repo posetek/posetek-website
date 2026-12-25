@@ -1,0 +1,14 @@
+.pt-player .training-invitation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  h2 { margin: 0; }
+  p { font-size: 14px; color: var(--v4-secondary); margin: 6px 0 14px; }
+  .primary-cta { margin: 0; max-width: 240px; min-height: 44px; border-radius: 22px; }
+  img { border-radius: 10px; flex: none; }
+  @media (max-width: 767px) {
+    img { display: none; }
+    .primary-cta { max-width: none; }
+  }
+}

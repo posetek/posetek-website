@@ -139,7 +139,7 @@ function parseReport(value: unknown): AthleteTestReport {
   };
 }
 
-export type ReportResult = { report: AthleteTestReport | null; limitedComparison: boolean; error: string | null };
+export type ReportResult = { report: AthleteTestReport | null; latest?: AthleteTestReport; limitedComparison: boolean; error: string | null };
 
 /** Applies the app's acceptance rules to one callable response. Throws when the payload cannot be read. */
 export function parseReportResponse(data: unknown, playerId: string): ReportResult {
@@ -147,7 +147,22 @@ export function parseReportResponse(data: unknown, playerId: string): ReportResu
   const report = data.report === undefined || data.report === null ? null : parseReport(data.report);
   if (data.version !== 1 || (report !== null && report.playerId !== playerId)) return { report: null, limitedComparison: false, error: 'Testing results are unavailable.' };
   const limitedComparison = data.comparisonState === 'historyLimit';
-  return { report, limitedComparison, error: limitedComparison && !report ? 'The testing history is too large to verify reliably.' : null };
+  const result: ReportResult = { report, limitedComparison, error: limitedComparison && !report ? 'The testing history is too large to verify reliably.' : null };
+  // A personal result from another visit must never inherit a team's rank, date or replay.
+  if (report?.kind === 'event' && data.latest != null) {
+    try {
+      const latest = parseReport(data.latest);
+      if (latest.kind !== 'individual' || latest.playerId !== playerId || latest.teamName !== null) return result;
+      const metrics = latest.metrics.filter(metric => {
+        const event = report.metrics.find(row => row.id === metric.id);
+        return event && event.status !== 'retest' && valueText(metric) && metric.recordedAtMillis != null &&
+          metric.recordedAtMillis > 0 && (event.status === 'unavailable' || metric.recordedAtMillis > (event.recordedAtMillis ?? report.testDateMillis)) &&
+          metric.band === null && metric.percentile === null && metric.count === null && metric.average === null;
+      });
+      if (metrics.length && new Set(metrics.map(m => m.id)).size === metrics.length) result.latest = { ...latest, metrics };
+    } catch { /* The team report remains usable without optional personal results. */ }
+  }
+  return result;
 }
 
 /**
@@ -164,7 +179,7 @@ export const DEMO_REPORT: AthleteTestReport = {
 export type ReportState = ReportResult & { loading: boolean; reload: () => void };
 
 const requestReport = (playerId: string): Promise<unknown> =>
-  cloud.httpsCallable('getAthleteTestReport', { timeout: 90_000 })({ playerId }).then(response => response.data);
+  cloud.httpsCallable('getAthleteTestReport', { timeout: 90_000 })({ playerId, includeLatest: true }).then(response => response.data);
 
 /** A request started before the workspace mounted, for one athlete and one signed-in account. */
 let early: { playerId: string; uid: string; startedAt: number; response: Promise<unknown> } | null = null;
