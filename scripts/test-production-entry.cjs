@@ -22,13 +22,17 @@ const cases = ['/signin', '/privacy', '/profile.html', '/insights', '/insights?o
     assert.ok(config.indexOf(`from = "${route}"`) < config.indexOf('from = "/*"'), 'Marketing rewrite must precede app fallback: ' + route);
   }
   assert.ok(!config.includes('/personalized-app/'), 'Obsolete split-entry rewrite remains');
+  const privacyPath = path.join(dist, 'privacy.html');
+  const privacyMarker = '<!-- posetek-public-privacy-entry -->';
+  const isolatedPrivacy = fs.existsSync(privacyPath) && fs.readFileSync(privacyPath, 'utf8').includes(privacyMarker);
+  const privacyRoutes = isolatedPrivacy ? ['/privacy', '/privacy.html'] : [];
   let server, browser, base = process.argv.slice(2).find(arg => !arg.startsWith('--'));
   const results = [];
   try {
     if (!base) {
       server = http.createServer((req, res) => {
         const pathname = new URL(req.url, 'http://local').pathname;
-        const route = /^\/(coaches|app)\/?$/.test(pathname) ? pathname.replace(/\/?$/, '/index.html') : pathname === '/' ? '/index.html' : pathname;
+        const route = privacyRoutes.includes(pathname) ? '/privacy.html' : /^\/(coaches|app)\/?$/.test(pathname) ? pathname.replace(/\/?$/, '/index.html') : pathname === '/' ? '/index.html' : pathname;
         let file = path.resolve(dist, '.' + route);
         if (!file.startsWith(dist + path.sep) && file !== dist) { res.writeHead(400); res.end(); return; }
         if (!fs.existsSync(file) || !fs.statSync(file).isFile()) file = path.join(dist, 'application.html');
@@ -103,8 +107,15 @@ const cases = ['/signin', '/privacy', '/profile.html', '/insights', '/insights?o
         assert.match(asset.headers.get('content-type'), /javascript/, src);
       }
     }
+    for (const route of privacyRoutes) {
+      const response = await fetch(base + route), policy = await response.text();
+      assert.equal(response.status, 200, route);
+      assert.ok(policy.includes(privacyMarker), 'Standalone public policy missing: ' + route);
+      assert.ok(!policy.includes('data-website-analytics'), 'Public policy must not initialize website analytics');
+    }
+    const applicationRoutes = cases.filter(route => !privacyRoutes.includes(route));
     let entry;
-    for (const route of cases) {
+    for (const route of applicationRoutes) {
       const response = await fetch(base + route), html = await response.text();
       assert.equal(response.status, 200, route);
       const script = html.includes('<!-- posetek-astro-application-entry -->')
@@ -147,7 +158,7 @@ const cases = ['/signin', '/privacy', '/profile.html', '/insights', '/insights?o
       await page.close();
     }
     }
-    const report = { base, homepageRoutes: 2, coachesRoutes: 3, appTourRoutes: expectTour ? 3 : 0, preservedFiles: manifest.files.length - (reviewedApplication ? 1 : 0), ...(reviewedApplication ? { reviewedApplication } : {}), applicationRoutes: cases.length, assets, results, browserChecks: httpOnly ? 'not exercised by this invocation' : 'passed', authenticatedWorkflows: 'not exercised' };
+    const report = { base, homepageRoutes: 2, coachesRoutes: 3, appTourRoutes: expectTour ? 3 : 0, preservedFiles: manifest.files.length - (reviewedApplication ? 1 : 0), ...(reviewedApplication ? { reviewedApplication } : {}), privacyRoutes: privacyRoutes.length, applicationRoutes: applicationRoutes.length, assets, results, browserChecks: httpOnly ? 'not exercised by this invocation' : 'passed', authenticatedWorkflows: 'not exercised' };
     fs.writeFileSync(path.join(out, 'production-entry-test-report.json'), JSON.stringify(report, null, 2) + '\n');
     console.log(JSON.stringify(report, null, 2));
   } finally { await browser?.close(); server?.close(); }

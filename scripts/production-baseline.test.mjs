@@ -119,10 +119,13 @@ test('modern baseline preserves the complete app and bridge without reinjection'
 });
 
 test('first website analytics release ships its policy and public browser configuration', async () => {
-  await fixture('modern', { seedAnalytics: true }, async ({ directory, build }) => {
+  await fixture('modern', { seedAnalytics: true }, async ({ directory, execute, build }) => {
     assert.equal(build.status, 0, build.stderr);
     assert.equal(await readFile(join(directory, 'production-dist/privacy.html'), 'utf8'), websitePrivacy);
     assert.deepEqual(JSON.parse(await readFile(join(directory, 'production-dist/marketing/posthog-config.json'), 'utf8')), initialConfig);
+    const checks = execute('test-production-entry.cjs', ['--http-only']);
+    assert.equal(checks.status, 0, checks.stderr);
+    assert.equal(JSON.parse(checks.stdout).privacyRoutes, 2);
   });
 });
 
