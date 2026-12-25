@@ -179,6 +179,29 @@ test("after launch the verified App page replaces the staged tour during a marke
   assert.equal(await readFile(join(root, "production-dist/app/index.html"), "utf8"), snapshot.html[2]);
 }));
 
+test("App preservation accepts the Netlify booking links but restores original provider bytes", async () => fixture(async ({ root, put }) => {
+  const snapshot = await marketingFixture(root, put, true);
+  const original = snapshot.html[2] + '<a class="marketing-footer-cta" href="/bookPerformanceTest.html">Book</a><a href="/bookPerformanceTest.html">Test</a>';
+  await put(".netlify/marketing-snapshot/app/index.html", original);
+  Object.assign(snapshot.manifest.files[2], { sha: sha1(original), size: Buffer.byteLength(original) });
+  snapshot.html[2] += "<a class='marketing-footer-cta' href='/bookperformancetest'>Book</a><a href='/bookperformancetest'>Test</a>";
+  snapshot.manifest.served[2].sha = sha1(snapshot.html[2]);
+  await put(".netlify/marketing-manifest.json", JSON.stringify(snapshot.manifest));
+  await composeAstroRelease(root, snapshot);
+  assert.equal(await readFile(join(root, "production-dist/app/index.html"), "utf8"), original);
+}));
+
+test("a valid newer live App page with its own served hash cannot authorize a stale snapshot", async () => fixture(async ({ root, put }) => {
+  const snapshot = await marketingFixture(root, put, true);
+  snapshot.html[2] = snapshot.html[2].replace("Current approved marketing 2", "New guided tour");
+  snapshot.manifest.served[2].sha = sha1(snapshot.html[2]);
+  await put(".netlify/marketing-manifest.json", JSON.stringify(snapshot.manifest));
+  await put("production-dist/app/index.html", "staged page");
+  await assert.rejects(composeAstroRelease(root, snapshot), /Live marketing changed: \/app/);
+  assert.equal(await readFile(join(root, "production-dist/app/index.html"), "utf8"), "staged page");
+  assert.equal(await readFile(join(root, "production-dist/application.html"), "utf8"), "original app");
+}));
+
 test("a stale two-page snapshot cannot displace a live or unknown App page", async () => {
   for (const live of [true, false]) await fixture(async ({ root, put }) => {
     const snapshot = await marketingFixture(root, put);

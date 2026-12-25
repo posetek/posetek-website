@@ -157,10 +157,23 @@ for (const engine of ['chromium', 'webkit']) {
     await slider.press('Home');
     await slider.press('ArrowRight');
     assert.equal(await slider.inputValue(), '1');
+    await click('Enlarge sample replay');
+    const viewer = gallery.getByRole('dialog');
+    await viewer.getByRole('button', { name: 'Play sample replay' }).waitFor();
+    await page.waitForFunction(() => document.querySelector('dialog input')?.valueAsNumber === 1);
+    await page.keyboard.press('Escape');
+    await viewer.waitFor({ state: 'hidden' });
+    await page.waitForFunction(() => document.querySelector('.native-device input')?.valueAsNumber === 1);
     await click('View app screen');
     await gallery.getByRole('button', { name: 'Enlarge Break down the turn screenshot' }).waitFor();
     await click('Next app screen');
-    await gallery.getByRole('button', { name: 'Enlarge Watch the sprint screenshot' }).waitFor();
+    const still = gallery.getByRole('button', { name: 'Enlarge Watch the sprint screenshot' });
+    await still.waitFor();
+    await gallery.locator('[data-rep="sprint"] canvas').waitFor();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await still.waitFor();
+    await click('Play a separate sample rep');
+    await gallery.locator('[data-rep="sprint"] canvas').waitFor();
   });
   test(`${engine} phone menu Sign in / Sign up follows one text tap`, { timeout: 20_000 }, async t => {
     const page = await pageFor(t, engine, '/', true);

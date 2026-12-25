@@ -16,6 +16,17 @@ function marketingPath(path) {
   return null;
 }
 const sha = value => typeof value === "string" && /^[a-f0-9]{40}$/.test(value);
+function matchesAppDocument(original, delivered) {
+  if (original.equals(delivered)) return true;
+  // Netlify rewrites these two booking anchors on delivery. Everything else
+  // must match the provider file byte for byte, including the app bundle URL.
+  const html = original.toString("utf8");
+  if (!Buffer.from(html).equals(original)) return false;
+  const pretty = html
+    .replaceAll('<a class="marketing-footer-cta" href="/bookPerformanceTest.html">', "<a class='marketing-footer-cta' href='/bookperformancetest'>")
+    .replaceAll('<a href="/bookPerformanceTest.html">', "<a href='/bookperformancetest'>");
+  return Buffer.from(pretty).equals(delivered);
+}
 function runtimeAssets(html, pagePath) {
   // Retain verified compiled marketing regardless of which framework produced
   // it. Every direct same-origin runtime asset must already be checksum pinned;
@@ -45,7 +56,6 @@ export async function readAstroMarketingSnapshot(root, manifestPath, protectedFi
   if (overlap(source, output)) throw Error("Marketing snapshot source overlaps output");
   for (const record of manifest.files) {
     if (!markers.has(record?.path) || records.has(record.path) || !sha(record.sha) || !Number.isSafeInteger(record.size) || record.size < 1) throw Error("Unexpected marketing snapshot document");
-    records.set(record.path, record);
     const path = containedPath(source, record.path);
     await assertPlainPath(source, path);
     const bytes = await readFile(path), html = bytes.toString("utf8");
@@ -53,6 +63,7 @@ export async function readAstroMarketingSnapshot(root, manifestPath, protectedFi
     if (!html.includes(markers.get(record.path)) || !/\bid=["']root["']/.test(html) || /(?:src|href|component-url|renderer-url)=["'][^"']*(?:\/src\/|\/@vite\/|\.(?:jsx|tsx?)(?:[?#]|["']))/i.test(html)) throw Error("Marketing snapshot is not a compiled document: " + record.path);
     const assets = runtimeAssets(html, record.path);
     if (!assets.some(asset => /\.[cm]?js$/i.test(asset)) || assets.some(asset => !protectedFiles.has(asset.toLowerCase()))) throw Error("Marketing snapshot asset is not in the protected baseline");
+    records.set(record.path, bytes);
     documents.push({ path: record.path, sha: record.sha, size: record.size, bytes });
   }
   if (!records.has("/index.html") || !records.has("/coaches/index.html")) throw Error("Marketing snapshot must include Players and Coaches");
@@ -67,7 +78,7 @@ export async function readAstroMarketingSnapshot(root, manifestPath, protectedFi
       if (final.origin !== "https://posetek.net" || finalSource !== sourcePath) throw Error("Live marketing redirected outside its approved page");
     }
     const bytes = response.ok && Buffer.from(await response.arrayBuffer());
-    if (!bytes || sha1(bytes) !== entry.sha || (sourcePath === "/app/index.html" && !bytes.includes(markers.get(sourcePath)))) {
+    if (!bytes || sha1(bytes) !== entry.sha || (sourcePath === "/app/index.html" && !matchesAppDocument(records.get(sourcePath), bytes))) {
       throw Error("Live marketing changed: " + entry.path);
     }
     covered.add(sourcePath); served.push({ path: entry.path, sha: entry.sha });

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import type { ReplayKey, createReplay } from "./app-replay-canvas";
 
 const drillNames = { dribbling: "Dribbling", sprint: "Sprint", broadJump: "Broad jump", jump: "Vertical jump" };
@@ -7,19 +7,20 @@ type Recording = ReturnType<typeof createReplay>;
 
 // These are public web recordings with their own timing and measurements.
 // Never put their moving figures on top of the demo player's measurements.
-export function TourReplay({ drill, visible, onInteract, onOriginal, onEnlarge }: {
+export function TourReplay({ drill, visible, position, onFrame, playing, onPlayback, onOriginal, onEnlarge }: {
   drill: ReplayKey;
   visible: boolean;
-  onInteract: () => void;
+  position: RefObject<number>;
+  onFrame: (frame: number) => void;
+  playing: boolean;
+  onPlayback: (play: boolean) => void;
   onOriginal: () => void;
   onEnlarge?: () => void;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const slider = useRef<HTMLInputElement>(null);
   const readout = useRef<HTMLOutputElement>(null);
-  const position = useRef(0);
   const [recording, setRecording] = useState<Recording>();
-  const [playing, setPlaying] = useState(true);
   const [failed, setFailed] = useState(false);
   const rate = drill === "dribbling" ? 1 : .5;
 
@@ -28,14 +29,14 @@ export function TourReplay({ drill, visible, onInteract, onOriginal, onEnlarge }
     import("./app-replay-canvas").then(({ createReplay }) => {
       if (disposed || !canvas.current) return;
       const rep = createReplay(canvas.current, drill);
-      rep.draw(0);
+      rep.draw(position.current);
       setRecording(rep);
     }).catch(() => { if (!disposed) setFailed(true); });
     return () => { disposed = true; };
-  }, [drill]);
+  }, [drill, position]);
 
-  function paint(rep: Recording, index: number) {
-    position.current = index;
+  const paint = useCallback((rep: Recording, index: number) => {
+    onFrame(index);
     rep.draw(index);
     if (readout.current) readout.current.value = seconds(index / rep.fps);
     if (slider.current) {
@@ -43,10 +44,13 @@ export function TourReplay({ drill, visible, onInteract, onOriginal, onEnlarge }
       slider.current.setAttribute("aria-valuetext", seconds(index / rep.fps));
       slider.current.style.setProperty("--filled", index / (rep.frameCount - 1) * 100 + "%");
     }
-  }
+  }, [onFrame]);
 
   useEffect(() => {
-    if (!recording || !playing || !visible) return;
+    if (!recording) return;
+    // The inline and enlarged canvases share a frame and play/pause state.
+    paint(recording, position.current);
+    if (!playing || !visible) return;
     let request = 0;
     const start = performance.now();
     const offset = position.current;
@@ -59,7 +63,7 @@ export function TourReplay({ drill, visible, onInteract, onOriginal, onEnlarge }
     };
     request = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(request);
-  }, [playing, recording, visible, rate]);
+  }, [playing, recording, visible, rate, paint, position]);
 
   const last = (recording?.frameCount ?? 1) - 1;
   const metrics = recording?.metrics ?? [];
@@ -74,10 +78,7 @@ export function TourReplay({ drill, visible, onInteract, onOriginal, onEnlarge }
       {!recording && <span role="status">{failed ? "Replay unavailable" : "Loading replay…"}</span>}
     </div>
     <div className="rep-controls">
-      <button type="button" disabled={!recording} aria-label={playing ? "Pause sample replay" : "Play sample replay"} onClick={() => {
-        onInteract();
-        setPlaying(current => !current);
-      }}>
+      <button type="button" disabled={!recording} aria-label={playing ? "Pause sample replay" : "Play sample replay"} onClick={() => onPlayback(!playing)}>
         <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
           <path d={playing ? "M6 4h4v16H6Zm8 0h4v16h-4Z" : "M6 3v18l15-9Z"} />
         </svg>
@@ -85,8 +86,7 @@ export function TourReplay({ drill, visible, onInteract, onOriginal, onEnlarge }
       <div>
         <input type="range" aria-label="Scrub sample replay" min={0} max={last} step="1" defaultValue="0"
           disabled={!recording} onChange={event => {
-            onInteract();
-            setPlaying(false);
+            onPlayback(false);
             if (recording) paint(recording, event.currentTarget.valueAsNumber);
           }}/>
         <span><output ref={readout} aria-live="off">0.00 s</output>{recording && seconds(last / recording.fps)}</span>

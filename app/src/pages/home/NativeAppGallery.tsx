@@ -21,6 +21,9 @@ export function NativeAppGallery() {
   const [direction, setDirection] = useState(0);
   const [enlarged, setEnlarged] = useState(false);
   const [tour, setTour] = useState(false);
+  const [playing, setPlaying] = useState(true);
+  const position = useRef(0);
+  const rememberFrame = useCallback((frame: number) => { position.current = frame; }, []);
   const [sample, setSample] = useState(false);
   const [visible, setVisible] = useState(false);
   const start = useRef<{ x: number; y: number } | null>(null);
@@ -35,11 +38,15 @@ export function NativeAppGallery() {
   const automatic = tour && visible && !enlarged;
 
   const go = useCallback((next: number, guided = false) => {
-    manual.current = false;
     elapsed.current = 0;
     setTour(guided);
     setDirection(next < index ? -1 : 1);
-    if (wrap(next) !== index) setSample(false);
+    if (wrap(next) !== index) {
+      manual.current = false;
+      position.current = 0;
+      setPlaying(true);
+      setSample(false);
+    }
     setIndex(wrap(next));
   }, [index]);
 
@@ -53,6 +60,7 @@ export function NativeAppGallery() {
   function showSample(show: boolean) {
     setTour(false);
     manual.current = true;
+    if (show) setPlaying(true);
     setSample(show);
   }
 
@@ -80,11 +88,27 @@ export function NativeAppGallery() {
   // Each recording has its own measurements. Start with the original screenshot,
   // then switch to a clearly labeled sample player, never overlay its numbers.
   useEffect(() => {
-    if (!replay || !visible || enlarged || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = window.setTimeout(() => {
-      if (!manual.current) setSample(true);
-    }, 2400);
-    return () => window.clearTimeout(timer);
+    if (!replay) return;
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    let timer: number | undefined;
+    const update = () => {
+      window.clearTimeout(timer);
+      if (motion.matches) {
+        if (!manual.current) setSample(false);
+        else setPlaying(false);
+      } else if (visible && !enlarged && !manual.current) {
+        timer = window.setTimeout(() => {
+          if (!manual.current && !motion.matches) setSample(true);
+        }, 2400);
+      }
+    };
+    // Explicit playback is still available when reduced motion is requested.
+    if (!motion.matches) update();
+    motion.addEventListener("change", update);
+    return () => {
+      window.clearTimeout(timer);
+      motion.removeEventListener("change", update);
+    };
   }, [replay, visible, enlarged]);
 
   useEffect(() => {
@@ -126,7 +150,12 @@ export function NativeAppGallery() {
 
   const activeReplay = sample && replay;
   const replayView = activeReplay && <TourReplay key={activeReplay} drill={activeReplay}
-    visible={visible || enlarged} onInteract={() => setTour(false)}
+    visible={visible || enlarged} position={position} onFrame={rememberFrame} playing={playing}
+    onPlayback={play => {
+      manual.current = true;
+      setTour(false);
+      setPlaying(play);
+    }}
     onOriginal={() => showSample(false)} onEnlarge={enlarged ? undefined : enlarge} />;
 
   return <section className="native-gallery" data-navigated={direction !== 0} aria-label="PoseTek iPhone screens" aria-roledescription="carousel"
