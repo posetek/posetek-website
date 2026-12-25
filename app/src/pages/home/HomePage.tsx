@@ -61,8 +61,8 @@ export default function HomePage() {
             <div className="players-lead">
               <p>Pros have a team of coaches, trainers and analysts. PoseTek brings that support to your phone with a soccer training plan built around you.</p>
               <div className="players-links">
-                <a className="button-primary" href={appStoreUrl}>Get the app <span aria-hidden="true">↗</span></a>
-                <a className="button-text" href="#profile">How it works <span aria-hidden="true">↓</span></a>
+                <a className="button-primary" href={appStoreUrl} data-marketing-action="app_store_clicked" data-marketing-selection="players_hero">Get the app <span aria-hidden="true">↗</span></a>
+                <a className="button-text" href="#profile" data-marketing-interaction>How it works <span aria-hidden="true">↓</span></a>
               </div>
             </div>
           </section>
@@ -84,7 +84,7 @@ export default function HomePage() {
               <h2 id="players-workouts">Keep your eyes on the ball.</h2>
               <p>Open today’s workout, watch the drill and put your phone where it can see you. PoseTek counts your reps while you train.</p>
               <p>It also tracks how you move, shows your mobility and saves each result. As you improve, your plan adjusts with you.</p>
-              <a className="button-text" href={appStoreUrl}>Get PoseTek for iPhone <span aria-hidden="true">↗</span></a>
+              <a className="button-text" href={appStoreUrl} data-marketing-action="app_store_clicked" data-marketing-selection="players_training">Get PoseTek for iPhone <span aria-hidden="true">↗</span></a>
             </div>
             <div className="players-progress">
               <PlayerClip name="control" />

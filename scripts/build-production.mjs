@@ -41,13 +41,31 @@ if (!preserveApplicationEntry && liveHtml.includes("<!-- posetek-marketing-entry
 }
 if (hash(current) !== entry.sha) throw new Error("Production application changed; reconcile homepage-baseline.json with its latest deployment.");
 
-function command(file, args) {
-  const result = spawnSync(process.execPath, [file, ...args], { cwd: app, stdio: "inherit", windowsHide: true, env: { ...process.env, ASTRO_TELEMETRY_DISABLED: "1" } });
+// The standalone config contains only the public browser SDK values. It
+// travels with the protected data, so later preservation builds can use it
+// without injecting any credentials into scripts or page documents.
+const posthogConfigPath = "/marketing/posthog-config.json";
+const protectedConfig = manifest.files.some(file => file.path.toLowerCase() === posthogConfigPath);
+const protectedPolicy = manifest.files.some(file => file.path.toLowerCase() === "/privacy.html");
+if (protectedConfig && !protectedPolicy) throw Error("Missing the published privacy policy for website analytics");
+const publicProjectToken = process.env.PUBLIC_POSTHOG_KEY;
+const publicIngestionHost = process.env.PUBLIC_POSTHOG_HOST;
+const seedPostHog = !protectedConfig && !!publicProjectToken && !!publicIngestionHost;
+if (seedPostHog && (!/^phc_[a-z0-9_-]+$/i.test(publicProjectToken) ||
+    !/^https:\/\/[a-z0-9.-]+$/i.test(publicIngestionHost))) {
+  throw Error("Invalid public browser configuration for the PostHog release");
+}
+function command(file, args, releaseEnv = {}) {
+  const result = spawnSync(process.execPath, [file, ...args], { cwd: app, stdio: "inherit", windowsHide: true, env: { ...process.env, ASTRO_TELEMETRY_DISABLED: "1", ...releaseEnv } });
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(`Build command failed: ${file}`);
 }
 command(join(app, "node_modules/typescript/bin/tsc"), ["-b"]);
-command(join(app, "node_modules/astro/bin/astro.mjs"), ["build"]);
+command(join(app, "node_modules/astro/bin/astro.mjs"), ["build"], {
+  PUBLIC_POSTHOG_RELEASE_CONFIG: protectedConfig || seedPostHog ? "true" : "",
+  PUBLIC_POSTHOG_KEY: "",
+  PUBLIC_POSTHOG_HOST: "",
+});
 
 // Validate the absolute target immediately before the recursive operation.
 if (relative(root, output) !== "production-dist" || isAbsolute(relative(root, output))) throw new Error("Invalid output directory");
@@ -119,6 +137,19 @@ for (const page of ["coaches", "app"]) {
   if (!html.includes("<!-- posetek-" + page + "-entry -->")) throw new Error("Missing " + page + " entry marker");
   await mkdir(join(output, page), { recursive: true });
   await writeFile(join(output, page, "index.html"), html);
+}
+// Ship the standalone privacy policy with its first public release. Once it
+// is in the protected baseline, carry its reviewed bytes forward like any
+// other policy document.
+if (seedPostHog && !protectedPolicy) {
+  const policy = await readFile(join(root, "app/astro-dist/privacy.html"), "utf8");
+  if (!policy.includes("<!-- posetek-public-privacy-entry -->")) throw new Error("Missing public privacy entry marker");
+  await writeFile(join(output, "privacy.html"), policy);
+}
+if (seedPostHog) {
+  const target = contained(output, posthogConfigPath);
+  await mkdir(dirname(target), { recursive: true });
+  await writeFile(target, JSON.stringify({ token: publicProjectToken, host: publicIngestionHost }) + "\n");
 }
 await mergeAstroAssets(join(root, "app/astro-dist"), output, manifest.files);
 await mergeWebsiteIcons(join(root, "app/astro-dist"), output, manifest.files);

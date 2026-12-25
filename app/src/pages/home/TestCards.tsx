@@ -14,8 +14,8 @@ const TESTS = [
 
 function TestBooking() {
   return <div className="test-booking">
-    <a href="/bookPerformanceTest.html">Book a test <span aria-hidden="true">↗</span></a>
-    <a href={TEAM_ENQUIRY_HREF}>Plan team testing <span aria-hidden="true">↗</span></a>
+    <a href="/bookPerformanceTest.html" data-marketing-action="performance_booking_clicked" data-marketing-selection="individual">Book a test <span aria-hidden="true">↗</span></a>
+    <a href={TEAM_ENQUIRY_HREF} data-marketing-action="performance_booking_clicked" data-marketing-selection="team">Plan team testing <span aria-hidden="true">↗</span></a>
   </div>;
 }
 
@@ -27,6 +27,7 @@ export function TestResults({ selectedDrill, onReplay }: {
   return <>
     <div className="test-results" role="group" aria-label="Sample results by test">
       {TESTS.map(test => <button key={test.key} type="button" data-test-replay={test.key}
+        data-marketing-action="performance_test_selected" data-marketing-selection={test.key}
         disabled={!active} aria-pressed={selectedDrill === test.key} aria-controls="demo-panel-tests"
         aria-label={`Replay ${test.name}. ${test.metric}, ${test.value}`}
         onClick={() => onReplay(test.key)}>

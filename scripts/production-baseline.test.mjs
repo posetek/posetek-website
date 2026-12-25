@@ -16,6 +16,8 @@ const applicationWithBridge = app.replace('</body>', bridgeBlock + '</body>');
 const marketing = '<!doctype html><!-- posetek-marketing-entry --><script type="module" src="/_astro/new.12345678.js"></script>';
 const coaches = '<!doctype html><!-- posetek-coaches-entry --><title>PoseTek for coaches</title><meta name="description" content="Team-by-team support"><link rel="canonical" href="https://posetek.net/coaches"><script type="module" src="/_astro/coaches.12345678.js"></script>';
 const tour = '<!doctype html><!-- posetek-app-entry --><link rel="canonical" href="https://posetek.net/app"><script type="module" src="/_astro/app.12345678.js"></script>';
+const websitePrivacy = '<!doctype html><!-- posetek-public-privacy-entry --><title>Privacy Policy</title>';
+const initialConfig = { token: 'phc_public_fixture', host: 'https://us.i.posthog.com' };
 const sha = bytes => createHash('sha1').update(bytes).digest('hex');
 
 async function fixture(mode, options, run) {
@@ -28,6 +30,10 @@ async function fixture(mode, options, run) {
       ['/assets/current.js', '/* unchanged current application bundle */'],
       ['/bookperformancetest.html', '<!doctype html><form id="bookingForm"></form>'],
     ]);
+    if (options.preserveAnalytics) {
+      files.set('/privacy.html', websitePrivacy);
+      files.set('/marketing/posthog-config.json', JSON.stringify(initialConfig) + '\n');
+    }
     if (modern) files.set('/marketing/home-navigation.js', '// current published bridge\n');
     if (options.lineEndings) files.set('/bookperformancetest.html', '<!doctype html>\n<form id="bookingForm"></form>\n'.replace(/\n/g, options.lineEndings.pinned));
     if (options.localAlias) files.set('/booking-copy.html', files.get('/bookperformancetest.html'));
@@ -52,6 +58,7 @@ async function fixture(mode, options, run) {
     await put('app/astro-dist/index.html', marketing);
     await put('app/astro-dist/coaches/index.html', options.missingMarker ? coaches.replace('<!-- posetek-coaches-entry -->', '') : coaches);
     await put('app/astro-dist/app/index.html', options.missingAppMarker ? marketing : tour);
+    if (options.seedAnalytics) await put('app/astro-dist/privacy.html', websitePrivacy);
     await put('app/astro-dist/_astro/app.12345678.js', '/* isolated App tour */');
     await put('app/astro-dist/_astro/new.12345678.js', '/* new isolated homepage */');
     await put('app/astro-dist/_astro/coaches.12345678.js', '/* new isolated coaches page */');
@@ -86,6 +93,8 @@ globalThis.fetch = async (input, init) => {
   return new Response(responses[url], { status: 200 });
 };\n`);
     const environment = { ...process.env, NODE_OPTIONS: '--import=' + pathToFileURL(join(directory, 'mock-fetch.mjs')).href };
+    environment.PUBLIC_POSTHOG_KEY = options.seedAnalytics ? initialConfig.token : '';
+    environment.PUBLIC_POSTHOG_HOST = options.seedAnalytics ? initialConfig.host : '';
     const execute = (script, args = []) => spawnSync(process.execPath, [join(directory, 'scripts', script), ...args], { cwd: directory, env: environment, encoding: 'utf8', windowsHide: true, timeout: 30000 });
     await run({ directory, files, execute, build: execute('build-production.mjs') });
   } finally {
@@ -106,6 +115,26 @@ test('modern baseline preserves the complete app and bridge without reinjection'
     for (const path of SMS_PUBLIC_FILES) assert.equal(await readFile(join(directory, 'production-dist' + path), 'utf8'), 'SMS program file ' + path);
     const checks = execute('test-production-entry.cjs', ['--http-only']);
     assert.equal(checks.status, 0, checks.stderr);
+  });
+});
+
+test('first website analytics release ships its policy and public browser configuration', async () => {
+  await fixture('modern', { seedAnalytics: true }, async ({ directory, execute, build }) => {
+    assert.equal(build.status, 0, build.stderr);
+    assert.equal(await readFile(join(directory, 'production-dist/privacy.html'), 'utf8'), websitePrivacy);
+    assert.deepEqual(JSON.parse(await readFile(join(directory, 'production-dist/marketing/posthog-config.json'), 'utf8')), initialConfig);
+    const checks = execute('test-production-entry.cjs', ['--http-only']);
+    assert.equal(checks.status, 0, checks.stderr);
+    assert.equal(JSON.parse(checks.stdout).privacyRoutes, 2);
+  });
+});
+
+test('later builds retain the published website analytics configuration and policy bytes', async () => {
+  await fixture('modern', { preserveAnalytics: true }, async ({ directory, files, build }) => {
+    assert.equal(build.status, 0, build.stderr);
+    for (const path of ['/privacy.html', '/marketing/posthog-config.json']) {
+      assert.equal(await readFile(join(directory, 'production-dist' + path), 'utf8'), files.get(path));
+    }
   });
 });
 

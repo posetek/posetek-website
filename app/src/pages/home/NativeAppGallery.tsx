@@ -174,7 +174,8 @@ export function NativeAppGallery() {
     <div className="tour-guide">
       <div className="tour-topline">
         <div className="tour-kicker"><i />PoseTek for iPhone <span>1.1 (52)</span></div>
-        <button type="button" className="tour-play" onClick={toggleTour}>
+        <button type="button" className="tour-play" onClick={toggleTour}
+          data-marketing-action={tour ? undefined : "app_tour_started"} data-marketing-selection="primary">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
             <path d={tour ? "M3 2h3.5v12H3Zm6.5 0H13v12H9.5Z" : "M3 1.5v13L14 8Z"}/>
           </svg>
@@ -186,7 +187,7 @@ export function NativeAppGallery() {
       <div className="tour-intro">Follow a player from test day to their next workout. Play the tour or tap the highlighted controls.</div>
       <div className="tour-steps" role="group" aria-label="App tour chapters">
         {tourChapters.map(({ title: name, label }, i) =>
-          <button type="button" key={name} aria-label={name} aria-pressed={chapter === i}
+          <button type="button" key={name} aria-label={name} aria-pressed={chapter === i} data-marketing-interaction
             onClick={() => go(tourSteps.findIndex(s => s.chapter === i))}>
             <span className="tour-number">{stepNumber(i)}</span><span>{name}</span><span>{label}</span><Arrow />
           </button>)}
@@ -203,6 +204,7 @@ export function NativeAppGallery() {
     </div>
     <div className="native-stage" ref={stage}>
       <button type="button" className="tour-compact" onClick={toggleTour}
+        data-marketing-action={tour ? undefined : "app_tour_started"} data-marketing-selection="compact"
         aria-label={tour ? "Pause walkthrough" : last ? "Restart walkthrough" : "Play walkthrough"}>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <path d={tour ? "M6 4h4v16H6Zm8 0h4v16h-4Z" : "M6 3v18l15-9Z"} />
@@ -227,7 +229,7 @@ export function NativeAppGallery() {
       {pager}
     </div>
     <div className="tour-download">
-      <a href={appStoreUrl}>View on the App Store <span aria-hidden="true">↗</span></a>
+      <a href={appStoreUrl} data-marketing-action="app_store_clicked" data-marketing-selection="app_tour">View on the App Store <span aria-hidden="true">↗</span></a>
     </div>
     <dialog ref={gallery} onClose={() => setEnlarged(false)} className="native-enlarged" aria-label="Enlarged app screen"
       onClick={event => { if (event.target === gallery.current) gallery.current.close(); }}>
