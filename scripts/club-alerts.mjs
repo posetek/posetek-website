@@ -23,8 +23,9 @@ export async function configureClubAlerts({ apply = false, request = fetch, call
   }
   // Form detection on previews alone must never activate this subscription.
   const forms = (await response.text()).match(/<form\b[^>]*>[\s\S]*?<\/form>/gi) ?? [];
-  const registered = forms.some(form => /<form\b[^>]*\bid="club-interest"/.test(form)
-    && /<input\b(?=[^>]*\bname="form-name")(?=[^>]*\bvalue="club-interest")[^>]*>/.test(form));
+  // Netlify can rewrite the hidden form and its injected input with single quotes.
+  const registered = forms.some(form => /<form\b[^>]*\sid=(["'])club-interest\1/.test(form)
+    && /<input\b(?=[^>]*\sname=(["'])form-name\1)(?=[^>]*\svalue=(["'])club-interest\2)[^>]*>/.test(form));
   if (!registered) return ["Waiting for the production Coaches form."];
   const matches = call("listSiteForms", { site_id }).filter(form => form.name === formName);
   const id = matches[0]?.id;

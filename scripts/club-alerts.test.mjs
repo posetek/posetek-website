@@ -52,3 +52,20 @@ test("Coaches alerts are scoped, opt in to writes, and can resume a partial setu
   assert.equal(f.created.length, 4);
   assert.equal(f.created.at(-1), "dylank@posetek.net");
 });
+
+test("Coaches alerts recognize the Netlify rewrite but require the field inside the matching form", async () => {
+  const field = "<input type='hidden' name='form-name' value='club-interest' />";
+  const tag = "<form hidden id='club-interest' method='post' name='club-interest'>";
+  const hosted = fixture({ html: tag + field + "</form>" });
+  assert.equal((await hosted.run(false)).length, 2);
+  assert.deepEqual(hosted.created, []);
+  for (const html of [
+    tag + "</form><form>" + field + "</form>",
+    tag + field.replace("club-interest", "other") + "</form>",
+    tag.replace(" id=", " data-id=") + field + "</form>",
+  ]) {
+    const f = fixture({ html });
+    assert.match((await f.run(true))[0], /Waiting/);
+    assert.deepEqual(f.created, []);
+  }
+});

@@ -305,17 +305,27 @@ for (const engine of ['chromium', 'webkit']) {
       videos.length >= 8 && videos.every(v => v.paused && v.poster && !v.hasAttribute('src'))));
   });
   for (const touch of [false, true]) {
-    test(`${engine} ${touch ? 'phone' : 'desktop'} coach focus changes the workout film`, { timeout: 20_000 }, async t => {
+    test(`${engine} ${touch ? 'phone' : 'desktop'} coach focus changes the workout film`, { timeout: 30_000 }, async t => {
       const page = await pageFor(t, engine, '/coaches/', touch);
       const focus = page.getByRole('group', { name: 'Choose a coaching focus' });
       const film = page.locator('#players .players-week-film video');
-      await film.scrollIntoViewIfNeeded();
-      for (const [name, clip] of [['First touch', 'first-touch'], ['Finishing', 'finishing-plan']]) {
+      // An assigned src can still be opening in WebKit when the next click
+      // unmounts the video. Check the selected film before switching either way.
+      const expectFilm = async clip => {
+        await film.scrollIntoViewIfNeeded();
+        await page.waitForFunction(expected => {
+          const video = document.querySelector('#players .players-week-film video');
+          return video?.src.includes(expected) && (video.readyState >= 1 || !video.canPlayType('video/mp4; codecs="avc1.42E01E"'));
+        }, clip);
+        assert.ok(await film.isVisible());
+      };
+      await expectFilm('first-touch');
+      assert.equal(await focus.getByRole('button', { name: 'First touch' }).getAttribute('aria-pressed'), 'true');
+      for (const [name, clip] of [['Finishing', 'finishing-plan'], ['First touch', 'first-touch']]) {
         const button = focus.getByRole('button', { name });
         if (touch) await button.tap();
         else await button.click();
-        await film.scrollIntoViewIfNeeded();
-        await page.locator('#players .players-week-film video[src*="' + clip + '"]').waitFor();
+        await expectFilm(clip);
         assert.equal(await button.getAttribute('aria-pressed'), 'true');
         assert.ok(await page.locator('#players .players-week').isHidden());
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
