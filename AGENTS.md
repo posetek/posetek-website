@@ -25,6 +25,10 @@ outside the approved change. The latest production receipt below identifies the 
 also use the current published deploy to carry forward the app and sign-in
 entry. Keep `[skip netlify]` on every source and receipt merge.
 
+## Public Performance Tests stations — December 25, 2026
+
+Production `6b2e9acbf8f602906cfedcc1` serves [Performance Tests](https://posetek.net/performance-tests/) separately from Players. Preserve all four marketing documents during future releases, including `/performance-tests/index.html`. The protected baseline now contains 3,611 files and all 50 recovery mappings, including the prior app runtime, isolated sign-in, privacy policy and public analytics configuration. [Production receipt](docs/releases/receipts/PERFORMANCE_TESTS_PRODUCTION.json)
+
 ## Public landing-page analytics — December 25, 2026
 
 Production deploy 6b2e9140d7ed2d86d6126242 adds opt-in PostHog analytics to the four public tabs. The guarded build preserves the public privacy policy and browser SDK configuration at their pinned paths. PostHog measures campaign visits, Coaches enquiries, App Store and booking clicks, App tour starts and Performance Tests activity. [Event guide](docs/features/LANDING_PAGE_ANALYTICS.md) · [Production receipt](docs/releases/receipts/LANDING_PAGE_ANALYTICS_PRODUCTION.json)

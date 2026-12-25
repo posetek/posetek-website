@@ -1,7 +1,7 @@
 {
-  "deploymentId": "6b2e9140d7ed2d86d6126242",
+  "deploymentId": "6b2e9acbf8f602906cfedcc1",
   "sourceCommit": null,
-  "url": "https://6b2e9140d7ed2d86d6126242--posetek.netlify.app",
+  "url": "https://6b2e9acbf8f602906cfedcc1--posetek.netlify.app",
   "applicationPath": "/application.html",
   "platformConfig": {
     "path": "/netlify.toml",
@@ -2966,6 +2966,11 @@
       "size": 38028
     },
     {
+      "path": "/_astro/clarity.lkmyuzkv.js",
+      "sha": "47885608950a18cee0f60f45076b561bd815c6a4",
+      "size": 2144
+    },
+    {
       "path": "/_astro/client.bbgpyuew.js",
       "sha": "d315627eb861514c51b7b68251dad5df551e2d1a",
       "size": 38972
@@ -3614,6 +3619,11 @@
       "path": "/_astro/coachespage.dr2gsrl2.js",
       "sha": "3354badf473647df6f4dd16ecc4def16c10c9d1c",
       "size": 26124
+    },
+    {
+      "path": "/_astro/coachespage.xbyo8zvt.js",
+      "sha": "c357809dc26622f4e7524a0eee5b590a7b567b77",
+      "size": 52753
     },
     {
       "path": "/_astro/coachpageactivity.dg4hc-v6.js",
@@ -5211,6 +5221,11 @@
       "size": 13870
     },
     {
+      "path": "/_astro/homepage.pzcv75uj.js",
+      "sha": "10fe8474c4d057b28bdb2e7a314c1347ad8a72ef",
+      "size": 5385
+    },
+    {
       "path": "/_astro/homepage.zlvwssbg.js",
       "sha": "69803db8cc64ea3cb99dd4feabee023dda03fc35",
       "size": 34294
@@ -5364,6 +5379,11 @@
       "path": "/_astro/index.cbqvclh5.css",
       "sha": "0d3476381b428105dc77b39fe51de0c401acf7ac",
       "size": 13727
+    },
+    {
+      "path": "/_astro/index.cm2e7umg.css",
+      "sha": "89a81bf54074b22b716c64f16250cc78af3ee870",
+      "size": 14557
     },
     {
       "path": "/_astro/index.cmuqj3tv.css",
@@ -6211,6 +6231,16 @@
       "size": 4386
     },
     {
+      "path": "/_astro/marketing-activity.c2kp28qp.js",
+      "sha": "d8659dadc2047136d09d76e0c20d8f5a6ca1fd7a",
+      "size": 725
+    },
+    {
+      "path": "/_astro/marketing-analytics.c6_yfd_m.js",
+      "sha": "94b8a60c8b74a05dd839592316748e5a278fbb59",
+      "size": 5029
+    },
+    {
       "path": "/_astro/marketing-analytics.eds3o0uj.js",
       "sha": "c02dc897706e0143e89ca3890f893dd002afe5a8",
       "size": 4977
@@ -6276,6 +6306,11 @@
       "size": 153377
     },
     {
+      "path": "/_astro/marketing-events.byvb7fna.js",
+      "sha": "1d81adde93166e6075e22d15ba03a2d02ca1d916",
+      "size": 733
+    },
+    {
       "path": "/_astro/marketing-events.dzewxadn.js",
       "sha": "af2835d8d6399da2724e44b129bbf00eb3cb215d",
       "size": 579
@@ -6308,6 +6343,11 @@
     {
       "path": "/_astro/marketinganalytics.astro_astro_type_script_index_0_lang.bwhiqktt.js",
       "sha": "7a6ecd6cf431cb75f136dc855efce51db32a51da",
+      "size": 984
+    },
+    {
+      "path": "/_astro/marketinganalytics.astro_astro_type_script_index_0_lang.fde5aecy.js",
+      "sha": "e9243dd245dde5f2702ef48bfcd8fa3c234ad49d",
       "size": 984
     },
     {
@@ -6781,9 +6821,19 @@
       "size": 443657
     },
     {
+      "path": "/_astro/movementdemo.begxjtsi.css",
+      "sha": "49d4c1d15519b695978710062179d75a95b629d7",
+      "size": 9521
+    },
+    {
       "path": "/_astro/movementdemo.bwkgdqyh.js",
       "sha": "b51b969c50ffd421163e6cb89e16f011b0cb14b9",
       "size": 443657
+    },
+    {
+      "path": "/_astro/movementdemo.dhltofin.js",
+      "sha": "06d2927f7059da2b367502615eb80d7176bf74fd",
+      "size": 26208
     },
     {
       "path": "/_astro/movementdemo.dpnzfqba.css",
@@ -7476,6 +7526,11 @@
       "size": 51009
     },
     {
+      "path": "/_astro/performancetestspage.d5w-ydav.js",
+      "sha": "61cdf1c958530f9d5826486d380dd655cf1f7c9f",
+      "size": 15570
+    },
+    {
       "path": "/_astro/personalized.clqeooy6.css",
       "sha": "365741e1ead08fd9f267a6ba5609c1a063925bc0",
       "size": 13430
@@ -7894,6 +7949,11 @@
       "path": "/_astro/planv3.dkw9lqsp.js",
       "sha": "b2858e05108690bb9a5f69ae00f517157371f45b",
       "size": 3262
+    },
+    {
+      "path": "/_astro/playbackcontrols.dzhryfg9.js",
+      "sha": "0f59fc9b94aad281a32be13e3b60b6a93b1e1e18",
+      "size": 1220
     },
     {
       "path": "/_astro/player-app-store.b9rccsyt.js",
@@ -8334,6 +8394,11 @@
       "path": "/_astro/players.cc5mfcey.js",
       "sha": "0a61e96391cdf4d12bd8d8f2a214093c55951497",
       "size": 14836
+    },
+    {
+      "path": "/_astro/players.dpvctyah.js",
+      "sha": "15de1a2de78c42de38c81771f31a7607cb2ccc3f",
+      "size": 12244
     },
     {
       "path": "/_astro/playershell.bebttmcx.js",
@@ -9764,6 +9829,16 @@
       "path": "/_astro/staffplayerprofilefields.wdz8uitv.js",
       "sha": "1e67e8523853acf306512a1dd0cdf99a68c4dc86",
       "size": 2514
+    },
+    {
+      "path": "/_astro/stationtechnique.cmih2wkb.js",
+      "sha": "c8daa7a257a8b702ec45625dc6541d3f17acceaf",
+      "size": 212190
+    },
+    {
+      "path": "/_astro/stationtechnique.cywnyf8v.css",
+      "sha": "b525085822157ddf6886dd68920162739888d4bc",
+      "size": 1904
     },
     {
       "path": "/_astro/stats-format.l5glnbce.js",
