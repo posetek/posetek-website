@@ -7,7 +7,9 @@ counting those drills. Technique Lab and Athletic Performance play the Players
 recordings with their measurements. The inline overview is Club Platform,
 video 1, cut 3. Performance Tests opens `/#tests`.
 
-The weekly plan demonstrates two coaching priorities. The coach dashboard
+The weekly plan uses the Players film template with coach input. First touch
+shows Monday’s passing workout and finishing opens Wednesday’s shooting drills.
+Reduced motion keeps the interactive schedule and workout reviews. The coach dashboard
 uses `CompactFollowUp` with three fictional rosters and messaging disabled.
 The detailed team report remains at `/coaches#club`. The six retest replays
 use illustrative progress histories to explain how to choose a new focus.

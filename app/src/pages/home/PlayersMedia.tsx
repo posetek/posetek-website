@@ -22,6 +22,10 @@ import coach from "./players-media/coach.mp4?url";
 import coachStill from "./players-media/coach.jpg?url";
 import plan from "./players-media/plan.mp4?url";
 import planStill from "./players-media/plan.jpg?url";
+import firstTouchPlan from "./players-media/first-touch.mp4?url";
+import firstTouchStill from "./players-media/first-touch.jpg?url";
+import finishingPlan from "./players-media/finishing-plan.mp4?url";
+import finishingPlanStill from "./players-media/finishing-plan.jpg?url";
 import jump from "./players-media/jump.mp4?url";
 import jumpStill from "./players-media/jump.jpg?url";
 import broadJump from "./players-media/broad-jump.mp4?url";
@@ -59,6 +63,8 @@ const clips = {
   control: [control, controlStill, "A close view of a player moving the ball between both feet."],
   coach: [coach, coachStill, "A player asks for finishing and dribbling practice. AI Coach builds a 24-minute workout with five drills."],
   plan: [plan, planStill, "A 14-year-old midfielder dribbles slower going left. PoseTek chooses close control, passing and finishing, fits Monday and Wednesday around practices and a Saturday match, then opens Monday’s three drills."],
+  firstTouchPlan: [firstTouchPlan, firstTouchStill, "A coach selects first touch. A midfielder’s slower left dribble and team calendar lead to Monday’s 17-minute passing and dribbling workout."],
+  finishingPlan: [finishingPlan, finishingPlanStill, "A coach selects finishing. The same player works on left-foot shots in Wednesday’s 24-minute workout between team practices."],
   jump: [jump, jumpStill, "A vertical jump above its tracked motion and jump height."],
   broadJump: [broadJump, broadJumpStill, "A broad jump above the same jump’s tracked takeoff and landing."],
   sprint: [sprint, sprintStill, "A sprint above the runner’s tracked stride."],
@@ -99,7 +105,7 @@ export function PlayerClip({ name, onEnded, loop = true, paused = false }: ClipO
       void video.play().catch(() => { /* Autoplay can be disabled by the device. */ });
     }
     // Start the longer plan sequence once the player can see its inputs.
-    const threshold = name === "plan" ? 0.45 : 0;
+    const threshold = name === "plan" || name === "firstTouchPlan" || name === "finishingPlan" ? 0.45 : 0;
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting && entry.intersectionRatio >= threshold;
       update();

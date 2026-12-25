@@ -75,6 +75,7 @@ export default function HomePage() {
               <h2 id="players-plan">A week built around your game.</h2>
               <p id="training">See how you compare with players your age. PoseTek uses your test results, position and goals to plan workouts around practices and games.</p>
             </div>
+            <div className="players-week-film"><PlayerClip name="plan" /></div>
             <PlayersWeek />
             <p className="players-library">Your plan draws from over 600 drills for field training, ball mastery, speed and agility, strength and core.</p>
           </section>

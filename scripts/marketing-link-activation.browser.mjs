@@ -149,6 +149,17 @@ for (const engine of ['chromium', 'webkit']) {
       else await link.click();
       await page.waitForURL(origin + '/#profile');
       await page.waitForFunction(() => document.getElementById('profile').getBoundingClientRect().top < innerHeight / 2);
+      const film = page.locator('.players-week-film video[src]');
+      await film.waitFor();
+      const box = await film.boundingBox();
+      assert.ok(box.width >= 300 && Math.abs(box.width / box.height - .9) < .01);
+      assert.ok(await film.evaluate(v => v.muted && v.playsInline && v.loop && !v.controls && !!v.poster));
+      assert.ok(await page.locator('.players-week').isHidden());
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    });
+    test(`${engine} ${touch ? 'phone' : 'desktop'} reduced motion offers the schedule and both workout reviews`, { timeout: 20_000 }, async t => {
+      const page = await pageFor(t, engine, '/#profile', touch, 'reduce');
+      assert.ok(await page.locator('.players-week-film').isHidden());
       const week = page.locator('.players-week');
       const review = week.locator('#players-review');
       const monday = week.getByRole('button', { name: /Passing/ });
@@ -168,12 +179,12 @@ for (const engine of ['chromium', 'webkit']) {
       if (touch) await wednesday.tap();
       else await wednesday.click();
       await review.getByText('5 drills · 24 min').waitFor();
-      await review.locator('video[aria-label*="finishing"][src]').waitFor();
+      await review.locator('video[aria-label*="finishing"][poster]:not([src])').waitFor();
       assert.equal(await wednesday.getAttribute('aria-pressed'), 'true');
       assert.equal(await review.locator('video').evaluate(video => video.loop || video.controls), false);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await monday.press('Enter');
-      await review.locator('video[aria-label*="passing"][src]').waitFor();
+      await review.locator('video[aria-label*="passing"][poster]:not([src])').waitFor();
       assert.equal(await monday.getAttribute('aria-pressed'), 'true');
     });
   }
@@ -206,9 +217,25 @@ for (const engine of ['chromium', 'webkit']) {
     await page.getByRole('link', { name: 'How it works' }).tap();
     await page.waitForURL(origin + '/#profile');
     assert.ok(await page.locator('.players-page video').evaluateAll(videos =>
-      videos.length >= 7 && videos.every(v => v.paused && v.poster && !v.hasAttribute('src'))));
+      videos.length >= 8 && videos.every(v => v.paused && v.poster && !v.hasAttribute('src'))));
   });
   for (const touch of [false, true]) {
+    test(`${engine} ${touch ? 'phone' : 'desktop'} coach focus changes the workout film`, { timeout: 20_000 }, async t => {
+      const page = await pageFor(t, engine, '/coaches/', touch);
+      const focus = page.getByRole('group', { name: 'Choose a coaching focus' });
+      const film = page.locator('#players .players-week-film video');
+      await film.scrollIntoViewIfNeeded();
+      for (const [name, clip] of [['First touch', 'first-touch'], ['Finishing', 'finishing-plan']]) {
+        const button = focus.getByRole('button', { name });
+        if (touch) await button.tap();
+        else await button.click();
+        await film.scrollIntoViewIfNeeded();
+        await page.locator('#players .players-week-film video[src*="' + clip + '"]').waitFor();
+        assert.equal(await button.getAttribute('aria-pressed'), 'true');
+        assert.ok(await page.locator('#players .players-week').isHidden());
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      }
+    });
     test(`${engine} ${touch ? 'phone' : 'desktop'} Coaches testing, focus, follow-up and retest`, { timeout: 30_000 }, async t => {
       const page = await pageFor(t, engine, '/coaches/', touch, 'reduce');
       const press = locator => touch ? locator.tap() : locator.click();
