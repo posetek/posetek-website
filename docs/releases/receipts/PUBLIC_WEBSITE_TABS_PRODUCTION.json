@@ -1,0 +1,49 @@
+{
+  "scope": "Public Players, Coaches/Clubs, App and Performance Tests integration",
+  "source": {
+    "pullRequest": "https://github.com/posetek/posetek-website/pull/267",
+    "mergeCommit": "af40709e1ecfa79f2ba07adc21da50a4fdce61c8",
+    "reviewedHead": "46631a12ed468495cb1a4b6dacd1f78361b6e8d5",
+    "ci": "https://github.com/posetek/posetek-website/actions/runs/51700403282",
+    "players": "89516c10d96b7bcb8d0840859c0ade8effec100f",
+    "coaches": "7a336de2e55694670317e9751f86b8d3e0b887e8",
+    "performanceTests": "bbd97117d1e64c8c329729beb5911684f825faf0",
+    "appPullRequest": "https://github.com/posetek/posetek-website/pull/265"
+  },
+  "deployment": {
+    "previous": "6b2dba4f34e437f4a5e8f423",
+    "draft": "6b2dc0daa249f248cac860b6",
+    "id": "6b2dc0daa249f248cac860b6",
+    "publishedAt": "2026-12-25T02:05:45.316Z",
+    "url": "https://posetek.net/",
+    "campaignLandingPage": "https://posetek.net/coaches/",
+    "method": "First publication of the verified draft after its source merged. The merged source tree matches the reviewed branch and the pinned runtime rebuilt identical public files."
+  },
+  "artifact": {
+    "artifactSha256": "d418e71747b6d60bafe615006d38d2524c3ec240ec8063e00d49f4ebc13b50ff",
+    "providerInventorySha256": "b929a095da06ecb207ab3bc56eade5231b29a0d3054cc96eb2421fa013c711bf",
+    "previousProviderInventorySha256": "daf33a5df833bfd34e57f750b0e39c14008829b3378ec6efc1302b9f41fdb38f",
+    "digestDefinition": "SHA-256 of sorted lowercase NFC paths, byte lengths and file SHA-256 values separated by tabs, with one LF per file. Provider inventory uses path, provider SHA-1, then byte length.",
+    "providerRecords": 3588,
+    "replacedPublicDocuments": [
+      "/index.html",
+      "/coaches/index.html",
+      "/app/index.html"
+    ],
+    "newReferencedAssets": 63,
+    "carriedForwardBaselineFiles": 3521,
+    "reconciledBaselineFiles": 3584,
+    "localRecoveryMappings": 50,
+    "platformConfigSha1": "39b3a972b7c8f011d87ed087e74cab970a00e25f",
+    "applicationRuntime": "b36eea16 with the isolated player sign-in entry and all seven dependencies"
+  },
+  "verification": {
+    "githubCI": "all six checks passed",
+    "local": "all 16 lanes passed on Node 22.23.3 and Python 3.12 with the final browser-only change retested",
+    "liveAndDraft": "16 public and protected routes plus 111 referenced assets passed on each deployment. Verified the shortened booking URL, scoped form markup, 18 redirects and 15 headers.",
+    "browserCoverage": "40 preview layouts. Four live Chromium and WebKit journeys switched the workout films during real playback, navigated the App tour and selected all six recorded results.",
+    "coachesForm": "The live Coaches form is registered. Email notifications were pending separate authorization at receipt creation.",
+    "data": "Read-only acceptance. No live submissions, bookings, logins or authenticated production workflows."
+  },
+  "recovery": "Build a new draft with the last verified public pages and carry forward the latest protected inventory. Verify the artifact before publishing."
+}
