@@ -1,0 +1,80 @@
+{
+  "scope": "Public website navigation, Performance Tests and guided iPhone tour",
+  "source": {
+    "pullRequest": "https://github.com/posetek/posetek-website/pull/265",
+    "mergeCommit": "b081df5d67cb2fdcebb54c527be06c0b35fc9198",
+    "reviewedHead": "ce0213cd650e91603916c4bcd5916ee0eaa6729d",
+    "base": "e9065c55ab00e12a46b2d0b5e426d2e1404b6a34",
+    "sharedNavigation": "bbd97117d1e64c8c329729beb5911684f825faf0",
+    "ci": "https://github.com/posetek/posetek-website/actions/runs/51694903986",
+    "nativeCaptureNotes": "docs/features/APP_TOUR.md",
+    "app": "PoseTek 1.1 (52), synthetic Demo Player, 16 screens",
+    "movement": "Four separate public sample recordings with 454 frames and their own measurements."
+  },
+  "deployment": {
+    "previous": "6b26cd31839ae764050d0e8f",
+    "draft": "6b2dba4f34e437f4a5e8f423",
+    "id": "6b2dba4f34e437f4a5e8f423",
+    "publishedAt": "2026-12-25T00:41:52.832Z",
+    "method": "Published the verified new Netlify draft with no rebuild after source merge. The merged tree matches the reviewed head."
+  },
+  "artifact": {
+    "servedFiles": 3524,
+    "providerRecords": 3525,
+    "artifactSha256": "9f899143d00682448274974a27bf420e21d4e11c410d3a6b59a60424c84859ca",
+    "providerInventorySha256": "daf33a5df833bfd34e57f750b0e39c14008829b3378ec6efc1302b9f41fdb38f",
+    "previousProviderInventorySha256": "3ed8934ca7db2e8ee37c596e57d4abc7dc3d63e336c01305930cbb407afc8b81",
+    "digestDefinition": "SHA-256 over sorted lowercase NFC paths, tab, decimal byte length, tab, SHA-256 of the file bytes and LF. Provider inventories use sorted lowercase NFC paths, tab, provider SHA-1, tab, decimal byte length and LF."
+  },
+  "preservation": {
+    "previousProviderRecords": 3474,
+    "previousProtectedFiles": 3471,
+    "priorFilesChanged": [
+      "/coaches/index.html",
+      "/index.html"
+    ],
+    "priorFilesRemoved": 0,
+    "addedDocument": "/app/index.html",
+    "newReferencedAssets": 50,
+    "unusedBuildOutputsExcluded": 122,
+    "protectedFiles": 3521,
+    "localRecoveryMappings": 49,
+    "platformConfigSha1": "39b3a972b7c8f011d87ed087e74cab970a00e25f",
+    "config": "Retained live rules plus the App rewrites and no-store headers on /app and /app/. Verified all 15 header rules and 18 redirects including the isolated sign-in rewrite.",
+    "runtime": "Application b36eea16 and the separate December 17 player sign-in entry with seven pinned dependencies remain unchanged. See MGA_ADMIN_BASELINE_PRODUCTION.json."
+  },
+  "checks": {
+    "operator": "The owner requested merge and website deployment after verification.",
+    "advisory": "Complete review of all 81 changed files on the reviewed head. No open findings.",
+    "vitest": 3551,
+    "node": 178,
+    "hostedBrowsers": "GitHub CI covered navigation, playback, scrubbing, reduced motion, enlargement, mobile portrait and short landscape.",
+    "safari": "Checked desktop and phone-width previews. The draft preserved the paused sprint at frame 37 across enlargement and dismissal.",
+    "http": {
+      "https://6b2dba4f34e437f4a5e8f423--posetek.netlify.app": {
+        "verified": "2026-12-25T00:36:04.936Z",
+        "routes": 19,
+        "assets": 98,
+        "captureFiles": 32,
+        "reportSha256": "6cc13c1c3451238d80bade9b037dce4268ad38b37916c021ba7160acb61ce371"
+      },
+      "https://posetek.net": {
+        "verified": "2026-12-25T00:42:00.628Z",
+        "routes": 19,
+        "assets": 98,
+        "captureFiles": 32,
+        "reportSha256": "a61ce84e77966fc8a84f40a4b5d7805f0067bb18e281d9498b233a6d2f57c04a"
+      },
+      "https://posetek.netlify.app": {
+        "verified": "2026-12-25T00:42:00.629Z",
+        "routes": 19,
+        "assets": 98,
+        "captureFiles": 32,
+        "reportSha256": "d951665a8b7ed16b29317adb5c23ccf4cba34e2fdb9ef14b50a30f82eedec390"
+      }
+    },
+    "scope": "Public navigation and static delivery only. No authenticated write, private account or native release.",
+    "postReleaseBuildProtectedFilesVerified": 3521
+  },
+  "recovery": "Check the current production ID and inventory before any change. Build a new draft with the previous public documents and routing as needed. Preserve later releases and verify the new draft, sign-in and application bytes before publication."
+}
