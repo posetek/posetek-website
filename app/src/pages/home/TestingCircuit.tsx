@@ -4,9 +4,9 @@ import { ClubEnquiry } from "../coaches/ClubEnquiry";
 
 // The field schedule includes handoffs between stations.
 const circuit = [
-  { name: "Athletic", minutes: 3, summary: "Sprint speed and acceleration, jump height and distance, turn splits, shot speed and kicking foot." },
-  { name: "Ball Mastery", minutes: 2, summary: "Reps, set length and pace for each drill." },
-  { name: "Technique Lab", minutes: 4, summary: "3D movement, strike angles, speed, accuracy, touches, release time, course time and path efficiency." },
+  { name: "Athletic", minutes: 3, summary: "Sprint time, speed, acceleration, jump height and distance, turn splits, shot speed and foot." },
+  { name: "Ball Mastery", minutes: 2, summary: "Reps, pace and set length." },
+  { name: "Technique Lab", minutes: 4, summary: "3D motion, strike angles, ball speed, accuracy, touches, release and course times, path efficiency." },
 ];
 const minutes = circuit.reduce((sum, station) => sum + station.minutes, 0);
 

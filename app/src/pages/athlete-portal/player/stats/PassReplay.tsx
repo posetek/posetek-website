@@ -33,6 +33,7 @@ export default function PassReplay({ rep, track, summary, metrics, progress, mov
     (track.ball.some(p => p.observed === false) || d1?.track.ball.some(p => p.observed === false));
   const filter = !!canFilter && observedOnly;
   const canvas = useRef<HTMLCanvasElement>(null);
+  const drag = useRef<{ id: number; x: number; y: number } | null>(null);
   const [playing, setPlaying] = useState(() => !document.hidden && !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [frame, setFrame] = useState(playing ? 0 : track.audit);
   const ended = useRef(false);
@@ -139,8 +140,22 @@ export default function PassReplay({ rep, track, summary, metrics, progress, mov
             else setUnsynced(true);
           }} onError={cameraFailed} />}
         <canvas aria-hidden={cameraOn} style={cameraOn ? { visibility: 'hidden' } : undefined} ref={canvas} tabIndex={0} role="img" aria-label={`3D ${drill} replay. Drag or use arrow keys to rotate.`}
-          onPointerDown={e => e.currentTarget.setPointerCapture(e.pointerId)}
-          onPointerMove={e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) orbit(e.movementX, e.movementY); }}
+          onPointerDown={e => {
+            if (!e.isPrimary || e.button !== 0) return;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+          }}
+          onPointerMove={e => {
+            const previous = drag.current;
+            if (!previous || e.pointerId !== previous.id || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
+            // WebKit can report zero movementX/Y throughout a captured drag.
+            orbit(e.clientX - previous.x, e.clientY - previous.y);
+            previous.x = e.clientX;
+            previous.y = e.clientY;
+          }}
+          onLostPointerCapture={e => {
+            if (e.pointerId === drag.current?.id) drag.current = null;
+          }}
           onKeyDown={e => {
             if (!e.key.startsWith('Arrow')) return;
             e.preventDefault();

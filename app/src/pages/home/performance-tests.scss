@@ -176,9 +176,11 @@
     .practice-map button { left: 3px; bottom: 3px; }
   }
   @media (max-height: 610px) and (max-width: 539px) {
-    .circuit-report p { font-size: 11px; }
+    .circuit-report p { font-size: 11px; margin-top: 2px; padding-top: 2px; }
     .circuit-end p { font-size: 11px; margin-top: 1px; }
     .club-enquiry [role=status] { font-size: 11px; margin-top: 2px; }
-    #how-it-works { grid-template-rows: auto minmax(134px, 1fr) auto auto; }
+    #how-it-works { grid-template-rows: auto minmax(114px, 1fr) auto auto; gap: 4px; }
+    #how-it-works header { gap: 3px; }
+    .circuit-end { gap: 4px; }
   }
 }

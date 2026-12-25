@@ -102,13 +102,13 @@ for (const engine of ['chromium', 'webkit']) {
       await page.setViewportSize({ width, height });
       for (const id of ids) {
         await scrollToStation(page, id);
-        const fits = await page.locator('#' + id).evaluate(el => {
+        const size = await page.locator('#' + id).evaluate(el => {
           const top = document.querySelector('.pt-marketing-bar').getBoundingClientRect().bottom;
           const box = el.getBoundingClientRect();
-          return Math.abs(box.top - top) <= 1 && box.bottom <= innerHeight + 1 &&
-            document.documentElement.scrollWidth <= innerWidth;
+          return { belowHeader: box.top - top, overflow: box.bottom - innerHeight, extraWidth: document.documentElement.scrollWidth - innerWidth };
         });
-        assert.ok(fits, id + ' must fit below the site header at ' + width + ' × ' + height);
+        assert.ok(Math.abs(size.belowHeader) <= 1 && size.overflow <= 1 && size.extraWidth <= 0,
+          id + ' must fit below the site header at ' + width + ' × ' + height + ' ' + JSON.stringify(size));
       }
     }
     await scrollToStation(page, 'tests');
@@ -154,8 +154,17 @@ for (const engine of ['chromium', 'webkit']) {
       const slider = lab.getByRole('slider', {name:'Replay position'});
       const frame = await slider.inputValue();
       const image = await canvas.evaluate(el => el.toDataURL());
+      const rect = await canvas.boundingBox();
+      const x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + 48, y, { steps: 5 });
+      await page.mouse.up();
+      const changed = previous => document.querySelector('#technique canvas').toDataURL() !== previous;
+      await page.waitForFunction(changed, image);
+      const rotated = await canvas.evaluate(el => el.toDataURL());
       await canvas.press('ArrowRight');
-      await page.waitForFunction(previous => document.querySelector('#technique canvas').toDataURL() !== previous, image);
+      await page.waitForFunction(changed, rotated);
       assert.equal(await slider.inputValue(), frame);
       await lab.getByRole('button', {name:'Free view'}).tap();
       await lab.getByRole('button', {name:'Follow'}).tap();

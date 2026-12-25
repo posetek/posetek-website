@@ -22,7 +22,7 @@ const stations = [
   { id: "ball-mastery", title: "Ball Mastery", viewer: MasteryViewer,
     copy: "A phone tracks both feet and counts reps in each 30-second set." },
   { id: "how-it-works", title: "The testing circuit", viewer: TestingCircuit,
-    copy: "Players step out of practice, rotate through three stations and rejoin the team." },
+    copy: "Players rotate through three stations, then rejoin practice." },
 ];
 
 export default function PerformanceTestsPage() {
