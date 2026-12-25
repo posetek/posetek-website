@@ -54,7 +54,11 @@ export function NativeAppGallery() {
     if (tour) { setTour(false); return; }
     if (last) go(0, true);
     else setTour(true);
-    if (stage.current && !visible) stage.current.scrollIntoView({ block: "nearest" });
+    // A partially visible phone is intentional on small screens. Moving it to
+    // the top would push Pause behind the fixed navigation.
+    if (stage.current && stage.current.getBoundingClientRect().top >= window.innerHeight) {
+      stage.current.scrollIntoView({ block: "center" });
+    }
   }
 
   function showSample(show: boolean) {

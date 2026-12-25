@@ -140,6 +140,17 @@ for (const engine of ['chromium', 'webkit']) {
     await page.locator('main + footer .marketing-footer-invitation').waitFor();
     assert.equal(await page.locator('main section').count(), 1);
   });
+  test(`${engine} phone auto-advances while keeping Pause in reach`, { timeout: 25_000 }, async t => {
+    const page = await pageFor(t, engine, '/app', true);
+    const gallery = page.locator('astro-island:not([ssr]) .native-gallery');
+    await gallery.getByRole('button', { name: 'Play tour', exact: true }).tap();
+    await gallery.getByRole('button', { name: 'Open all attempts' }).waitFor({ timeout: 14_000 });
+    const pause = gallery.getByRole('button', { name: 'Pause tour', exact: true });
+    const header = await page.locator('[data-marketing-header]').boundingBox();
+    assert.ok((await pause.boundingBox()).y >= header.y + header.height);
+    await pause.tap();
+    await gallery.getByRole('button', { name: 'Play from here' }).waitFor();
+  });
   test(`${engine} App tour moves from Stats to a separate, scrubbable recorded rep`, { timeout: 25_000 }, async t => {
     const page = await pageFor(t, engine, '/app');
     const gallery = page.locator('astro-island:not([ssr]) .native-gallery');
