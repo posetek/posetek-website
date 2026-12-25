@@ -21,6 +21,18 @@ import coach from "./players-media/coach.mp4?url";
 import coachStill from "./players-media/coach.jpg?url";
 import jump from "./players-media/jump.mp4?url";
 import jumpStill from "./players-media/jump.jpg?url";
+import broadJump from "./players-media/broad-jump.mp4?url";
+import broadJumpStill from "./players-media/broad-jump.jpg?url";
+import sprint from "./players-media/sprint.mp4?url";
+import sprintStill from "./players-media/sprint.jpg?url";
+import turn from "./players-media/change-of-direction.mp4?url";
+import turnStill from "./players-media/change-of-direction.jpg?url";
+import shooting from "./players-media/shooting.mp4?url";
+import shootingStill from "./players-media/shooting.jpg?url";
+import passing from "./players-media/passing.mp4?url";
+import passingStill from "./players-media/passing.jpg?url";
+import dribbling from "./players-media/dribbling.mp4?url";
+import dribblingStill from "./players-media/dribbling.jpg?url";
 
 const clips = {
   toeTaps: [toeTaps, toeTapsStill, "A player practices toe taps in front of a phone at Applied Soccer Lab."],
@@ -33,7 +45,13 @@ const clips = {
   today: [today, todayStill, "Today’s passing and dribbling workout opens to three exercises in 17 minutes."],
   control: [control, controlStill, "A close view of a player moving the ball between both feet."],
   coach: [coach, coachStill, "A player asks for finishing and dribbling practice. AI Coach builds a 24-minute workout with five drills."],
-  jump: [jump, jumpStill, "A vertical jump replay plots hip height and shows a result of 49.5 cm."],
+  jump: [jump, jumpStill, "A vertical jump above its tracked motion and jump height."],
+  broadJump: [broadJump, broadJumpStill, "A broad jump above the same jump’s tracked takeoff and landing."],
+  sprint: [sprint, sprintStill, "A sprint above the runner’s tracked stride."],
+  turn: [turn, turnStill, "A player cuts back across the line above the tracked change of direction."],
+  shooting: [shooting, shootingStill, "A shot on goal above its 3D flight path and the pro comparison."],
+  passing: [passing, passingStill, "A pass above an overhead 3D comparison of the first touch and release."],
+  dribbling: [dribbling, dribblingStill, "A player dribbles through a course above the player and pro paths in 3D."],
 } as const;
 
 type ClipOptions = {

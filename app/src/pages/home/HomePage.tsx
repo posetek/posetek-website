@@ -5,6 +5,7 @@ import { useBodyBackground } from "../../lib/use-body-background";
 import { appStoreUrl } from "../landing/player-app-store";
 import { MarketingFooter } from "./MarketingFooter";
 import { PlayersReel, PlayerClip } from "./PlayersMedia";
+import { PlayersTesting } from "./PlayersTesting";
 import score from "./players-media/score.jpg?url";
 import { injectClarity } from "./clarity";
 import "./magic.css";
@@ -85,22 +86,7 @@ export default function HomePage() {
             <h2 id="players-testing">See what’s changing.</h2>
             <p>Test once to get a starting point. Repeat the same test to see where your training is paying off.</p>
           </div>
-          <div className="players-examples">
-            <figure>
-              <PlayerClip name="jump" />
-              <figcaption>
-                <h3>Athletic tests</h3>
-                <p>Measure your speed, agility and power. Replay a jump to see how high you got.</p>
-              </figcaption>
-            </figure>
-            <figure id="technique">
-              <PlayerClip name="shot" />
-              <figcaption>
-                <h3>Technique Lab</h3>
-                <p>Replay your shot in 3D. Compare ball speed and the angle of your knee as you strike.</p>
-              </figcaption>
-            </figure>
-          </div>
+          <PlayersTesting />
         </section>
       </main>
       <MarketingFooter audience="players" />

@@ -140,6 +140,30 @@ for (const engine of ['chromium', 'webkit']) {
       }
     });
   }
+  test(`${engine} testing advances through each matched attempt before repeating`, { timeout: 20_000 }, async t => {
+    const page = await pageFor(t, engine, '/#tests');
+    await page.waitForFunction(() => document.querySelectorAll('.players-test-reel video[src]').length === 2);
+    const reels = page.locator('.players-test-reel');
+    const cycles = [
+      [['Vertical jump', '49.7 cm'], ['Broad jump', '2.41 m'], ['Sprint', '2.63 s'], ['Change of direction', '5.34 s']],
+      [['Shooting', '17.52 m/s'], ['Passing', '0.93 s'], ['Dribbling', '4.08 s']],
+    ];
+    for (const [index, cycle] of cycles.entries()) {
+      const reel = reels.nth(index);
+      const video = reel.locator('video');
+      const posters = new Set();
+      for (const [name, result] of cycle) {
+        await reel.getByText(name, { exact: true }).waitFor();
+        assert.ok(await reel.getByText(result, { exact: true }).isVisible());
+        assert.equal(await video.evaluate(v => v.loop || v.controls), false);
+        posters.add(await video.getAttribute('poster'));
+        // Drive the same end event even on runners without H.264 decoding.
+        await video.dispatchEvent('ended');
+      }
+      assert.equal(posters.size, cycle.length);
+      await reel.getByText(cycle[0][0], { exact: true }).waitFor();
+    }
+  });
   test(`${engine} Players respects reduced motion and keeps posters visible`, { timeout: 20_000 }, async t => {
     const page = await pageFor(t, engine, '/', true, 'reduce');
     await page.getByRole('link', { name: 'How it works' }).tap();
