@@ -70,7 +70,8 @@ describe("public showcase initial document", () => {
     const offsets = ["testing", "players", "development", "retest", "contact"].map(id => html.indexOf(`id="${id}"`));
     expect(offsets.every(offset => offset > 0)).toBe(true);
     expect(offsets).toEqual([...offsets].sort((a, b) => a - b));
-    for (const name of ["Ball Mastery", "Technique Lab", "Athletic Performance", "over 500 drills", "Figure-8 dribble", "0.15 s faster"]) {
+    expect(html).not.toMatch(/\bsample\b/i);
+    for (const name of ["One practice. Three stations.", "You run practice as usual.", "They rejoin practice", "Ball Mastery", "Technique Lab", "Athletic Performance", "over 500 drills", "Watch the club overview", "Last time", "This time", "New focus area", "Coach input"]) {
       expect(html).toContain(name);
     }
     expect(html.match(/type="email"/g)).toHaveLength(2);
@@ -79,7 +80,7 @@ describe("public showcase initial document", () => {
     expect(html).toContain('id="team-report"');
     expect(html).toContain('id="workout-time"');
     expect(html).toContain('href="/signin"');
-    expect(html).toMatch(/<video[^>]*preload="none"[^>]*club-platform/);
+    expect(html).toMatch(/<video[^>]*club-platform[^>]*preload="none"/);
   });
 
   it("exposes complete demo presentation only for the active retained panel", () => {

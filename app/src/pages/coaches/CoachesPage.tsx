@@ -3,7 +3,9 @@ import { MotionConfig } from "motion/react";
 import { useThemeColor } from "../../lib/use-theme-color";
 import { useBodyBackground } from "../../lib/use-body-background";
 import { MarketingFooter } from "../home/MarketingFooter";
-import { MarketingClip, PlayerClip } from "../home/PlayersMedia";
+import { PlayersWeek } from "../home/PlayersWeek";
+import { TeamActivity } from "./TeamActivity";
+import { Retesting } from "./Retesting";
 import { injectClarity } from "../home/clarity";
 import { ClubEnquiry } from "./ClubEnquiry";
 import { TestingReel } from "./TestingReel";
@@ -11,8 +13,7 @@ import { ClubExplorer } from "./ClubExplorer";
 import { PlayerEvidence } from "./PlayerEvidence";
 import { DevelopmentJourney } from "./DevelopmentJourney";
 import { getTeamCheckIn, resolvePlayer, resolveTeam, sampleTeams } from "./coach-samples";
-import training from "./media/team-training.mp4?url";
-import trainingPoster from "./media/team-training.jpg?url";
+import cover from "./media/club-cover.jpg?url";
 import film from "./media/club-platform.mp4?url";
 import "../home/magic.css";
 import "../home/home.scss";
@@ -24,56 +25,25 @@ import "./clubs.css";
 
 const team = sampleTeams[0];
 const player = getTeamCheckIn(team);
-const focuses = [
-  { label: "Left-foot control", note: player.focus, drill: "Figure-8 dribble", dose: "3 × 45 sec" },
-  { label: "First touch", note: "Take the first touch into space before passing.", drill: "Wall pass rhythm", dose: "3 × 15 passes" },
-];
-
-function TrainingPlan({ choice, setChoice }: { choice: number; setChoice: (i: number) => void }) {
-  const focus = focuses[choice];
-  return <div className="club-plan">
-    <div className="club-sheet">
-      <div className="club-label"><span>Coach input</span><span>Example · {team.name}</span></div>
-      <h3>{player.name}</h3>
-      <div className="club-baseline">Left-foot dribble · {player.priorDribbleSeconds.toFixed(2)} s</div>
-      <div className="club-focus" role="group" aria-label="Choose a training focus">
-        {focuses.map((option, i) => <button type="button" key={option.label} onClick={() => setChoice(i)} aria-pressed={choice === i}>
-          {option.label} {choice === i && <span aria-hidden="true">✓</span>}
-        </button>)}
-      </div>
-      <div aria-live="polite">
-        <p>“{focus.note}”</p>
-        <div className="club-calendar">
-          <div><span>Tue</span>Practice</div>
-          <div><span>Wed · At home</span><strong>{focus.drill}</strong>{focus.dose}</div>
-          <div><span>Thu</span>Practice</div>
-        </div>
-      </div>
+function ClubFilm({ onPlayback }: { onPlayback: (playing: boolean) => void }) {
+  const filmRef = useRef<HTMLVideoElement>(null);
+  const [started, setStarted] = useState(false);
+  return <figure className="club-film" data-started={started}>
+    {/* Video 1, Cut 3 has open captions throughout. Keep the film in the page. */}
+    <div>
+      <video ref={filmRef} src={film} poster={cover} preload="none" playsInline controls={started}
+        aria-label="How PoseTek works for clubs, with open captions"
+        onPlay={() => onPlayback(true)} onPause={() => onPlayback(false)}
+        onEnded={() => { setStarted(false); onPlayback(false); }} />
+      {!started && <button type="button" aria-label="Play the club overview, 2 minutes 26 seconds" onClick={() => {
+        setStarted(true);
+        void filmRef.current?.play().catch(() => { /* Leave native controls available. */ });
+      }}>
+        <svg viewBox="0 0 46 46" width="46" height="46" aria-hidden="true"><circle cx="23" cy="23" r="23" fill="currentColor" /><path d="M18 13l15 10-15 10Z" fill="#102c20" /></svg>
+      </button>}
     </div>
-  </div>;
-}
-
-function TrainingActivity({ paused, choice }: { paused: boolean; choice: number }) {
-  const [selected, select] = useState(player);
-  return <div className="club-activity" id="workout-time">
-    <PlayerClip name="today" paused={paused} />
-    <div className="club-roster">
-      <div className="club-label">{team.name} · Sample week</div>
-      <h3>Home workouts</h3>
-      <div role="group" aria-label="See a player’s practice focus">
-        {team.players.map(member => <button key={member.id} type="button" aria-pressed={selected.id === member.id} onClick={() => select(member)}>
-          <span>{member.name}</span>
-          <span className="club-ticks" aria-hidden="true">{Array.from({ length: member.plannedSessions }, (_, i) =>
-            <i key={i} data-done={i < member.completedSessions} />)}</span>
-          <span>{member.completedSessions}/{member.plannedSessions}</span>
-        </button>)}
-      </div>
-      <div aria-live="polite">
-        <div className="club-label">{selected.name.split(" ")[0]} · {selected.workoutMinutes} min</div>
-        <p>{selected.id === player.id ? focuses[choice].note : selected.focus}</p>
-      </div>
-    </div>
-  </div>;
+    <figcaption><strong>Watch the club overview</strong><span>Video · 2:26</span></figcaption>
+  </figure>;
 }
 
 // Keep the existing detailed reports available without making a coach
@@ -93,7 +63,7 @@ function SampleReport() {
   }, [view]);
 
   return <details id="club" ref={report} className="club-report">
-    <summary>Explore the sample team report</summary>
+    <summary>Explore the team report</summary>
     <h3 tabIndex={-1} ref={heading} id="team-report">
       {view === "team" ? "Team report" : view === "player" ? "Player profile" : "Training and follow-up"}
     </h3>
@@ -109,10 +79,7 @@ function SampleReport() {
 export default function CoachesPage() {
   useThemeColor("#f1f1f3");
   useBodyBackground("#f1f1f3");
-  const [choice, setChoice] = useState(0);
-  const [filmOpen, setFilmOpen] = useState(false);
-  const dialog = useRef<HTMLDialogElement>(null);
-  const video = useRef<HTMLVideoElement>(null);
+  const [filmPlaying, setFilmPlaying] = useState(false);
   useEffect(() => {
     injectClarity();
     function followHash() {
@@ -130,22 +97,15 @@ export default function CoachesPage() {
       <a className="skip-link" href="#main-content">Skip to content</a>
       <main id="main-content" className="players-page clubs-page shell">
         <section className="players-intro" id="testing" aria-labelledby="coach-hero-title">
-          <div className="club-headline">
+          <div className="players-copy club-headline">
             <p className="eyebrow">01 / Team testing</p>
-            <h1 id="coach-hero-title">A plan for every player in your club.</h1>
+            <h1 id="coach-hero-title">One practice. Three stations.</h1>
           </div>
-          <TestingReel filmOpen={filmOpen} />
+          <TestingReel filmPlaying={filmPlaying} />
           <div className="players-lead">
-            <p>PoseTek brings three testing stations to one team practice. Every player gets a plan in the app built around their results, your feedback and the club schedule.</p>
+            <p><strong>You run practice as usual.</strong> PoseTek takes a few players aside at a time to test ball control, technique and athletic performance. They rejoin practice as the next group steps out.</p>
             <ClubEnquiry />
-            <button className="button-text club-watch" type="button" aria-haspopup="dialog" onClick={() => {
-              setFilmOpen(true);
-              dialog.current?.showModal();
-              void video.current?.play().catch(() => { /* Native controls remain available. */ });
-            }}>
-              <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" stroke="currentColor" fill="none"/><path d="M10 7l7 5-7 5Z" fill="currentColor"/></svg>
-              Watch how it works · 2:26
-            </button>
+            <ClubFilm onPlayback={setFilmPlaying} />
           </div>
         </section>
 
@@ -156,45 +116,34 @@ export default function CoachesPage() {
           <a href="#retest">Retest <span aria-hidden="true">↻</span></a>
         </nav>
 
-        <section className="players-row club-reverse" id="players" aria-labelledby="club-plan-title">
+        <section className="players-planning" id="players" aria-labelledby="club-plan-title">
           <div className="players-copy">
             <p className="eyebrow">02 / Individual plans</p>
-            <h2 id="club-plan-title">Your coaching shapes the week.</h2>
-            <p>Choose a player, pick a focus and add a note. PoseTek uses that feedback and the test results to select from over 500 drills, fitting each workout around practices and games.</p>
-            <p>Switch Sam’s focus to see his Wednesday workout change.</p>
+            <h2 id="club-plan-title">A plan for every player in your club.</h2>
+            <p>Tell us what you see at practice and when your team plays. PoseTek combines your notes with each player’s test results to schedule workouts around practices and games.</p>
           </div>
-          <TrainingPlan choice={choice} setChoice={setChoice} />
+          <PlayersWeek coachView />
+          <p className="players-library">PoseTek picks from over 500 drills to match each player’s age, position and training needs.</p>
         </section>
 
         <section className="players-row" id="development" aria-labelledby="club-training-title">
           <div className="players-copy">
-            <p className="eyebrow">03 / Training at home</p>
+            <p className="eyebrow">03 / Coach dashboard</p>
             <h2 id="club-training-title">See who’s putting in the work.</h2>
-            <p>Players open the app, watch each drill and follow along. You can see who finished, who missed a session and what to work on at the next practice.</p>
+            <p>Players train at home in the app. From your team page, see who signed in, how many workouts each player finished and how much time they logged.</p>
+            <p>Switch teams to see who needs a check-in before the next practice.</p>
           </div>
-          <TrainingActivity paused={filmOpen} choice={choice} />
+          <TeamActivity />
         </section>
         <SampleReport />
 
-        <section className="players-row club-reverse" id="retest" aria-labelledby="club-retest-title">
+        <section className="players-tests" id="retest" aria-labelledby="club-retest-title">
           <div className="players-copy">
             <p className="eyebrow">04 / Retesting</p>
             <h2 id="club-retest-title">See what changed.</h2>
-            <p>We come back and run the same tests. Compare each player’s results with their starting point, then use what you’ve seen on the field to set their next focus.</p>
+            <p>We come back to run the same tests. Pick a result to watch the replay and compare it with the first test. Your feedback helps set the next training goal.</p>
           </div>
-          <figure className="club-comparison">
-            <MarketingClip media={[training, trainingPoster, "A player dribbles through the markers and passes to a teammate at Applied Soccer Lab."]} paused={filmOpen} />
-            <figcaption>
-              <div className="club-label">Sample result</div>
-              <h3>{player.name}</h3>
-              <p>Left-foot dribble</p>
-              <dl>
-                <div><dt>First test</dt><dd>{player.priorDribbleSeconds.toFixed(2)} s</dd></div>
-                <div><dt>Retest</dt><dd>{player.latestDribbleSeconds.toFixed(2)} s</dd></div>
-              </dl>
-              <strong>{(player.priorDribbleSeconds - player.latestDribbleSeconds).toFixed(2)} s faster</strong>
-            </figcaption>
-          </figure>
+          <Retesting paused={filmPlaying} />
         </section>
 
         <section id="contact" className="players-row" aria-labelledby="club-contact-title">
@@ -203,11 +152,6 @@ export default function CoachesPage() {
         </section>
       </main>
       <MarketingFooter audience="coaches" />
-      <dialog ref={dialog} className="club-film" aria-label="How PoseTek works for clubs" onClose={() => { video.current?.pause(); setFilmOpen(false); }}>
-        <button type="button" onClick={() => dialog.current?.close()}>Close video ×</button>
-        {/* Cut 3 includes open captions throughout. */}
-        <video ref={video} controls playsInline preload="none" src={film} aria-label="How PoseTek works for clubs, with open captions" />
-      </dialog>
     </div>
   </MotionConfig>;
 }

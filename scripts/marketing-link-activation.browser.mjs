@@ -214,34 +214,71 @@ for (const engine of ['chromium', 'webkit']) {
       const press = locator => touch ? locator.tap() : locator.click();
       const reel = page.locator('.club-reel');
       const station = name => reel.getByRole('button', { name, exact: true });
-      await press(station('Technique Lab'));
-      assert.match(await reel.innerText(), /50\.6/);
-      assert.equal(await reel.locator('.club-pose').count(), 1);
-      await press(station('Athletic Performance'));
-      assert.match(await reel.innerText(), /12\.5/);
+      for (const [name, cycle] of [
+        ['Technique Lab', ['17.52 m/s', '0.93 s', '4.08 s']],
+        ['Athletic Performance', ['49.7 cm', '2.41 m', '2.63 s', '5.34 s']],
+      ]) {
+        await press(station(name));
+        assert.equal(await reel.locator('#technique button, #athletics button').count(), 0);
+        for (const result of cycle) {
+          await reel.getByText(result, { exact: true }).waitFor();
+          await reel.locator('video').dispatchEvent('ended');
+        }
+      }
       await press(station('Ball Mastery'));
-      assert.match(await reel.innerText(), /101 toe taps/);
+      const counters = new Set();
+      for (const drill of ['Toe taps', 'Inside touches', 'Sole rolls']) {
+        await reel.getByText(drill, { exact: true }).waitFor();
+        counters.add(await reel.locator('.players-screen video').getAttribute('poster'));
+        await press(reel.getByRole('button', { name: /Next drill/ }));
+      }
+      assert.equal(counters.size, 3);
+      assert.equal(await reel.locator('video').count(), 2);
+      assert.equal(await reel.locator('[data-scene="reps"] .players-screen video').evaluate(video =>
+        getComputedStyle(video).objectFit), 'contain');
       assert.ok(await reel.locator('video').evaluateAll(videos => videos.every(v => v.paused && v.poster && !v.hasAttribute('src'))));
       assert.equal(await reel.locator('a').getAttribute('href'), '/#tests');
-      await press(page.locator('.club-watch'));
-      const film = page.getByRole('dialog');
-      await film.waitFor();
-      assert.equal(await film.locator('video').getAttribute('preload'), 'none');
-      await press(film.getByRole('button', { name: /Close video/ }));
-      await film.waitFor({ state: 'hidden' });
+      const film = page.locator('.club-film video');
+      assert.ok(await film.isVisible());
+      assert.equal(await film.getAttribute('preload'), 'none');
+      assert.match(await film.getAttribute('src'), /club-platform/);
+      await press(page.getByRole('button', { name: /Play the club overview/ }));
+      await page.locator('.club-film video[controls]').waitFor();
+      await film.evaluate(video => video.pause());
       await press(page.locator('.club-steps a[href="#players"]'));
+      await press(page.getByRole('button', { name: 'Finishing', exact: true }));
+      assert.match(await page.locator('.players-review').innerText(), /Wednesday/);
       await press(page.getByRole('button', { name: 'First touch', exact: true }));
-      assert.equal(await page.locator('.club-calendar strong').innerText(), 'Wall pass rhythm');
-      assert.match(await page.locator('.club-roster p').innerText(), /into space/);
-      await press(page.locator('.club-roster button').last());
-      assert.match(await page.locator('.club-roster p').innerText(), /change of direction/);
+      assert.match(await page.locator('.players-review').innerText(), /Monday/);
+      const roster = page.locator('.club-roster');
+      assert.equal(await roster.locator('video').count(), 0);
+      for (const [team, player] of [['U13', 'Sam Bennett'], ['U15', 'Riley Chen'], ['U17', 'Drew Patel']]) {
+        await press(roster.getByRole('button', { name: team }));
+        const table = roster.getByRole('table', { name: team + ' athlete activity' });
+        await table.getByText(player).waitFor();
+        assert.equal(await table.locator('tbody tr').count(), 5);
+        assert.match(await table.textContent(), /Workouts completed/);
+        assert.match(await table.textContent(), /Workout timer/);
+        assert.equal(await table.getByRole('button').count(), 0);
+      }
       await press(page.locator('.club-report summary'));
       await press(page.getByRole('button', { name: /See Sam’s practice focus/ }));
       await press(page.getByRole('button', { name: /Open Sam’s workout/ }));
       await page.getByRole('table', { name: 'Workout minutes by player' }).waitFor();
       await press(page.locator('.club-report summary'));
       await press(page.locator('.club-steps a[href="#retest"]'));
-      assert.match(await page.locator('.club-comparison').innerText(), /0\.15 s faster/);
+      const results = page.locator('.club-results');
+      assert.match(await results.innerText(), /New focus area/i);
+      const posters = new Set();
+      for (const [label, value] of [['Shot speed', '17.52 m/s'], ['Sprint', '2.63 s'], ['Ball Mastery', '93'],
+        ['Vertical jump', '49.7 cm'], ['Dribble course', '4.08 s'], ['Touch to pass', '0.93 s']]) {
+        await press(results.getByRole('button', { name: label, exact: true }));
+        await results.locator('.players-test-result').getByText(value, { exact: true }).waitFor();
+        posters.add(await results.locator('video').getAttribute('poster'));
+      }
+      assert.equal(posters.size, 6);
+      assert.equal(await results.getByRole('img', { name: 'improved' }).count(), 5);
+      assert.match(await results.innerText(), /0\.07 seconds longer/);
       assert.ok(await page.locator('.clubs-page > section').evaluateAll(rows => rows.every(row => row.scrollWidth <= row.clientWidth + 1)));
     });
   }

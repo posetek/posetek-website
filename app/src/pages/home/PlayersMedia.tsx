@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type { mastery } from "./testing-stations";
 import toeTaps from "./players-media/toe-taps.mp4?url";
 import toeTapsStill from "./players-media/toe-taps.jpg?url";
 import reps from "./players-media/reps.mp4?url";
@@ -34,7 +35,17 @@ import passingStill from "./players-media/passing.jpg?url";
 import dribbling from "./players-media/dribbling.mp4?url";
 import dribblingStill from "./players-media/dribbling.jpg?url";
 
+import rolls from "./players-media/sole-rolls.mp4?url";
+import rollsStill from "./players-media/sole-rolls.jpg?url";
+import insideCount from "./players-media/inside-count.mp4?url";
+import insideCountStill from "./players-media/inside-count.jpg?url";
+import rollsCount from "./players-media/rolls-count.mp4?url";
+import rollsCountStill from "./players-media/rolls-count.jpg?url";
+
 const clips = {
+  rolls: [rolls, rollsStill, "A player rolls the ball from foot to foot at Applied Soccer Lab."],
+  insideCount: [insideCount, insideCountStill, "Inside touches with the live count and countdown."],
+  rollsCount: [rollsCount, rollsCountStill, "Sole rolls with the live count and countdown."],
   toeTaps: [toeTaps, toeTapsStill, "A player practices toe taps in front of a phone at Applied Soccer Lab."],
   reps: [reps, repsStill, "PoseTek tracks movement and counts toe taps beside a countdown clock."],
   setup: [setup, setupStill, "A phone is lined up on a tripod before a shot on goal."],
@@ -60,15 +71,11 @@ type ClipOptions = {
   paused?: boolean;
 };
 
-export function PlayerClip({ name, ...options }: ClipOptions & { name: keyof typeof clips }) {
-  return <MarketingClip media={clips[name]} {...options} />;
-}
-
-export function MarketingClip({ media, onEnded, loop = true, paused = false }: ClipOptions & {
-  media: readonly [src: string, poster: string, label: string];
+export function PlayerClip({ name, onEnded, loop = true, paused = false }: ClipOptions & {
+  name: keyof typeof clips;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
-  const [src, poster, label] = media;
+  const [src, poster, label] = clips[name];
 
   useEffect(() => {
     const video = ref.current;
@@ -115,18 +122,29 @@ const scenes = [
   { field: "field", screen: "session", title: "Workouts", caption: "Open your plan and follow the drill" },
 ] as const;
 
+export function PlayersScene({ scene, onEnded, paused, onNext }: {
+  scene: typeof scenes[number] | typeof mastery[number];
+  onEnded: () => void;
+  paused?: boolean;
+  onNext?: () => void;
+}) {
+  const tracking = scene.screen === "reps" || scene.screen === "insideCount" || scene.screen === "rollsCount";
+  return <div className="players-split" data-scene={tracking ? "reps" : scene.screen} key={scene.screen}>
+    <PlayerClip name={scene.field} loop={false} paused={paused} />
+    <div className="players-screen">
+      {tracking && <span>{onNext ? scene.title : "Live rep tracking"}</span>}
+      <PlayerClip name={scene.screen} loop={false} paused={paused} onEnded={onEnded} />
+      {onNext && <button type="button" className="club-next" onClick={onNext}>Next drill →</button>}
+    </div>
+  </div>;
+}
+
 export function PlayersReel() {
   const [index, setIndex] = useState(0);
   const scene = scenes[index];
 
   return <figure className="players-reel" aria-label="Training at Applied Soccer Lab and examples from the PoseTek app">
-    <div className="players-split" data-scene={scene.screen} key={scene.screen}>
-      <PlayerClip name={scene.field} loop={false} />
-      <div className="players-screen">
-        {scene.screen === "reps" && <span>Live rep tracking</span>}
-        <PlayerClip name={scene.screen} loop={false} onEnded={() => setIndex((index + 1) % scenes.length)} />
-      </div>
-    </div>
+    <PlayersScene scene={scene} onEnded={() => setIndex((index + 1) % scenes.length)} />
     <figcaption>
       <span>{scene.title}</span>
       <span>{scene.caption}</span>

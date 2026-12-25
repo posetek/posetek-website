@@ -1,11 +1,16 @@
 ## Coaches and clubs page, local source only — December 24, 2026
 
-The public `/coaches` page uses the Players layout, video component and navigation.
-It follows one practice through three testing stations, a coach’s feedback, home
-workouts and retesting. The interactive U13 example uses fictional data. The
-recorded pose samples and workout scores illustrate the tests independently of
-the field clips. The page links to `/#tests` and keeps the sample team report
-at `/coaches#club`. The full walkthrough is Club Platform, video 1, cut 3.
+The public `/coaches` page shares `PlayersScene`, `TestReel` and `PlayersWeek`
+with Players. It shows players rotating through three stations while practice
+continues. Ball Mastery pairs three field clips with recordings of the app
+counting those drills. Technique Lab and Athletic Performance play the Players
+recordings with their measurements. The inline overview is Club Platform,
+video 1, cut 3. Performance Tests opens `/#tests`.
+
+The weekly plan demonstrates two coaching priorities. The coach dashboard
+uses `CompactFollowUp` with three fictional rosters and messaging disabled.
+The detailed team report remains at `/coaches#club`. The six retest replays
+use illustrative progress histories to explain how to choose a new focus.
 
 Both Learn more forms prepare a draft for the existing team enquiries address
 unless Netlify has processed the static `club-interest` form. Verify form

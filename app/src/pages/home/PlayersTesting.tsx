@@ -1,48 +1,21 @@
 import { useState } from "react";
 import { PlayerClip } from "./PlayersMedia";
+import { athletic, technique } from "./testing-stations";
 
-// Each file contains one attempt above its own tracking. The results stay with that
-// attempt, including when the browser shows only the poster for reduced motion.
-const athletic = [
-  { clip: "jump", title: "Vertical jump", result: "49.7 cm" },
-  { clip: "broadJump", title: "Broad jump", result: "2.41 m" },
-  { clip: "sprint", title: "Sprint", result: "2.63 s" },
-  { clip: "turn", title: "Change of direction", result: "5.34 s" },
-] as const;
-
-const technique = [
-  {
-    clip: "shooting", title: "Shooting",
-    metrics: [
-      ["Shot speed", "17.52 m/s", "20.41 m/s"],
-      ["Knee at strike", "66.8°", "48.3°"],
-      ["Hip at strike", "51.6°", "55.0°"],
-    ],
-  },
-  {
-    clip: "passing", title: "Passing",
-    metrics: [
-      ["Pass speed", "17.25 m/s", "15.74 m/s"],
-      ["Touch to pass", "0.93 s", "0.72 s"],
-      ["Touches", "2", "2"],
-    ],
-  },
-  {
-    clip: "dribbling", title: "Dribbling",
-    metrics: [
-      ["Median speed", "2.3 m/s", "2.7 m/s"],
-      ["Touches", "7", "6"],
-      ["Course time", "4.08 s", "3.26 s"],
-    ],
-  },
-] as const;
-
-function TestReel({ drills }: { drills: typeof athletic | typeof technique }) {
+export function TestReel({ drills, paused, onCycle }: {
+  drills: typeof athletic | typeof technique;
+  paused?: boolean;
+  onCycle?: () => void;
+}) {
   const [index, setIndex] = useState(0);
   const drill = drills[index];
   return <div className="players-test-reel">
-    <PlayerClip key={drill.clip} name={drill.clip} loop={false}
-      onEnded={() => setIndex(current => (current + 1) % drills.length)} />
+    <PlayerClip key={drill.clip} name={drill.clip} loop={false} paused={paused}
+      onEnded={() => {
+        const next = (index + 1) % drills.length;
+        setIndex(next);
+        if (next === 0) onCycle?.();
+      }} />
     {"result" in drill
       ? <div className="players-test-result"><span>{drill.title}</span><strong>{drill.result}</strong></div>
       : <table aria-label={drill.title + " comparison"}>
