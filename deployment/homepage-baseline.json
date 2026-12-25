@@ -1,7 +1,7 @@
 {
-  "deploymentId": "6b2dc0daa249f248cac860b6",
+  "deploymentId": "6b2e9140d7ed2d86d6126242",
   "sourceCommit": null,
-  "url": "https://6b2dc0daa249f248cac860b6--posetek.netlify.app",
+  "url": "https://6b2e9140d7ed2d86d6126242--posetek.netlify.app",
   "applicationPath": "/application.html",
   "platformConfig": {
     "path": "/netlify.toml",
@@ -2346,6 +2346,11 @@
       "size": 16742
     },
     {
+      "path": "/_astro/apppage.sqe9-uan.js",
+      "sha": "d4ed1ba9c7b79dcef874d0fe2d726591a2938d9d",
+      "size": 17104
+    },
+    {
       "path": "/_astro/assigned-small.cumgcljb.webp",
       "sha": "77f333e05d5b4d6094a77609c7863d5616c80180",
       "size": 94688
@@ -3601,6 +3606,11 @@
       "size": 24802
     },
     {
+      "path": "/_astro/coachespage.dp64ag1t.js",
+      "sha": "88fc69bc543c8a95d35430fe98702f03b89ef5ac",
+      "size": 52665
+    },
+    {
       "path": "/_astro/coachespage.dr2gsrl2.js",
       "sha": "3354badf473647df6f4dd16ecc4def16c10c9d1c",
       "size": 26124
@@ -3934,6 +3944,11 @@
       "path": "/_astro/deviceprocessing.cc0mwlzd.js",
       "sha": "90562f4a2fe0466fd8c8dd8c3c1da45a81f99e16",
       "size": 2211
+    },
+    {
+      "path": "/_astro/document.cwqhsppq.css",
+      "sha": "9f0ed328daa4d54b08eac23cbf45bfd383c4d3bc",
+      "size": 955
     },
     {
       "path": "/_astro/draco_decoder.c32yeggz.wasm",
@@ -5191,6 +5206,11 @@
       "size": 29231
     },
     {
+      "path": "/_astro/homepage.nuwaqdll.js",
+      "sha": "0f3364f07a3c0da85dbc10b819febf3c0b667180",
+      "size": 13870
+    },
+    {
       "path": "/_astro/homepage.zlvwssbg.js",
       "sha": "69803db8cc64ea3cb99dd4feabee023dda03fc35",
       "size": 34294
@@ -6191,6 +6211,11 @@
       "size": 4386
     },
     {
+      "path": "/_astro/marketing-analytics.eds3o0uj.js",
+      "sha": "c02dc897706e0143e89ca3890f893dd002afe5a8",
+      "size": 4977
+    },
+    {
       "path": "/_astro/marketing-demo-cards.ba4wqtde.css",
       "sha": "bfaa5a38d4ebe5f4ff8fbdcb93d12e4d3460dedd",
       "size": 153944
@@ -6251,6 +6276,11 @@
       "size": 153377
     },
     {
+      "path": "/_astro/marketing-events.dzewxadn.js",
+      "sha": "af2835d8d6399da2724e44b129bbf00eb3cb215d",
+      "size": 579
+    },
+    {
       "path": "/_astro/marketing-showcase-motion.be-tuzil.js",
       "sha": "ff4f5fff4b8f762b08db56d613d7f97d1be23393",
       "size": 8581
@@ -6274,6 +6304,11 @@
       "path": "/_astro/marketing-showcase-motion.ri0cr1dd.js",
       "sha": "37d136160feaff45745f9136b4f9a21dfc6a9203",
       "size": 8581
+    },
+    {
+      "path": "/_astro/marketinganalytics.astro_astro_type_script_index_0_lang.bwhiqktt.js",
+      "sha": "7a6ecd6cf431cb75f136dc855efce51db32a51da",
+      "size": 984
     },
     {
       "path": "/_astro/marketingnavigation.astro_astro_type_script_index_0_lang.b-tjltga.js",
@@ -6354,6 +6389,11 @@
       "path": "/_astro/model.doy3vtoe.js",
       "sha": "15a6014ed3c7ab50673705471d77c20fc16b830b",
       "size": 6636
+    },
+    {
+      "path": "/_astro/module.cvapvzsw.js",
+      "sha": "40f1350cf8d67673ccee12354960060926869c3a",
+      "size": 342899
     },
     {
       "path": "/_astro/monitoraccounts.-basov3x.js",
@@ -8511,6 +8551,11 @@
       "size": 1364
     },
     {
+      "path": "/_astro/privacy.tlrm8bhf.css",
+      "sha": "a9e4bb26e87602eeca7fe389e6f756df06a9a40f",
+      "size": 4116
+    },
+    {
       "path": "/_astro/privacypage.b1q6pd7e.js",
       "sha": "306d34a45150f42c92e62aad79e49493186184fb",
       "size": 20621
@@ -8549,6 +8594,11 @@
       "path": "/_astro/privacypage.flignl7t.js",
       "sha": "5d3455e43d5562376792ce8409fa8b615f259fe2",
       "size": 23744
+    },
+    {
+      "path": "/_astro/privacypage.fvjgewpq.js",
+      "sha": "fa8c966335e1c3bb1d7dd83cb70fd6d8284f9224",
+      "size": 41487
     },
     {
       "path": "/_astro/privacypage.tlrm8bhf.css",
@@ -17162,6 +17212,11 @@
       "size": 1402
     },
     {
+      "path": "/marketing/posthog-config.json",
+      "sha": "b03bb3d06d7a785c809d7c829e1c11c4427442bf",
+      "size": 95
+    },
+    {
       "path": "/player-signin.html",
       "sha": "5a4e48a6edc93c014c7a099cdc4ad792ca366157",
       "size": 6604
@@ -17196,6 +17251,11 @@
       "sha": "7335512acbc5d98f9df4d6719c720987eca7cbc1",
       "size": 18164,
       "localPath": "legacy/premiumInfo.html"
+    },
+    {
+      "path": "/privacy.html",
+      "sha": "1ba7c0fcf8e73f6c174d29c9c5511ae099c4d84e",
+      "size": 44108
     },
     {
       "path": "/questaddplayer 2.html",
