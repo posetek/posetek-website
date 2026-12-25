@@ -210,7 +210,7 @@ check('scrambled header, hero and footer labels retain intrinsic width throughou
   const { page } = await fixture(t);
   await visit(page, '/');
   const measurements = [];
-  for (const selector of ['.pt-marketing-cta', '.hero-explore', '.marketing-footer-next']) {
+  for (const selector of ['.pt-marketing-signin', '.hero-explore', '.marketing-footer-next']) {
     const link = page.locator(selector).first();
     await link.scrollIntoViewIfNeeded();
     if (selector.includes('footer')) await waitData(page, '.marketing-footer', 'footer-state', 'in');
@@ -509,25 +509,7 @@ for (const config of audiences) {
     evidence.observations.push({ check: t.name, opening });
     await capture(page, `${config.name}-menu-curtain-opening`);
     await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('.pt-menu-content')).opacity) >= .99);
-    const peek = dialog.locator('.pt-menu-peek');
-    const target = dialog.locator('[data-menu-page="coaches"]');
-    await target.hover({ position: { x: 170, y: 40 } });
-    await waitData(page, '.pt-menu-peek', 'visible', 'true');
-    assert.equal(await peek.getAttribute('data-page'), 'coaches');
-    assert.equal(await target.getAttribute('data-active'), 'true');
-    assert.equal(await dialog.locator('[data-menu-page]:not([data-menu-page="coaches"])').evaluateAll(nodes => nodes.every(node => node.dataset.dimmed === 'true')), true);
-    const first = await peek.boundingBox();
-    await target.hover({ position: { x: 280, y: 50 } });
-    await page.waitForFunction(x => Math.abs(document.querySelector('.pt-menu-peek').getBoundingClientRect().left - x) > 5, first.x);
-    const box = await peek.boundingBox();
-    assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= 1440 && box.y + box.height <= 1000, 'menu miniature remains in the viewport');
-    assert.equal(await peek.evaluate(node => getComputedStyle(node).pointerEvents), 'none');
-    assert.equal(await peek.getAttribute('aria-hidden'), 'true');
-    assert.equal(await dialog.getByRole('link', { name: 'Coaches', exact: true }).count(), 1);
-    assert.equal(await target.locator('.pt-menu-letter').evaluateAll(nodes => nodes.every(node => !getComputedStyle(node).animationName.includes('hover'))), true, 'giant lettering does not restart a hover roll');
-    // The curtain samples above deliberately capture motion; this separate
-    // preview documents the finished lettering and miniature after their
-    // finite entrance/hover animations, not half-clipped letter masks.
+    assert.equal(await dialog.getByRole('link', { name: 'Coaches/Clubs', exact: true }).count(), 1);
     await page.waitForFunction(() => !document.querySelector('.pt-marketing-menu').getAnimations({ subtree: true }).some(animation => animation.playState === 'running'), undefined, { timeout: 5_000 });
     const contrast = await dialog.evaluate(node => {
       const channels = color => color.match(/[\d.]+/g).map(Number);
@@ -542,12 +524,11 @@ for (const config of audiences) {
         return { label: label.textContent, opacity: alpha, ratio: (Math.max(foregroundLuminance, backgroundLuminance) + .05) / (Math.min(foregroundLuminance, backgroundLuminance) + .05), backgroundAlpha: background[3] ?? 1 };
       });
     });
-    assert.equal(contrast.length, 3);
-    assert.ok(contrast.every(item => item.backgroundAlpha === 1 && item.ratio >= 4.5), `settled menu labels retain text contrast over their opaque curtain, including dimmed siblings: ${JSON.stringify(contrast)}`);
+    assert.equal(contrast.length, 4);
+    assert.ok(contrast.every(item => item.backgroundAlpha === 1 && item.ratio >= 4.5), `settled menu labels retain text contrast over their opaque curtain: ${JSON.stringify(contrast)}`);
     evidence.observations.push({ check: t.name, contrast });
-    await capture(page, `${config.name}-desktop-menu-preview`);
+    await capture(page, `${config.name}-desktop-menu`);
     await dialog.getByRole('button', { name: 'Close navigation', exact: true }).hover();
-    await waitData(page, '.pt-menu-peek', 'visible', 'false');
     await page.keyboard.press('Escape');
     await waitData(page, '.pt-marketing-menu', 'closing', 'true');
     assert.ok(await curtain.evaluate(node => node.getAnimations({ subtree: true }).some(animation => animation.playState === 'running')), 'curtain animates during dismiss');
@@ -557,10 +538,9 @@ for (const config of audiences) {
     await dialog.waitFor({ state: 'hidden' });
     assert.equal(await opener.evaluate(node => node === document.activeElement), true);
     assert.equal(await page.locator('main').evaluate(node => Boolean(node.closest('[inert]'))), false);
-    await opener.click(); await target.hover();
-    await waitData(page, '.pt-menu-peek', 'visible', 'true');
+    await opener.click();
+    await dialog.waitFor({ state: 'visible' });
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await waitData(page, '.pt-menu-peek', 'visible', 'false');
     assert.equal(await curtain.locator('.pt-menu-curtain-slice').evaluateAll(nodes => nodes.every(node => getComputedStyle(node).animationName === 'none')), true, 'reduced motion settles all curtain slices');
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('.pt-marketing-menu').getAttribute('hidden'), '', 'reduced motion closes without the exit delay');
@@ -672,15 +652,18 @@ for (const config of audiences) {
   });
 }
 
-check('touch menu omits hover miniatures and closing preview needs an explicit tap', async t => {
+check('touch menu and closing links require explicit taps', async t => {
   const { page } = await fixture(t, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await visit(page, '/coaches');
   await page.getByRole('button', { name: 'Open navigation', exact: true }).tap();
   const dialog = page.getByRole('dialog');
-  assert.equal(await dialog.locator('.pt-menu-peek').getAttribute('data-visible'), 'false');
-  await dialog.locator('a[href="#players"]').tap();
+  await dialog.getByRole('link', { name: 'App', exact: true }).tap();
+  await page.waitForURL(url => url.pathname === '/app' || url.pathname === '/app/');
   await dialog.waitFor({ state: 'hidden' });
-  await page.waitForURL(url => url.hash === '#players');
+  await page.locator('main + footer .marketing-footer-invitation').waitFor();
+  assert.equal(await page.locator('.marketing-footer-next').count(), 0);
+  await page.locator('.pt-marketing-links a[href="/"]').tap();
+  await page.waitForURL(url => url.pathname === '/');
   await page.locator('.marketing-footer-next').scrollIntoViewIfNeeded();
   assert.equal(await page.locator('.marketing-cursor').getAttribute('data-visible'), 'false');
   const address = page.url();
@@ -688,7 +671,7 @@ check('touch menu omits hover miniatures and closing preview needs an explicit t
   await frames(page);
   assert.equal(page.url(), address, 'reaching the closing panel does not navigate');
   await page.locator('.marketing-footer-next').tap();
-  await page.waitForURL(url => url.pathname === '/');
+  await page.waitForURL(url => ['/coaches', '/coaches/'].includes(url.pathname));
 });
 
 check('dimensional mark settles pointer tilt and stops rendering while offscreen or hidden', async t => {
@@ -796,7 +779,7 @@ for (const touch of [false, true]) {
       evidence.observations.push({ check: t.name, method, sample });
       assert.ok(sample.beforeDismiss && Math.max(...sample.beforeDismiss.covers) > .03 && Math.max(...sample.beforeDismiss.covers) < .9, `real input interrupted a genuinely partial entrance: ${JSON.stringify(sample.beforeDismiss)}`);
       const opening = sample.samples.filter(state => state.phase === 'opening' && !state.hidden);
-      assert.ok(opening.length > 0 && opening.every(state => state.chromeOpacity > .99), 'Close and sound controls remain visible from the first opening frame');
+      assert.ok(opening.length > 0 && opening.every(state => state.chromeOpacity > .99), 'Close stays visible from the first opening frame');
       const closing = sample.samples.filter(state => state.phase === 'closing' && !state.hidden);
       assert.ok(closing.length > 0, 'the interrupted closing animation is actually observed');
       assert.ok(closing.every(state => state.covers.every((cover, index) => cover <= sample.beforeDismiss.covers[index] + .035)), 'no closing frame jumps to greater curtain coverage');
@@ -811,49 +794,3 @@ for (const touch of [false, true]) {
     }
   });
 }
-
-check('desktop menu preview appears at its seeded position and returns from bounded pointer tilt', async t => {
-  const { page } = await fixture(t);
-  await visit(page, '/coaches');
-  await page.getByRole('button', { name: 'Open navigation', exact: true }).click();
-  await page.waitForFunction(() => !document.querySelector('.pt-marketing-menu').getAnimations({ subtree: true }).some(animation => animation.playState === 'running'));
-  const link = page.locator('.pt-menu-pages [data-menu-page="coaches"]');
-  const linkBounds = await link.boundingBox();
-  for (const offset of [170, 420]) {
-    await page.mouse.move(20, 20);
-    await waitData(page, '.pt-menu-peek', 'visible', 'false');
-    await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('.pt-menu-peek-panel')).opacity) < .01);
-    await page.evaluate(() => {
-      const samples = [], started = performance.now();
-      window.__detailSeededPreview = { samples, complete: false };
-      const sample = () => {
-        const preview = document.querySelector('.pt-menu-peek'), panel = preview.querySelector('.pt-menu-peek-panel');
-        const box = preview.getBoundingClientRect(), matrix = new DOMMatrixReadOnly(getComputedStyle(panel).transform);
-        samples.push({ at: performance.now(), visible: preview.dataset.visible, positioned: preview.dataset.positioned, opacity: Number(getComputedStyle(panel).opacity), x: box.left, y: box.top, width: box.width, height: box.height, angle: Math.atan2(matrix.b, matrix.a) * 180 / Math.PI });
-        if (performance.now() - started < 1100) requestAnimationFrame(sample);
-        else window.__detailSeededPreview.complete = true;
-      };
-      requestAnimationFrame(sample);
-    });
-    await page.mouse.move(linkBounds.x + offset, linkBounds.y + 35);
-    await page.waitForFunction(() => window.__detailSeededPreview.complete);
-    const data = await page.evaluate(() => window.__detailSeededPreview);
-    const visible = data.samples.filter(sample => sample.opacity > .01);
-    assert.ok(visible.length > 0);
-    assert.ok(visible.every(sample => sample.positioned === 'true'), 'the preview cannot become visible before its position is seeded');
-    const final = visible.at(-1);
-    assert.ok(visible.every(sample => Math.abs(sample.x - final.x) < 2 && Math.abs(sample.y - final.y) < 2), 'first appearance does not fly from the viewport origin or a stale location');
-    assert.ok(visible.every(sample => sample.x >= 0 && sample.y >= 0 && sample.x + sample.width <= 1440 && sample.y + sample.height <= 1000));
-    evidence.observations.push({ check: t.name, offset, samples: data.samples });
-  }
-  await page.mouse.move(linkBounds.x + 550, linkBounds.y + 45);
-  await page.waitForFunction(() => Math.abs(parseFloat(document.querySelector('.pt-menu-peek').style.getPropertyValue('--peek-angle'))) > .1);
-  const angle = await page.locator('.pt-menu-peek').evaluate(node => parseFloat(node.style.getPropertyValue('--peek-angle')));
-  assert.ok(Math.abs(angle) <= 8, 'pointer tilt is bounded');
-  await page.waitForFunction(() => document.querySelector('.pt-menu-peek').style.getPropertyValue('--peek-angle') === '0deg');
-  await page.waitForFunction(() => {
-    const matrix = new DOMMatrixReadOnly(getComputedStyle(document.querySelector('.pt-menu-peek-panel')).transform);
-    return Math.abs(Math.atan2(matrix.b, matrix.a)) < .002;
-  });
-  await capture(page, 'desktop-menu-preview-seeded-and-settled');
-});

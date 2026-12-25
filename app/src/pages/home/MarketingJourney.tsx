@@ -47,9 +47,21 @@ export function MarketingJourney({ audience }: { audience: MarketingAudience }) 
   useEffect(() => { setProgressHost(document.querySelector("[data-marketing-progress-slot]")); }, []);
   useEffect(() => {
     let frame = 0;
+    const tabs = audience === "players"
+      ? Array.from(document.querySelectorAll<HTMLAnchorElement>(".pt-marketing-links a, .pt-menu-pages a"))
+      : [];
+    const selectTab = (fragment: string) => {
+      for (const tab of tabs) {
+        if (fragment && tab.hash === fragment) tab.setAttribute("aria-current", "location");
+        else if (!fragment && tab.getAttribute("href") === "/") tab.setAttribute("aria-current", "page");
+        else tab.removeAttribute("aria-current");
+      }
+    };
+    let selectedTab = "";
     const measure = () => {
       frame = 0;
       let current = 0, nearest = Infinity, nearestVisible = Infinity;
+      let currentSection = "";
       // Staggered pairs enter in reading order. A lower, right-hand preview
       // must not claim the counter while the left-hand introduction is read.
       const readingLine = Math.min(window.innerHeight * .36, 360);
@@ -61,6 +73,12 @@ export function MarketingJourney({ audience }: { audience: MarketingAudience }) 
         const panel = document.querySelector<HTMLElement>(`[data-showcase-panel="${chapter.id}"]:not([hidden])`);
         const panelBounds = panel?.getBoundingClientRect();
         const panelInView = panelBounds && panelBounds.top < window.innerHeight / 2 && panelBounds.bottom > window.innerHeight / 2;
+        // Both columns can cross the reading line. Prefer a linked chapter or its open panel.
+        if (tabs.length && (!currentSection || location.hash === "#" + chapter.id)) {
+          const section = node.getBoundingClientRect();
+          if (section.top <= readingLine && section.bottom >= readingLine) currentSection = chapter.id;
+        }
+        if (panelInView) currentSection = chapter.id;
         const media = panelInView ? panel! : node.querySelector<HTMLElement>("[data-gallery-media],.reveal-frame") || node;
         const bounds = media.getBoundingClientRect();
         if (bounds.height <= 0 || bounds.width <= 0) return;
@@ -71,6 +89,11 @@ export function MarketingJourney({ audience }: { audience: MarketingAudience }) 
         } else if (nearestVisible === Infinity && distance < nearest) current = index;
         nearest = Math.min(nearest, distance);
       });
+      const fragment = currentSection === "tests" ? "#tests" : "";
+      if (selectedTab !== fragment) {
+        selectedTab = fragment;
+        selectTab(fragment);
+      }
       setActive(current);
       const footer = document.querySelector(".marketing-footer");
       setShowProgress(window.scrollY > 500 && (!footer || footer.getBoundingClientRect().top > window.innerHeight - 70));
@@ -82,8 +105,8 @@ export function MarketingJourney({ audience }: { audience: MarketingAudience }) 
     document.addEventListener("marketing-gallery-position", schedule);
     const observer = "ResizeObserver" in window ? new ResizeObserver(schedule) : null;
     chapters.forEach(chapter => { const section = document.getElementById(chapter.id); if (section) observer?.observe(section); });
-    return () => { cancelAnimationFrame(frame); observer?.disconnect(); window.removeEventListener("scroll", schedule); window.removeEventListener("resize", schedule); document.removeEventListener("marketing-gallery-position", schedule); };
-  }, [chapters]);
+    return () => { selectTab(""); cancelAnimationFrame(frame); observer?.disconnect(); window.removeEventListener("scroll", schedule); window.removeEventListener("resize", schedule); document.removeEventListener("marketing-gallery-position", schedule); };
+  }, [audience, chapters]);
 
   const progress = <div className="chapter-progress" data-visible={showProgress} aria-hidden="true"><span className="chapter-progress-cross">+</span><span>CHAPTER {String(active + 1).padStart(2, "0")} / {String(chapters.length).padStart(2, "0")}</span><ChapterLabel key={active} text={chapters[active].label.toUpperCase()} /></div>;
   return <>

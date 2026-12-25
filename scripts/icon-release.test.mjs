@@ -38,7 +38,7 @@ async function fixture(run) {
   const marketingSnapshot = join(root, ".netlify/approved-marketing-manifest.json");
   const saveManifest = async () => put(".netlify/approved-marketing-manifest.json", JSON.stringify(manifest));
   await saveManifest();
-  const fetchImpl = async url => ({ ok: true, arrayBuffer: async () => Buffer.from(html[url.endsWith("/coaches") ? 1 : 0]) });
+  const fetchImpl = async url => ({ ok: true, arrayBuffer: async () => Buffer.from(url.endsWith("/app") ? files.get("/application.html") : html[url.endsWith("/coaches") ? 1 : 0]) });
   try { await run({ root, put, files, baseline, html, manifest, marketingSnapshot, fetchImpl, saveManifest }); }
   finally {
     assert.equal(dirname(root), resolve(tmpdir())); assert.ok(basename(root).startsWith("posetek-icon-release-"));

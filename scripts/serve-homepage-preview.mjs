@@ -16,6 +16,7 @@ return createServer(async (req, res) => {
   try {
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); res.end(); return; }
     const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+    const marketingPage = /^\/(coaches|app)(?:\/index\.html|\/)?$/.exec(pathname);
     let root = referenceRoot;
     let filePath = pathname;
     if (pathname === '/' || pathname === '/index.html' || pathname === '/marketing/' || pathname === '/marketing/index.html') {
@@ -24,9 +25,9 @@ return createServer(async (req, res) => {
     } else if (/^\/feedback(?:\.html|\/)?$/.test(pathname)) {
       root = marketingRoot;
       filePath = '/feedback.html';
-    } else if (pathname === '/coaches' || pathname === '/coaches/' || pathname === '/coaches/index.html') {
+    } else if (marketingPage) {
       root = marketingRoot;
-      filePath = '/coaches/index.html';
+      filePath = '/' + marketingPage[1] + '/index.html';
     } else if (/^\/staff-sms-(terms|privacy)(?:\.html|\/)?$/.test(pathname)) {
       root = marketingRoot;
       filePath = pathname.replace(/(?:\.html|\/)?$/, '.html');
@@ -46,7 +47,7 @@ return createServer(async (req, res) => {
     let details;
     try { details = await stat(target); if (!details.isFile()) throw new Error('not file'); }
     catch {
-      if ((extname(pathname) && extname(pathname) !== '.html') || pathname.startsWith('/_astro/') || pathname.startsWith('/marketing/assets/') || pathname === '/' || /^\/coaches(?:\/index\.html|\/)?$/.test(pathname)) { res.writeHead(404); res.end(); return; }
+      if ((extname(pathname) && extname(pathname) !== '.html') || pathname.startsWith('/_astro/') || pathname.startsWith('/marketing/assets/') || pathname === '/' || marketingPage) { res.writeHead(404); res.end(); return; }
       target = resolve(referenceRoot, 'application.html');
       details = await stat(target);
     }
@@ -78,6 +79,7 @@ return createServer(async (req, res) => {
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   await stat(resolve(marketing, 'index.html')).catch(() => { throw new Error('Build the marketing pages first: npm --prefix app run build:marketing'); });
   await stat(resolve(marketing, 'coaches/index.html')).catch(() => { throw new Error('Build the coaches page first: npm --prefix app run build:marketing'); });
+  await stat(resolve(marketing, 'app/index.html')).catch(() => { throw new Error('Build the app tour first: npm --prefix app run build:marketing'); });
   await stat(resolve(reference, 'application.html')).catch(() => { throw new Error('Capture the public reference first: node scripts/capture-deployed-reference.mjs'); });
   const port = Number(process.env.PORT || 4174);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT must be an integer between 1 and 65535');

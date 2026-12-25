@@ -1,3 +1,22 @@
+## Public Performance Tests — draft PR #263
+
+The shared bar and Menu use Players, Coaches/Clubs, App and Performance Tests,
+with one **Sign in / Sign up** link to `/signin`. Performance Tests opens the
+Players chapter at `/#tests`. Its six public sample results open the matching
+recorded attempts in the existing viewer. Choosing a test keeps that recording
+on repeat. Individual bookings use `/bookPerformanceTest.html` and team testing
+uses the existing enquiry address. See the [marketing UI skill](.agents/skills/posetek-marketing-ui/SKILL.md)
+for layout, source and interaction checks. This is a source proposal only.
+
+## Guided App tour — PR #265
+
+The [App tour](docs/features/APP_TOUR.md) has its own public route at `/app`. Keep
+the iPhone gallery followed directly by the “Start with evidence” invitation.
+The older Players workout sample remains available through `/#mobile-app`.
+The 16 steps show a synthetic player from the iPhone 1.1 (52) simulator.
+Four separately labeled public sample replays have their own measurements.
+Check the production receipt before relying on a release.
+
 ## Player results on phones and computers — source change, December 24, 2026
 
 This builds on [the reviewed Stats work in PR #261](https://github.com/posetek/posetek-website/pull/261).

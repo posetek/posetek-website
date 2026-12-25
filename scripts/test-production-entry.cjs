@@ -16,10 +16,10 @@ const cases = ['/signin', '/privacy', '/profile.html', '/insights', '/insights?o
   const config = fs.readFileSync(path.join(root, 'netlify.toml'), 'utf8');
   assert.match(config, /publish = "production-dist"/);
   assert.match(config, /to = "\/application.html"/);
-  for (const route of ['/coaches', '/coaches/']) {
-    const rule = `from = "${route}"\n  to = "/coaches/index.html"\n  status = 200`;
-    assert.ok(config.replace(/\r\n/g, '\n').includes(rule), 'Coaches rewrite missing: ' + route);
-    assert.ok(config.indexOf(`from = "${route}"`) < config.indexOf('from = "/*"'), 'Coaches rewrite must precede app fallback');
+  for (const page of ['/coaches', '/app']) for (const route of [page, page + '/']) {
+    const rule = `from = "${route}"\n  to = "${page}/index.html"\n  status = 200`;
+    assert.ok(config.replace(/\r\n/g, '\n').includes(rule), 'Marketing rewrite missing: ' + route);
+    assert.ok(config.indexOf(`from = "${route}"`) < config.indexOf('from = "/*"'), 'Marketing rewrite must precede app fallback: ' + route);
   }
   assert.ok(!config.includes('/personalized-app/'), 'Obsolete split-entry rewrite remains');
   let server, browser, base = process.argv.slice(2).find(arg => !arg.startsWith('--'));
@@ -28,7 +28,7 @@ const cases = ['/signin', '/privacy', '/profile.html', '/insights', '/insights?o
     if (!base) {
       server = http.createServer((req, res) => {
         const pathname = new URL(req.url, 'http://local').pathname;
-        const route = ['/coaches', '/coaches/'].includes(pathname) ? '/coaches/index.html' : pathname === '/' ? '/index.html' : pathname;
+        const route = /^\/(coaches|app)\/?$/.test(pathname) ? pathname.replace(/\/?$/, '/index.html') : pathname === '/' ? '/index.html' : pathname;
         let file = path.resolve(dist, '.' + route);
         if (!file.startsWith(dist + path.sep) && file !== dist) { res.writeHead(400); res.end(); return; }
         if (!fs.existsSync(file) || !fs.statSync(file).isFile()) file = path.join(dist, 'application.html');
@@ -39,10 +39,24 @@ const cases = ['/signin', '/privacy', '/profile.html', '/insights', '/insights?o
       base = 'http://127.0.0.1:' + server.address().port;
     }
     const manifest = JSON.parse(fs.readFileSync(path.join(root, 'deployment/homepage-baseline.json'), 'utf8'));
-    let reviewedApplication;
+    const hash = bytes => require('node:crypto').createHash('sha1').update(bytes).digest('hex');
+    let reviewedApplication, expectTour = true;
     if (applicationRelease) {
       const receipt = JSON.parse(fs.readFileSync(path.join(root, '.netlify/application-release-build.json'), 'utf8'));
       assert.equal(receipt.baselineDeploymentId, manifest.deploymentId, 'Release receipt belongs to another baseline');
+      if (receipt.marketingDeploymentId || receipt.marketingPreserved) {
+        // Historical Vite snapshots never included an App tour. Only a
+        // reviewed three-page Astro snapshot can supply one during a freeze.
+        const approved = receipt.preservedMarketing?.find(file => file.path === '/app/index.html');
+        const target = path.join(dist, 'app/index.html');
+        expectTour = Boolean(approved);
+        if (!approved) assert.ok(!fs.existsSync(target), 'An unreleased App tour was staged during marketing preservation');
+        else {
+          const bytes = fs.readFileSync(target);
+          assert.equal(bytes.length, approved.size, 'Preserved App tour size changed');
+          assert.equal(hash(bytes), approved.sha, 'Preserved App tour changed');
+        }
+      }
       reviewedApplication = receipt.application;
       assert.equal(reviewedApplication?.path, '/application.html', 'Release receipt must name the application document');
       assert.match(reviewedApplication.sha, /^[a-f0-9]{40}$/, 'Release receipt needs a SHA-1');
@@ -54,7 +68,7 @@ const cases = ['/signin', '/privacy', '/profile.html', '/insights', '/insights?o
     assert.ok(manifest.files.some(file => file.path === applicationPath), 'Baseline application entry missing');
     if (preserveApplicationEntry) assert.ok(!manifest.files.some(file => file.path === '/index.html' || file.path.startsWith('/marketing/assets/')), 'Preservation baseline overlaps marketing output');
     assert.ok(!manifest.files.some(file => file.path === '/coaches' || file.path.startsWith('/coaches/')), 'Preservation baseline overlaps coaches output');
-    const hash = bytes => require('node:crypto').createHash('sha1').update(bytes).digest('hex');
+    assert.ok(!manifest.files.some(file => ['/app', '/app/index.html'].includes(file.path.toLowerCase())), 'Preservation baseline overlaps App output');
     for (const file of manifest.files) {
       const expected = reviewedApplication && file.path === '/application.html' ? reviewedApplication : file;
       let bytes = fs.readFileSync(path.join(dist, !preserveApplicationEntry && file.path === '/index.html' ? 'application.html' : file.path.slice(1)));
@@ -66,10 +80,15 @@ const cases = ['/signin', '/privacy', '/profile.html', '/insights', '/insights?o
       { routes: ['/', '/index.html'], marker: '<!-- posetek-marketing-entry -->' },
       { routes: ['/coaches', '/coaches/', '/coaches/index.html'], marker: '<!-- posetek-coaches-entry -->' },
     ];
+    if (expectTour) marketingPages.push({ routes: ['/app', '/app/', '/app/index.html'], marker: '<!-- posetek-app-entry -->' });
     for (const { routes, marker } of marketingPages) for (const route of routes) {
       const response = await fetch(base + route), html = await response.text();
       assert.equal(response.status, 200, route);
       assert.ok(html.includes(marker), 'Marketing page missing: ' + route);
+      if (marker.includes('app-entry')) {
+        assert.match(html, /<link\s+rel="canonical"\s+href="https:\/\/posetek\.net\/app"/, 'App canonical missing');
+        assert.ok(!html.includes('<!-- posetek-astro-application-entry -->'), 'Authenticated shell rendered at App route');
+      }
       if (marker.includes('coaches')) {
         assert.match(html, /<title>[^<]*coach[^<]*<\/title>/i, 'Coaches title missing');
         assert.match(html, /<meta\s+name="description"\s+content="[^"]+"/, 'Coaches description missing');
@@ -128,7 +147,7 @@ const cases = ['/signin', '/privacy', '/profile.html', '/insights', '/insights?o
       await page.close();
     }
     }
-    const report = { base, homepageRoutes: 2, coachesRoutes: 3, preservedFiles: manifest.files.length - (reviewedApplication ? 1 : 0), ...(reviewedApplication ? { reviewedApplication } : {}), applicationRoutes: cases.length, assets, results, browserChecks: httpOnly ? 'not exercised by this invocation' : 'passed', authenticatedWorkflows: 'not exercised' };
+    const report = { base, homepageRoutes: 2, coachesRoutes: 3, appTourRoutes: expectTour ? 3 : 0, preservedFiles: manifest.files.length - (reviewedApplication ? 1 : 0), ...(reviewedApplication ? { reviewedApplication } : {}), applicationRoutes: cases.length, assets, results, browserChecks: httpOnly ? 'not exercised by this invocation' : 'passed', authenticatedWorkflows: 'not exercised' };
     fs.writeFileSync(path.join(out, 'production-entry-test-report.json'), JSON.stringify(report, null, 2) + '\n');
     console.log(JSON.stringify(report, null, 2));
   } finally { await browser?.close(); server?.close(); }

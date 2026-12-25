@@ -22,7 +22,6 @@ export function installMarketingNavigation(header: HTMLElement | null): (() => v
     document.documentElement.dataset.marketingNavigation = next;
     window.dispatchEvent(new CustomEvent("marketing:navigation", { detail: { phase: next } }));
   };
-  const cue = (name: string) => header.dispatchEvent(new CustomEvent("marketing:cue", { detail: name }));
   const settleLetters = () => { panel.dataset.letterReveal = "false"; };
   const exitStyles: [HTMLElement, string][] = [];
   const captureOpening = () => {
@@ -70,7 +69,7 @@ export function installMarketingNavigation(header: HTMLElement | null): (() => v
   };
   const dismiss = () => {
     if (phase === "closed") return;
-    cue("close"); captureOpening(); settleLetters(); destination = null;
+    captureOpening(); settleLetters(); destination = null;
     if (phase === "closing" || motion.matches || document.hidden) { finish(); return; }
     clearTimeout(timer); publish("closing");
     panel.dataset.closing = "true";
@@ -113,7 +112,6 @@ export function installMarketingNavigation(header: HTMLElement | null): (() => v
       };
     }
     close.focus({ preventScroll: true });
-    cue("open");
     if (motion.matches) publish("open");
     else timer = window.setTimeout(() => publish("open"), 1020);
   };
@@ -146,7 +144,7 @@ export function installMarketingNavigation(header: HTMLElement | null): (() => v
     const link = click.target instanceof Element ? click.target.closest<HTMLAnchorElement>("a[href]") : null;
     if (!link || click.button !== 0 || click.metaKey || click.ctrlKey || click.altKey || click.shiftKey) return;
     destination = link.getAttribute("href")?.startsWith("#") ? link.hash.slice(1) : null;
-    cue("action"); finish(); // Native click still owns hash, history and navigation.
+    finish(); // Native click still owns hash, history and navigation.
   });
   const adapt = () => {
     if (phase === "closing" && (motion.matches || document.hidden)) finish();
