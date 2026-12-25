@@ -6,9 +6,8 @@ const releaseConfig = import.meta.env.PUBLIC_POSTHOG_RELEASE_CONFIG === "true";
 {((token && host) || releaseConfig) && <aside hidden class="analytics-choice" aria-label="Optional website analytics"
   data-website-analytics data-project-key={token} data-ingestion-host={host} data-release-config={releaseConfig || undefined}>
   <div>
-    <strong>Help us improve PoseTek</strong>
-    <p>Allow optional PostHog analytics for page visits, campaign sources and selected actions.
-      <a href="/privacy#your-choices-and-rights"> Privacy and choices</a>
+    <p>PostHog analytics<span> for visits, campaigns and clicks</span>?
+      <a href="/privacy#your-choices-and-rights"> Privacy<span> and choices</span></a>
     </p>
   </div>
   <div class="analytics-actions">
@@ -35,6 +34,16 @@ const releaseConfig = import.meta.env.PUBLIC_POSTHOG_RELEASE_CONFIG === "true";
       if (!config) return;
       const { installMarketingAnalytics } = await import("../../src/pages/home/marketing-analytics");
       installMarketingAnalytics(panel, config.token, config.host);
+      // Reserve only the visible banner height on the first station. The banner
+      // scrolls with the document so it never covers an input or replay.
+      const first = document.querySelector<HTMLElement>(".performance-tests-page .test-station");
+      if (first && !panel.hidden) {
+        const size = new ResizeObserver(() => {
+          first.style.setProperty("--notice", panel.offsetHeight + "px");
+          if (panel.hidden) size.disconnect();
+        });
+        size.observe(panel);
+      }
     }).catch(() => { /* Marketing pages remain usable when analytics fails. */ });
   } else if (import.meta.env.DEV) {
     const key = import.meta.env.PUBLIC_POSTHOG_KEY ? "PUBLIC_POSTHOG_HOST" : "PUBLIC_POSTHOG_KEY";
@@ -43,21 +52,23 @@ const releaseConfig = import.meta.env.PUBLIC_POSTHOG_RELEASE_CONFIG === "true";
 </script>
 <style>
   .analytics-choice {
-    position: fixed;
-    z-index: 100;
-    inset: auto 1rem max(1rem, env(safe-area-inset-bottom)) auto;
-    width: min(calc(100% - 2rem), 27rem);
+    position: relative;
+    top: 88px;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .25rem 1rem;
     box-sizing: border-box;
-    padding: 1rem;
-    background: #f1f1f3;
-    border: 1px solid #668575;
-    color: #11261d;
-    font: 400 .875rem/1.45 Inter, sans-serif;
-    box-shadow: 0 .35rem 1.6rem #11261d26;
+    padding: .4rem max(16px, 3.2vw);
+    background: #dce4d9;
+    color: #112d21;
+    font: 400 .8125rem/1.4 Inter, sans-serif;
   }
   .analytics-choice[hidden] { display: none; }
-  p { margin: .375rem 0 .75rem; }
-  a { color: inherit; text-decoration: underline; }
+  p { margin: 0; }
+  a { color: inherit; text-decoration: underline; white-space: nowrap; }
   .analytics-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
   button {
     min-height: 44px;
@@ -70,4 +81,13 @@ const releaseConfig = import.meta.env.PUBLIC_POSTHOG_RELEASE_CONFIG === "true";
   }
   [data-accept-analytics] { color: #fff; background: #143121; }
   button:focus-visible, a:focus-visible { outline: 2px solid #178446; outline-offset: 2px; }
+  @media (max-height: 650px) {
+    .analytics-choice { padding: 2px 8px; gap: 4px; font-size: 12px; line-height: 1.25; flex-wrap: nowrap; }
+    .analytics-choice span { display: none; }
+    .analytics-actions { flex-shrink: 0; gap: 4px; }
+    button { padding: 4px 7px; }
+  }
+  @media (min-width: 540px) and (max-height: 540px) {
+    .analytics-choice { top: 48px; }
+  }
 </style>

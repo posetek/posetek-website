@@ -23,6 +23,10 @@ after(async () => {
   if (server) await new Promise(done => server.close(done));
 });
 
+async function scrollToStation(page, id) {
+  await page.locator('#' + id).evaluate(el => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
+}
+
 async function pageFor(t, engine, route = '/', touch = false, reducedMotion = 'no-preference', javaScriptEnabled = true) {
   if (!browsers.has(engine)) browsers.set(engine, await ({ chromium, webkit })[engine].launch());
   const context = await browsers.get(engine).newContext({
@@ -89,15 +93,26 @@ for (const engine of ['chromium', 'webkit']) {
     const current = page.locator('.pt-marketing-links a[aria-current="page"]');
     assert.equal(await current.getAttribute('href'), '/performance-tests/');
     const panel = page.locator('#tests');
-    await panel.locator('#landingPoseCanvas').waitFor();
-    assert.equal(await page.locator('.players-page, .players-tests').count(), 0);
+    await page.locator('#technique .pass-replay canvas').waitFor();
+    assert.equal(await page.locator('.players-intro, .players-tests, .station-index').count(), 0);
     assert.equal(await panel.getByRole('group', { name: 'Choose a performance test' }).getByRole('button').count(), 6);
-    for (const width of [320, 390, 651, 1440]) {
-      await page.setViewportSize({ width, height: 708 });
-      const top = await panel.boundingBox();
-      assert.ok(top && top.y >= 88 && top.y < 170, 'Replay starts below the header');
-      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    const ids = ['technique', 'tests', 'ball-mastery', 'how-it-works'];
+    assert.deepEqual(await page.locator('.test-station').evaluateAll(sections => sections.map(el => el.id)), ids);
+    for (const [width, height] of [[320,568], [390,844], [651,708], [844,390], [1440,900]]) {
+      await page.setViewportSize({ width, height });
+      for (const id of ids) {
+        await scrollToStation(page, id);
+        const size = await page.locator('#' + id).evaluate(el => {
+          const top = document.querySelector('.pt-marketing-bar').getBoundingClientRect().bottom;
+          const box = el.getBoundingClientRect();
+          return { belowHeader: box.top - top, overflow: box.bottom - innerHeight, extraWidth: document.documentElement.scrollWidth - innerWidth };
+        });
+        assert.ok(Math.abs(size.belowHeader) <= 1 && size.overflow <= 1 && size.extraWidth <= 0,
+          id + ' must fit below the site header at ' + width + ' × ' + height + ' ' + JSON.stringify(size));
+      }
     }
+    await scrollToStation(page, 'tests');
+    await panel.locator('#landingPoseCanvas').waitFor();
     for (const [key,value] of Object.entries({jump:'21.8 in',broadJump:'6.22 ft',dribbling:'7.48 s',changeOfDirection:'4.68 s',shooting:'50.6 mph',sprint:'12.5 mph'})) {
       const choice = panel.locator('[data-test-replay="' + key + '"]');
       await choice.press('Enter');
@@ -105,22 +120,22 @@ for (const engine of ['chromium', 'webkit']) {
       await panel.locator('dd').filter({hasText:value}).waitFor();
     }
     await page.reload();
-    await panel.locator('#landingPoseCanvas').waitFor();
-    assert.ok((await panel.boundingBox()).y >= 88, 'Reload keeps the viewer at the top');
+    await page.locator('#technique .pass-replay canvas').waitFor();
+    assert.equal(await page.locator('.test-station').first().getAttribute('id'), 'technique');
   });
   test(`${engine} legacy Performance Tests URLs resolve on the new page`, { timeout: 20_000 }, async t => {
     const page = await pageFor(t, engine, '/?utm_source=coach#tests');
     await page.waitForURL(origin + '/performance-tests/?utm_source=coach');
-    await page.locator('#landingPoseCanvas').waitFor();
+    await page.locator('#technique .pass-replay canvas').waitFor();
     await page.goto(origin + '/#technique');
     await page.waitForURL(origin + '/performance-tests/#technique');
-    await page.locator('#technique canvas[data-test="shooting"]').waitFor();
+    await page.locator('#technique canvas[aria-label^="3D shooting"]').waitFor();
   });
   test(`${engine} phone switches paired clips, rotates each 3D test and pauses the team circuit`, { timeout: 35_000 }, async t => {
     const page = await pageFor(t, engine, '/coaches', true);
     await activateText(page, '.pt-marketing-links a[href="/performance-tests/"]', true);
-    await page.locator('#landingPoseCanvas').waitFor();
-    await page.locator('.station-index a[href="#ball-mastery"]').tap();
+    await page.locator('#technique .pass-replay canvas').waitFor();
+    await scrollToStation(page, 'ball-mastery');
     const mastery = page.locator('#ball-mastery');
     for (const [name, value] of [['Toe taps', '101 touches'], ['Inside touches', '52 reps'], ['Sole rolls', '35 rolls']]) {
       await mastery.getByRole('button', {name: new RegExp(name)}).tap();
@@ -128,41 +143,82 @@ for (const engine of ['chromium', 'webkit']) {
       await page.waitForFunction(() => [...document.querySelectorAll('#ball-mastery video')].every(v => v.hasAttribute('src')));
       assert.equal(await mastery.locator('video').count(), 2);
     }
-    await page.locator('.station-index a[href="#technique"]').tap();
+    await scrollToStation(page, 'technique');
     const lab = page.locator('#technique');
     for (const [name, value] of [['Shooting','17.52 m/s'],['Passing','17.25 m/s'],['Dribbling','4.08 s']]) {
       await lab.getByRole('button', {name: new RegExp(name)}).tap();
-      const canvas = lab.locator('canvas[data-test="' + name.toLowerCase() + '"]');
+      const canvas = lab.locator('canvas[aria-label^="3D ' + name.toLowerCase() + ' replay"]');
       await canvas.waitFor();
       await lab.locator('dd').filter({hasText:value}).waitFor();
-      await lab.getByRole('button', {name:'Pause technique playback'}).tap();
-      const frame = await canvas.getAttribute('data-frame');
-      const angle = await canvas.getAttribute('data-yaw');
-      await lab.getByRole('button', {name:'Rotate view right'}).tap();
-      assert.notEqual(await canvas.getAttribute('data-yaw'), angle);
-      await lab.getByRole('button', {name:'Reset view'}).tap();
-      assert.equal(await canvas.getAttribute('data-yaw'), angle);
-      assert.equal(await canvas.getAttribute('data-frame'), frame);
-      await lab.getByRole('button', {name:'Compare with pro'}).tap();
-      await lab.getByRole('button', {name:'Play technique playback'}).tap();
-      await page.waitForFunction(frame => document.querySelector('#technique canvas').dataset.frame !== frame, frame);
+      await lab.getByRole('button', {name:'Pause pose playback'}).tap();
+      const slider = lab.getByRole('slider', {name:'Replay position'});
+      const frame = await slider.inputValue();
+      const image = await canvas.evaluate(el => el.toDataURL());
+      const rect = await canvas.boundingBox();
+      const x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + 48, y, { steps: 5 });
+      await page.mouse.up();
+      const changed = previous => document.querySelector('#technique canvas').toDataURL() !== previous;
+      await page.waitForFunction(changed, image);
+      const rotated = await canvas.evaluate(el => el.toDataURL());
+      await canvas.press('ArrowRight');
+      await page.waitForFunction(changed, rotated);
+      assert.equal(await slider.inputValue(), frame);
+      await lab.getByRole('button', {name:'Free view'}).tap();
+      await lab.getByRole('button', {name:'Follow'}).tap();
+      await lab.getByRole('checkbox', {name:/Show D1 ghost/}).uncheck();
+      assert.equal(await lab.getByText('Observed only').count(), 0);
+      await lab.getByLabel('Playback speed').selectOption('1');
+      await lab.getByRole('button', {name:'Play pose playback'}).tap();
+      await page.waitForFunction(f => document.querySelector('#technique input[type=range]').value !== f, frame);
     }
-    await page.locator('.station-index a[href="#how-it-works"]').tap();
+    await scrollToStation(page, 'how-it-works');
     await page.getByRole('button', {name:'Pause rotation'}).tap();
     await page.getByRole('button', {name:'Play rotation'}).waitFor();
     assert.ok(await page.locator('#ball-mastery video').evaluateAll(nodes => nodes.every(v => v.paused)));
     assert.equal(await page.locator('.circuit-runner').count(), 2);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   });
+  test(`${engine} each station advances on playback and updates its results`, { timeout: 55_000 }, async t => {
+    const page = await pageFor(t, engine, '/performance-tests/', true);
+    await page.locator('#technique .pass-replay canvas').waitFor();
+    // Some Linux test browsers have no H.264 decoder. In that case
+    // drive the native player boundary explicitly, including a phone
+    // ending first. With a decoder both clips play through normally.
+    const simulated = await page.locator('#ball-mastery video').evaluateAll(clips => {
+      if (clips[0].canPlayType('video/mp4; codecs="avc1.42E01E"')) return false;
+      for (const clip of clips) clip.play = async () => {};
+      return true;
+    });
+    for (const [id, metric] of [['technique','17.25 m/s'], ['tests','21.8 in'], ['ball-mastery','52 reps']]) {
+      await scrollToStation(page, id);
+      const station = page.locator('#' + id);
+      if (id === 'ball-mastery' && simulated) {
+        await station.locator('video[src]').first().waitFor();
+        await station.locator('video').evaluateAll(([field, phone]) => {
+          for (const video of [phone, field]) {
+            Object.defineProperty(video, 'ended', {value:true});
+            video.dispatchEvent(new Event('ended'));
+          }
+        });
+      }
+      await station.locator('.station-choices button:nth-child(2)[aria-pressed="true"]').waitFor({timeout: 16_000});
+      await station.locator('dd').filter({hasText:metric}).waitFor();
+    }
+    assert.equal(await page.locator('#technique .station-choices button').nth(1).getAttribute('aria-pressed'), 'true');
+  });
   test(`${engine} reduced motion leaves every station idle until a user controls it`, { timeout: 20_000 }, async t => {
     const page = await pageFor(t, engine, '/performance-tests/', true, 'reduce');
+    await scrollToStation(page, 'tests');
     await page.locator('#landingPoseCanvas').waitFor();
     assert.equal(await page.locator('#posePlayButton').getAttribute('aria-pressed'), 'false');
-    await page.locator('.station-index a[href="#ball-mastery"]').tap();
+    await scrollToStation(page, 'ball-mastery');
     assert.equal(await page.locator('#ball-mastery video[src]').count(), 0);
-    await page.locator('.station-index a[href="#technique"]').tap();
-    await page.getByRole('button', {name:'Play technique playback'}).waitFor();
-    await page.locator('.station-index a[href="#how-it-works"]').tap();
+    await scrollToStation(page, 'technique');
+    await page.locator('#technique').getByRole('button', {name:'Play pose playback'}).waitFor();
+    await scrollToStation(page, 'how-it-works');
     await page.getByRole('button', {name:'Play rotation'}).waitFor();
     const running = await page.locator('.circuit-runner').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().x));
     assert.ok(running.every(x => x > 25) && running[0] !== running[1]);
@@ -487,39 +543,52 @@ for (const engine of ['chromium', 'webkit']) {
     });
   }
 
-  test(`${engine} coach forms require a valid email and report only confirmed submissions`, { timeout: 20_000 }, async t => {
-    const page = await pageFor(t, engine, '/coaches/', true);
-    const forms = page.locator('.club-enquiry');
-    assert.equal(await forms.count(), 2);
-    assert.match(await forms.first().innerText(), /Opens your email app/);
-    // Model the static host's registration. Never dispatch a real submission.
-    const posts = [];
-    await page.route(origin + '/coaches/', async route => {
-      if (route.request().method() === 'GET') {
-        const response = await route.fetch();
-        const body = (await response.text()).replace(/(<form [^>]*id="club-interest"[^>]*>)/,
-          '$1<input type="hidden" name="form-name" value="club-interest">');
-        return route.fulfill({ response, body });
-      }
-      if (route.request().method() !== 'POST') return route.fallback();
-      posts.push(Object.fromEntries(new URLSearchParams(route.request().postData())));
-      return route.fulfill({ status: posts.length === 1 ? 503 : 200, body: '' });
-    });
-    await page.reload();
-    await forms.first().getByText(/Opens your email app/).waitFor({ state: 'hidden' });
-    await forms.first().getByRole('button').tap();
-    assert.equal(posts.length, 0);
-    for (const [i, form] of [forms.first(), forms.last()].entries()) {
-      await form.getByRole('textbox').fill('club+example@example.invalid');
-      await form.getByRole('button').tap();
-      if (i === 0) {
-        await form.getByText(/couldn’t confirm/).waitFor();
+  for (const path of ['/coaches/', '/performance-tests/']) {
+    test(`${engine} ${path} email forms take taps, validate and recover after a failed submission`, { timeout: 25_000 }, async t => {
+      const page = await pageFor(t, engine, path, true);
+      const forms = page.locator('.club-enquiry');
+      const count = path === '/coaches/' ? 2 : 1;
+      assert.equal(await forms.count(), count);
+      assert.match(await forms.first().innerText(), /Opens your email app/);
+      // Model the static host's registration. Never dispatch a real submission.
+      const posts = [];
+      await page.route(/\/(coaches|performance-tests)\/$/, async route => {
+        if (route.request().method() === 'GET') {
+          const response = await route.fetch();
+          const body = (await response.text()).replace(/(<form [^>]*id="club-interest"[^>]*>)/,
+            '$1<input type="hidden" name="form-name" value="club-interest">');
+          return route.fulfill({ response, body });
+        }
+        if (route.request().method() !== 'POST') return route.fallback();
+        assert.equal(route.request().url(), origin + '/coaches/');
+        posts.push(Object.fromEntries(new URLSearchParams(route.request().postData())));
+        return route.fulfill({ status: posts.length === 1 ? 503 : 200, body: '' });
+      });
+      await page.reload();
+      await forms.first().getByText(/Opens your email app/).waitFor({ state: 'hidden' });
+      await forms.first().getByRole('button').tap();
+      assert.equal(posts.length, 0);
+      for (const [i, form] of (await forms.all()).entries()) {
+        const input = form.getByRole('textbox');
+        await input.tap();
+        await page.keyboard.type('club+example');
+        assert.equal(await input.inputValue(), 'club+example');
         await form.getByRole('button').tap();
+        assert.equal(posts.length, i ? 2 : 0);
+        await input.tap();
+        await page.keyboard.press('End');
+        await page.keyboard.type('@example.invalid');
+        assert.equal(await input.inputValue(), 'club+example@example.invalid');
+        await form.getByRole('button').tap();
+        if (i === 0) {
+          await form.getByText(/couldn’t confirm/).waitFor();
+          await form.getByRole('button').tap();
+        }
+        await form.getByText(/Thanks!/).waitFor();
       }
-      await form.getByText(/Thanks!/).waitFor();
-    }
-    assert.deepEqual(posts, Array(3).fill({ 'form-name': 'club-interest', subject: 'PoseTek club enquiry', email: 'club+example@example.invalid', 'bot-field': '' }));
-  });
+      assert.deepEqual(posts, Array(count + 1).fill({ 'form-name': 'club-interest', subject: 'PoseTek club enquiry', email: 'club+example@example.invalid', 'bot-field': '' }));
+    });
+  }
 
   test(`${engine} phone header Sign in follows one text tap`, { timeout: 20_000 }, async t => {
     const page = await pageFor(t, engine, '/', true);
@@ -527,7 +596,7 @@ for (const engine of ['chromium', 'webkit']) {
   });
   test('Public navigation and footer work with scripts disabled in ' + engine, { timeout: 30_000 }, async t => {
     const page = await pageFor(t, engine, '/app/', true, 'reduce', false);
-    for (const path of ['/app/', '/coaches/', '/']) {
+    for (const path of ['/app/', '/coaches/', '/performance-tests/', '/']) {
       if (path !== '/app/') await page.goto(origin + path, { waitUntil: 'domcontentloaded' });
       assert.equal(await page.locator('.marketing-header summary, .pt-marketing-menu').count(), 0);
       assert.equal(await page.locator('.marketing-header a[href="/signin"]').count(), 1);

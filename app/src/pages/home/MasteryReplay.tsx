@@ -4,7 +4,7 @@ import { useMarketingActivity } from "./marketing-activity";
 import { PlaybackControls } from "./movement/PlaybackControls";
 import type { mastery } from "./testing-stations";
 
-export function MasteryReplay({ scene }: { scene: typeof mastery[number] }) {
+export function MasteryReplay({ scene, onAdvance }: { scene: typeof mastery[number]; onAdvance: () => void }) {
   const player = useRef<HTMLVideoElement>(null);
   const phone = useRef<HTMLVideoElement>(null);
   const [visible, setVisible] = useState(false);
@@ -20,7 +20,7 @@ export function MasteryReplay({ scene }: { scene: typeof mastery[number] }) {
 
   useEffect(() => {
     const preference = matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => setReduce(preference.matches);
+    const update = () => { setReduce(preference.matches); setPlay(null); };
     update();
     preference.addEventListener("change", update);
     const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
@@ -39,8 +39,9 @@ export function MasteryReplay({ scene }: { scene: typeof mastery[number] }) {
     field.src ||= fieldSrc;
     screen.src ||= screenSrc;
     field.muted = screen.muted = true;
-    // The two encodes differ by up to 8ms in duration. Keep one clock,
-    // including at loop boundaries, without forcing a seek on every frame.
+    // The encodes differ by up to 8ms. Only the player clip advances
+    // the selection so the two endings cannot skip a drill.
+    if (field.ended) field.currentTime = screen.currentTime = 0;
     function sync() {
       if (cancelled) return;
       if (Math.abs(screen.currentTime - field.currentTime) > 0.08) screen.currentTime = field.currentTime;
@@ -69,9 +70,14 @@ export function MasteryReplay({ scene }: { scene: typeof mastery[number] }) {
 
   return <div className="mastery-viewer">
     <div className="mastery-film">
-      <video ref={player} poster={fieldPoster} muted loop playsInline preload="none" aria-label={fieldAlt}
+      <video ref={player} poster={fieldPoster} muted playsInline preload="none" aria-label={fieldAlt}
+        onEnded={() => {
+          if (!playing || !player.current?.ended) return;
+          if (reduce) setPlay(false);
+          else onAdvance();
+        }}
         onLoadedMetadata={e => setLength(Math.round(e.currentTarget.duration * fps))} />
-      <div><video ref={phone} poster={screenPoster} muted loop playsInline preload="none" aria-label={screenAlt} /></div>
+      <div><video ref={phone} poster={screenPoster} muted playsInline preload="none" aria-label={screenAlt} /></div>
     </div>
     <PlaybackControls playing={playing} frame={frame} fps={fps} maxFrame={length || (scene.field === "control" ? 120 : 126)}
       label="ball mastery" onToggle={() => setPlay(!playing)} onScrub={seek} />

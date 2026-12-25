@@ -1,98 +1,88 @@
-.pt-home .station-technique,
-.pt-home .technique-view {
+/* Use the athlete portal's replay and controls inside the station's fixed frame. */
+.pt-home .station-technique.pt-player {
+  --v4-accent: #7cff18;
+  --v4-background: #041610;
+  --v4-secondary: #ffffffa6;
+  --v4-border: #ffffff1a;
+  color: white;
+  background: var(--v4-background);
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  padding: 6px 10px 4px;
+  box-sizing: border-box;
+}
+
+.pt-home .station-technique :is(.stats-page, .reviewed-attempt, .pass-detail, .pass-replay) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) auto;
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  min-height: 0;
-  background: #eaf1ed;
-  color: #163e33;
-}
-
-.pt-home .technique-view {
-  position: relative;
-  grid-template-rows: auto minmax(0, 1fr);
-}
-
-.pt-home .technique-view canvas {
-  display: block;
-  width: 100%;
+  grid-template-rows: minmax(0, 1fr);
   height: 100%;
   min-height: 0;
+  gap: 0;
+}
+
+.pt-home .station-technique .reviewed-attempt :is(.pass-detail, .pass-replay) {
+  grid-template-rows: minmax(0, 1fr) 44px;
+}
+
+.pt-home .station-technique .pass-sample .pass-replay .stats-stage {
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: auto;
+}
+
+.pt-home .station-technique .pass-sample .stats-stage canvas {
   touch-action: pan-y pinch-zoom;
-  cursor: grab;
 }
 
-.pt-home .technique-view canvas:active { cursor: grabbing; }
+.pt-home .station-technique .pass-transport select {
+  color: white;
+  background: var(--v4-background);
+}
 
-.pt-home .technique-tools,
-.pt-home .technique-tools [role="group"] {
+.pt-home .station-technique .pass-breakdown {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px clamp(8px, 1.55vw, 20px) 0;
+  justify-content: space-around;
+  gap: 8px;
 }
 
-.pt-home .technique-tools [role="group"] {
-  margin-left: auto;
-  background: #ffffffbd;
-  gap: 0;
-  padding: 0;
-  border-radius: 24px;
+.pt-home .station-technique .pass-breakdown .pass-toggle {
+  min-height: 44px;
+  margin: 0;
+  font-size: clamp(11px, 3.65cqi, 14px);
+  gap: clamp(4px, 1.6cqi, 12px);
+  white-space: nowrap;
 }
 
-.pt-home .technique-tools button {
-  height: 44px;
-  min-width: 44px;
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  justify-content: center;
-  padding: 0 10px;
-  border: none;
-  color: #163e33;
-  background: #ffffffbd;
-  font: 600 13px/1 Inter, sans-serif;
-  font-variant-numeric: tabular-nums;
-  border-radius: 24px;
-  cursor: pointer;
-}
-
-.pt-home .technique-tools button:first-child i {
-  width: 8px;
-  height: 8px;
-  background: #7852ba;
-  border-radius: 50%;
-}
-
-.pt-home .technique-tools button[aria-label="Compare with pro"][aria-pressed="true"] {
-  background: #e1d2fb;
-  color: #3e236b;
-}
-
-.pt-home .technique-tools [role="group"] button { background: transparent; padding: 0; }
-.pt-home .technique-tools button:hover { background: #d6e6db; }
-.pt-home .technique-tools button:focus-visible { outline: 2px solid #1a7156; outline-offset: 1px; }
-.pt-home .technique-tools svg { stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
-
-.pt-home .technique-estimate {
+/* Keep the portal's comparison help for assistive technology. */
+.pt-home .station-technique .pass-breakdown .pass-toggle small {
   position: absolute;
-  bottom: 6px;
-  left: 8px;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 6px;
-  border-radius: 5px;
-  background: #eaf1edef;
-  font: 500 11px/1 Inter, sans-serif;
-  pointer-events: none;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
-.pt-home .technique-estimate::before {
-  content: "";
-  width: 22px;
-  border-top: 2px dashed #c65516;
+@container (max-width: 380px) {
+  .pt-home .station-technique .pass-breakdown .pass-toggle input {
+    width: 38px;
+    flex-basis: 38px;
+    height: 24px;
+  }
+  .pt-home .station-technique .pass-breakdown .pass-toggle input::before { width: 20px; height: 20px; }
+  .pt-home .station-technique .pass-breakdown .pass-toggle input:checked::before { transform: translateX(14px); }
+  .pt-home .station-technique .pass-sample .pass-options { top: 5px; left: 5px; right: 5px; }
+  .pt-home .station-technique .pass-sample .pass-options > * { padding: 4px 9px; font-size: 11px; min-height: 32px; }
+}
+
+.pt-home .station-technique .pass-sample .pass-breakdown .pass-toggle { margin: 0; }
+.pt-home .station-technique .pass-sample .pass-transport input[type="range"] { min-height: 24px; }
+.pt-home .station-technique .pass-sample .pass-transport .stats-stage-time { white-space: nowrap; }
+@container (max-width: 320px) {
+  .pt-home .station-technique .pass-sample .pass-transport > button { min-width: 32px; }
+  .pt-home .station-technique .pass-sample .pass-breakdown .pass-toggle { font-size: 10px; }
 }

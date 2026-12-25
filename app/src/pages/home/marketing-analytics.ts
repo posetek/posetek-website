@@ -1,5 +1,5 @@
 import type { BeforeSendFn, CaptureResult } from "posthog-js";
-import { enquirySubmittedEvent, isMarketingAction } from "./marketing-events";
+import { enquirySubmittedEvent, isMarketingAction, isPerformanceStation, type EnquiryPlacement } from "./marketing-events";
 
 const preferenceKey = "posetek-website-analytics";
 const preferencesParameter = "website_analytics";
@@ -54,6 +54,11 @@ function pageName(): string | undefined {
   return Object.hasOwn(routes, pathname) ? routes[pathname] : undefined;
 }
 
+function validEnquiryPlacement(placement: unknown, page = pageName()): placement is EnquiryPlacement {
+  return (page === "coaches" && (placement === "hero" || placement === "contact")) ||
+    (page === "performance_tests" && placement === "performance");
+}
+
 export const filterMarketingEvent: BeforeSendFn = (result) => {
   const page = pageName();
   if (!result || !page || !canCapture()) return null;
@@ -87,8 +92,11 @@ export const filterMarketingEvent: BeforeSendFn = (result) => {
   }
 
   if (result.event === "marketing_coaches_enquiry_submitted") {
-    if (raw.placement !== "hero" && raw.placement !== "contact") return null;
+    if (!validEnquiryPlacement(raw.placement, page)) return null;
     properties.placement = raw.placement;
+  } else if (result.event === "marketing_performance_station_viewed") {
+    if (page !== "performance_tests" || !isPerformanceStation(raw.station)) return null;
+    properties.station = raw.station;
   } else if (result.event !== "marketing_performance_tests_viewed" && !sdkEvents.has(result.event)) {
     if (typeof raw.selection !== "string" || !isMarketingAction(result.event.slice("marketing_".length), raw.selection)) return null;
     properties.selection = raw.selection;
@@ -148,18 +156,31 @@ export function installMarketingAnalytics(panel: HTMLElement, token: string, hos
       };
       const captureEnquiry = (event: Event) => {
         const placement: unknown = (event as CustomEvent<unknown>).detail;
-        if (placement === "hero" || placement === "contact") posthog.capture("marketing_coaches_enquiry_submitted", { placement });
+        if (validEnquiryPlacement(placement)) posthog.capture("marketing_coaches_enquiry_submitted", { placement });
       };
       document.addEventListener("click", captureClick, true);
       window.addEventListener(enquirySubmittedEvent, captureEnquiry);
-      const heading = document.querySelector(".performance-tests-page");
-      const observer = heading && typeof IntersectionObserver !== "undefined" ? new IntersectionObserver(entries => {
-        if (entries.some(entry => entry.isIntersecting)) {
-          posthog.capture("marketing_performance_tests_viewed");
-          observer?.disconnect();
+      const page = document.querySelector(".performance-tests-page");
+      const viewed = new Set<string>();
+      const observer = page && typeof IntersectionObserver !== "undefined" ? new IntersectionObserver((entries, source) => {
+        if (run !== generation || !accepted || !canCapture()) return;
+        for (const { target, isIntersecting, intersectionRatio } of entries) {
+          if (!isIntersecting || viewed.has(target.id)) continue;
+          if (target === page) {
+            posthog.capture("marketing_performance_tests_viewed");
+          } else {
+            const station = target.id;
+            if (intersectionRatio < 0.5 || !isPerformanceStation(station)) continue;
+            posthog.capture("marketing_performance_station_viewed", { station });
+          }
+          viewed.add(target.id);
+          source.unobserve(target);
         }
-      }) : null;
-      if (observer && heading) observer.observe(heading);
+      }, { threshold: [0, 0.5] }) : null;
+      if (observer && page) {
+        observer.observe(page);
+        page.querySelectorAll(".test-station").forEach(section => observer.observe(section));
+      }
       stopCapture = () => {
         document.removeEventListener("click", captureClick, true);
         window.removeEventListener(enquirySubmittedEvent, captureEnquiry);

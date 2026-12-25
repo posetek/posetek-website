@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { frameDelta } from '../../../home/pose-demo';
 import { ReplayControls } from './ReplayControls';
 import { drawPass, follow, splits, hipGap, passFrame, type PassSampleData, type PassTrack, type Lap, value } from './pass-scene';
@@ -14,9 +14,12 @@ type Props = {
   movie?: string | null;
   requestCamera?: () => void;
   cameraFailed?: () => void;
+  active?: boolean;
+  onAdvance?: () => void;
+  endHoldSeconds?: (duration: number, rate: number) => number;
 };
 
-export default function PassReplay({ rep, track, summary, metrics, progress, movie, requestCamera, cameraFailed }: Props) {
+export default function PassReplay({ rep, track, summary, metrics, progress, movie, requestCamera, cameraFailed, active = true, onAdvance, endHoldSeconds }: Props) {
   const drill = track.shooting ? 'shooting' : rep.lap || track.run ? 'dribbling' : 'passing';
   const goalFrame = rep.shot ? track.times.indexOf(rep.shot.line) : -1;
   const video = useRef<HTMLVideoElement>(null);
@@ -31,6 +34,7 @@ export default function PassReplay({ rep, track, summary, metrics, progress, mov
     (track.ball.some(p => p.observed === false) || d1?.track.ball.some(p => p.observed === false));
   const filter = !!canFilter && observedOnly;
   const canvas = useRef<HTMLCanvasElement>(null);
+  const drag = useRef<{ id: number; x: number; y: number } | null>(null);
   const [playing, setPlaying] = useState(() => !document.hidden && !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [frame, setFrame] = useState(playing ? 0 : track.audit);
   const ended = useRef(false);
@@ -39,12 +43,18 @@ export default function PassReplay({ rep, track, summary, metrics, progress, mov
   const [rate, setRate] = useState(0.5), [camera, setCamera] = useState(follow);
   const last = track.times.length - 1, duration = track.times[last] - track.times[0];
   const time = track.times[frame];
+  const advancing = !!onAdvance;
+  const advance = useEffectEvent(() => {
+    if (active && playing && !document.hidden) onAdvance?.();
+  });
   function jump(index: number) { ended.current = false; setPlaying(false); setFrame(index); }
   useLayoutEffect(() => {
     if (cameraOn && video.current) video.current.currentTime = time;
   }, [cameraOn, time]);
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || !active) return;
+    const motion = advancing ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    const hold = (endHoldSeconds?.(duration, rate) ?? 0) * rate;
     ended.current = false;
     let previous = performance.now(), clock = time, request: number;
     let current = frame;
@@ -52,12 +62,15 @@ export default function PassReplay({ rep, track, summary, metrics, progress, mov
       clock += frameDelta(now, previous) * rate / 1000;
       previous = now;
       while (current < last && track.times[current + 1] <= clock) current++;
-      if (current === last) {
+      // Leave the last tracked frame on the same playback clock during the
+      // optional end hold. Portal replays stop immediately as before.
+      if (current === last && (!motion || motion.matches || clock >= track.times[last] + hold)) {
         // The D1 comparison can outlast the player's pose. Rest on a tracked frame.
         ended.current = true;
         const tracked = passFrame(track, last).joints ? last : track.times.findLastIndex(t => t <= track.pose.at(-1)!.t);
         setFrame(tracked < 0 ? track.audit : tracked);
         setPlaying(false);
+        if (motion && !motion.matches) advance();
         return;
       }
       setFrame(current);
@@ -69,7 +82,7 @@ export default function PassReplay({ rep, track, summary, metrics, progress, mov
     return () => { cancelAnimationFrame(request); document.removeEventListener('visibilitychange', pause); };
     // The animation advances its own frame until a scrub, pause or rate change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playing, rate, last, track, restart]);
+  }, [playing, rate, last, track, restart, active, advancing, duration, endHoldSeconds]);
   useEffect(() => {
     const observer = new ResizeObserver(([entry]) => setSize(entry.contentRect));
     observer.observe(canvas.current!);
@@ -121,7 +134,7 @@ export default function PassReplay({ rep, track, summary, metrics, progress, mov
   </label>;
   const controls = <ReplayControls frame={frame} last={last} playing={playing}
     time={(track.times[frame] - track.times[0]).toFixed(2) + ' / ' + duration.toFixed(2) + ' s'}
-    onToggle={() => { if (ended.current || frame === last) setFrame(0); setPlaying(!playing); }}
+    onToggle={() => { if ((ended.current || frame === last) && !(advancing && playing)) setFrame(0); setPlaying(!playing); }}
     onScrub={value => jump(Number(value))} />;
   return <div className="pass-detail">
     <div className="pass-replay">
@@ -133,8 +146,22 @@ export default function PassReplay({ rep, track, summary, metrics, progress, mov
             else setUnsynced(true);
           }} onError={cameraFailed} />}
         <canvas aria-hidden={cameraOn} style={cameraOn ? { visibility: 'hidden' } : undefined} ref={canvas} tabIndex={0} role="img" aria-label={`3D ${drill} replay. Drag or use arrow keys to rotate.`}
-          onPointerDown={e => e.currentTarget.setPointerCapture(e.pointerId)}
-          onPointerMove={e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) orbit(e.movementX, e.movementY); }}
+          onPointerDown={e => {
+            if (!e.isPrimary || e.button !== 0) return;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+          }}
+          onPointerMove={e => {
+            const previous = drag.current;
+            if (!previous || e.pointerId !== previous.id || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
+            // WebKit can report zero movementX/Y throughout a captured drag.
+            orbit(e.clientX - previous.x, e.clientY - previous.y);
+            previous.x = e.clientX;
+            previous.y = e.clientY;
+          }}
+          onLostPointerCapture={e => {
+            if (e.pointerId === drag.current?.id) drag.current = null;
+          }}
           onKeyDown={e => {
             if (!e.key.startsWith('Arrow')) return;
             e.preventDefault();

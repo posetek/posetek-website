@@ -1,7 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { passFrame } from "../../athlete-portal/player/stats/pass-scene";
+import PassReplay from "../../athlete-portal/player/stats/PassReplay";
+import StationTechnique from "./StationTechnique";
 import { technique } from "../testing-stations";
-import { fps, initialView, loadReplay, replayCamera, views, type TechniqueTest } from "./station-replay";
+import { fps, loadReplay, stationEndHold, type TechniqueTest } from "./station-replay";
 import samples from "./station-tracks.json";
+
+afterEach(() => vi.unstubAllGlobals());
 
 // Reviewed player/reference pairs from the three published Technique Lab selections.
 const evidence = {
@@ -29,43 +36,79 @@ describe.each(Object.keys(evidence) as TechniqueTest[])("%s station replay", tes
       expect.arrayContaining(evidence[test].results.map(pair => [...pair])),
     );
     expect(fps).toBe(60);
-    expect(replay.length).toBe(evidence[test].frames);
-    expect(replay.every(({ player, pro }) => [player,pro].every(track =>
-      track.body.length === 17 && [...track.body, track.ball].every(p => p.every(Number.isFinite) && p[2] >= 0)))).toBe(true);
-    expect(replay.some(frame => frame.pro.estimated)).toBe(false);
-    expect(replay.flatMap((frame, index) => frame.player.estimated ? [index] : []))
-      .toEqual(test === "dribbling" ? Array.from({ length: 15 }, (_, i) => i + 97) : []);
-  });
-
-  it("keeps both bodies and ball paths in frame throughout rotation on phone and desktop", () => {
-    const points = replay.flatMap(({ player, pro }) => [...player.body, player.ball, ...pro.body, pro.ball]);
-    for (const [width, height] of [[312,180],[358,300],[700,315]]) {
-      for (const orbit of [initialView(test, width, height), { yaw: -90, tilt: 6 }, { yaw: 180, tilt: 35 }, { yaw: 32, tilt: 79 }]) {
-        const project = replayCamera(test, replay, orbit, width, height);
-        expect(points.every(point => {
-          const { x, y, scale } = project(point);
-          return scale > 0 && x >= 12 && y >= 9 && x <= width - 12 && y <= height - 9;
-        })).toBe(true);
-      }
+    expect(replay.track.times).toHaveLength(evidence[test].frames);
+    expect(replay.reference?.track.times).toBe(replay.track.times);
+    expect(replay.reference?.mirrored).toBe(test !== "passing");
+    for (const track of [replay.track, replay.reference!.track]) {
+      expect(track.times.every((t, i) => {
+        const { joints, position } = passFrame(track, i);
+        return t === i / fps && joints?.length === 17 && position &&
+          [...joints, position].every(p => p.every(Number.isFinite) && p[2] >= 0);
+      })).toBe(true);
     }
   });
+
+  it("keeps the full pose and hides unobserved ball positions in Observed only", () => {
+    for (const track of [replay.track, replay.reference!.track]) {
+      expect(track.ball.some(sample => sample.observed)).toBe(true);
+      expect(track.ball.some(sample => !sample.observed)).toBe(true);
+      expect(track.ball.every(({ observed }, i) => {
+        const filtered = passFrame(track, i, true);
+        return filtered.joints?.length === 17 && !!filtered.position === observed;
+      })).toBe(true);
+    }
+  });
+
+  it("plays one complete rep and holds the last pose long enough to read the result", () => {
+    const duration = replay.track.times.at(-1)! - replay.track.times[0];
+    for (const rate of [.25, .5, 1]) {
+      const hold = stationEndHold(duration, rate);
+      expect(hold).toBeGreaterThanOrEqual(.5);
+      expect(duration / rate + hold).toBeCloseTo(Math.max(4, duration / rate + .5));
+    }
+  });
+
+  it("renders the actual portal controls with no recording or account dependencies", () => {
+    vi.stubGlobal("window", { matchMedia: () => ({ matches: true }) });
+    vi.stubGlobal("document", { hidden: false });
+    const html = renderToStaticMarkup(createElement(StationTechnique, { test, onAdvance: vi.fn() }));
+    expect(html).toContain("3D " + test + " replay");
+    expect(html).toContain("Play pose playback");
+    expect(html).toContain("Show D1 ghost");
+    expect(html).not.toContain("Observed only");
+    expect(html).toContain("estimated");
+    const portal = renderToStaticMarkup(createElement(PassReplay, {
+      rep: replay, track: replay.track, metrics: (_reference, _gap, filter) => filter,
+    }));
+    expect(portal).toContain("Observed only");
+    expect(html).toContain("Free view");
+    expect(html).toContain("Replay position");
+    expect(html).toContain("Playback speed");
+    expect(html).not.toMatch(/<video|Replay view|https?:\/\//);
+  });
 });
 
-it("aligns shot impact and preserves the measured goal and pass end positions", () => {
-  const shot = loadReplay("shooting");
-  const { player, pro } = shot[views.shooting.preview];
-  expect(Math.hypot(...player.ball.map((n,i) => n - pro.ball[i]))).toBeLessThan(.01);
-  expect(shot.at(-1)?.player.ball).toEqual([1.114, 7.754, .11]);
-  expect(loadReplay("passing").at(-1)?.player.ball).toEqual([.944, 3.958, .304]);
+it("retains calibrated shot and pass targets and the synchronized strike", () => {
+  const { track, reference } = loadReplay("shooting");
+  expect(track.goal).toHaveLength(4);
+  expect(track.gate).toEqual([1.109, 7.754, .111]);
+  const player = passFrame(track, track.audit).position!;
+  const ghost = passFrame(reference!.track, track.audit).position!;
+  expect(Math.hypot(...player.map((n,i) => n - ghost[i]))).toBeLessThan(.01);
+  expect(track.ball.at(-1)?.point).toEqual([1.114, 7.754, .11]);
+  expect(loadReplay("passing").track.gate).toEqual([.949, 4, .308]);
 });
 
-it("keeps the shooting player legible on a portrait phone while retaining the entire goal", () => {
-  const replay = loadReplay("shooting");
-  const camera = replayCamera("shooting", replay, initialView("shooting", 358, 300), 358, 300);
-  const ys = replay[views.shooting.preview].player.body.map(p => camera(p).y);
-  expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(90);
-  for (const x of [-3.477,3.342]) {
-    const corner = camera([x,7.754,2.117]);
-    expect(corner.x > 0 && corner.x < 358 && corner.y > 0 && corner.y < 300).toBe(true);
+it("marks the dribble crossing sequence and the short interpolated gap correctly", () => {
+  const { track, lap } = loadReplay("dribbling");
+  expect(lap!.finish - lap!.start).toBeCloseTo(4.08);
+  const middle = track.times.indexOf(lap!.middle), outer = track.times.indexOf(lap!.outer);
+  expect(track.ball[middle - 1].point[1]).toBeLessThan(4);
+  expect(track.ball[middle].point[1]).toBeGreaterThanOrEqual(4);
+  expect(track.ball[outer - 1].point[1]).toBeGreaterThan(4);
+  expect(track.ball[outer].point[1]).toBeLessThanOrEqual(4);
+  for (let index = 97; index <= 111; index++) {
+    expect(passFrame(track, index).estimated).toBe(true);
+    expect(passFrame(track, index, true).position).toBeNull();
   }
 });

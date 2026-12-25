@@ -35,3 +35,11 @@
 
 .pt-home.pt-revamp.pt-marketing-shell { overflow: visible; }
 .pt-home.pt-revamp.pt-marketing-shell::before { display: none; }
+
+@media (min-width: 540px) and (max-height: 540px) {
+  .pt-revamp .marketing-header .pt-marketing-bar {
+    display: flex; height: 48px; gap: 12px; padding-inline: 12px;
+  }
+  .pt-revamp .marketing-header .pt-marketing-wordmark { display: none; }
+  .pt-revamp .marketing-header .pt-marketing-links { gap: clamp(11px, 2.6vw, 32px); }
+}

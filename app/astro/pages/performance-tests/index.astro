@@ -1,12 +1,14 @@
 ---
+import EnquiryDefinition from "../../components/EnquiryDefinition.astro";
 import Document from "../../layouts/Document.astro";
 import PerformanceTestsPage from "../../../src/pages/home/PerformanceTestsPage";
 import MarketingNavigation from "../../components/MarketingNavigation.astro";
 ---
 <Document marketing title="Soccer performance tests | PoseTek"
-  description="Explore Athletic Performance, Ball Mastery and Technique Lab. Replay all 12 tests, compare results and see how a team rotates through testing."
+  description="Explore Technique Lab, Athletic Performance and Ball Mastery. Replay all 12 tests, compare results and see how a team rotates through testing."
   canonical="https://posetek.net/performance-tests/">
   <Fragment set:html={"<!-- posetek-performance-tests-entry -->"} />
+  <EnquiryDefinition />
   <div class="pt-home pt-revamp pt-marketing-shell">
     <MarketingNavigation audience="performance-tests" />
     <div id="root"><PerformanceTestsPage client:load /></div>

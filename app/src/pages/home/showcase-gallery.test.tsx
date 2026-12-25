@@ -7,7 +7,6 @@ import PerformanceTestsPage from "./PerformanceTestsPage";
 import CoachesPage from "../coaches/CoachesPage";
 import { DemoPanelContent, useDemoDisclosure } from "./DemoDisclosure";
 import recordings from "./movement/recorded-movement.json";
-import { TEAM_ENQUIRY_HREF } from "./marketing-links";
 
 describe("public showcase initial document", () => {
   it("renders the Players story and app visuals before JavaScript", () => {
@@ -34,7 +33,7 @@ describe("public showcase initial document", () => {
     }
   });
 
-  it("ties all athletic results to the recorded tracks and offers both bookings before hydration", () => {
+  it("ties all athletic results to the recorded tracks and offers email follow-up before hydration", () => {
     const html = renderToStaticMarkup(<PerformanceTestsPage />);
     const rows = [...html.matchAll(/data-test-replay="([^"]+)"[^>]*>(.*?)<\/button>/g)];
     expect(rows.map(row => row[1])).toEqual(recordings.sequences.map(rep => rep.key));
@@ -45,19 +44,18 @@ describe("public showcase initial document", () => {
       expect(athleticTests[index].results.map(pair => pair[1])).toEqual(rep.metrics.map(pair => pair[1]));
     });
     expect(html).toContain("Est. top speed");
-    expect(html).toContain('href="/bookPerformanceTest.html"');
-    expect(html).toContain('href="' + TEAM_ENQUIRY_HREF + '"');
+    expect(html).not.toMatch(/bookPerformanceTest|Plan team testing|Book a test/);
+    expect(html.match(/type="email"/g)).toHaveLength(1);
+    expect(html).toContain("Learn more");
   });
 
   it("opens directly on the three stations with a separate practice diagram", () => {
     const html = renderToStaticMarkup(<PerformanceTestsPage />);
     expect(html.match(/data-marketing-action="performance_test_selected"/g)).toHaveLength(12);
-    expect(html.match(/class="test-booking"/g)).toHaveLength(1);
-    for (const id of ["tests", "ball-mastery", "technique", "how-it-works"]) {
-      expect(html).toContain('href="#' + id + '"');
-      expect(html.split('id="' + id + '"')).toHaveLength(2);
-    }
-    expect(html).toContain("3:31 of recording per player");
+    expect(html).not.toMatch(/station-index|Test stations|of recording per player/);
+    const ids = [...html.matchAll(/<section id="([^"]+)"/g)].map(match => match[1]);
+    expect(ids).toEqual(["technique", "tests", "ball-mastery", "how-it-works"]);
+    expect(html).toContain("9 minutes per player");
     expect(html.match(/class="circuit-runner"/g)).toHaveLength(2);
     expect(html).not.toMatch(/Recorded movement|ArUco calibration|Close demo|Pro-level training|players-intro|players-tests|A week built around/);
   });
