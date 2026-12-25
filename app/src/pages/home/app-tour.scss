@@ -81,6 +81,15 @@
       border: 1px solid #d9ffac40; border-radius: 50%; outline: 1px dashed #d9ffac26; outline-offset: 30px;
     }
   }
+  .tour-compact { display: none; }
+  @media (max-height: 510px) and (max-width: 760px) {
+    .tour-compact {
+      display: grid; place-items: center; position: absolute; top: 50%; left: 10px; z-index: 2;
+      transform: translateY(-50%); width: 44px; border-radius: 50%; padding: 0;
+      border: 1px solid #d7ffe377; color: white; background: #123525;
+      &:focus-visible { outline: 2px solid #b7f34a; }
+    }
+  }
   .native-strip {
     width: 100%; display: grid; place-items: center; isolation: isolate;
     grid-template-columns: minmax(0,1fr); touch-action: pan-y pinch-zoom;

@@ -151,6 +151,20 @@ for (const engine of ['chromium', 'webkit']) {
     await pause.tap();
     await gallery.getByRole('button', { name: 'Play from here' }).waitFor();
   });
+  test(`${engine} short phone landscape keeps a Pause control beside the preview`, { timeout: 20_000 }, async t => {
+    const page = await pageFor(t, engine, '/app', true);
+    await page.setViewportSize({ width: 568, height: 320 });
+    const gallery = page.locator('astro-island:not([ssr]) .native-gallery');
+    await gallery.getByRole('button', { name: 'Play tour', exact: true }).tap();
+    const pause = gallery.getByRole('button', { name: 'Pause walkthrough' });
+    await page.waitForFunction(() => {
+      const box = document.querySelector('.tour-compact').getBoundingClientRect();
+      const header = document.querySelector('[data-marketing-header]').getBoundingClientRect();
+      return box.top >= header.bottom && box.bottom <= innerHeight;
+    });
+    await pause.tap();
+    await gallery.getByRole('button', { name: 'Play walkthrough' }).waitFor();
+  });
   test(`${engine} App tour moves from Stats to a separate, scrubbable recorded rep`, { timeout: 25_000 }, async t => {
     const page = await pageFor(t, engine, '/app');
     const gallery = page.locator('astro-island:not([ssr]) .native-gallery');

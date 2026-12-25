@@ -56,7 +56,7 @@ export function NativeAppGallery() {
     else setTour(true);
     // A partially visible phone is intentional on small screens. Moving it to
     // the top would push Pause behind the fixed navigation.
-    if (stage.current && stage.current.getBoundingClientRect().top >= window.innerHeight) {
+    if (stage.current && window.innerHeight <= 510 && stage.current.getBoundingClientRect().top >= window.innerHeight) {
       stage.current.scrollIntoView({ block: "center" });
     }
   }
@@ -202,6 +202,12 @@ export function NativeAppGallery() {
       </button>
     </div>
     <div className="native-stage" ref={stage}>
+      <button type="button" className="tour-compact" onClick={toggleTour}
+        aria-label={tour ? "Pause walkthrough" : last ? "Restart walkthrough" : "Play walkthrough"}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d={tour ? "M6 4h4v16H6Zm8 0h4v16h-4Z" : "M6 3v18l15-9Z"} />
+        </svg>
+      </button>
       <div className="native-strip" onTouchCancel={() => { start.current = null; }} onTouchStart={touchStart} onTouchEnd={touchEnd}>
         {[-1, 1].map(by => <button type="button" key={by} tabIndex={-1} aria-label={"Show " + tourSteps[wrap(index + by)].title}
           className="native-side" data-side={by} onClick={() => go(index + by)}>
