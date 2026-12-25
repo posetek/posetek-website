@@ -44,7 +44,7 @@ export function ClubEnquiry({ placement }: { placement: EnquiryPlacement }) {
     {status !== "sent" && <form method="post" action="/coaches/" onSubmit={enquire}>
       <input type="hidden" name="form-name" value="club-interest" />
       <input type="hidden" name="subject" value="PoseTek club enquiry" />
-      <input type="email" name="email" aria-label="Your email address" placeholder="Your email address"
+      <input type="email" name="email" inputMode="email" autoCapitalize="none" spellCheck={false} aria-label="Your email address" placeholder="Your email address"
         required autoComplete="email" maxLength={254} readOnly={status === "sending"}
         onChange={() => setStatus("ready")} />
       <label hidden>Leave blank<input type="text" name="bot-field" tabIndex={-1} autoComplete="off" /></label>
@@ -52,7 +52,7 @@ export function ClubEnquiry({ placement }: { placement: EnquiryPlacement }) {
         {status === "sending" ? "Sending…" : "Learn more"} <span aria-hidden="true">↗</span>
       </button>
     </form>}
-    <div role="status">
+    <div role="status" aria-live="polite">
       {status === "ready" && !registered && "Opens your email app to send a request."}
       {status === "draft" && <>Send the draft in your email app, or write to <a href={TEAM_ENQUIRY_HREF}>dylank@posetek.net</a>.</>}
       {status === "error" && <>We couldn’t confirm your request. Try again or email <a href={TEAM_ENQUIRY_HREF}>dylank@posetek.net</a>.</>}

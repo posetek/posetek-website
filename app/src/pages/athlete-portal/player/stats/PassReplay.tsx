@@ -14,9 +14,11 @@ type Props = {
   movie?: string | null;
   requestCamera?: () => void;
   cameraFailed?: () => void;
+  active?: boolean;
+  loop?: boolean;
 };
 
-export default function PassReplay({ rep, track, summary, metrics, progress, movie, requestCamera, cameraFailed }: Props) {
+export default function PassReplay({ rep, track, summary, metrics, progress, movie, requestCamera, cameraFailed, active = true, loop = false }: Props) {
   const drill = track.shooting ? 'shooting' : rep.lap || track.run ? 'dribbling' : 'passing';
   const goalFrame = rep.shot ? track.times.indexOf(rep.shot.line) : -1;
   const video = useRef<HTMLVideoElement>(null);
@@ -44,7 +46,7 @@ export default function PassReplay({ rep, track, summary, metrics, progress, mov
     if (cameraOn && video.current) video.current.currentTime = time;
   }, [cameraOn, time]);
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || !active) return;
     ended.current = false;
     let previous = performance.now(), clock = time, request: number;
     let current = frame;
@@ -52,7 +54,11 @@ export default function PassReplay({ rep, track, summary, metrics, progress, mov
       clock += frameDelta(now, previous) * rate / 1000;
       previous = now;
       while (current < last && track.times[current + 1] <= clock) current++;
-      if (current === last) {
+      if (loop && clock >= track.times[last] + 0.25) {
+        clock = track.times[0];
+        current = 0;
+      }
+      if (current === last && !loop) {
         // The D1 comparison can outlast the player's pose. Rest on a tracked frame.
         ended.current = true;
         const tracked = passFrame(track, last).joints ? last : track.times.findLastIndex(t => t <= track.pose.at(-1)!.t);
@@ -69,7 +75,7 @@ export default function PassReplay({ rep, track, summary, metrics, progress, mov
     return () => { cancelAnimationFrame(request); document.removeEventListener('visibilitychange', pause); };
     // The animation advances its own frame until a scrub, pause or rate change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playing, rate, last, track, restart]);
+  }, [playing, rate, last, track, restart, active, loop]);
   useEffect(() => {
     const observer = new ResizeObserver(([entry]) => setSize(entry.contentRect));
     observer.observe(canvas.current!);

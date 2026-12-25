@@ -36,5 +36,5 @@ const { title, description, socialDescription, canonical, marketing = false } = 
     <title>{title}</title>
     {marketing && <style is:inline>html,body{margin:0;background:#f1f1f3}</style>}
   </head>
-  <body><slot />{marketing && <MarketingAnalytics />}</body>
+  <body>{marketing && <MarketingAnalytics />}<slot /></body>
 </html>

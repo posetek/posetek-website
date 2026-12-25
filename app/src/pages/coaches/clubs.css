@@ -13,7 +13,8 @@
 .club-enquiry form { display: flex; }
 .club-enquiry input[type=email] {
   flex: 1; border: 1px solid #88968e; border-right: 0; padding: 0 16px;
-  color: var(--ink); background: transparent; min-width: 0; font-size: 16px; border-radius: 0;
+  color: var(--ink); caret-color: var(--ink); background: transparent; min-width: 0; font-size: 16px;
+  min-height: 46px; scroll-margin-block: 110px 24px; user-select: text; -webkit-user-select: text; border-radius: 0;
 }
 .club-enquiry input::placeholder { color: var(--muted); }
 .club-enquiry .button-primary { gap: 12px; white-space: nowrap; }
