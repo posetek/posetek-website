@@ -38,6 +38,6 @@ export function TestingReel({ filmPlaying }: { filmPlaying: boolean }) {
         </svg>
       </button>
     </div>
-    <a className="button-text" href="/#tests">Explore performance tests <span aria-hidden="true">↗</span></a>
+    <a className="button-text" href="/performance-tests/">Explore performance tests <span aria-hidden="true">↗</span></a>
   </figure>;
 }

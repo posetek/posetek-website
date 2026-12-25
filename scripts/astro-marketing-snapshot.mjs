@@ -8,11 +8,13 @@ const markers = new Map([
   ["/index.html", "<!-- posetek-marketing-entry -->"],
   ["/coaches/index.html", "<!-- posetek-coaches-entry -->"],
   ["/app/index.html", "<!-- posetek-app-entry -->"],
+  ["/performance-tests/index.html", "<!-- posetek-performance-tests-entry -->"],
 ]);
 function marketingPath(path) {
   if (path === "/" || path === "/index.html") return "/index.html";
   if (["/coaches", "/coaches/", "/coaches/index.html"].includes(path)) return "/coaches/index.html";
   if (["/app", "/app/", "/app/index.html"].includes(path)) return "/app/index.html";
+  if (["/performance-tests", "/performance-tests/", "/performance-tests/index.html"].includes(path)) return "/performance-tests/index.html";
   return null;
 }
 const sha = value => typeof value === "string" && /^[a-f0-9]{40}$/.test(value);
@@ -50,7 +52,7 @@ function overlap(first, second) {
 export async function readAstroMarketingSnapshot(root, manifestPath, protectedFiles, { fetchImpl = fetch } = {}) {
   const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
   if (!manifest || typeof manifest.deploymentId !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(manifest.deploymentId) ||
-      typeof manifest.sourceDirectory !== "string" || !isAbsolute(manifest.sourceDirectory) || !Array.isArray(manifest.files) || ![2, 3].includes(manifest.files.length) ||
+      typeof manifest.sourceDirectory !== "string" || !isAbsolute(manifest.sourceDirectory) || !Array.isArray(manifest.files) || ![2, 3, 4].includes(manifest.files.length) ||
       !Array.isArray(manifest.served) || !manifest.served.length) throw Error("Invalid marketing snapshot manifest for Astro application release");
   const source = resolve(manifest.sourceDirectory), output = resolve(root, "production-dist"), records = new Map(), documents = [];
   if (overlap(source, output)) throw Error("Marketing snapshot source overlaps output");
@@ -90,6 +92,12 @@ export async function readAstroMarketingSnapshot(root, manifestPath, protectedFi
     const response = await fetchImpl("https://posetek.net/app", { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(30000) });
     if (response.status !== 404 && (!response.ok || sha1(Buffer.from(await response.arrayBuffer())) !== protectedFiles.get("/application.html")?.sha)) {
       throw Error("Marketing snapshot requires a freshly verified App page");
+    }
+  }
+  if (!records.has("/performance-tests/index.html")) {
+    const response = await fetchImpl("https://posetek.net/performance-tests/", { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(30000) });
+    if (response.status !== 404 && (!response.ok || sha1(Buffer.from(await response.arrayBuffer())) !== protectedFiles.get("/application.html")?.sha)) {
+      throw Error("Marketing snapshot requires a freshly verified Performance Tests page");
     }
   }
   return { deploymentId: manifest.deploymentId, documents, served };

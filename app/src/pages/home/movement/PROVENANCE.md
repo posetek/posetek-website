@@ -48,3 +48,21 @@ trajectory smoothing, generated motion, or external rendering service is used.
 ## Homepage cleanup — September 16, 2026
 
 The next revision supersedes the unchanged-projection statement above: framing.ts fits the full recorded rep, ball and available markers uniformly in source-image coordinates. The canvas follows its responsive card. The original data, calibration, timestamps and measurements remain unchanged.
+
+## Standalone Performance Tests station
+
+The station reuses the recovered controller for timing, pause, scrub, looping,
+reduced motion and offscreen suspension. The station draw hook and optional
+phase label are local changes to preserve when recovering the controller.
+`station.ts` projects the same 827 source frames without resampling. A tracking
+camera follows the athlete on long courses. A fixed course strip keeps the full
+lane visible. Shooting pulls back during ball flight. The camera can move while
+the body and ball retain the same scale on both axes.
+
+The square symbols are visual guides. Sprint uses the captured baseline.
+Dribbling uses the two lower marker edges, and Shooting uses a horizontal
+line through the single marker. Neither jump clip nor Change of Direction has
+ArUco detections. Their guides use recorded jump ground and takeoff/landing
+positions or the lowest foot landmark at the recorded start and turn frames.
+No guide changes any calibration, timing or displayed result. These 2D
+recordings have no depth axis.

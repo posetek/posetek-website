@@ -1,9 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { masteryClips } from "./mastery-clips";
 import type { mastery } from "./testing-stations";
-import toeTaps from "./players-media/toe-taps.mp4?url";
-import toeTapsStill from "./players-media/toe-taps.jpg?url";
-import reps from "./players-media/reps.mp4?url";
-import repsStill from "./players-media/reps.jpg?url";
 import setup from "./players-media/setup.mp4?url";
 import setupStill from "./players-media/setup.jpg?url";
 import shot from "./players-media/shot.mp4?url";
@@ -16,8 +13,6 @@ import today from "./players-media/today.mp4?url";
 import todayStill from "./players-media/today.jpg?url";
 import finishingReview from "./players-media/finishing-review.mp4?url";
 import finishingReviewStill from "./players-media/finishing-review.jpg?url";
-import control from "./players-media/control.mp4?url";
-import controlStill from "./players-media/control.jpg?url";
 import coach from "./players-media/coach.mp4?url";
 import coachStill from "./players-media/coach.jpg?url";
 import plan from "./players-media/plan.mp4?url";
@@ -41,26 +36,15 @@ import passingStill from "./players-media/passing.jpg?url";
 import dribbling from "./players-media/dribbling.mp4?url";
 import dribblingStill from "./players-media/dribbling.jpg?url";
 
-import rolls from "./players-media/sole-rolls.mp4?url";
-import rollsStill from "./players-media/sole-rolls.jpg?url";
-import insideCount from "./players-media/inside-count.mp4?url";
-import insideCountStill from "./players-media/inside-count.jpg?url";
-import rollsCount from "./players-media/rolls-count.mp4?url";
-import rollsCountStill from "./players-media/rolls-count.jpg?url";
 
 const clips = {
-  rolls: [rolls, rollsStill, "A player rolls the ball from foot to foot at Applied Soccer Lab."],
-  insideCount: [insideCount, insideCountStill, "Inside touches with the live count and countdown."],
-  rollsCount: [rollsCount, rollsCountStill, "Sole rolls with the live count and countdown."],
-  toeTaps: [toeTaps, toeTapsStill, "A player practices toe taps in front of a phone at Applied Soccer Lab."],
-  reps: [reps, repsStill, "PoseTek tracks movement and counts toe taps beside a countdown clock."],
+  ...masteryClips,
   setup: [setup, setupStill, "A phone is lined up on a tripod before a shot on goal."],
   shot: [shot, shotStill, "A shot and its 3D replay show ball speed and leg angles at contact."],
   field: [field, fieldStill, "A player dribbles between cones at Applied Soccer Lab."],
   session: [session, sessionStill, "The finishing workout opens to a video of the first drill, a one-step laces strike."],
   today: [today, todayStill, "Today’s passing and dribbling workout opens to three exercises in 17 minutes."],
   finishingReview: [finishingReview, finishingReviewStill, "The 24-minute finishing and dribbling workout shows five drills, from a one-step laces strike to a far-post finish."],
-  control: [control, controlStill, "A close view of a player moving the ball between both feet."],
   coach: [coach, coachStill, "A player asks for finishing and dribbling practice. AI Coach builds a 24-minute workout with five drills."],
   plan: [plan, planStill, "A 14-year-old midfielder dribbles slower going left. PoseTek chooses close control, passing and finishing, fits Monday and Wednesday around practices and a Saturday match, then opens Monday’s three drills."],
   firstTouchPlan: [firstTouchPlan, firstTouchStill, "A coach selects first touch. A midfielder’s slower left dribble and team calendar lead to Monday’s 17-minute passing and dribbling workout."],

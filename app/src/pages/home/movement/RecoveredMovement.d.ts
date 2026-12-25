@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 import type { MovementDemoProps } from "./MovementDemo";
-import type { PoseDemoData, PoseSequence } from "../pose-demo";
+import type { PoseDemoData, PoseSequence, PoseViewport } from "../pose-demo";
 
 export function PoseDemo(props: MovementDemoProps): ReactElement;
 export interface MovementNodes {
@@ -9,7 +9,8 @@ export interface MovementNodes {
   playIcon: HTMLElement;
   scrubber: HTMLInputElement;
   timer: HTMLElement;
-  phaseChip: HTMLElement;
+  phaseChip?: HTMLElement;
+  drawStation?: (context: CanvasRenderingContext2D, frame: number, viewport: PoseViewport) => void;
   telemetryPhase?: HTMLElement | null;
   measurementLabel?: HTMLElement | null;
   measurementValue?: HTMLElement | null;

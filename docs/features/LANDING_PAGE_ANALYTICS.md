@@ -1,6 +1,6 @@
 # Public landing-page analytics
 
-Clarity supports visual review of the existing public pages. PostHog tracks campaign traffic and actions across Players, Coaches/Clubs, App and Performance Tests in the Posetek Inc. project.
+Clarity supports visual review of the existing public pages. PostHog tracks campaign traffic and actions across Players, Coaches/Clubs, App and Performance Tests in the Posetek Inc. project. The dedicated Performance Tests page is at /performance-tests/.
 
 PostHog starts after a visitor allows website analytics. Visitors can change their choice from the public privacy policy. Global Privacy Control and Do Not Track prevent capture. Website analytics uses anonymous, per-tab session identifiers and excludes session recording, form contents, account information, arbitrary URL parameters and ad click IDs. The protected sign-in, app and reports have no website capture.
 
@@ -12,8 +12,9 @@ Use tagged links for campaigns, for example `https://posetek.net/coaches/?utm_so
 | `marketing_tab_selected` | Selection of one of the four public tabs |
 | `marketing_account_link_clicked` | Click on the public account link |
 | `marketing_app_store_clicked` | Click from Players or the App tour to the App Store |
-| `marketing_performance_tests_viewed` | The Performance Tests heading entered view |
-| `marketing_performance_test_selected` | Selection of one of the six tests |
+| `marketing_performance_tests_viewed` | The dedicated Performance Tests page entered view |
+| `marketing_performance_station_selected` | Selection of Athletic, Ball Mastery, Technique Lab or Test day in the station links |
+| `marketing_performance_test_selected` | Selection of a test across the three stations. Technique Lab uses the lab_ prefix |
 | `marketing_performance_booking_clicked` | Click on an individual or team booking link |
 | `marketing_coaches_overview_clicked` | Click on the Coaches overview video |
 | `marketing_coaches_enquiry_submitted` | Successful form response, with hero or contact placement |

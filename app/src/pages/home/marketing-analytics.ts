@@ -6,7 +6,7 @@ const preferencesParameter = "website_analytics";
 const promptRequested = "preferences";
 const campaignNames = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "utm_id"];
 const safeCampaignValue = /^[\p{L}\p{N} ._+-]{1,100}$/u;
-const routes: Record<string, string> = { "/": "players", "/index.html": "players", "/coaches": "coaches", "/app": "app" };
+const routes: Record<string, string> = { "/": "players", "/index.html": "players", "/coaches": "coaches", "/app": "app", "/performance-tests": "performance_tests" };
 const sdkEvents = new Set(["$pageview", "$pageleave", "$autocapture"]);
 const browsingProperties = new Set([
   "token", "distinct_id", "$device_id", "$session_id", "$window_id", "$process_person_profile", "$lib", "$lib_version",
@@ -152,7 +152,7 @@ export function installMarketingAnalytics(panel: HTMLElement, token: string, hos
       };
       document.addEventListener("click", captureClick, true);
       window.addEventListener(enquirySubmittedEvent, captureEnquiry);
-      const heading = document.getElementById("tests-title");
+      const heading = document.querySelector(".performance-tests-page");
       const observer = heading && typeof IntersectionObserver !== "undefined" ? new IntersectionObserver(entries => {
         if (entries.some(entry => entry.isIntersecting)) {
           posthog.capture("marketing_performance_tests_viewed");

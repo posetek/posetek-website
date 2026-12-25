@@ -1,12 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { MotionConfig } from "motion/react";
 import { useThemeColor } from "../../lib/use-theme-color";
 import { useBodyBackground } from "../../lib/use-body-background";
 import { appStoreUrl } from "../landing/player-app-store";
 import { MarketingFooter } from "./MarketingFooter";
-import { MarketingJourney } from "./MarketingJourney";
-import { LazyHomepageDemo } from "./LazyHomepageDemo";
-import { TestResults } from "./TestCards";
 import { PlayersReel, PlayerClip } from "./PlayersMedia";
 import { PlayersWeek } from "./PlayersWeek";
 import { PlayersTesting } from "./PlayersTesting";
@@ -19,41 +16,31 @@ import "./revamp.scss";
 import "./marketing-composition.scss";
 import "./players.css";
 
-const loadMovement = () => import("./movement/MovementDemo").then(module => ({ default: module.MovementDemo }));
-
 export default function HomePage() {
   useThemeColor("#f1f1f3");
   useBodyBackground("#f1f1f3");
 
-  const [selectedDrill, setSelectedDrill] = useState("sprint");
-  const [requestedDrill, setRequestedDrill] = useState<{ key: string } | null>(null);
-
-  const watchTest = (key: string) => {
-    setSelectedDrill(key);
-    setRequestedDrill({ key });
-  };
-
   useEffect(() => {
     document.title = "Soccer testing and workouts for players | PoseTek";
     injectClarity();
-    const followTechniqueLink = () => {
-      if (window.location.hash === "#technique") {
-        setSelectedDrill("shooting");
-        setRequestedDrill({ key: "shooting" });
+    const followLegacyViewerLink = () => {
+      const hash = window.location.hash;
+      if (hash === "#tests" || hash === "#technique" || hash === "#how-it-works") {
+        const destination = new URL("/performance-tests/", window.location.origin);
+        destination.search = window.location.search;
+        if (hash !== "#tests") destination.hash = hash;
+        window.location.replace(destination);
       }
     };
-    followTechniqueLink();
-    window.addEventListener("hashchange", followTechniqueLink);
-    const hash = window.location.hash.slice(1);
-    if (hash) document.getElementById(hash)?.scrollIntoView();
-    return () => window.removeEventListener("hashchange", followTechniqueLink);
+    followLegacyViewerLink();
+    window.addEventListener("hashchange", followLegacyViewerLink);
+    return () => window.removeEventListener("hashchange", followLegacyViewerLink);
   }, []);
 
   return <MotionConfig reducedMotion="user">
     <div className="pt-home pt-revamp" id="top">
       <a className="skip-link" href="#main-content">Skip to content</a>
       <main id="main-content">
-        <MarketingJourney audience="players" tabsOnly />
         <div className="players-page shell">
           <section className="players-intro" aria-labelledby="players-title">
             <h1 id="players-title">Pro-level training for every player.</h1>
@@ -110,18 +97,13 @@ export default function HomePage() {
               <p>Test once to get a starting point. Repeat the same test to see where your training is paying off.</p>
             </div>
             <PlayersTesting />
-          </section>
-          <section id="tests" aria-labelledby="tests-title">
-            <span className="test-anchor" id="how-it-works" />
-            <span className="test-anchor" id="technique" />
-            <h2 id="tests-title" tabIndex={-1}>Performance tests</h2>
-            <TestResults selectedDrill={selectedDrill} onReplay={watchTest} />
-            <div className="assessment-replay" id="demo-panel-tests">
-              <LazyHomepageDemo load={loadMovement} kind="movement" label="Recorded movement analysis"
-                demoProps={{ requestedDrill, onDrillChange: setSelectedDrill, hideChoices: true }} />
+            <div id="tests">
+              <span id="how-it-works" /><span id="technique" />
+              <a className="button-text" href="/performance-tests/">Explore performance tests <span aria-hidden="true">↗</span></a>
             </div>
           </section>
         </div>
+
       </main>
       <MarketingFooter />
     </div>

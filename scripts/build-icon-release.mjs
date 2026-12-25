@@ -8,8 +8,6 @@ import { sha1, assertPlainPath } from "./astro-assets.mjs";
 import { readAstroMarketingSnapshot } from "./astro-marketing-snapshot.mjs";
 import { updateIconLinks, ICON_ASSETS } from "./website-icons.mjs";
 
-const marketingPaths = ["/index.html", "/coaches/index.html"];
-
 // Historical protected aliases contain spaces. Keep containment checks without
 // the generated-asset path restriction used by containedPath().
 function releasePath(directory, path) {
@@ -69,7 +67,7 @@ export async function composeIconRelease(root, { marketingSnapshot, fetchImpl = 
     await assertPlainPath(output, target);
     icons.push(record(path, await readFile(target)));
   }
-  const allowed = new Set([...protectedFiles.keys(), ...marketingPaths, ...ICON_ASSETS.map(path => path.toLowerCase())]);
+  const allowed = new Set([...protectedFiles.keys(), ...marketing.documents.map(document => document.path.toLowerCase()), ...ICON_ASSETS.map(path => path.toLowerCase())]);
   const removedAssets = [];
   for (const path of await inventory(output)) {
     if (allowed.has(path.toLowerCase())) continue;

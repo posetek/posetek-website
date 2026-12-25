@@ -82,58 +82,92 @@ for (const engine of ['chromium', 'webkit']) {
     const page = await pageFor(t, engine);
     await activateText(page, '.pt-marketing-links a[href="/coaches"]');
   });
-  test(`${engine} desktop Performance Tests opens the tests chapter`, { timeout: 20_000 }, async t => {
+  test(`${engine} Performance Tests has its own page with six athletic replays`, { timeout: 25_000 }, async t => {
     const page = await pageFor(t, engine);
-    await activateText(page, '.pt-marketing-links a[href="#tests"]');
-    await page.locator('#tests button[data-test-replay="sprint"]:enabled').waitFor();
-    await page.locator('.pt-marketing-links a[href="#tests"][aria-current="location"]').waitFor();
-    const tests = page.locator('#tests');
-    assert.deepEqual(await tests.locator('button[data-test-replay]').evaluateAll(rows => rows.map(row => row.dataset.testReplay)),
-      ['sprint', 'jump', 'broadJump', 'dribbling', 'changeOfDirection', 'shooting']);
-    await tests.locator('a[href="/bookPerformanceTest.html"]').waitFor();
-    await tests.locator('a[href^="mailto:dylank@posetek.net"]').waitFor();
-    const replay = tests.locator('#landingPoseCanvas');
-    await replay.waitFor();
-    for (const width of [1440, 862]) {
+    await page.setViewportSize({ width: 651, height: 708 });
+    await activateText(page, '.pt-marketing-links a[href="/performance-tests/"]');
+    const current = page.locator('.pt-marketing-links a[aria-current="page"]');
+    assert.equal(await current.getAttribute('href'), '/performance-tests/');
+    const panel = page.locator('#tests');
+    await panel.locator('#landingPoseCanvas').waitFor();
+    assert.equal(await page.locator('.players-page, .players-tests').count(), 0);
+    assert.equal(await panel.getByRole('group', { name: 'Choose a performance test' }).getByRole('button').count(), 6);
+    for (const width of [320, 390, 651, 1440]) {
       await page.setViewportSize({ width, height: 708 });
-      const selector = await tests.locator('.test-results').boundingBox();
-      const canvas = await replay.boundingBox();
-      assert.ok(selector.x + selector.width < canvas.x, 'Selector and replay sit side by side');
-      assert.ok((await tests.boundingBox()).height < 610, 'The whole section fits below the header');
+      const top = await panel.boundingBox();
+      assert.ok(top && top.y >= 88 && top.y < 170, 'Replay starts below the header');
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     }
+    for (const [key,value] of Object.entries({jump:'21.8 in',broadJump:'6.22 ft',dribbling:'7.48 s',changeOfDirection:'4.68 s',shooting:'50.6 mph',sprint:'12.5 mph'})) {
+      const choice = panel.locator('[data-test-replay="' + key + '"]');
+      await choice.press('Enter');
+      assert.equal(await choice.getAttribute('aria-pressed'), 'true');
+      await panel.locator('dd').filter({hasText:value}).waitFor();
+    }
+    await page.reload();
+    await panel.locator('#landingPoseCanvas').waitFor();
+    assert.ok((await panel.boundingBox()).y >= 88, 'Reload keeps the viewer at the top');
   });
-  test(engine + ' keeps Performance Tests active at the bottom of a tall viewport', async t => {
-    const page = await pageFor(t, engine, '/', false, 'reduce');
-    await page.setViewportSize({ width: 1024, height: 1000 });
-    await activateText(page, '.pt-marketing-links a[href="#tests"]');
-    await page.locator('.pt-marketing-links a[href="#tests"][aria-current="location"]').waitFor();
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await page.locator('.pt-marketing-links a[href="/"][aria-current="page"]').waitFor();
+  test(`${engine} legacy Performance Tests URLs resolve on the new page`, { timeout: 20_000 }, async t => {
+    const page = await pageFor(t, engine, '/?utm_source=coach#tests');
+    await page.waitForURL(origin + '/performance-tests/?utm_source=coach');
+    await page.locator('#landingPoseCanvas').waitFor();
+    await page.goto(origin + '/#technique');
+    await page.waitForURL(origin + '/performance-tests/#technique');
+    await page.locator('#technique canvas[data-test="shooting"]').waitFor();
   });
-  test(`${engine} phone Performance Tests from Coaches switches recordings in place`, { timeout: 30_000 }, async t => {
+  test(`${engine} phone switches paired clips, rotates each 3D test and pauses the team circuit`, { timeout: 35_000 }, async t => {
     const page = await pageFor(t, engine, '/coaches', true);
-    await activateText(page, '.pt-marketing-links a[href="/#tests"]', true);
-    const shooting = page.locator('#tests button[data-test-replay="shooting"]');
-    assert.match(await shooting.innerText(), /50\.6\s*mph/i);
-    await shooting.tap();
-    const panel = page.locator('#demo-panel-tests');
-    await panel.locator('#poseDrillTitle').filter({ hasText: 'Shooting' }).waitFor();
-    await panel.locator('#poseMetricGrid').getByText('50.6 mph', { exact: true }).waitFor();
-    const tests = page.locator('#tests');
-    assert.equal(await shooting.getAttribute('aria-pressed'), 'true');
-    assert.equal(await tests.locator('.test-booking').count(), 1);
-    const before = await tests.boundingBox();
-    assert.ok(before.height < 700, 'The whole selector and replay fit on a phone');
-    const jump = tests.locator('[data-test-replay="jump"]');
-    await jump.focus();
-    await jump.press('Enter');
-    await panel.locator('#poseDrillTitle').filter({ hasText: 'Vertical Jump' }).waitFor();
-    await panel.locator('#poseMetricGrid').getByText('21.8 in', { exact: true }).waitFor();
-    assert.equal(await jump.getAttribute('aria-pressed'), 'true');
-    assert.ok(await jump.evaluate(button => button === document.activeElement));
-    assert.equal((await tests.boundingBox()).height, before.height);
-    assert.equal((await tests.boundingBox()).y, before.y);
+    await activateText(page, '.pt-marketing-links a[href="/performance-tests/"]', true);
+    await page.locator('#landingPoseCanvas').waitFor();
+    await page.locator('.station-index a[href="#ball-mastery"]').tap();
+    const mastery = page.locator('#ball-mastery');
+    for (const [name, value] of [['Toe taps', '101 touches'], ['Inside touches', '52 reps'], ['Sole rolls', '35 rolls']]) {
+      await mastery.getByRole('button', {name: new RegExp(name)}).tap();
+      await mastery.locator('dd').filter({hasText:value}).waitFor();
+      await page.waitForFunction(() => [...document.querySelectorAll('#ball-mastery video')].every(v => v.hasAttribute('src')));
+      assert.equal(await mastery.locator('video').count(), 2);
+    }
+    await page.locator('.station-index a[href="#technique"]').tap();
+    const lab = page.locator('#technique');
+    for (const [name, value] of [['Shooting','17.52 m/s'],['Passing','17.25 m/s'],['Dribbling','4.08 s']]) {
+      await lab.getByRole('button', {name: new RegExp(name)}).tap();
+      const canvas = lab.locator('canvas[data-test="' + name.toLowerCase() + '"]');
+      await canvas.waitFor();
+      await lab.locator('dd').filter({hasText:value}).waitFor();
+      await lab.getByRole('button', {name:'Pause technique playback'}).tap();
+      const frame = await canvas.getAttribute('data-frame');
+      const angle = await canvas.getAttribute('data-yaw');
+      await lab.getByRole('button', {name:'Rotate view right'}).tap();
+      assert.notEqual(await canvas.getAttribute('data-yaw'), angle);
+      await lab.getByRole('button', {name:'Reset view'}).tap();
+      assert.equal(await canvas.getAttribute('data-yaw'), angle);
+      assert.equal(await canvas.getAttribute('data-frame'), frame);
+      await lab.getByRole('button', {name:'Compare with pro'}).tap();
+      await lab.getByRole('button', {name:'Play technique playback'}).tap();
+      await page.waitForFunction(frame => document.querySelector('#technique canvas').dataset.frame !== frame, frame);
+    }
+    await page.locator('.station-index a[href="#how-it-works"]').tap();
+    await page.getByRole('button', {name:'Pause rotation'}).tap();
+    await page.getByRole('button', {name:'Play rotation'}).waitFor();
+    assert.ok(await page.locator('#ball-mastery video').evaluateAll(nodes => nodes.every(v => v.paused)));
+    assert.equal(await page.locator('.circuit-runner').count(), 2);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   });
+  test(`${engine} reduced motion leaves every station idle until a user controls it`, { timeout: 20_000 }, async t => {
+    const page = await pageFor(t, engine, '/performance-tests/', true, 'reduce');
+    await page.locator('#landingPoseCanvas').waitFor();
+    assert.equal(await page.locator('#posePlayButton').getAttribute('aria-pressed'), 'false');
+    await page.locator('.station-index a[href="#ball-mastery"]').tap();
+    assert.equal(await page.locator('#ball-mastery video[src]').count(), 0);
+    await page.locator('.station-index a[href="#technique"]').tap();
+    await page.getByRole('button', {name:'Play technique playback'}).waitFor();
+    await page.locator('.station-index a[href="#how-it-works"]').tap();
+    await page.getByRole('button', {name:'Play rotation'}).waitFor();
+    const running = await page.locator('.circuit-runner').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().x));
+    assert.ok(running.every(x => x > 25) && running[0] !== running[1]);
+  });
+
   test(`${engine} phone shows four tabs and opens the App page from Coaches`, { timeout: 20_000 }, async t => {
     const page = await pageFor(t, engine, '/coaches', true);
     const tabs = page.locator('.pt-marketing-links a');
@@ -390,7 +424,7 @@ for (const engine of ['chromium', 'webkit']) {
       assert.equal(await reel.locator('[data-scene="reps"] .players-screen video').evaluate(video =>
         getComputedStyle(video).objectFit), 'contain');
       assert.ok(await reel.locator('video').evaluateAll(videos => videos.every(v => v.paused && v.poster && !v.hasAttribute('src'))));
-      assert.equal(await reel.locator('a').getAttribute('href'), '/#tests');
+      assert.equal(await reel.locator('a').getAttribute('href'), '/performance-tests/');
       const film = page.locator('.club-film video');
       assert.ok(await film.isVisible());
       assert.equal(await film.getAttribute('preload'), 'none');

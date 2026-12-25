@@ -1,0 +1,98 @@
+.pt-home .station-technique,
+.pt-home .technique-view {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  background: #eaf1ed;
+  color: #163e33;
+}
+
+.pt-home .technique-view {
+  position: relative;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.pt-home .technique-view canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  touch-action: pan-y pinch-zoom;
+  cursor: grab;
+}
+
+.pt-home .technique-view canvas:active { cursor: grabbing; }
+
+.pt-home .technique-tools,
+.pt-home .technique-tools [role="group"] {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px clamp(8px, 1.55vw, 20px) 0;
+}
+
+.pt-home .technique-tools [role="group"] {
+  margin-left: auto;
+  background: #ffffffbd;
+  gap: 0;
+  padding: 0;
+  border-radius: 24px;
+}
+
+.pt-home .technique-tools button {
+  height: 44px;
+  min-width: 44px;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10px;
+  border: none;
+  color: #163e33;
+  background: #ffffffbd;
+  font: 600 13px/1 Inter, sans-serif;
+  font-variant-numeric: tabular-nums;
+  border-radius: 24px;
+  cursor: pointer;
+}
+
+.pt-home .technique-tools button:first-child i {
+  width: 8px;
+  height: 8px;
+  background: #7852ba;
+  border-radius: 50%;
+}
+
+.pt-home .technique-tools button[aria-label="Compare with pro"][aria-pressed="true"] {
+  background: #e1d2fb;
+  color: #3e236b;
+}
+
+.pt-home .technique-tools [role="group"] button { background: transparent; padding: 0; }
+.pt-home .technique-tools button:hover { background: #d6e6db; }
+.pt-home .technique-tools button:focus-visible { outline: 2px solid #1a7156; outline-offset: 1px; }
+.pt-home .technique-tools svg { stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+.pt-home .technique-estimate {
+  position: absolute;
+  bottom: 6px;
+  left: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px;
+  border-radius: 5px;
+  background: #eaf1edef;
+  font: 500 11px/1 Inter, sans-serif;
+  pointer-events: none;
+}
+
+.pt-home .technique-estimate::before {
+  content: "";
+  width: 22px;
+  border-top: 2px dashed #c65516;
+}

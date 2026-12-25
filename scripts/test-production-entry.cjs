@@ -32,7 +32,7 @@ const cases = ['/signin', '/privacy', '/profile.html', '/insights', '/insights?o
     if (!base) {
       server = http.createServer((req, res) => {
         const pathname = new URL(req.url, 'http://local').pathname;
-        const route = privacyRoutes.includes(pathname) ? '/privacy.html' : /^\/(coaches|app)\/?$/.test(pathname) ? pathname.replace(/\/?$/, '/index.html') : pathname === '/' ? '/index.html' : pathname;
+        const route = privacyRoutes.includes(pathname) ? '/privacy.html' : /^\/(coaches|app|performance-tests)\/?$/.test(pathname) ? pathname.replace(/\/?$/, '/index.html') : pathname === '/' ? '/index.html' : pathname;
         let file = path.resolve(dist, '.' + route);
         if (!file.startsWith(dist + path.sep) && file !== dist) { res.writeHead(400); res.end(); return; }
         if (!fs.existsSync(file) || !fs.statSync(file).isFile()) file = path.join(dist, 'application.html');
@@ -84,6 +84,9 @@ const cases = ['/signin', '/privacy', '/profile.html', '/insights', '/insights?o
       { routes: ['/', '/index.html'], marker: '<!-- posetek-marketing-entry -->' },
       { routes: ['/coaches', '/coaches/', '/coaches/index.html'], marker: '<!-- posetek-coaches-entry -->' },
     ];
+    const performanceTestsRoutes = fs.existsSync(path.join(dist, 'performance-tests/index.html'))
+      ? ['/performance-tests/', '/performance-tests/index.html'] : [];
+    if (performanceTestsRoutes.length) marketingPages.push({ routes: performanceTestsRoutes, marker: '<!-- posetek-performance-tests-entry -->' });
     if (expectTour) marketingPages.push({ routes: ['/app', '/app/', '/app/index.html'], marker: '<!-- posetek-app-entry -->' });
     for (const { routes, marker } of marketingPages) for (const route of routes) {
       const response = await fetch(base + route), html = await response.text();
@@ -158,7 +161,7 @@ const cases = ['/signin', '/privacy', '/profile.html', '/insights', '/insights?o
       await page.close();
     }
     }
-    const report = { base, homepageRoutes: 2, coachesRoutes: 3, appTourRoutes: expectTour ? 3 : 0, preservedFiles: manifest.files.length - (reviewedApplication ? 1 : 0), ...(reviewedApplication ? { reviewedApplication } : {}), privacyRoutes: privacyRoutes.length, applicationRoutes: applicationRoutes.length, assets, results, browserChecks: httpOnly ? 'not exercised by this invocation' : 'passed', authenticatedWorkflows: 'not exercised' };
+    const report = { base, homepageRoutes: 2, coachesRoutes: 3, appTourRoutes: expectTour ? 3 : 0, preservedFiles: manifest.files.length - (reviewedApplication ? 1 : 0), ...(reviewedApplication ? { reviewedApplication } : {}), privacyRoutes: privacyRoutes.length, performanceTestsRoutes: performanceTestsRoutes.length, applicationRoutes: applicationRoutes.length, assets, results, browserChecks: httpOnly ? 'not exercised by this invocation' : 'passed', authenticatedWorkflows: 'not exercised' };
     fs.writeFileSync(path.join(out, 'production-entry-test-report.json'), JSON.stringify(report, null, 2) + '\n');
     console.log(JSON.stringify(report, null, 2));
   } finally { await browser?.close(); server?.close(); }
