@@ -1,0 +1,47 @@
+{
+  "scope": "Standalone Performance Tests with three interactive stations and a team practice diagram",
+  "source": {
+    "pullRequest": "https://github.com/posetek/posetek-website/pull/272",
+    "merge": "6235ff1078847ffdd5bc0c5010818759039b2007",
+    "head": "113e524de737ad4fb5eb8cb8b93b02bfa69bc6e3",
+    "ci": "https://github.com/posetek/posetek-website/actions/runs/51815153059"
+  },
+  "deployment": {
+    "previous": "6b2e9140d7ed2d86d6126242",
+    "id": "6b2e9acbf8f602906cfedcc1",
+    "publishedAt": "2026-12-25T16:39:51.222Z",
+    "site": "https://posetek.net/performance-tests/",
+    "method": "First publication of the verified draft after the GitHub merge, with the same source tree and inventory."
+  },
+  "artifact": {
+    "artifactSha256": "456e63bed76097ab3fe10a8fe1c4464f54508a5d1c097dd6cd810dc7429e3384",
+    "providerInventorySha256": "e5d668452a1795bb3523cfa4b3c2e2513e6fb26e95636a9e37e594f13e275a53",
+    "previousProviderInventorySha256": "2d65e4c642da10f078c0ef47c511826e0055164badf5b83ba91b8fe582a0f60d",
+    "providerRecords": 3616,
+    "previousProtectedFilesPreserved": 3596,
+    "reconciledProtectedFiles": 3611,
+    "localRecoveryMappings": 50,
+    "platformConfigSha1": "39b3a972b7c8f011d87ed087e74cab970a00e25f",
+    "replacedDocuments": [
+      "/index.html",
+      "/coaches/index.html",
+      "/app/index.html"
+    ],
+    "addedDocuments": [
+      "/performance-tests/index.html"
+    ],
+    "newHashedAssets": 15,
+    "applicationRuntime": "b36eea16 and the isolated sign-in entry"
+  },
+  "verification": {
+    "ci": "All six hosted jobs including the required aggregate gate",
+    "local": "16 website lanes on Node 22.23.3 and Python 3.12, plus browser checks on the final modules.",
+    "http": {
+      "routesPerSite": 22,
+      "referencedAssetsPerSite": 121,
+      "draftAndLivePassed": true
+    },
+    "browsers": "Chromium and WebKit verified the 12 test selections, paired playback, 3D rotation and comparison, team map, page navigation, campaign attribution, consent, withdrawal and GPC. External analytics and form posts were intercepted.",
+    "evidence": "The athletic replays retain the 827 recorded frames. The Technique Lab includes 400 player/reference frames. The dribbling interpolation is marked. The practice diagram shows active recording windows from the default team plan, excluding transitions."
+  }
+}
