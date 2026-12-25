@@ -129,15 +129,32 @@ for (const engine of ['chromium', 'webkit']) {
       else await link.click();
       await page.waitForURL(origin + '/#profile');
       await page.waitForFunction(() => document.getElementById('profile').getBoundingClientRect().top < innerHeight / 2);
-      const [stats, plan] = await page.locator('.players-plan-media video').evaluateAll(videos => videos.map(video => {
-        const { top, bottom, width } = video.getBoundingClientRect();
-        return { top, bottom, width };
+      const week = page.locator('.players-week');
+      const review = week.locator('#players-review');
+      const monday = week.getByRole('button', { name: /Passing/ });
+      const wednesday = week.getByRole('button', { name: /Finishing/ });
+      assert.equal(await week.locator('li').count(), 7);
+      assert.equal(await monday.getAttribute('aria-pressed'), 'true');
+      await review.getByText('3 drills · 17 min').waitFor();
+      const [calendar, preview] = await week.locator('ol, figure').evaluateAll(elements => elements.map(element => {
+        const { top, bottom, left, right, width } = element.getBoundingClientRect();
+        return { top, bottom, left, right, width };
       }));
       if (touch) {
-        assert.ok(stats.width > 300 && plan.width > 300 && plan.top > stats.bottom, 'Phone stats and plan each get a full row');
+        assert.ok(calendar.width > 300 && preview.width > 300 && preview.top >= calendar.bottom);
       } else {
-        assert.ok(plan.top < stats.bottom, 'Desktop keeps the two screens side by side');
+        assert.ok(preview.left >= calendar.right && preview.top < calendar.bottom);
       }
+      if (touch) await wednesday.tap();
+      else await wednesday.click();
+      await review.getByText('5 drills · 24 min').waitFor();
+      await review.locator('video[aria-label*="finishing"][src]').waitFor();
+      assert.equal(await wednesday.getAttribute('aria-pressed'), 'true');
+      assert.equal(await review.locator('video').evaluate(video => video.loop || video.controls), false);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await monday.press('Enter');
+      await review.locator('video[aria-label*="passing"][src]').waitFor();
+      assert.equal(await monday.getAttribute('aria-pressed'), 'true');
     });
   }
   test(`${engine} testing advances through each matched attempt before repeating`, { timeout: 20_000 }, async t => {
@@ -169,7 +186,7 @@ for (const engine of ['chromium', 'webkit']) {
     await page.getByRole('link', { name: 'How it works' }).tap();
     await page.waitForURL(origin + '/#profile');
     assert.ok(await page.locator('.players-page video').evaluateAll(videos =>
-      videos.length >= 8 && videos.every(v => v.paused && v.poster && !v.hasAttribute('src'))));
+      videos.length >= 7 && videos.every(v => v.paused && v.poster && !v.hasAttribute('src'))));
   });
   for (const touch of [false, true]) {
     test(`${engine} ${touch ? 'phone' : 'desktop'} Coaches testing, focus, follow-up and retest`, { timeout: 30_000 }, async t => {

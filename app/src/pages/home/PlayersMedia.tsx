@@ -11,10 +11,10 @@ import field from "./players-media/field.mp4?url";
 import fieldStill from "./players-media/field.jpg?url";
 import session from "./players-media/session.mp4?url";
 import sessionStill from "./players-media/session.jpg?url";
-import benchmarks from "./players-media/benchmarks.mp4?url";
-import benchmarksStill from "./players-media/benchmarks.jpg?url";
 import today from "./players-media/today.mp4?url";
 import todayStill from "./players-media/today.jpg?url";
+import finishingReview from "./players-media/finishing-review.mp4?url";
+import finishingReviewStill from "./players-media/finishing-review.jpg?url";
 import control from "./players-media/control.mp4?url";
 import controlStill from "./players-media/control.jpg?url";
 import coach from "./players-media/coach.mp4?url";
@@ -41,8 +41,8 @@ const clips = {
   shot: [shot, shotStill, "A shot and its 3D replay show ball speed and leg angles at contact."],
   field: [field, fieldStill, "A player dribbles between cones at Applied Soccer Lab."],
   session: [session, sessionStill, "The finishing workout opens to a video of the first drill, a one-step laces strike."],
-  benchmarks: [benchmarks, benchmarksStill, "A sample player’s skill chart and percentiles for dribbling, speed and jumps."],
   today: [today, todayStill, "Today’s passing and dribbling workout opens to three exercises in 17 minutes."],
+  finishingReview: [finishingReview, finishingReviewStill, "The 24-minute finishing and dribbling workout shows five drills, from a one-step laces strike to a far-post finish."],
   control: [control, controlStill, "A close view of a player moving the ball between both feet."],
   coach: [coach, coachStill, "A player asks for finishing and dribbling practice. AI Coach builds a 24-minute workout with five drills."],
   jump: [jump, jumpStill, "A vertical jump above its tracked motion and jump height."],
