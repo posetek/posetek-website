@@ -25,6 +25,10 @@ outside the approved change. The latest production receipt below identifies the 
 also use the current published deploy to carry forward the app and sign-in
 entry. Keep `[skip netlify]` on every source and receipt merge.
 
+## Public website tabs — December 24, 2026
+
+Production `6b2dc0daa249f248cac860b6` combines Players, Coaches/Clubs, App and Performance Tests from [PR #267](https://github.com/posetek/posetek-website/pull/267). The [Coaches landing page](https://posetek.net/coaches/) is the public destination for coaches, trainers and clubs. The protected baseline now lists 3,584 files and 50 local recovery mappings. It carries forward all 3,521 previous protected files, including application runtime `b36eea16` and the isolated sign-in entry. [Production receipt](docs/releases/receipts/PUBLIC_WEBSITE_TABS_PRODUCTION.json)
+
 ## Guided iPhone walkthrough and Performance Tests — December 24, 2026
 
 Production `6b2dba4f34e437f4a5e8f423` adds the public [App walkthrough](https://posetek.net/app/) and the shared navigation from [PR #265](https://github.com/posetek/posetek-website/pull/265). Future preservation releases need the Players, Coaches and App documents. Keep the isolated sign-in route and application runtime `b36eea16` unchanged. The baseline protects 3,521 files with 49 local recovery mappings. [Production receipt](docs/releases/receipts/APP_TOUR_PRODUCTION.json)
