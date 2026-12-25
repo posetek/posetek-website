@@ -84,7 +84,7 @@ export function TourReplay({ drill, visible, position, onFrame, playing, onPlayb
         </svg>
       </button>
       <div>
-        <input type="range" aria-label="Scrub sample replay" min={0} max={last} step="1" defaultValue="0"
+        <input ref={slider} type="range" aria-label="Scrub sample replay" min={0} max={last} step="1" defaultValue="0"
           disabled={!recording} onChange={event => {
             onPlayback(false);
             if (recording) paint(recording, event.currentTarget.valueAsNumber);
