@@ -16,7 +16,7 @@ export function marketingLinks(audience: MarketingAudience) {
   return [
     { label: "Players", href: "/", current: audience === "players" },
     { label: "Coaches/Clubs", href: "/coaches", current: audience === "coaches" },
-    { label: "Performance Testing", href: home + "#tests" },
+    { label: "Performance Tests", href: home + "#tests" },
     { label: "App", href: home + "#mobile-app" },
   ];
 }
