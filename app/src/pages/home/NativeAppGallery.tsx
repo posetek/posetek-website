@@ -1,33 +1,13 @@
-import { useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type TouchEvent } from "react";
 import { appStoreUrl } from "../landing/player-app-store";
+import { stepDuration, stepNumber, tourChapters, tourSteps } from "./app-walkthrough";
+import { TourReplay } from "./TourReplay";
 
-// Public tour assets are selected from a Release simulator session with Demo Player.
-// The full-size, lossless versions are fetched only on an explicit request to enlarge.
 const captures = import.meta.glob("./app-screens/*.webp", { query: "?url", eager: true, import: "default" }) as Record<string, string>;
-const nativeScreens = [
-  ["demoStats", "Skill benchmarks", "See a U14 player’s strengths at a glance. The chart shows agility at 82 and ball control at 77. The dribble times below tell you which side needs work."],
-  ["tests", "Six soccer tests", "Start a shooting, dribbling, jump, sprint or shuttle test. Each one gives you a different way to look at your game."],
-  ["turnSplit", "A closer look at the turn", "The left dribble took 9.51 seconds. The turn alone took 2.62. Replay the approach, turn and return to see where time went."],
-  ["visibleNow", "Sprint speed", "Track the run from the first step to the finish. This player averaged 8.6 mph and reached 12.1 mph."],
-  ["air1", "Broad jump", "Move between takeoff and landing to study a 5.5-foot jump. Follow the hips through the air and check the flight time."],
-  ["jumpPeak", "Vertical jump", "Jump straight to the peak of an 8.5-inch vertical. Step through the frames to see how the player got there."],
-  ["workouts", "Today’s session", "Open a field workout, build a new session or choose cardio. This player has 43 minutes of receiving, finishing, speed and jumps on the schedule."],
-  ["week", "Weekly programming", "See how the week fits together. The plan pairs a field session with two shorter days at home and tracks sets by skill."],
-  ["weekDetail", "Field days and home days", "Expand the week to see each session. Two 15-minute home workouts keep ball mastery and ball work on the calendar."],
-  ["assigned", "Assigned drills", "Open the 43-minute field session. The player can see all nine drills, with reps, sets and rest for each one."],
-  ["custom30", "Build a workout", "Choose soccer, set a 30-minute window and tell PoseTek how much energy you have. The same builder offers six other types of training."],
-  ["ballMastery", "Ball mastery circuit", "Try seven timed drills, from alternating toe taps to L-drag turns. Compare each score with your best and see how close you can get to 100 overall."],
-] as const;
-const chapters = [
-  ["Understand your results", "Stats"],
-  ["Replay a movement", "Replay"],
-  ["Plan your week", "Plan"],
-  ["Train on your own", "Train"],
-] as const;
-const number = (value: number) => String(value + 1).padStart(2, "0");
-const wrap = (value: number) => (value + nativeScreens.length) % nativeScreens.length;
+const count = tourSteps.length;
+const wrap = (value: number) => (value + count) % count;
 function source(index: number, small = true) {
-  return captures[`./app-screens/${nativeScreens[index][0]}${small ? "-small" : ""}.webp`];
+  return captures["./app-screens/" + tourSteps[index].image + (small ? "-small" : "") + ".webp"];
 }
 
 function Arrow({ back = false }: { back?: boolean }) {
@@ -40,62 +20,170 @@ export function NativeAppGallery() {
   const [index, setIndex] = useState(0);
   const [direction, setDirection] = useState(0);
   const [enlarged, setEnlarged] = useState(false);
+  const [tour, setTour] = useState(false);
+  const [sample, setSample] = useState(false);
+  const [visible, setVisible] = useState(false);
   const start = useRef<{ x: number; y: number } | null>(null);
   const gallery = useRef<HTMLDialogElement>(null);
-  const chapter = Math.floor(index / 3);
-  const [, title, description] = nativeScreens[index];
-  const move = (by: number) => {
-    if (by === 0) return;
-    setDirection(Math.sign(by));
-    setIndex(current => wrap(current + by));
-  };
+  const stage = useRef<HTMLDivElement>(null);
+  const progress = useRef<HTMLSpanElement>(null);
+  const manual = useRef(false);
+  const elapsed = useRef(0);
+  const step = tourSteps[index];
+  const { chapter, title, target, replay } = step;
+  const last = index === count - 1;
+  const automatic = tour && visible && !enlarged;
+
+  const go = useCallback((next: number, guided = false) => {
+    manual.current = false;
+    elapsed.current = 0;
+    setTour(guided);
+    setDirection(next < index ? -1 : 1);
+    if (wrap(next) !== index) setSample(false);
+    setIndex(wrap(next));
+  }, [index]);
+
+  function toggleTour() {
+    if (tour) { setTour(false); return; }
+    if (last) go(0, true);
+    else setTour(true);
+    if (stage.current && !visible) stage.current.scrollIntoView({ block: "nearest" });
+  }
+
+  function showSample(show: boolean) {
+    setTour(false);
+    manual.current = true;
+    setSample(show);
+  }
+
+  function enlarge() {
+    setTour(false);
+    setEnlarged(true);
+    gallery.current?.showModal();
+  }
+
+  useEffect(() => {
+    let inView = true;
+    const update = () => setVisible(inView && !document.hidden);
+    const observer = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      update();
+    });
+    if (stage.current) observer.observe(stage.current);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, []);
+
+  // Each recording has its own measurements. Start with the original screenshot,
+  // then switch to a clearly labeled sample player, never overlay its numbers.
+  useEffect(() => {
+    if (!replay || !visible || enlarged || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setTimeout(() => {
+      if (!manual.current) setSample(true);
+    }, 2400);
+    return () => window.clearTimeout(timer);
+  }, [replay, visible, enlarged]);
+
+  useEffect(() => {
+    if (!automatic) return;
+    let previous = performance.now();
+    let request: number;
+    const tick = (now: number) => {
+      elapsed.current += Math.max(0, now - previous);
+      previous = now;
+      const portion = elapsed.current / stepDuration(tourSteps[index]);
+      if (progress.current) progress.current.style.transform = "scaleX(" + Math.min(1, portion) + ")";
+      if (portion < 1) request = requestAnimationFrame(tick);
+      else if (index === count - 1) setTour(false);
+      else go(index + 1, true);
+    };
+    request = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(request);
+  }, [automatic, go, index]);
+
+  function touchStart(event: TouchEvent) {
+    const point = event.touches[0];
+    start.current = event.touches.length === 1 && !(event.target instanceof HTMLInputElement)
+      ? { x: point.clientX, y: point.clientY } : null;
+  }
+  function touchEnd(event: TouchEvent) {
+    const point = event.changedTouches[0];
+    if (start.current) {
+      const dx = point.clientX - start.current.x;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(point.clientY - start.current.y)) go(index + (dx < 0 ? 1 : -1));
+    }
+    start.current = null;
+  }
+
   const pager = <div className="native-pager">
-    <button type="button" aria-label="Previous app screen" onClick={() => move(-1)}><Arrow back /></button>
-    <span>{number(index)} / {nativeScreens.length}</span>
-    <button type="button" aria-label="Next app screen" onClick={() => move(1)}><Arrow /></button>
+    <button type="button" aria-label="Previous app screen" onClick={() => go(index - 1)}><Arrow back /></button>
+    <span>Step {stepNumber(index)} / {count}</span>
+    <button type="button" aria-label="Next app screen" onClick={() => go(index + 1)}>{last ? "Restart" : "Next"} <Arrow /></button>
   </div>;
+
+  const activeReplay = sample && replay;
+  const replayView = activeReplay && <TourReplay key={activeReplay} drill={activeReplay}
+    visible={visible || enlarged} onInteract={() => setTour(false)}
+    onOriginal={() => showSample(false)} onEnlarge={enlarged ? undefined : enlarge} />;
 
   return <section className="native-gallery" data-navigated={direction !== 0} aria-label="PoseTek iPhone screens" aria-roledescription="carousel"
     style={{ "--moment": chapter, "--slide": direction } as CSSProperties}
     onKeyDown={event => {
+      if (event.target instanceof HTMLInputElement) return;
       if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
         event.preventDefault();
-        move(event.key === "ArrowLeft" ? -1 : 1);
+        go(index + (event.key === "ArrowLeft" ? -1 : 1));
       }
     }}>
     <div className="tour-guide">
-      <div className="tour-kicker"><i />PoseTek for iPhone <span>1.1 (52)</span></div>
+      <div className="tour-topline">
+        <div className="tour-kicker"><i />PoseTek for iPhone <span>1.1 (52)</span></div>
+        <button type="button" className="tour-play" onClick={toggleTour}>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d={tour ? "M3 2h3.5v12H3Zm6.5 0H13v12H9.5Z" : "M3 1.5v13L14 8Z"}/>
+          </svg>
+          {tour ? "Pause tour" : last ? "Restart tour" : index ? "Play from here" : "Play tour"}
+          {tour && <span key={index} ref={progress} />}
+        </button>
+      </div>
       <h1>Inside PoseTek.</h1>
-      <div className="tour-intro">Follow a demo player from testing day to a week of training. Explore 12 iPhone screens. Tap the center one to enlarge it.</div>
+      <div className="tour-intro">Follow a player from test day to their next workout. Play the tour or tap the highlighted controls.</div>
       <div className="tour-steps" role="group" aria-label="App tour chapters">
-        {chapters.map(([name, short], i) =>
-          <button type="button" key={name} aria-label={name} aria-pressed={chapter === i} onClick={() => move(3 * i - index)}>
-            <span className="tour-number">{number(i)}</span><span>{name}</span><span>{short}</span><Arrow />
+        {tourChapters.map(({ title: name, label }, i) =>
+          <button type="button" key={name} aria-label={name} aria-pressed={chapter === i}
+            onClick={() => go(tourSteps.findIndex(s => s.chapter === i))}>
+            <span className="tour-number">{stepNumber(i)}</span><span>{name}</span><span>{label}</span><Arrow />
           </button>)}
       </div>
-      <div className="native-caption" aria-live="polite" aria-atomic="true">
-        <div key={index}><strong>{title}</strong>{description}</div>
+      <div className="native-caption" aria-live={tour ? "off" : "polite"} aria-atomic="true">
+        <div key={index}><strong>{title}</strong>{activeReplay
+          ? "Watch a separate recorded example. Pause or drag the slider to study the movement. Return to the app screen for the demo player’s results."
+          : step.copy}</div>
       </div>
+      <button type="button" className="rep-switch" onClick={() => replay ? showSample(!sample) : go(index + 1)}>
+        {replay ? (sample ? "Show original app screen" : "Play a separate sample rep")
+          : (last ? "Return to Stats" : tourSteps[index + 1].title)} <Arrow />
+      </button>
     </div>
-    <div className="native-stage">
-      <div className="native-strip" onTouchCancel={() => { start.current = null; }} onTouchStart={event => {
-        const point = event.touches[0];
-        start.current = event.touches.length === 1 ? { x: point.clientX, y: point.clientY } : null;
-      }} onTouchEnd={event => {
-        const point = event.changedTouches[0];
-        if (start.current) {
-          const dx = point.clientX - start.current.x;
-          if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(point.clientY - start.current.y)) move(dx < 0 ? 1 : -1);
-        }
-        start.current = null;
-      }}>
-        {[-1,1].map(by => <button type="button" key={by} tabIndex={-1} aria-label={`Show ${nativeScreens[wrap(index + by)][1]}`}
-          className="native-side" data-side={by} onClick={() => move(by)}>
+    <div className="native-stage" ref={stage}>
+      <div className="native-strip" onTouchCancel={() => { start.current = null; }} onTouchStart={touchStart} onTouchEnd={touchEnd}>
+        {[-1, 1].map(by => <button type="button" key={by} tabIndex={-1} aria-label={"Show " + tourSteps[wrap(index + by)].title}
+          className="native-side" data-side={by} onClick={() => go(index + by)}>
           <img key={index} width="603" height="1311" src={source(wrap(index + by))} alt="" />
         </button>)}
-        <button type="button" aria-label={`Enlarge ${title} screenshot`} className="native-device" onClick={() => { setEnlarged(true); gallery.current?.showModal(); }}>
-          <img src={source(index)} key={index} alt={`PoseTek iPhone screen ${index + 1} of ${nativeScreens.length} · ${title}`} width="603" height="1311" fetchPriority="high" />
-        </button>
+        <div className="native-device">
+          <button type="button" aria-label={"Enlarge " + title + " screenshot"} className="native-still" onClick={enlarge} hidden={!!activeReplay}>
+            <img src={source(index)} key={index} alt={"PoseTek iPhone screen " + (index + 1) + " of " + count + " · " + title}
+              width="603" height="1311" fetchPriority="high" />
+          </button>
+          {target && <button key={index} type="button" className="native-target" aria-label={target[2]}
+            style={{ left: target[0] / 603 * 100 + "%", top: target[1] / 1311 * 100 + "%" }}
+            onClick={() => go(index + 1)}><span /></button>}
+          {!enlarged && replayView}
+        </div>
       </div>
       {pager}
     </div>
@@ -108,7 +196,8 @@ export function NativeAppGallery() {
         <button type="button" onClick={() => gallery.current?.close()}>Close <span aria-hidden="true">×</span></button>
         <a href={source(index, false)} target="_blank" rel="noopener">Full resolution ↗</a>
       </div>
-      {enlarged && <img key={index} src={source(index, false)} width="1206" height="2622" alt={title} />}
+      {enlarged && (activeReplay ? <div className="rep-zoom">{replayView}</div> :
+        <img key={index} src={source(index, false)} width="1206" height="2622" alt={title} />)}
       {pager}
     </dialog>
   </section>;

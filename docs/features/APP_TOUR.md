@@ -1,6 +1,6 @@
 # PoseTek iPhone tour
 
-This is a website proposal based on [draft PR #263](https://github.com/posetek/posetek-website/pull/263).
+The guided tour builds on [draft PR #263](https://github.com/posetek/posetek-website/pull/263).
 Players, Coaches/Clubs and App share the same bar and Menu. App sits immediately
 after Coaches/Clubs. Performance Tests still opens the six recordings on Players.
 
@@ -18,9 +18,23 @@ available, use `node scripts/serve-homepage-preview.mjs` and open `/app`.
   The player profile, interactive replay viewer and sample workout remain on
   Players. There is no player sign-in, training log or account creation in the gallery.
 
+## Walkthrough and motion
+
+Follow the highlighted controls from the left-course dribble to All attempts,
+Session 1 and the turn breakdown. Use Play tour to follow all 16 screens.
+Manual navigation stops automatic stepping. Visitors can pause, scrub and
+enlarge each sample, or return to the original app screen. Reduced motion
+leaves the native screens in place until the visitor requests a replay.
+
+The four labeled sample replays draw the public Performance Tests sequences
+from `movement/recorded-movement.json` on a separate canvas. They use their own
+metrics and frame rates. The demo player's simulator screenshots are stills.
+Keep their numbers separate from the recorded examples. The dribble runs at
+normal speed and sprint, broad jump and vertical jump run at half speed.
+
 ## Native capture provenance
 
-These 12 screens come from the December 17, 2026 English iPhone 17 Simulator
+These 16 screens come from the December 17, 2026 English iPhone 17 Simulator
 session on iOS 26.3 with the Release build of [PoseTek 1.1 (52)](https://github.com/posetek/posetek-mobile-app/pull/182),
 commit `19770b8ee8bdf34e06135ada1ebf96df40da243f`. They show the app's
 synthetic Demo Player on U14 Girls Blue. The version label identifies the
@@ -47,6 +61,10 @@ personal data before updating captions and assets together.
 | assigned.png | `6a0ef89b5cf7d4d1f55d659e1a98c5f36981db56c54d1b05815b74fe5d708152` |
 | custom30.png | `3ed3e4ea82ea323c8c3612a695be34872adcc682d4b48b30d638ef1fa86b81e0` |
 | ballMastery.png | `be26ef2698ce20c934de9d3da2ae60a644d8649dbc3c475cce14af1ad93364c5` |
+| reposition.png | `74aac29d82a641e16b82669a0d483e6b6f73572720343866240b8dfa7df6d8fd` |
+| attempts.png | `3bd373e2ef4e44fe065d8e9c9436475573c924f1fdf99eecf211e6b370610447` |
+| assignedBig.png | `1a7b70ae7a5fd502662cd4bf5e9f5ff24000e9195044d121fe32e9bda29d0bd5` |
+| builder.png | `0b5d45adb4fc3d822059dbc5c7aa55d9c7cb7375b000aff39634c47cb4e26358` |
 
 ## Routing and release
 

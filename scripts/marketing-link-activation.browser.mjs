@@ -140,6 +140,28 @@ for (const engine of ['chromium', 'webkit']) {
     await page.locator('main + footer .marketing-footer-invitation').waitFor();
     assert.equal(await page.locator('main section').count(), 1);
   });
+  test(`${engine} App tour moves from Stats to a separate, scrubbable recorded rep`, { timeout: 25_000 }, async t => {
+    const page = await pageFor(t, engine, '/app');
+    const gallery = page.locator('astro-island:not([ssr]) .native-gallery');
+    const click = name => gallery.getByRole('button', { name, exact: true }).click();
+    await click('Play tour');
+    await click('Pause tour');
+    await click('Open left-course dribble');
+    await click('Open all attempts');
+    await click('Open Session 1');
+    const rep = gallery.locator('[data-rep="dribbling"]');
+    await rep.locator('canvas').waitFor();
+    const slider = rep.getByRole('slider');
+    await page.waitForFunction(() => document.querySelector('[data-rep="dribbling"] input')?.valueAsNumber > 0);
+    await click('Pause sample replay');
+    await slider.press('Home');
+    await slider.press('ArrowRight');
+    assert.equal(await slider.inputValue(), '1');
+    await click('View app screen');
+    await gallery.getByRole('button', { name: 'Enlarge Break down the turn screenshot' }).waitFor();
+    await click('Next app screen');
+    await gallery.getByRole('button', { name: 'Enlarge Watch the sprint screenshot' }).waitFor();
+  });
   test(`${engine} phone menu Sign in / Sign up follows one text tap`, { timeout: 20_000 }, async t => {
     const page = await pageFor(t, engine, '/', true);
     await page.locator('summary.pt-marketing-menu-button').tap();
