@@ -5,6 +5,7 @@ import { useBodyBackground } from "../../lib/use-body-background";
 import { appStoreUrl } from "../landing/player-app-store";
 import { MarketingFooter } from "./MarketingFooter";
 import { PlayersReel, PlayerClip } from "./PlayersMedia";
+import { PlayersWeek } from "./PlayersWeek";
 import { PlayersTesting } from "./PlayersTesting";
 import score from "./players-media/score.jpg?url";
 import { injectClarity } from "./clarity";
@@ -42,17 +43,14 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section className="players-row" id="profile" aria-labelledby="players-plan">
+        <section className="players-planning" id="profile" aria-labelledby="players-plan">
           <div className="players-copy">
             <p className="eyebrow" id="how-it-works">01 / Your plan</p>
             <h2 id="players-plan">A week built around your game.</h2>
-            <p>See how your results compare with players your age. PoseTek uses your starting point, position and goals to plan your week.</p>
-            <p id="training">Your workouts draw from over 600 drills for field training, ball mastery, speed and agility, strength and core.</p>
+            <p id="training">See how you compare with players your age. PoseTek uses your test results, position and goals to plan workouts around practices and games.</p>
           </div>
-          <div className="players-plan-media">
-            <PlayerClip name="benchmarks" />
-            <PlayerClip name="today" />
-          </div>
+          <PlayersWeek />
+          <p className="players-library">Your plan draws from over 600 drills for field training, ball mastery, speed and agility, strength and core.</p>
         </section>
 
         <section className="players-row" id="mobile-app" aria-labelledby="players-workouts">

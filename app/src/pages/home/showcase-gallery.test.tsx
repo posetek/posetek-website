@@ -17,7 +17,7 @@ describe("public showcase initial document", () => {
     expect(html).toContain("Athletic tests");
     expect(html).not.toMatch(/What do I train next|What am I doing well|data-showcase-chapter/);
     const clips = html.match(/<video[^>]*>/g) ?? [];
-    expect(clips.length).toBeGreaterThanOrEqual(8);
+    expect(clips.length).toBeGreaterThanOrEqual(7);
     for (const clip of clips) {
       expect(clip).toMatch(/poster="[^"]+"/);
       expect(clip).toContain("aria-label=");
@@ -25,6 +25,16 @@ describe("public showcase initial document", () => {
       expect(clip).toMatch(/playsinline/i);
       expect(clip).not.toMatch(/controls| src=|autoplay/i);
     }
+  });
+
+  it("shows the player, test and goal before the sample week and first app review", () => {
+    const html = renderToStaticMarkup(<HomePage />);
+    const steps = ["14 years old", "Midfielder", "Goal", "Dribble test", "PoseTek workout builder",
+      "Sample week", "Passing + Dribbling", "Finishing + Dribbling", "Match day", "Monday’s workout"];
+    const positions = steps.map(text => html.indexOf(text));
+    expect(positions.every((position, i) => position > (positions[i - 1] ?? -1))).toBe(true);
+    expect(html).toContain("3 drills · 17 min");
+    expect(html).toContain("over 600 drills");
   });
 
   it("keeps the Players legacy anchors unique", () => {
