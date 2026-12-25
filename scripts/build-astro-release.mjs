@@ -13,6 +13,7 @@ const entries = new Map([
   ["/index.html", "<!-- posetek-marketing-entry -->"],
   ["/coaches/index.html", "<!-- posetek-coaches-entry -->"],
   ["/app/index.html", "<!-- posetek-app-entry -->"],
+  ["/performance-tests/index.html", "<!-- posetek-performance-tests-entry -->"],
   ["/application.html", "<!-- posetek-astro-application-entry -->"],
   ["/feedback.html", "<!-- posetek-feedback-entry -->"],
   ["/coach-join.html", "<!-- posetek-coach-enrollment-entry -->"],
@@ -27,7 +28,9 @@ export async function composeAstroRelease(root, { marketingSnapshot, preserveIso
   const protectedFiles = new Map(), preservedIsolated = new Map();
   for (const file of baseline.files) {
     const key = file.path.toLowerCase(), prior = protectedFiles.get(key);
-    if (key === "/app" || key === "/app/index.html") throw Error("Preservation baseline overlaps the App page");
+    if (["/app", "/app/index.html", "/performance-tests", "/performance-tests/index.html"].includes(key)) {
+      throw Error("Preservation baseline overlaps the App or Performance Tests page");
+    }
     if (prior && (prior.sha !== file.sha || prior.size !== file.size)) throw new Error("Conflicting folded baseline path");
     protectedFiles.set(key, file);
     const target = resolve(output, "." + file.path);
@@ -45,7 +48,7 @@ export async function composeAstroRelease(root, { marketingSnapshot, preserveIso
       const path = prefix + "/" + item.name;
       if (path === "/_astro" && item.isDirectory()) continue;
       if (path === "/brand" && item.isDirectory()) { await inspect(join(directory, item.name), path); continue; }
-      if ((path === "/coaches" || path === "/app") && item.isDirectory()) { await inspect(join(directory, item.name), path); continue; }
+      if (["/coaches", "/app", "/performance-tests"].includes(path) && item.isDirectory()) { await inspect(join(directory, item.name), path); continue; }
       if (item.isDirectory() && SMS_PUBLIC_FILES.some(file => file.startsWith(path + "/"))) {
         await inspect(join(directory, item.name), path);
         continue;
@@ -56,6 +59,8 @@ export async function composeAstroRelease(root, { marketingSnapshot, preserveIso
         if (sha1(expected) !== sha1(actual) || expected.length !== actual.length) throw Error("Public file not verified: " + path);
         continue;
       }
+      // build-production owns the isolated privacy-policy handoff.
+      if (item.isFile() && path === "/privacy.html" && protectedFiles.has(path)) continue;
       if (!item.isFile() || !entries.has(path)) throw new Error("Unexpected Astro release output: " + path);
       const bytes = await readFile(containedPath(source, path)), html = bytes.toString("utf8");
       if (!html.includes(entries.get(path)) || !html.includes('id="root"') || !html.includes("/_astro/") || /(?:src|href)=["']\/src\//.test(html)) throw new Error("Uncompiled Astro document: " + path);
@@ -67,15 +72,18 @@ export async function composeAstroRelease(root, { marketingSnapshot, preserveIso
   }
   await inspect(source);
   if (prepared.length !== entries.size) throw new Error("All declared Astro documents are required");
-  // Before the tour launches, a verified two-page snapshot must not publish
-  // the local page staged by build-production. Only remove its exact bytes.
-  if (marketing && !marketing.documents.some(entry => entry.path === "/app/index.html")) {
-    const [tour] = prepared.splice(prepared.findIndex(entry => entry.path === "/app/index.html"), 1);
-    const target = containedPath(output, tour.path);
+  // Pre-launch snapshots cannot publish a newly introduced marketing route.
+  // Remove only the exact document that build-production staged.
+  for (const path of ["/app/index.html", "/performance-tests/index.html"]) {
+    if (!marketing || marketing.documents.some(entry => entry.path === path)) continue;
+    const [document] = prepared.splice(prepared.findIndex(entry => entry.path === path), 1);
+    const target = containedPath(output, document.path);
     await assertPlainPath(output, target);
     try {
       const staged = await readFile(target);
-      if (!staged.equals(tour.bytes)) throw Error("Unexpected staged App page");
+      if (!staged.equals(document.bytes)) {
+        throw Error(path === "/app/index.html" ? "Unexpected staged App page" : "Unexpected staged Performance Tests page");
+      }
       await unlink(target);
     } catch (error) { if (error.code !== "ENOENT") throw error; }
   }

@@ -2,6 +2,8 @@ import { MarketingHeader } from "./MarketingHeader";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import HomePage from "./HomePage";
+import { athleticTests } from "./station-results";
+import PerformanceTestsPage from "./PerformanceTestsPage";
 import CoachesPage from "../coaches/CoachesPage";
 import { DemoPanelContent, useDemoDisclosure } from "./DemoDisclosure";
 import recordings from "./movement/recorded-movement.json";
@@ -32,30 +34,34 @@ describe("public showcase initial document", () => {
     }
   });
 
-  it("pairs every public test with its recorded result and offers booking before hydration", () => {
-    const html = renderToStaticMarkup(<HomePage />);
-    const tests = html.split('<section id="tests"')[1].split("</section>")[0];
-    const rows = [...tests.matchAll(/data-test-replay="([^"]+)"[^>]*>(.*?)<\/button>/g)];
+  it("ties all athletic results to the recorded tracks and offers both bookings before hydration", () => {
+    const html = renderToStaticMarkup(<PerformanceTestsPage />);
+    const rows = [...html.matchAll(/data-test-replay="([^"]+)"[^>]*>(.*?)<\/button>/g)];
     expect(rows.map(row => row[1])).toEqual(recordings.sequences.map(rep => rep.key));
-    const labels = ["Top speed", "Jump height", "Distance", "Total", "Total", "Ball speed"];
+    const primary = ["Top speed", "Jump height", "Distance", "Total", "Total", "Ball speed"];
     recordings.sequences.forEach((rep, index) => {
-      const metric = rep.metrics.find(([name]) => name === labels[index]);
-      expect(metric).toBeDefined();
-      expect(rows[index][2]).toContain(`<b>${metric![1]}</b>`);
+      const metric = rep.metrics.find(([name]) => name === primary[index]);
+      expect(rows[index][2]).toContain("<b>" + metric![1] + "</b>");
+      expect(athleticTests[index].results.map(pair => pair[1])).toEqual(rep.metrics.map(pair => pair[1]));
     });
-    expect(tests).toContain("Est. top speed");
-    expect(tests).toContain('href="/bookPerformanceTest.html"');
-    expect(tests).toContain(`href="${TEAM_ENQUIRY_HREF}"`);
+    expect(html).toContain("Est. top speed");
+    expect(html).toContain('href="/bookPerformanceTest.html"');
+    expect(html).toContain('href="' + TEAM_ENQUIRY_HREF + '"');
   });
 
-  it("uses a single inline recording, test selector and booking row on Players", () => {
-    const html = renderToStaticMarkup(<HomePage />);
-    expect(html.match(/data-test-replay=/g)).toHaveLength(6);
+  it("opens directly on the three stations with a separate practice diagram", () => {
+    const html = renderToStaticMarkup(<PerformanceTestsPage />);
+    expect(html.match(/data-marketing-action="performance_test_selected"/g)).toHaveLength(12);
     expect(html.match(/class="test-booking"/g)).toHaveLength(1);
-    expect(html.match(/data-demo="movement"/g)).toHaveLength(1);
-    expect(html).not.toContain('data-showcase-panel="tests"');
-    expect(html).not.toContain("Close demo");
+    for (const id of ["tests", "ball-mastery", "technique", "how-it-works"]) {
+      expect(html).toContain('href="#' + id + '"');
+      expect(html.split('id="' + id + '"')).toHaveLength(2);
+    }
+    expect(html).toContain("3:31 of recording per player");
+    expect(html.match(/class="circuit-runner"/g)).toHaveLength(2);
+    expect(html).not.toMatch(/Recorded movement|ArUco calibration|Close demo|Pro-level training|players-intro|players-tests|A week built around/);
   });
+
 
   it("shows the player, test and goal before the sample week and first app review", () => {
     const html = renderToStaticMarkup(<HomePage />);
@@ -83,7 +89,7 @@ describe("public showcase initial document", () => {
     }
     expect(html.match(/type="email"/g)).toHaveLength(2);
     expect(html.match(/Learn more/g)).toHaveLength(2);
-    expect(html).toContain('href="/#tests"');
+    expect(html).toContain('href="/performance-tests/"');
     expect(html).toContain('id="team-report"');
     expect(html).toContain('id="workout-time"');
     expect(html.match(/href="\/signin"/g)).toHaveLength(1);

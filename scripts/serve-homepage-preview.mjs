@@ -16,7 +16,7 @@ return createServer(async (req, res) => {
   try {
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); res.end(); return; }
     const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
-    const marketingPage = /^\/(coaches|app)(?:\/index\.html|\/)?$/.exec(pathname);
+    const marketingPage = /^\/(coaches|app|performance-tests)(?:\/index\.html|\/)?$/.exec(pathname);
     let root = referenceRoot;
     let filePath = pathname;
     if (pathname === '/' || pathname === '/index.html' || pathname === '/marketing/' || pathname === '/marketing/index.html') {

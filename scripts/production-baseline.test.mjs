@@ -60,6 +60,8 @@ async function fixture(mode, options, run) {
     await put('app/astro-dist/app/index.html', options.missingAppMarker ? marketing : tour);
     if (options.seedAnalytics) await put('app/astro-dist/privacy.html', websitePrivacy);
     await put('app/astro-dist/_astro/app.12345678.js', '/* isolated App tour */');
+    await put('app/astro-dist/performance-tests/index.html',
+      '<!doctype html><!-- posetek-performance-tests-entry --><script type="module" src="/_astro/new.12345678.js"></script>');
     await put('app/astro-dist/_astro/new.12345678.js', '/* new isolated homepage */');
     await put('app/astro-dist/_astro/coaches.12345678.js', '/* new isolated coaches page */');
     for (const path of SMS_PUBLIC_FILES) await put('app/astro-dist' + path, 'SMS program file ' + path);

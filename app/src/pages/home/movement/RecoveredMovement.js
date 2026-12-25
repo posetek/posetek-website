@@ -95,6 +95,7 @@ function createMovementController(e, t, n, r = !0) {
         return null;
     // An explicit test choice keeps replaying that rep until the visitor switches.
     let autoAdvance = e.autoAdvance !== false;
+    const drawStation = t.drawStation;
     let { canvas: i, playButton: o, playIcon: d, scrubber: _, timer: y, phaseChip: T, telemetryPhase: k } = t, A = i.getContext(`2d`);
     if (!A)
         return null;
@@ -221,9 +222,14 @@ function createMovementController(e, t, n, r = !0) {
         });
         j.restore();
     }
-    function ce(e) { let n = secondsAtFrame(N.frame, F()), r = phaseForFrame(e, N.frame); y.textContent = timerText(N.frame, e, F()), T.textContent = phaseLabel(r, n), T.style.setProperty(`--phase-color`, r.color), k && k.textContent !== r.title && (k.textContent = r.title); let i = measurementForFrame(e, N.frame, F()); t.measurementLabel && (t.measurementLabel.textContent = i.label), t.measurementValue && (t.measurementValue.textContent = i.value), t.measurementUnit && (t.measurementUnit.textContent = i.unit), t.measurementCaption && (t.measurementCaption.textContent = i.caption), _.value = String(N.frame), _.style.setProperty(`--pose-progress`, `${100 * N.frame / Math.max(1, lastFrame(e))}%`), _.setAttribute(`aria-valuetext`, scrubberLabel(r, n)); }
+    function ce(e) { let n = secondsAtFrame(N.frame, F()), r = phaseForFrame(e, N.frame); y.textContent = timerText(N.frame, e, F()), T && (T.textContent = phaseLabel(r, n), T.style.setProperty(`--phase-color`, r.color)), k && k.textContent !== r.title && (k.textContent = r.title); let i = measurementForFrame(e, N.frame, F()); t.measurementLabel && (t.measurementLabel.textContent = i.label), t.measurementValue && (t.measurementValue.textContent = i.value), t.measurementUnit && (t.measurementUnit.textContent = i.unit), t.measurementCaption && (t.measurementCaption.textContent = i.caption), _.value = String(N.frame), _.style.setProperty(`--pose-progress`, `${100 * N.frame / Math.max(1, lastFrame(e))}%`), _.setAttribute(`aria-valuetext`, scrubberLabel(r, n)); }
     function U() {
         let e = P(), t = e.frames[N.frame] || e.frames[0], n = N.viewport;
+        if (drawStation) {
+            drawStation(j, N.frame, n);
+            ce(e);
+            return;
+        }
         if (j.setTransform(n.ratio, 0, 0, n.ratio, 0, 0), j.clearRect(0, 0, n.width, n.height), j.save(), j.beginPath(), j.rect(0, 0, n.width, n.height), j.clip(), B(e), e.key === `broadJump` ? V(e) : e.key === `changeOfDirection` && oe(e), se(t), e.verticalJump && H(e), e.ball) {
             let t = trailWindow(N.frame);
             z(e.ball.slice(t.start, t.end).map(e => e ? [e.x, e.y] : null), `#ffc969`, 1.5);

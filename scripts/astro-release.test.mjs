@@ -22,6 +22,7 @@ async function fixture(run) {
   await put("app/astro-dist/feedback.html", page("<!-- posetek-feedback-entry -->").replace('<script src="/marketing/home-navigation.js"></script>', ''));
   await put("app/astro-dist/coach-join.html", page("<!-- posetek-coach-enrollment-entry -->").replace('<script src="/marketing/home-navigation.js"></script>', ''));
   await put("app/astro-dist/app/index.html", page("<!-- posetek-app-entry -->"));
+  await put("app/astro-dist/performance-tests/index.html", page("<!-- posetek-performance-tests-entry -->"));
   for (const path of SMS_PUBLIC_FILES) {
     const document = "SMS program file " + path;
     await put("app/astro-dist" + path, document);
@@ -38,7 +39,7 @@ async function fixture(run) {
 test("full-site Astro release changes only declared documents and preserves historical assets", async () => fixture(async ({ root, files }) => {
   const receipt = await composeAstroRelease(root);
   assert.equal(receipt.framework, "astro"); assert.equal(receipt.preservedFiles, 4);
-  assert.deepEqual(receipt.documents.map(file => file.path).sort(), ["/app/index.html", "/application.html", "/coach-join.html", "/coaches/index.html", "/feedback.html", "/index.html"]);
+  assert.deepEqual(receipt.documents.map(file => file.path).sort(), ["/app/index.html", "/application.html", "/coach-join.html", "/coaches/index.html", "/feedback.html", "/index.html", "/performance-tests/index.html"]);
   assert.match(await readFile(join(root, "production-dist/app/index.html"), "utf8"), /<!-- posetek-app-entry -->/);
   assert.deepEqual(receipt.added.map(file => file.path), ["/_astro/new.87654321.js"]);
   for (const [path, bytes] of files) if (path !== "/application.html") assert.equal(await readFile(join(root, "production-dist" + path), "utf8"), bytes);
@@ -142,18 +143,21 @@ test("Astro release rejects generated and output junctions", async () => {
   });
 });
 
-async function marketingFixture(root, put, includeApp = false) {
+async function marketingFixture(root, put, includeApp = false, includeTests = false) {
   const sourceDirectory = join(root, ".netlify/marketing-snapshot"), paths = ["/index.html", "/coaches/index.html"];
   const markers = ["<!-- posetek-marketing-entry -->", "<!-- posetek-coaches-entry -->"];
   if (includeApp) { paths.push("/app/index.html"); markers.push("<!-- posetek-app-entry -->"); }
+  if (includeTests) { paths.push("/performance-tests/index.html"); markers.push("<!-- posetek-performance-tests-entry -->"); }
   const html = paths.map((_path, i) => `<!doctype html>${markers[i]}<div id="root">Current approved marketing ${i}</div><script src="/_astro/existing.12345678.js"></script>`);
   for (const [i, path] of paths.entries()) await put(".netlify/marketing-snapshot" + path, html[i]);
   const manifest = { deploymentId: "current-marketing", sourceDirectory, files: paths.map((path, i) => ({ path, sha: sha1(html[i]), size: Buffer.byteLength(html[i]) })),
     served: [{ path: "/", sha: sha1(html[0]) }, { path: "/coaches", sha: sha1(html[1]) }] };
   const marketingSnapshot = join(root, ".netlify/marketing-manifest.json");
   if (includeApp) manifest.served.push({ path: "/app", sha: sha1(html[2]) });
+  if (includeTests) manifest.served.push({ path: "/performance-tests/", sha: sha1(html.at(-1)) });
   await put(".netlify/marketing-manifest.json", JSON.stringify(manifest));
-  const fetchImpl = async url => ({ ok: true, arrayBuffer: async () => Buffer.from(url.endsWith("/app") ? html[2] ?? "original app" : html[url.endsWith("/coaches") ? 1 : 0]) });
+  const fetchImpl = async url => ({ ok: true, arrayBuffer: async () => Buffer.from(url.endsWith("/performance-tests/") ? (includeTests ? html.at(-1) : "original app")
+    : url.endsWith("/app") ? (html[2] ?? "original app") : html[url.endsWith("/coaches") ? 1 : 0]) });
   return { manifest, marketingSnapshot, fetchImpl, html };
 }
 
@@ -177,6 +181,14 @@ test("after launch the verified App page replaces the staged tour during a marke
   const receipt = await composeAstroRelease(root, snapshot);
   assert.equal(receipt.preservedMarketing.find(entry => entry.path === "/app/index.html").sha, sha1(snapshot.html[2]));
   assert.equal(await readFile(join(root, "production-dist/app/index.html"), "utf8"), snapshot.html[2]);
+}));
+
+test("a marketing freeze preserves the published Performance Tests route", async () => fixture(async ({ root, put }) => {
+  const snapshot = await marketingFixture(root, put, true, true);
+  const receipt = await composeAstroRelease(root, snapshot);
+  const entry = receipt.preservedMarketing.find(file => file.path === "/performance-tests/index.html");
+  assert.equal(entry.sha, sha1(snapshot.html[3]));
+  assert.equal(await readFile(join(root, "production-dist/performance-tests/index.html"), "utf8"), snapshot.html[3]);
 }));
 
 test("App preservation accepts the Netlify booking links but restores original provider bytes", async () => fixture(async ({ root, put }) => {

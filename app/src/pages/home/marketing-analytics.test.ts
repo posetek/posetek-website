@@ -37,7 +37,16 @@ describe("public marketing analytics", () => {
       expect(filterMarketingEvent({ uuid: "event-fixture", event, properties: { selection: "user-supplied" } })).toBeNull();
     }
     expect(isMarketingAction("tab_selected", "performance_tests")).toBe(true);
+    browse("https://posetek.net/performance-tests/?utm_source=campaign");
+    const visit = filterMarketingEvent({ uuid: "event-fixture", event: "$pageview", properties: {} });
+    expect(visit?.properties).toMatchObject({ marketing_page: "performance_tests", utm_source: "campaign" });
     expect(isMarketingAction("constructor", "coaches")).toBe(false);
+    for (const selection of ["tests", "technique", "ball-mastery", "how-it-works"]) {
+      expect(isMarketingAction("performance_station_selected", selection)).toBe(true);
+    }
+    for (const selection of ["toeTaps", "control", "rolls", "lab_shooting", "lab_passing", "lab_dribbling"]) {
+      expect(isMarketingAction("performance_test_selected", selection)).toBe(true);
+    }
   });
 
   it("honors browser privacy signals, declined preferences, and the public route boundary", () => {
