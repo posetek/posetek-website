@@ -76,7 +76,10 @@ export function MarketingJourney({ audience, tabsOnly = false }: { audience: Mar
         // Both columns can cross the reading line. Prefer a linked chapter or its open panel.
         if (tabs.length && (!currentSection || location.hash === "#" + chapter.id)) {
           const section = node.getBoundingClientRect();
-          if (section.top <= readingLine && section.bottom >= readingLine) currentSection = chapter.id;
+          // The last chapter can be entirely visible below the reading line
+          // when a tall screen leaves no more room to scroll.
+          const testsVisible = chapter.id === "tests" && section.bottom <= window.innerHeight;
+          if ((section.top <= readingLine || testsVisible) && section.bottom >= readingLine) currentSection = chapter.id;
         }
         if (panelInView) currentSection = chapter.id;
         const media = panelInView ? panel! : node.querySelector<HTMLElement>("[data-gallery-media],.reveal-frame") || node;

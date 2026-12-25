@@ -97,6 +97,14 @@ for (const engine of ['chromium', 'webkit']) {
       assert.ok((await tests.boundingBox()).height < 610, 'The whole section fits below the header');
     }
   });
+  test(engine + ' keeps Performance Tests active at the bottom of a tall viewport', async t => {
+    const page = await pageFor(t, engine, '/', false, 'reduce');
+    await page.setViewportSize({ width: 1024, height: 1000 });
+    await activateText(page, '.pt-marketing-links a[href="#tests"]');
+    await page.locator('.pt-marketing-links a[href="#tests"][aria-current="location"]').waitFor();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.locator('.pt-marketing-links a[href="/"][aria-current="page"]').waitFor();
+  });
   test(`${engine} phone Performance Tests from Coaches switches recordings in place`, { timeout: 30_000 }, async t => {
     const page = await pageFor(t, engine, '/coaches', true);
     await activateText(page, '.pt-marketing-links a[href="/#tests"]', true);
