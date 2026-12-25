@@ -80,26 +80,46 @@ for (const engine of ['chromium', 'webkit']) {
   test(`${engine} desktop Performance Tests opens the tests chapter`, { timeout: 20_000 }, async t => {
     const page = await pageFor(t, engine);
     await activateText(page, '.pt-marketing-links a[href="#tests"]');
-    await page.locator('[data-showcase-enhanced]').waitFor();
+    await page.locator('#tests button[data-test-replay="sprint"]:enabled').waitFor();
     await page.locator('.pt-marketing-links a[href="#tests"][aria-current="location"]').waitFor();
     const tests = page.locator('#tests');
     assert.deepEqual(await tests.locator('button[data-test-replay]').evaluateAll(rows => rows.map(row => row.dataset.testReplay)),
       ['sprint', 'jump', 'broadJump', 'dribbling', 'changeOfDirection', 'shooting']);
     await tests.locator('a[href="/bookPerformanceTest.html"]').waitFor();
     await tests.locator('a[href^="mailto:dylank@posetek.net"]').waitFor();
+    const replay = tests.locator('#landingPoseCanvas');
+    await replay.waitFor();
+    for (const width of [1440, 862]) {
+      await page.setViewportSize({ width, height: 708 });
+      const selector = await tests.locator('.test-results').boundingBox();
+      const canvas = await replay.boundingBox();
+      assert.ok(selector.x + selector.width < canvas.x, 'Selector and replay sit side by side');
+      assert.ok((await tests.boundingBox()).height < 610, 'The whole section fits below the header');
+    }
   });
-  test(`${engine} phone Performance Tests from Coaches opens the selected recording and returns focus`, { timeout: 30_000 }, async t => {
+  test(`${engine} phone Performance Tests from Coaches switches recordings in place`, { timeout: 30_000 }, async t => {
     const page = await pageFor(t, engine, '/coaches', true);
     await activateText(page, '.pt-marketing-links a[href="/#tests"]', true);
     const shooting = page.locator('#tests button[data-test-replay="shooting"]');
     assert.match(await shooting.innerText(), /50\.6\s*mph/i);
     await shooting.tap();
-    const panel = page.locator('[data-showcase-panel="tests"]');
+    const panel = page.locator('#demo-panel-tests');
     await panel.locator('#poseDrillTitle').filter({ hasText: 'Shooting' }).waitFor();
     await panel.locator('#poseMetricGrid').getByText('50.6 mph', { exact: true }).waitFor();
-    await panel.getByRole('button', { name: 'Close demo', exact: true }).tap();
-    await panel.waitFor({ state: 'hidden' });
-    assert.ok(await shooting.evaluate(button => button === document.activeElement), 'Focus returns to the shooting row');
+    const tests = page.locator('#tests');
+    assert.equal(await shooting.getAttribute('aria-pressed'), 'true');
+    assert.equal(await tests.locator('.test-booking').count(), 1);
+    const before = await tests.boundingBox();
+    assert.ok(before.height < 700, 'The whole selector and replay fit on a phone');
+    const jump = tests.locator('[data-test-replay="jump"]');
+    await jump.focus();
+    await jump.press('Enter');
+    await panel.locator('#poseDrillTitle').filter({ hasText: 'Vertical Jump' }).waitFor();
+    await panel.locator('#poseMetricGrid').getByText('21.8 in', { exact: true }).waitFor();
+    assert.equal(await jump.getAttribute('aria-pressed'), 'true');
+    assert.ok(await jump.evaluate(button => button === document.activeElement));
+    assert.equal((await tests.boundingBox()).height, before.height);
+    assert.equal((await tests.boundingBox()).y, before.y);
   });
   test(`${engine} desktop menu Sign in / Sign up follows one text click`, { timeout: 20_000 }, async t => {
     const page = await pageFor(t, engine);

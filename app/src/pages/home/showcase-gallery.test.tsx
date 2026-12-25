@@ -47,9 +47,13 @@ describe("public showcase initial document", () => {
     expect(tests).toContain(`href="${TEAM_ENQUIRY_HREF}"`);
   });
 
-  it("opts only the Players page into the fluid chapter policy", () => {
-    expect(renderToStaticMarkup(<HomePage />)).toContain('data-showcase-motion-policy="fluid"');
-    expect(renderToStaticMarkup(<CoachesPage />)).not.toContain('data-showcase-motion-policy="fluid"');
+  it("uses a single inline recording, test selector and booking row on Players", () => {
+    const html = renderToStaticMarkup(<HomePage />);
+    expect(html.match(/data-test-replay=/g)).toHaveLength(6);
+    expect(html.match(/class="test-booking"/g)).toHaveLength(1);
+    expect(html.match(/data-demo="movement"/g)).toHaveLength(1);
+    expect(html).not.toContain('data-showcase-panel="tests"');
+    expect(html).not.toContain("Close demo");
   });
 
   it("shows the player, test and goal before the sample week and first app review", () => {

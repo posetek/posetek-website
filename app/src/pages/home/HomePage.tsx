@@ -5,9 +5,8 @@ import { useBodyBackground } from "../../lib/use-body-background";
 import { appStoreUrl } from "../landing/player-app-store";
 import { MarketingFooter } from "./MarketingFooter";
 import { MarketingJourney } from "./MarketingJourney";
-import { ShowcaseGallery, ShowcasePair, ShowcaseChapter } from "./ShowcaseGallery";
 import { LazyHomepageDemo } from "./LazyHomepageDemo";
-import { TestBooking, TestCards, TestResults } from "./TestCards";
+import { TestResults } from "./TestCards";
 import { PlayersReel, PlayerClip } from "./PlayersMedia";
 import { PlayersWeek } from "./PlayersWeek";
 import { PlayersTesting } from "./PlayersTesting";
@@ -18,7 +17,6 @@ import "./home.scss";
 import "./scrolling-home.scss";
 import "./revamp.scss";
 import "./marketing-composition.scss";
-import "./marketing-demo-cards.scss";
 import "./players.css";
 
 const loadMovement = () => import("./movement/MovementDemo").then(module => ({ default: module.MovementDemo }));
@@ -113,28 +111,17 @@ export default function HomePage() {
             </div>
             <PlayersTesting />
           </section>
+          <section id="tests" aria-labelledby="tests-title">
+            <span className="test-anchor" id="how-it-works" />
+            <span className="test-anchor" id="technique" />
+            <h2 id="tests-title" tabIndex={-1}>Performance tests</h2>
+            <TestResults selectedDrill={selectedDrill} onReplay={watchTest} />
+            <div className="assessment-replay" id="demo-panel-tests">
+              <LazyHomepageDemo load={loadMovement} kind="movement" label="Recorded movement analysis"
+                demoProps={{ requestedDrill, onDrillChange: setSelectedDrill, hideChoices: true }} />
+            </div>
+          </section>
         </div>
-        <ShowcaseGallery fluid>
-          <ShowcasePair>
-            <ShowcaseChapter id="tests" titleId="tests-title" number="05" label="Test & review"
-              title="Performance tests"
-              description="Pick a sample result to watch the recorded attempt."
-              artwork="players-testing" kind="movement" demoAnchors={["how-it-works", "technique"]}
-              renderControls={open => <TestResults onReplay={open && ((key, opener) => {
-                watchTest(key);
-                open(opener);
-              })} />}>
-              <div className="assessment-workspace">
-                <div className="assessment-replay"><LazyHomepageDemo load={loadMovement} demoProps={{ requestedDrill, onDrillChange: setSelectedDrill, hideChoices: true }} forceLoad kind="movement" label="Recorded movement analysis" /></div>
-                <TestCards selectedDrill={selectedDrill} onWatch={watchTest} />
-              </div>
-              <div className="test-next">
-                <TestBooking />
-                <a href="#profile">See a sample training week <span aria-hidden="true">↑</span></a>
-              </div>
-            </ShowcaseChapter>
-          </ShowcasePair>
-        </ShowcaseGallery>
       </main>
       <MarketingFooter audience="players" />
     </div>
