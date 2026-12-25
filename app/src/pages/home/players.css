@@ -306,3 +306,36 @@
   .players-links { column-gap: 10px; }
   .pt-home.pt-revamp .players-page .button-primary { padding-inline: 12px; }
 }
+
+/* Keep the entire sequence in view, including its final drill list. */
+.players-week-film { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .players-planning:has(> .players-week-film) > .players-week { display: none; }
+  .players-week-film {
+    display: block;
+    width: min(100%, max(430px, 73svh));
+    justify-self: center;
+    align-self: center;
+  }
+  .players-week-film video { aspect-ratio: 9 / 10; }
+  .players-page #profile {
+    display: grid;
+    grid-template-columns: minmax(0, 43fr) minmax(0, 52fr);
+    column-gap: 4%;
+    scroll-margin-top: max(14px, calc(112px - var(--players-gap)));
+  }
+  .players-planning:has(> .players-week-film) .players-copy { display: block; align-self: end; }
+  .players-page .players-planning:has(> .players-week-film) .players-copy h2 + p { margin-top: 1.25em; }
+  .players-week-film { grid-column: 2; grid-row: 1 / 3; }
+  .players-page .players-planning:has(> .players-week-film) .players-library {
+    font-size: clamp(16px, 1.25vw, 21px);
+    line-height: 1.55;
+    max-width: 43ch;
+    margin-top: 1.25em;
+  }
+}
+@media (max-width: 800px) and (prefers-reduced-motion: no-preference) {
+  .players-page #profile { grid-template-columns: minmax(0, 1fr); }
+  .players-week-film { grid-area: auto; margin-top: 22px; }
+  .players-page .players-planning:has(> .players-week-film) .players-library { max-width: 51ch; margin-top: 16px; }
+}
