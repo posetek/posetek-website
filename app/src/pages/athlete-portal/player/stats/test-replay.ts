@@ -3,10 +3,10 @@
 // so switching cards, or coming back to one, loads nothing twice. Cached replays are shared:
 // read-only (alignment and smoothing build new objects).
 
-import { poseFrames } from '../../../../lib/pose-playback';
+import { poseFrames, poseTimeline } from '../../../../lib/pose-playback';
 import type { PoseFrame } from '../../../home/pose-demo';
 import { parseTracking } from '../../../../lib/replay-tracking';
-import { storage } from '../../../../lib/firebase';
+import { auth, storage } from '../../../../lib/firebase';
 import { drillByKey } from '../../lib/drills';
 import type { Drill } from '../../lib/drills';
 import { fetchJson } from '../../lib/loaders';
@@ -48,10 +48,7 @@ const EXTRA_FILES: Record<string, string[]> = {
 const STAFF_DIRECT_FILES: Record<string, string[]> = { sprint: ['aruco_points.json'] };
 
 type VideoFacts = NonNullable<RepFiles['video']>;
-/**
- * The recording's size and length, read from its header only. The video itself is never shown:
- * the vertical jump saves no frame rate with its pose, and its length gives one.
- */
+/** A vertical jump without a saved frame rate can use the full recording's duration. */
 function videoFacts(url: string | null): Promise<VideoFacts | null> {
   if (!url || typeof document === 'undefined') return Promise.resolve(null);
   return new Promise(resolve => {
@@ -66,7 +63,8 @@ function videoFacts(url: string | null): Promise<VideoFacts | null> {
 }
 
 /** One rep's files: the shared replay loader (pose, metadata, tracking) plus the drill's other files. */
-async function loadRepFiles(drill: Drill, rep: Row, access: Access, playerId: string): Promise<RepFiles> {
+async function loadReplay(drill: Drill, rep: Row, access: Access, playerId: string): Promise<RepReplay | null> {
+  const viewer = auth.currentUser?.uid;
   const data = await loadRepReplay(drill, rep, access, playerId, null);
   const json: Record<string, unknown> = {};
   await Promise.all((EXTRA_FILES[drill.key] || []).map(async name => {
@@ -77,9 +75,18 @@ async function loadRepFiles(drill: Drill, rep: Row, access: Access, playerId: st
     }
     json[name] = await fetchJson(url).catch(() => null);
   }));
-  const saved = data.metadata.framesPerSecond ?? data.metadata.fps ?? data.tracking?.fps;
-  const video = data.frames.length && !saved && data.mediaUrl ? await videoFacts(data.mediaUrl) : null;
-  return { drill: drill.key, rep, metadata: data.metadata, frames: data.frames, tracking: data.tracking, json, video };
+  // Only the signed recording returned for this viewer and rep, never a diagnostic or row URL.
+  const url = viewer && viewer === auth.currentUser?.uid && access !== 'shared' && access !== 'preview'
+    && data.mediaSource === 'recording' && data.mediaUrl?.startsWith('https://storage.googleapis.com/') ? data.mediaUrl : null;
+  const saved = data.metadata.framesPerSecond ?? data.metadata.fps ?? data.metadata.frameRate ?? data.tracking?.fps;
+  const video = data.frames.length && !saved && url ? await videoFacts(url) : null;
+  const replay = buildRepReplay({ drill: drill.key, rep, metadata: data.metadata, frames: data.frames, tracking: data.tracking, json, video });
+  if (url && viewer === auth.currentUser?.uid && replay?.frameOffset != null && !replay.nominalRate) {
+    const count = data.tracking?.frames.length ?? data.frames.length;
+    const { times } = poseTimeline({ framesPerSecond: replay.sequence.fps, ...data.playbackMetadata }, count);
+    if (times.length) replay.recording = { url, times: times.slice(replay.frameOffset, replay.frameOffset + replay.sequence.frames.length) };
+  }
+  return replay;
 }
 
 /** A rough size for the memory budget: pose frames dominate. */
@@ -88,7 +95,7 @@ const replaySize = (replay: RepReplay | null) => replay ? 2048 + replay.sequence
 /** The athlete's own replay, built once per revision. */
 export function repReplay(drill: Drill, rep: Row, access: Access, playerId: string): Promise<RepReplay | null> {
   return remember(`replay:${access}:${playerId}:${drill.key}:${rep.id}:${rep.resultStatus?.revisionId ?? ''}`,
-    async () => buildRepReplay(await loadRepFiles(drill, rep, access, playerId)), MEMORY_MS, { size: replaySize });
+    () => loadReplay(drill, rep, access, playerId), MEMORY_MS, { size: replaySize });
 }
 
 // COCO's 17 recorded joints, in the MediaPipe order the canvas draws.
