@@ -1,8 +1,8 @@
 ## Public website tabs — December 24, 2026
 
-The four tabs share a fixed navigation bar, one account link, an evergreen and light gray palette, and a footer with just the linked PoseTek brand and copyright. The Players story includes the training plan, workout clips, AI Coach and the paired test examples. The Performance Tests viewer keeps the six recorded results, replay controls and booking links together. The [iPhone gallery](docs/features/APP_TOUR.md) stays on its own route. The [marketing UI guide](.agents/skills/posetek-marketing-ui/SKILL.md) describes shared conventions.
+The four tabs share a fixed navigation bar, one account link, an evergreen and light gray palette, and a footer with just the linked PoseTek brand and copyright. The Players story includes the training plan, workout clips, AI Coach and the paired test examples. The [Performance Tests page](https://posetek.net/performance-tests/) scrolls from Technique Lab through Athletic Performance and Ball Mastery to the testing circuit. Use the athlete portal replay with the three reviewed public tracks. Preserve the six athletic recordings and three paired mastery clips. Each station fits its viewer, test choices and measurements below the site header. Advance after each complete replay and stop rotation while paused, offscreen or under reduced motion. Keep the full ball track visible on the public page, with estimates marked and the filter omitted. The [iPhone gallery](docs/features/APP_TOUR.md) stays on its own route. The [marketing UI guide](.agents/skills/posetek-marketing-ui/SKILL.md) describes shared conventions.
 
-Production serves deploy `6b2dc0daa249f248cac860b6`. Send public campaigns for coaches, trainers and clubs to [Coaches/Clubs](https://posetek.net/coaches/). For future releases, compare the live inventory and preserve the application, sign-in, private reports and routing. [Production receipt](docs/releases/receipts/PUBLIC_WEBSITE_TABS_PRODUCTION.json)
+The original four-tab release was `6b2dc0daa249f248cac860b6`. See the latest [Performance Tests receipt](docs/releases/receipts/PERFORMANCE_TESTS_PORTAL_PRODUCTION.json). Send public campaigns for coaches, trainers and clubs to [Coaches/Clubs](https://posetek.net/coaches/). For future releases, compare the live inventory and preserve the application, sign-in, private reports and routing. [Production receipt](docs/releases/receipts/PUBLIC_WEBSITE_TABS_PRODUCTION.json)
 
 ## Coaches and clubs page — December 24, 2026
 
@@ -11,7 +11,7 @@ with Players. It shows players rotating through three stations while practice
 continues. Ball Mastery pairs three field clips with recordings of the app
 counting those drills. Technique Lab and Athletic Performance play the Players
 recordings with their measurements. The inline overview is Club Platform,
-video 1, cut 3. Performance Tests opens `/#tests`.
+video 1, cut 3. Performance Tests opens `/performance-tests/`. The team circuit takes 9 minutes per player including rotations, split into 3 minutes at Athletic, 2 at Ball Mastery and 4 at Technique Lab.
 
 The weekly plan uses the Players film template with coach input. First touch
 shows Monday’s passing workout and finishing opens Wednesday’s shooting drills.
@@ -22,15 +22,8 @@ stations in view with ten replays, 21 measurements and a new coaching focus.
 The comparison uses illustrative starting values and the current figures
 from the public Players recordings and Ball Mastery report.
 
-Both Learn more forms post to the same `club-interest` form on the published
-Coaches page. Netlify form detection is enabled. Local previews use a draft
-email until Netlify registers the static form. With authorization for email
-notifications, run
-`node scripts/club-alerts.mjs --apply` with the authenticated Netlify CLI.
-The helper checks the production page and the registered form ID before
-adding missing notifications for Nolan and Dylan. It does not read submissions.
-Verify both recipients in Netlify and confirm any address that is pending.
-The helper is safe to repeat. No alerts should be set up for unrelated forms.
+The two Coaches forms and the Performance Tests form use the same Learn more field and post to the registered `club-interest` form at `/coaches/`. Keep the optional analytics notice in document flow so it cannot block the email field. Netlify form detection is enabled. Local previews use a draft
+email until Netlify registers the static form. Netlify has one enabled email notification for this form, addressed to Nolan. Keep this form scoped to that one recipient. Do not run the two-recipient `scripts/club-alerts.mjs --apply` command without a new authorization. Running the helper without flags makes no changes.
 
 The current Coaches copy says over 500 drills, and Players says over 600.
 
