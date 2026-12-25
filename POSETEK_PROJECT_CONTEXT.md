@@ -1,3 +1,9 @@
+## Public website integration — source candidate
+
+The four tabs share a fixed navigation bar, one account link, an evergreen and light gray palette, and a footer with just the linked PoseTek brand and copyright. The Players story includes the training plan, workout clips, AI Coach and the paired test examples. The Performance Tests viewer keeps the six recorded results, replay controls and booking links together. The [iPhone gallery](docs/features/APP_TOUR.md) stays on its own route. The [marketing UI guide](.agents/skills/posetek-marketing-ui/SKILL.md) describes shared conventions.
+
+Publish only the public documents and their required assets over a fresh inventory. Preserve the existing application, sign-in, private reports and routing. The release records below describe earlier deployments.
+
 ## Guided iPhone walkthrough and Performance Tests — December 24, 2026
 
 Production `6b2dba4f34e437f4a5e8f423` adds the public [App walkthrough](https://posetek.net/app/) and the shared navigation from [PR #265](https://github.com/posetek/posetek-website/pull/265). Future preservation releases need the Players, Coaches and App documents. Keep the isolated sign-in route and application runtime `b36eea16` unchanged. The baseline protects 3,521 files with 49 local recovery mappings. [Production receipt](docs/releases/receipts/APP_TOUR_PRODUCTION.json)

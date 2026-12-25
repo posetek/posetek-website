@@ -45,10 +45,10 @@ describe("public App page", () => {
     }
   });
 
-  it("goes straight from the iPhone tour to Start with evidence", () => {
+  it("goes straight from the iPhone tour to the brand and copyright", () => {
     expect(html.match(/<section\b/g)).toHaveLength(1);
     expect(html).toMatch(/<\/section><\/main><footer class="marketing-footer"/);
-    expect(html).toContain("Start with evidence. Train what’s next.");
+    expect(html).toContain("© 2026 PoseTek");
     expect(html).not.toMatch(/marketing-footer-stage|#training-tools|#replays|#pathway|<form|<video|firebase|sulu/i);
   });
 });

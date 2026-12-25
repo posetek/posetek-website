@@ -48,7 +48,7 @@ export function MarketingJourney({ audience, tabsOnly = false }: { audience: Mar
   useEffect(() => {
     let frame = 0;
     const tabs = audience === "players"
-      ? Array.from(document.querySelectorAll<HTMLAnchorElement>(".pt-marketing-links a, .pt-menu-pages a"))
+      ? Array.from(document.querySelectorAll<HTMLAnchorElement>(".pt-marketing-links a"))
       : [];
     const selectTab = (fragment: string) => {
       for (const tab of tabs) {

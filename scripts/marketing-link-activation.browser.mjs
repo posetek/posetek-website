@@ -23,11 +23,11 @@ after(async () => {
   if (server) await new Promise(done => server.close(done));
 });
 
-async function pageFor(t, engine, route = '/', touch = false, reducedMotion = 'no-preference') {
+async function pageFor(t, engine, route = '/', touch = false, reducedMotion = 'no-preference', javaScriptEnabled = true) {
   if (!browsers.has(engine)) browsers.set(engine, await ({ chromium, webkit })[engine].launch());
   const context = await browsers.get(engine).newContext({
     viewport: touch ? { width: 390, height: 844 } : { width: 1440, height: 900 },
-    isMobile: touch, hasTouch: touch, reducedMotion, serviceWorkers: 'block',
+    isMobile: touch, hasTouch: touch, reducedMotion, javaScriptEnabled, serviceWorkers: 'block',
   });
   await context.route('**/*', route => {
     const request = route.request();
@@ -45,7 +45,7 @@ async function pageFor(t, engine, route = '/', touch = false, reducedMotion = 'n
   await page.goto(origin + route, { waitUntil: 'domcontentloaded' });
   // This is the actual enhancement which used to replace the hit text node
   // during pointerdown; an unhydrated static link cannot exercise that defect.
-  await page.locator('[data-marketing-header][data-polished="true"]').waitFor();
+  if (javaScriptEnabled) await page.locator('[data-marketing-header][data-polished="true"]').waitFor();
   return page;
 }
 
@@ -121,19 +121,6 @@ for (const engine of ['chromium', 'webkit']) {
     assert.equal((await tests.boundingBox()).height, before.height);
     assert.equal((await tests.boundingBox()).y, before.y);
   });
-  test(`${engine} desktop menu Sign in / Sign up follows one text click`, { timeout: 20_000 }, async t => {
-    const page = await pageFor(t, engine);
-    await page.locator('summary.pt-marketing-menu-button').click();
-    await activateText(page, '.pt-menu-account a[href="/signin"]');
-  });
-  test(`${engine} phone menu Performance Tests follows one text tap and closes`, { timeout: 20_000 }, async t => {
-    const page = await pageFor(t, engine, '/', true);
-    await page.locator('summary.pt-marketing-menu-button').tap();
-    await page.locator('[data-marketing-header][data-navigation="open"]').waitFor();
-    await activateText(page, '.pt-menu-pages a[href="#tests"]', true, 'strong');
-    await page.locator('.pt-marketing-menu').waitFor({ state: 'hidden' });
-    await page.waitForFunction(() => document.querySelector('#tests')?.contains(document.activeElement) && document.activeElement.matches('h2'));
-  });
   test(`${engine} phone shows four tabs and opens the App page from Coaches`, { timeout: 20_000 }, async t => {
     const page = await pageFor(t, engine, '/coaches', true);
     const tabs = page.locator('.pt-marketing-links a');
@@ -157,7 +144,7 @@ for (const engine of ['chromium', 'webkit']) {
     await page.keyboard.press('Escape');
     await viewer.waitFor({ state: 'hidden' });
     await gallery.getByRole('button', { name: 'Enlarge Weekly programming screenshot' }).waitFor();
-    await page.locator('main + footer .marketing-footer-invitation').waitFor();
+    await page.locator('main + footer .marketing-footer-brand').waitFor();
     assert.equal(await page.locator('main section').count(), 1);
   });
   test(`${engine} phone auto-advances while keeping Pause in reach`, { timeout: 25_000 }, async t => {
@@ -219,11 +206,6 @@ for (const engine of ['chromium', 'webkit']) {
     await still.waitFor();
     await click('Play a separate sample rep');
     await gallery.locator('[data-rep="sprint"] canvas').waitFor();
-  });
-  test(`${engine} phone menu Sign in / Sign up follows one text tap`, { timeout: 20_000 }, async t => {
-    const page = await pageFor(t, engine, '/', true);
-    await page.locator('summary.pt-marketing-menu-button').tap();
-    await activateText(page, '.pt-menu-account a[href="/signin"]', true);
   });
   for (const touch of [false, true]) {
     test(`${engine} ${touch ? 'phone' : 'desktop'} Players opens on the field and app side by side`, { timeout: 20_000 }, async t => {
@@ -340,9 +322,32 @@ for (const engine of ['chromium', 'webkit']) {
       assert.equal(new URL(page.url()).hash, '#' + chapter);
     });
   }
-  test(`${engine} phone closing Sign in follows one text tap`, { timeout: 20_000 }, async t => {
+  test(`${engine} phone header Sign in follows one text tap`, { timeout: 20_000 }, async t => {
     const page = await pageFor(t, engine, '/', true);
-    await activateText(page, '.marketing-footer-secondary', true);
+    await activateText(page, '.pt-marketing-signin', true);
+  });
+  test('Public navigation and footer work with scripts disabled in ' + engine, { timeout: 30_000 }, async t => {
+    const page = await pageFor(t, engine, '/app/', true, 'reduce', false);
+    for (const path of ['/app/', '/coaches/', '/']) {
+      if (path !== '/app/') await page.goto(origin + path, { waitUntil: 'domcontentloaded' });
+      assert.equal(await page.locator('.marketing-header summary, .pt-marketing-menu').count(), 0);
+      assert.equal(await page.locator('.marketing-header a[href="/signin"]').count(), 1);
+      const tabs = page.locator('.pt-marketing-links a');
+      assert.deepEqual(await tabs.locator('.interaction-text-source').allTextContents(),
+        ['Players', 'Coaches/Clubs', 'App', 'Performance Tests']);
+      for (const width of [320, 390, 768, 1440]) {
+        await page.setViewportSize({ width, height: 812 });
+        const bounds = await tabs.evaluateAll(links => links.map(a => a.getBoundingClientRect().toJSON()));
+        assert.ok(bounds.every((r, i) => r.left >= 0 && r.right <= width && r.top === bounds[0].top &&
+          r.height >= 44 && (!i || r.left >= bounds[i - 1].right)), JSON.stringify({ path, width, bounds }));
+      }
+      const footer = page.locator('footer.marketing-footer');
+      assert.ok((await footer.boundingBox()).height <= 105, 'The footer fits a single brand row');
+      assert.equal(await footer.textContent(), 'POSETEK© 2026 PoseTek');
+      assert.equal(await footer.locator('a').count(), 1);
+      assert.equal(await footer.locator('a').getAttribute('href'), '/');
+      assert.equal(await footer.locator('img').getAttribute('src'), '/brand/posetek-p.svg');
+    }
   });
   test(`${engine} header Sign in preserves keyboard activation`, { timeout: 20_000 }, async t => {
     const page = await pageFor(t, engine);

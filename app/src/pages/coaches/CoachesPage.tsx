@@ -110,7 +110,7 @@ export default function CoachesPage() {
         </ShowcasePair>
       </ShowcaseGallery>
     </main>
-    <MarketingFooter audience="coaches" />
+    <MarketingFooter />
     <MarketingCursor />
   </div></MotionConfig>;
 }

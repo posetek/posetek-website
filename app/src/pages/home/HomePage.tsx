@@ -123,7 +123,7 @@ export default function HomePage() {
           </section>
         </div>
       </main>
-      <MarketingFooter audience="players" />
+      <MarketingFooter />
     </div>
   </MotionConfig>;
 }

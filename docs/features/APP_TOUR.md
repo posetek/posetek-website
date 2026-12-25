@@ -1,7 +1,7 @@
 # PoseTek iPhone tour
 
 The guided tour builds on [draft PR #263](https://github.com/posetek/posetek-website/pull/263).
-Players, Coaches/Clubs and App share the same bar and Menu. App sits immediately
+Players, Coaches/Clubs and App share the same navigation bar. App sits immediately
 after Coaches/Clubs. Performance Tests still opens the six recordings on Players.
 
 ## Reviewing the page
@@ -14,7 +14,7 @@ available, use `node scripts/serve-homepage-preview.mjs` and open `/app`.
   that Escape returns to the same screen.
 - Check the 43-minute field session, both 15-minute home days and the
   independent 30-minute workout builder. Those are separate choices.
-- The App Store link and “Start with evidence” invitation end the tour.
+- The App Store link ends the tour. The footer contains only the linked PoseTek mark and copyright.
   The player profile, interactive replay viewer and sample workout remain on
   Players. There is no player sign-in, training log or account creation in the gallery.
 
