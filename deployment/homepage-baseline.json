@@ -1,12 +1,12 @@
 {
-  "deploymentId": "6b26cd31839ae764050d0e8f",
+  "deploymentId": "6b2dba4f34e437f4a5e8f423",
   "sourceCommit": null,
-  "url": "https://6b26cd31839ae764050d0e8f--posetek.netlify.app",
+  "url": "https://6b2dba4f34e437f4a5e8f423--posetek.netlify.app",
   "applicationPath": "/application.html",
   "platformConfig": {
     "path": "/netlify.toml",
-    "sha": "4bcca06bfbccc5916777df2a1e25d23987f73cc3",
-    "size": 7576,
+    "sha": "39b3a972b7c8f011d87ed087e74cab970a00e25f",
+    "size": 7923,
     "note": "Protected Netlify CLI-generated metadata. Effective redirects and headers must be verified before release; this is not a served application asset."
   },
   "files": [
@@ -1701,6 +1701,16 @@
       "size": 22425
     },
     {
+      "path": "/_astro/air1-small.chu5d02z.webp",
+      "sha": "9df1f99c78e88d729cfe3ca11d814d118fe5a082",
+      "size": 55280
+    },
+    {
+      "path": "/_astro/air1.c2emsfwh.webp",
+      "sha": "99c4a86641dc240b6f3475b4d37c06d4a342c576",
+      "size": 1216880
+    },
+    {
       "path": "/_astro/analysisworkspace.-pjeyv_o.js",
       "sha": "18a1d067ca2c00c57d1b2accb169cc9ef3a4e1e4",
       "size": 31213
@@ -1859,6 +1869,11 @@
       "path": "/_astro/analysisworkspace.uoaze7ea.js",
       "sha": "493968aa7f6051b72bff26449a53538a7110e0a3",
       "size": 31213
+    },
+    {
+      "path": "/_astro/app-replay-canvas.fynj24ca.js",
+      "sha": "c6890e16b40339eecc8342bf9311c09ffbb10be2",
+      "size": 3051
     },
     {
       "path": "/_astro/appfeedback.betkqjnw.js",
@@ -2321,6 +2336,31 @@
       "size": 18124
     },
     {
+      "path": "/_astro/apppage.qgej82-s.js",
+      "sha": "625d0abb71aa2f40245116bd638d0f9c1135e983",
+      "size": 16742
+    },
+    {
+      "path": "/_astro/assigned-small.cumgcljb.webp",
+      "sha": "77f333e05d5b4d6094a77609c7863d5616c80180",
+      "size": 94688
+    },
+    {
+      "path": "/_astro/assigned.g3xv40_v.webp",
+      "sha": "f374055a9db2ee22429ec937c7cd5c523b2bcdea",
+      "size": 362362
+    },
+    {
+      "path": "/_astro/assignedbig-small.cato8g3p.webp",
+      "sha": "796841d3a36103fc00c859dcac71c5e637ccb22f",
+      "size": 98300
+    },
+    {
+      "path": "/_astro/assignedbig.byyi8a52.webp",
+      "sha": "1b0097268c3b1acdccc50bc8cda6a2f7a74216d5",
+      "size": 1313330
+    },
+    {
       "path": "/_astro/athleteportalpage.4ismhgov.js",
       "sha": "3720e5f5b77642afb754362e72b8848ade6a6c40",
       "size": 303341
@@ -2636,6 +2676,16 @@
       "size": 18018
     },
     {
+      "path": "/_astro/attempts-small.b2alc-sa.webp",
+      "sha": "69f8ab0539c13d40cbeb5f8b744fc93a11929860",
+      "size": 47424
+    },
+    {
+      "path": "/_astro/attempts.d3rvhwuo.webp",
+      "sha": "813c006ea4cb7a77816fbe70bbfb4d3b02f159ff",
+      "size": 914282
+    },
+    {
       "path": "/_astro/auth.bpinjhz4.js",
       "sha": "f74ac4f1a8926b6f9df2530ca5a432101ac9982c",
       "size": 1288
@@ -2716,6 +2766,16 @@
       "size": 202203
     },
     {
+      "path": "/_astro/ballmastery-small.cjzvzw1m.webp",
+      "sha": "f2849fd7d54dd390cbe8cd4073dc21aa3168f2a4",
+      "size": 43070
+    },
+    {
+      "path": "/_astro/ballmastery.b-7wbcut.webp",
+      "sha": "ec0a849d3894095300f056c71e3c1f3bd8ff43bb",
+      "size": 333542
+    },
+    {
       "path": "/_astro/ballstrikingsessions.cfbbxuj7.js",
       "sha": "bc3e920dfe4f8f21a16d63529dc903fc674e16c3",
       "size": 28842
@@ -2759,6 +2819,16 @@
       "path": "/_astro/browser.dkt5-im2.js",
       "sha": "f7544c1d82379dcdde108f3ce10513f782ecdc28",
       "size": 23464
+    },
+    {
+      "path": "/_astro/builder-small.i5tnd5f5.webp",
+      "sha": "ebf76b8569058874f2a48de8e90eec4f007840d8",
+      "size": 65318
+    },
+    {
+      "path": "/_astro/builder.dffjfmag.webp",
+      "sha": "035bf9f6aec829876b79166ad076fa12cb2bb098",
+      "size": 352616
     },
     {
       "path": "/_astro/catalog.5r2zrlci.js",
@@ -3054,6 +3124,11 @@
       "path": "/_astro/coachdemo.fkyo6dag.js",
       "sha": "049a3e760f961c67b27964d34a39408b01115ba3",
       "size": 6967
+    },
+    {
+      "path": "/_astro/coachdemo.hblxznib.js",
+      "sha": "fd8c6093f6fd7fb0e1b5a2a9efdf4d5547fb911f",
+      "size": 6975
     },
     {
       "path": "/_astro/coachdemo.zd0xsmi_.js",
@@ -3451,6 +3526,11 @@
       "size": 31912
     },
     {
+      "path": "/_astro/coachespage.abg2imgq.js",
+      "sha": "d5160974e665404cb8f7e1abec66b093aa80fd30",
+      "size": 31941
+    },
+    {
       "path": "/_astro/coachespage.bhrhbmht.js",
       "sha": "72d7b633b7ba0d402f78700e562ab8164d0a3aae",
       "size": 24802
@@ -3494,6 +3574,16 @@
       "path": "/_astro/completereport.dk_triaz.js",
       "sha": "6b8cdf017eb939e8261a40bcf28a30dcb0ff7ca6",
       "size": 4659
+    },
+    {
+      "path": "/_astro/custom30-small.54pote-s.webp",
+      "sha": "e7f1845bed1c8cf282143932ae41d3a6d68d9229",
+      "size": 67558
+    },
+    {
+      "path": "/_astro/custom30.-hgqj9bo.webp",
+      "sha": "f9b3a97f577a6957cbc496ba17574c31ea2bdce8",
+      "size": 356652
     },
     {
       "path": "/_astro/dailyusagechart.sf-il1j9.js",
@@ -3644,6 +3734,16 @@
       "path": "/_astro/data.zcsgwndl.js",
       "sha": "e66a4f9ddecd677709812966f659dc81deae8c9a",
       "size": 18071
+    },
+    {
+      "path": "/_astro/demostats-small.4djdrs5t.webp",
+      "sha": "274d8367f9292a694baabcd713de99f0d6e7c5df",
+      "size": 79040
+    },
+    {
+      "path": "/_astro/demostats.skitkwjs.webp",
+      "sha": "5bb412fdbb418b9b4e1c839e839b1a62430efa52",
+      "size": 1453636
     },
     {
       "path": "/_astro/device-performance.duqnuyx5.css",
@@ -4911,6 +5011,11 @@
       "size": 7303
     },
     {
+      "path": "/_astro/framing.bgqtaf1k.js",
+      "sha": "6c7a3aed5d7e1883968e48555e5622a1e1050b43",
+      "size": 425295
+    },
+    {
       "path": "/_astro/history.bki3afya.js",
       "sha": "2a7f2d44d3016608d8e5ab8fc342f597a9024a5a",
       "size": 2299
@@ -4929,6 +5034,11 @@
       "path": "/_astro/homepage.ctjucedq.js",
       "sha": "30a67a83447eb6d44fd8cf33394fab7fb0e929e9",
       "size": 34294
+    },
+    {
+      "path": "/_astro/homepage.cu-dhk44.js",
+      "sha": "cd904e91330b47016ea764306407d1e811680fec",
+      "size": 36110
     },
     {
       "path": "/_astro/homepage.culglisj.js",
@@ -5096,6 +5206,11 @@
       "size": 32578
     },
     {
+      "path": "/_astro/index.bsoznwg2.css",
+      "sha": "d6e5cafd4418d6c2cbceb755c838be0accfb2312",
+      "size": 16846
+    },
+    {
       "path": "/_astro/index.btyqta_0.css",
       "sha": "890a90f04ae618ac49e674cebd9b85ff3f4c4bb5",
       "size": 27150
@@ -5104,6 +5219,11 @@
       "path": "/_astro/index.cbqvclh5.css",
       "sha": "0d3476381b428105dc77b39fe51de0c401acf7ac",
       "size": 13727
+    },
+    {
+      "path": "/_astro/index.cmuqj3tv.css",
+      "sha": "072bdf095ea1ff06ee1246ff20543c313586528d",
+      "size": 18806
     },
     {
       "path": "/_astro/index.esm.bnbzll8u.js",
@@ -5561,6 +5681,16 @@
       "size": 424
     },
     {
+      "path": "/_astro/jumppeak-small.cfppzdvr.webp",
+      "sha": "745136bdb41e347da4b561a56b809b6a96e75678",
+      "size": 40710
+    },
+    {
+      "path": "/_astro/jumppeak.cdlytmpi.webp",
+      "sha": "e2ab7997009230a79b1eac826aac4ad4f47d0dab",
+      "size": 1271984
+    },
+    {
       "path": "/_astro/landingpage.-_fmudtz.css",
       "sha": "a22789470ff3235bbdc02bc13911f6b84ecbdafa",
       "size": 33072
@@ -5916,6 +6046,11 @@
       "size": 143380
     },
     {
+      "path": "/_astro/marketing-demo-cards.bpqesnkp.css",
+      "sha": "7c232dc63162bbd5b4505224ec809a2bac79a8ca",
+      "size": 79850
+    },
+    {
       "path": "/_astro/marketing-demo-cards.bqa7ld49.js",
       "sha": "26b8523efe8fd98ea02e51e614b945ee7b83d841",
       "size": 56543
@@ -5946,6 +6081,11 @@
       "size": 52111
     },
     {
+      "path": "/_astro/marketing-demo-cards.dlhn_f5t.js",
+      "sha": "f8b59bb7fdd0dc8fefb40893f278054172bdd5d0",
+      "size": 40923
+    },
+    {
       "path": "/_astro/marketing-demo-cards.dxafn1lr.js",
       "sha": "df90f0bdbaa47140386f4b49e60188ad71aaf992",
       "size": 52111
@@ -5959,6 +6099,11 @@
       "path": "/_astro/marketing-showcase-motion.be-tuzil.js",
       "sha": "ff4f5fff4b8f762b08db56d613d7f97d1be23393",
       "size": 8581
+    },
+    {
+      "path": "/_astro/marketing-showcase-motion.cgoip1op.js",
+      "sha": "04d3a891c0bb4551db51ae6f8b1c91c37d4b0cb0",
+      "size": 8562
     },
     {
       "path": "/_astro/marketing-showcase-motion.clbudoc9.js",
@@ -5979,6 +6124,11 @@
       "path": "/_astro/marketingnavigation.astro_astro_type_script_index_0_lang.b-tjltga.js",
       "sha": "e57dd05c7409bd91d83fa5f45898091783aa88d6",
       "size": 4973
+    },
+    {
+      "path": "/_astro/marketingnavigation.b8iofitr.css",
+      "sha": "a9beb647a8b79afc1f725aa66412f7e47c1e94ed",
+      "size": 83860
     },
     {
       "path": "/_astro/marketingnavigation.dne-h2lz.css",
@@ -6419,6 +6569,11 @@
       "path": "/_astro/mount.mqptj3ke.css",
       "sha": "898b45c592c7456789a57e3b82ede0cd3d62ccce",
       "size": 152
+    },
+    {
+      "path": "/_astro/movementdemo.1nnxwhp6.js",
+      "sha": "264a78969ee471167254d828e03cdf1b5833e860",
+      "size": 18461
     },
     {
       "path": "/_astro/movementdemo.6pzsqxkt.js",
@@ -7516,6 +7671,11 @@
       "size": 3262
     },
     {
+      "path": "/_astro/player-app-store.cmohcwbg.js",
+      "sha": "50d1a316c80af4c591ebd7a0fe1a77746459bb0f",
+      "size": 590
+    },
+    {
       "path": "/_astro/player-invitation-link.br1auesm.js",
       "sha": "2993e47571dda4abf5e38ee1971619cd08dcc9ee",
       "size": 2823
@@ -8206,6 +8366,11 @@
       "size": 126156
     },
     {
+      "path": "/_astro/product-demo.bzvkg2ds.js",
+      "sha": "31f83328f1a6c6772092471a926f994675543106",
+      "size": 126156
+    },
+    {
       "path": "/_astro/product-demo.cb03e1pw.js",
       "sha": "7c6e4ad6f2494303333a4d1f89c2f68b303c7426",
       "size": 126156
@@ -8544,6 +8709,16 @@
       "path": "/_astro/replay-tracking.tupe7kc-.js",
       "sha": "edb5ac826603cbf1b8b922a1d2fee4a7aec7395c",
       "size": 2432
+    },
+    {
+      "path": "/_astro/reposition-small.j7uyuatc.webp",
+      "sha": "b6c8bb4ac32dc9eb67b0340cb47b9a2189e774da",
+      "size": 53410
+    },
+    {
+      "path": "/_astro/reposition.cpprf-05.webp",
+      "sha": "3ebbf8b66b44cc4f0b4ea418781f9a87b4d31335",
+      "size": 1449092
     },
     {
       "path": "/_astro/reptools.-qj3yluc.js",
@@ -9074,6 +9249,16 @@
       "path": "/_astro/resultvalidation.ornv_sp7.js",
       "sha": "e2d652da970b53f78f90d3df62ab74439475b860",
       "size": 19184
+    },
+    {
+      "path": "/_astro/revamp.c7abtb7_.js",
+      "sha": "8a73c6f6b4c0fa216ce9e8b42dcf76d3fe50c9e5",
+      "size": 16491
+    },
+    {
+      "path": "/_astro/revamp.lc2-nv4-.css",
+      "sha": "685f699d4c6ea8d077533010d264529586ff4c83",
+      "size": 74217
     },
     {
       "path": "/_astro/schedulechangerequest.bqt-ttuc.js",
@@ -9726,6 +9911,16 @@
       "size": 55636
     },
     {
+      "path": "/_astro/tests-small.dwtcljel.webp",
+      "sha": "02b3f0aa35b9f5002ede5643562f967261be2db5",
+      "size": 42588
+    },
+    {
+      "path": "/_astro/tests.cq2bsabo.webp",
+      "sha": "8c3ac777711c463d9dff7b5bc457e5ffc59fc234",
+      "size": 991982
+    },
+    {
       "path": "/_astro/track-notes-fonts.d7jko-z7.css",
       "sha": "e23b6177f28225b6a8966f72808aff7cfe7df82b",
       "size": 452
@@ -9824,6 +10019,16 @@
       "path": "/_astro/trainingreadinesspanel.nhyhzzzz.js",
       "sha": "5c615220f972273801da29b9440e5970b3bc7357",
       "size": 7883
+    },
+    {
+      "path": "/_astro/turnsplit-small.d7rs0rqp.webp",
+      "sha": "c77d74e2649353f9010abe5755331201ccd94214",
+      "size": 65750
+    },
+    {
+      "path": "/_astro/turnsplit.bdg43fia.webp",
+      "sha": "c5ffc40953a4675bf576df3676d0354ca4cf86e0",
+      "size": 1263808
     },
     {
       "path": "/_astro/types.dl77nev0.js",
@@ -10071,6 +10276,16 @@
       "size": 14507
     },
     {
+      "path": "/_astro/visiblenow-small.bjlxd9ba.webp",
+      "sha": "ddf6eb7f3c331668170e312da98df65e52e3d66b",
+      "size": 60354
+    },
+    {
+      "path": "/_astro/visiblenow.djlebvir.webp",
+      "sha": "c623d76bc8e59b03950342f72744244b11bd69f6",
+      "size": 1179100
+    },
+    {
       "path": "/_astro/wall-pass.cr28h0oz.mp4",
       "sha": "630a337e92b24321919aff3bab4a191302e5fe32",
       "size": 354260
@@ -10079,6 +10294,26 @@
       "path": "/_astro/wall-pass.ddpr7fzx.jpg",
       "sha": "362ed5bd53368802dff696c14638f5858b2e293d",
       "size": 103063
+    },
+    {
+      "path": "/_astro/week-small.cllppk5e.webp",
+      "sha": "e7d7d4db3fe74ac09f32b490b74400eca4aaac7f",
+      "size": 47696
+    },
+    {
+      "path": "/_astro/week.coampous.webp",
+      "sha": "098c824b5ee1e0d862378d6073fa2570d8194c76",
+      "size": 1129968
+    },
+    {
+      "path": "/_astro/weekdetail-small.cbqiqqxd.webp",
+      "sha": "2909d00929a92e30486b02fe34bbe86370967e31",
+      "size": 51666
+    },
+    {
+      "path": "/_astro/weekdetail.6nmmmahr.webp",
+      "sha": "4340e87a9cc76f9ed5030afdf0c38f974e85a3f0",
+      "size": 1218164
     },
     {
       "path": "/_astro/wholebodytraining.5prjvlyp.js",
@@ -10199,6 +10434,11 @@
       "path": "/_astro/workoutdemo.dmgvdolg.js",
       "sha": "45d6a9066124543843324782054e24d1e60bc8bf",
       "size": 48099
+    },
+    {
+      "path": "/_astro/workoutdemo.dymipkwu.js",
+      "sha": "e15b1448c6aec0e6a6872229b077463f384923c8",
+      "size": 48069
     },
     {
       "path": "/_astro/workoutdemo.uttqudsj.js",
@@ -10564,6 +10804,16 @@
       "path": "/_astro/workouthistory.ptrbutry.js",
       "sha": "eeda6f83432b57deb990f3d45c952ca848b4d07f",
       "size": 4303
+    },
+    {
+      "path": "/_astro/workouts-small.biynezcs.webp",
+      "sha": "4f550d4744e3ea1eec0fdb904396519c2e5c5cb6",
+      "size": 67864
+    },
+    {
+      "path": "/_astro/workouts.br0j0lww.webp",
+      "sha": "7d1aefa45239360581775f75505f5a7cfa6c036e",
+      "size": 1120280
     },
     {
       "path": "/_astro/workspaceheader.-ji0wgqu.js",
