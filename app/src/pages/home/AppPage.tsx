@@ -17,6 +17,6 @@ export default function AppPage() {
     <main id="main-content" className="app-tour-hero shell">
       <NativeAppGallery />
     </main>
-    <MarketingFooter audience="app" />
+    <MarketingFooter />
   </div>;
 }

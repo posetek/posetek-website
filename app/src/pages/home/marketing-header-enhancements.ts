@@ -30,6 +30,5 @@ export function enhanceMarketingHeader(header: HTMLElement): () => void {
   });
   const stopAll = () => stopScrambles.forEach(stop => stop());
   listen(motion, "change", stopAll); listen(fine, "change", stopAll); listen(document, "visibilitychange", stopAll); listen(window, "blur", stopAll);
-  listen(window, "marketing:navigation", stopAll);
   return () => { stopAll(); removals.forEach(remove => remove()); delete header.dataset.polished; };
 }

@@ -23,11 +23,11 @@ after(async () => {
   if (server) await new Promise(done => server.close(done));
 });
 
-async function pageFor(t, engine, route = '/', touch = false) {
+async function pageFor(t, engine, route = '/', touch = false, reducedMotion = 'no-preference', javaScriptEnabled = true) {
   if (!browsers.has(engine)) browsers.set(engine, await ({ chromium, webkit })[engine].launch());
   const context = await browsers.get(engine).newContext({
     viewport: touch ? { width: 390, height: 844 } : { width: 1440, height: 900 },
-    isMobile: touch, hasTouch: touch, reducedMotion: 'no-preference', serviceWorkers: 'block',
+    isMobile: touch, hasTouch: touch, reducedMotion, javaScriptEnabled, serviceWorkers: 'block',
   });
   await context.route('**/*', route => {
     const request = route.request();
@@ -45,7 +45,12 @@ async function pageFor(t, engine, route = '/', touch = false) {
   await page.goto(origin + route, { waitUntil: 'domcontentloaded' });
   // This is the actual enhancement which used to replace the hit text node
   // during pointerdown; an unhydrated static link cannot exercise that defect.
-  await page.locator('[data-marketing-header][data-polished="true"]').waitFor();
+  if (javaScriptEnabled) await page.locator('[data-marketing-header][data-polished="true"]').waitFor();
+  // The header and the page island initialize separately. The station buttons
+  // exist in the static markup before React has attached their handlers.
+  if (javaScriptEnabled && route.startsWith('/coaches')) {
+    await page.locator('astro-island:not([ssr]) main.clubs-page').waitFor();
+  }
   return page;
 }
 
@@ -80,39 +85,54 @@ for (const engine of ['chromium', 'webkit']) {
   test(`${engine} desktop Performance Tests opens the tests chapter`, { timeout: 20_000 }, async t => {
     const page = await pageFor(t, engine);
     await activateText(page, '.pt-marketing-links a[href="#tests"]');
-    await page.locator('[data-showcase-enhanced]').waitFor();
+    await page.locator('#tests button[data-test-replay="sprint"]:enabled').waitFor();
     await page.locator('.pt-marketing-links a[href="#tests"][aria-current="location"]').waitFor();
     const tests = page.locator('#tests');
     assert.deepEqual(await tests.locator('button[data-test-replay]').evaluateAll(rows => rows.map(row => row.dataset.testReplay)),
       ['sprint', 'jump', 'broadJump', 'dribbling', 'changeOfDirection', 'shooting']);
     await tests.locator('a[href="/bookPerformanceTest.html"]').waitFor();
     await tests.locator('a[href^="mailto:dylank@posetek.net"]').waitFor();
+    const replay = tests.locator('#landingPoseCanvas');
+    await replay.waitFor();
+    for (const width of [1440, 862]) {
+      await page.setViewportSize({ width, height: 708 });
+      const selector = await tests.locator('.test-results').boundingBox();
+      const canvas = await replay.boundingBox();
+      assert.ok(selector.x + selector.width < canvas.x, 'Selector and replay sit side by side');
+      assert.ok((await tests.boundingBox()).height < 610, 'The whole section fits below the header');
+    }
   });
-  test(`${engine} phone Performance Tests from Coaches opens the selected recording and returns focus`, { timeout: 30_000 }, async t => {
+  test(engine + ' keeps Performance Tests active at the bottom of a tall viewport', async t => {
+    const page = await pageFor(t, engine, '/', false, 'reduce');
+    await page.setViewportSize({ width: 1024, height: 1000 });
+    await activateText(page, '.pt-marketing-links a[href="#tests"]');
+    await page.locator('.pt-marketing-links a[href="#tests"][aria-current="location"]').waitFor();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.locator('.pt-marketing-links a[href="/"][aria-current="page"]').waitFor();
+  });
+  test(`${engine} phone Performance Tests from Coaches switches recordings in place`, { timeout: 30_000 }, async t => {
     const page = await pageFor(t, engine, '/coaches', true);
     await activateText(page, '.pt-marketing-links a[href="/#tests"]', true);
     const shooting = page.locator('#tests button[data-test-replay="shooting"]');
     assert.match(await shooting.innerText(), /50\.6\s*mph/i);
     await shooting.tap();
-    const panel = page.locator('[data-showcase-panel="tests"]');
+    const panel = page.locator('#demo-panel-tests');
     await panel.locator('#poseDrillTitle').filter({ hasText: 'Shooting' }).waitFor();
     await panel.locator('#poseMetricGrid').getByText('50.6 mph', { exact: true }).waitFor();
-    await panel.getByRole('button', { name: 'Close demo', exact: true }).tap();
-    await panel.waitFor({ state: 'hidden' });
-    assert.ok(await shooting.evaluate(button => button === document.activeElement), 'Focus returns to the shooting row');
-  });
-  test(`${engine} desktop menu Sign in / Sign up follows one text click`, { timeout: 20_000 }, async t => {
-    const page = await pageFor(t, engine);
-    await page.locator('summary.pt-marketing-menu-button').click();
-    await activateText(page, '.pt-menu-account a[href="/signin"]');
-  });
-  test(`${engine} phone menu Performance Tests follows one text tap and closes`, { timeout: 20_000 }, async t => {
-    const page = await pageFor(t, engine, '/', true);
-    await page.locator('summary.pt-marketing-menu-button').tap();
-    await page.locator('[data-marketing-header][data-navigation="open"]').waitFor();
-    await activateText(page, '.pt-menu-pages a[href="#tests"]', true, 'strong');
-    await page.locator('.pt-marketing-menu').waitFor({ state: 'hidden' });
-    await page.waitForFunction(() => document.querySelector('#tests')?.contains(document.activeElement) && document.activeElement.matches('h2'));
+    const tests = page.locator('#tests');
+    assert.equal(await shooting.getAttribute('aria-pressed'), 'true');
+    assert.equal(await tests.locator('.test-booking').count(), 1);
+    const before = await tests.boundingBox();
+    assert.ok(before.height < 700, 'The whole selector and replay fit on a phone');
+    const jump = tests.locator('[data-test-replay="jump"]');
+    await jump.focus();
+    await jump.press('Enter');
+    await panel.locator('#poseDrillTitle').filter({ hasText: 'Vertical Jump' }).waitFor();
+    await panel.locator('#poseMetricGrid').getByText('21.8 in', { exact: true }).waitFor();
+    assert.equal(await jump.getAttribute('aria-pressed'), 'true');
+    assert.ok(await jump.evaluate(button => button === document.activeElement));
+    assert.equal((await tests.boundingBox()).height, before.height);
+    assert.equal((await tests.boundingBox()).y, before.y);
   });
   test(`${engine} phone shows four tabs and opens the App page from Coaches`, { timeout: 20_000 }, async t => {
     const page = await pageFor(t, engine, '/coaches', true);
@@ -137,7 +157,7 @@ for (const engine of ['chromium', 'webkit']) {
     await page.keyboard.press('Escape');
     await viewer.waitFor({ state: 'hidden' });
     await gallery.getByRole('button', { name: 'Enlarge Weekly programming screenshot' }).waitFor();
-    await page.locator('main + footer .marketing-footer-invitation').waitFor();
+    await page.locator('main + footer .marketing-footer-brand').waitFor();
     assert.equal(await page.locator('main section').count(), 1);
   });
   test(`${engine} phone auto-advances while keeping Pause in reach`, { timeout: 25_000 }, async t => {
@@ -200,41 +220,299 @@ for (const engine of ['chromium', 'webkit']) {
     await click('Play a separate sample rep');
     await gallery.locator('[data-rep="sprint"] canvas').waitFor();
   });
-  test(`${engine} phone menu Sign in / Sign up follows one text tap`, { timeout: 20_000 }, async t => {
-    const page = await pageFor(t, engine, '/', true);
-    await page.locator('summary.pt-marketing-menu-button').tap();
-    await activateText(page, '.pt-menu-account a[href="/signin"]', true);
-  });
-  for (const [route, label, chapter] of [
-    ['/', 'Explore a player profile', 'profile'],
-    ['/coaches/', 'Explore the sample team report', 'club'],
-  ]) {
-    test(`${engine} phone ${chapter} link scrolls to the panel on first and repeat taps`, { timeout: 30_000 }, async t => {
-      const page = await pageFor(t, engine, route, true);
-      const link = page.getByRole('link', { name: label });
-      await page.locator('[data-showcase-enhanced]').waitFor();
-      for (let tap = 0; tap < 2; tap++) {
-        await link.tap();
-        await page.waitForFunction(id => {
-          const heading = document.getElementById('demo-heading-' + id);
-          if (!heading || document.activeElement !== heading) return false;
-          const rect = heading.getBoundingClientRect();
-          return rect.top >= 0 && rect.bottom < innerHeight / 2;
-        }, chapter);
-        // A smooth scroll can briefly cross the panel on its way to the chapter.
-        await page.waitForTimeout(600);
-        const settled = await page.locator('#demo-heading-' + chapter).evaluate(heading => {
-          const rect = heading.getBoundingClientRect();
-          return document.activeElement === heading && rect.top >= 0 && rect.bottom < innerHeight / 2;
-        });
-        assert.ok(settled, 'The focused demo heading stays in the viewport after the tap.');
+  for (const touch of [false, true]) {
+    test(`${engine} ${touch ? 'phone' : 'desktop'} Players opens on the field and app side by side`, { timeout: 20_000 }, async t => {
+      const page = await pageFor(t, engine, '/', touch);
+      const reel = page.locator('.players-reel');
+      await page.waitForFunction(() => document.querySelectorAll('.players-split video[src]').length === 2);
+      const clips = await reel.locator('video').evaluateAll(videos => videos.map(video => {
+        const { left, right, top, bottom, width } = video.getBoundingClientRect();
+        return { left, right, top, bottom, width, silent: video.muted && video.playsInline && !video.controls, poster: !!video.poster };
+      }));
+      assert.equal(clips.length, 2);
+      assert.ok(clips.every(v => v.silent && v.poster && v.width > 140 && v.left >= 0 && v.top > 88));
+      assert.ok(clips[1].left > clips[0].left && clips[1].right > clips[0].right);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      assert.ok(await reel.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight));
+      const link = page.getByRole('link', { name: 'How it works' });
+      if (touch) await link.tap();
+      else await link.click();
+      await page.waitForURL(origin + '/#profile');
+      await page.waitForFunction(() => document.getElementById('profile').getBoundingClientRect().top < innerHeight / 2);
+      const film = page.locator('.players-week-film video[src]');
+      await film.waitFor();
+      const box = await film.boundingBox();
+      assert.ok(box.width >= 300 && Math.abs(box.width / box.height - .9) < .01);
+      assert.ok(await film.evaluate(v => v.muted && v.playsInline && v.loop && !v.controls && !!v.poster));
+      assert.ok(await page.locator('.players-week').isHidden());
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    });
+    test(`${engine} ${touch ? 'phone' : 'desktop'} reduced motion offers the schedule and both workout reviews`, { timeout: 20_000 }, async t => {
+      const page = await pageFor(t, engine, '/#profile', touch, 'reduce');
+      assert.ok(await page.locator('.players-week-film').isHidden());
+      const week = page.locator('.players-week');
+      const review = week.locator('#players-review');
+      const monday = week.getByRole('button', { name: /Passing/ });
+      const wednesday = week.getByRole('button', { name: /Finishing/ });
+      assert.equal(await week.locator('li').count(), 7);
+      assert.equal(await monday.getAttribute('aria-pressed'), 'true');
+      await review.getByText('3 drills · 17 min').waitFor();
+      const [calendar, preview] = await week.locator('ol, figure').evaluateAll(elements => elements.map(element => {
+        const { top, bottom, left, right, width } = element.getBoundingClientRect();
+        return { top, bottom, left, right, width };
+      }));
+      if (touch) {
+        assert.ok(calendar.width > 300 && preview.width > 300 && preview.top >= calendar.bottom);
+      } else {
+        assert.ok(preview.left >= calendar.right && preview.top < calendar.bottom);
       }
-      assert.equal(new URL(page.url()).hash, '#' + chapter);
+      if (touch) await wednesday.tap();
+      else await wednesday.click();
+      await review.getByText('5 drills · 24 min').waitFor();
+      await review.locator('video[aria-label*="finishing"][poster]:not([src])').waitFor();
+      assert.equal(await wednesday.getAttribute('aria-pressed'), 'true');
+      assert.equal(await review.locator('video').evaluate(video => video.loop || video.controls), false);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await monday.press('Enter');
+      await review.locator('video[aria-label*="passing"][poster]:not([src])').waitFor();
+      assert.equal(await monday.getAttribute('aria-pressed'), 'true');
     });
   }
-  test(`${engine} phone closing Sign in follows one text tap`, { timeout: 20_000 }, async t => {
+  test(`${engine} testing advances through each matched attempt before repeating`, { timeout: 20_000 }, async t => {
+    const page = await pageFor(t, engine, '/#retest');
+    await page.waitForFunction(() => document.querySelectorAll('.players-test-reel video[src]').length === 2);
+    const reels = page.locator('.players-test-reel');
+    const cycles = [
+      [['Vertical jump', '49.7 cm'], ['Broad jump', '2.41 m'], ['Sprint', '2.63 s'], ['Change of direction', '5.34 s']],
+      [['Shooting', '17.52 m/s'], ['Passing', '0.93 s'], ['Dribbling', '4.08 s']],
+    ];
+    for (const [index, cycle] of cycles.entries()) {
+      const reel = reels.nth(index);
+      const video = reel.locator('video');
+      const posters = new Set();
+      for (const [name, result] of cycle) {
+        await reel.getByText(name, { exact: true }).waitFor();
+        assert.ok(await reel.getByText(result, { exact: true }).isVisible());
+        assert.equal(await video.evaluate(v => v.loop || v.controls), false);
+        posters.add(await video.getAttribute('poster'));
+        // Drive the same end event even on runners without H.264 decoding.
+        await video.dispatchEvent('ended');
+      }
+      assert.equal(posters.size, cycle.length);
+      await reel.getByText(cycle[0][0], { exact: true }).waitFor();
+    }
+  });
+  test(`${engine} Players respects reduced motion and keeps posters visible`, { timeout: 20_000 }, async t => {
+    const page = await pageFor(t, engine, '/', true, 'reduce');
+    await page.getByRole('link', { name: 'How it works' }).tap();
+    await page.waitForURL(origin + '/#profile');
+    assert.ok(await page.locator('.players-page video').evaluateAll(videos =>
+      videos.length >= 8 && videos.every(v => v.paused && v.poster && !v.hasAttribute('src'))));
+  });
+  for (const touch of [false, true]) {
+    test(`${engine} ${touch ? 'phone' : 'desktop'} coach focus changes the workout film`, { timeout: 30_000 }, async t => {
+      const page = await pageFor(t, engine, '/coaches/', touch);
+      const focus = page.getByRole('group', { name: 'Choose a coaching focus' });
+      const film = page.locator('#players .players-week-film video');
+      // Linux WebKit can stall input while tearing down a playing MP4.
+      // Exercise autoplay denial on the first two selections there, then
+      // restore native playback for the final selection. Other browsers
+      // use native playback throughout. Check the MP4 bytes in both cases.
+      let denied = engine === 'webkit' && process.platform === 'linux';
+      const restorePlayback = denied && await page.evaluateHandle(() => {
+        const play = HTMLMediaElement.prototype.play;
+        HTMLMediaElement.prototype.play = function () {
+          if (!this.closest('#players .players-week-film')) return play.call(this);
+          this.dataset.autoplayDenied = 'true';
+          return Promise.reject(new DOMException('Autoplay blocked', 'NotAllowedError'));
+        };
+        return () => { HTMLMediaElement.prototype.play = play; };
+      });
+      const expectFilm = async clip => {
+        await film.scrollIntoViewIfNeeded();
+        await page.waitForFunction(({ clip, denied }) => {
+          const video = document.querySelector('#players .players-week-film video');
+          if (!video?.src.includes(clip)) return false;
+          if (denied) return video.paused && video.dataset.autoplayDenied === 'true';
+          return video.readyState >= 1 || !video.canPlayType('video/mp4; codecs="avc1.42E01E"');
+        }, { clip, denied });
+        assert.ok(await film.isVisible());
+        const { src, poster } = await film.evaluate(video => ({ src: video.src, poster: video.poster }));
+        assert.equal(new URL(src).origin, origin);
+        assert.ok(new URL(poster).pathname.includes(clip));
+        const response = await fetch(src, { headers: { Range: 'bytes=0-31' }, redirect: 'error' });
+        assert.equal(response.status, 206);
+        assert.equal(response.headers.get('content-type'), 'video/mp4');
+        assert.equal(Buffer.from(await response.arrayBuffer()).toString('ascii', 4, 8), 'ftyp');
+      };
+      await expectFilm('first-touch');
+      assert.equal(await focus.getByRole('button', { name: 'First touch' }).getAttribute('aria-pressed'), 'true');
+      for (const [name, clip] of [['Finishing', 'finishing-plan'], ['First touch', 'first-touch']]) {
+        if (restorePlayback && name === 'First touch') {
+          await restorePlayback.evaluate(restore => restore());
+          await restorePlayback.dispose();
+          denied = false;
+        }
+        const button = focus.getByRole('button', { name });
+        if (touch) await button.tap();
+        else await button.click();
+        await expectFilm(clip);
+        assert.equal(await button.getAttribute('aria-pressed'), 'true');
+        assert.ok(await page.locator('#players .players-week').isHidden());
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      }
+    });
+    test(`${engine} ${touch ? 'phone' : 'desktop'} Coaches testing, focus, follow-up and retest`, { timeout: 30_000 }, async t => {
+      const page = await pageFor(t, engine, '/coaches/', touch, 'reduce');
+      const press = locator => touch ? locator.tap() : locator.click();
+      const reel = page.locator('.club-reel');
+      const station = name => reel.getByRole('button', { name, exact: true });
+      for (const [name, cycle] of [
+        ['Technique Lab', ['17.52 m/s', '0.93 s', '4.08 s']],
+        ['Athletic Performance', ['49.7 cm', '2.41 m', '2.63 s', '5.34 s']],
+      ]) {
+        await press(station(name));
+        assert.equal(await reel.locator('#technique button, #athletics button').count(), 0);
+        for (const result of cycle) {
+          await reel.getByText(result, { exact: true }).waitFor();
+          await reel.locator('video').dispatchEvent('ended');
+        }
+      }
+      await press(station('Ball Mastery'));
+      const counters = new Set();
+      for (const drill of ['Toe taps', 'Inside touches', 'Sole rolls']) {
+        await reel.getByText(drill, { exact: true }).waitFor();
+        counters.add(await reel.locator('.players-screen video').getAttribute('poster'));
+        await press(reel.getByRole('button', { name: /Next drill/ }));
+      }
+      assert.equal(counters.size, 3);
+      assert.equal(await reel.locator('video').count(), 2);
+      assert.equal(await reel.locator('[data-scene="reps"] .players-screen video').evaluate(video =>
+        getComputedStyle(video).objectFit), 'contain');
+      assert.ok(await reel.locator('video').evaluateAll(videos => videos.every(v => v.paused && v.poster && !v.hasAttribute('src'))));
+      assert.equal(await reel.locator('a').getAttribute('href'), '/#tests');
+      const film = page.locator('.club-film video');
+      assert.ok(await film.isVisible());
+      assert.equal(await film.getAttribute('preload'), 'none');
+      assert.match(await film.getAttribute('src'), /club-platform/);
+      await press(page.getByRole('button', { name: /Play the club overview/ }));
+      await page.locator('.club-film video[controls]').waitFor();
+      await film.evaluate(video => video.pause());
+      await press(page.locator('.club-steps a[href="#players"]'));
+      await press(page.getByRole('button', { name: 'Finishing', exact: true }));
+      assert.match(await page.locator('.players-review').innerText(), /Wednesday/);
+      await press(page.getByRole('button', { name: 'First touch', exact: true }));
+      assert.match(await page.locator('.players-review').innerText(), /Monday/);
+      const roster = page.locator('.club-roster');
+      assert.equal(await roster.locator('video').count(), 0);
+      for (const [team, player] of [['U13', 'Sam Bennett'], ['U15', 'Riley Chen'], ['U17', 'Drew Patel']]) {
+        await press(roster.getByRole('button', { name: team }));
+        const table = roster.getByRole('table', { name: team + ' athlete activity' });
+        await table.getByText(player).waitFor();
+        assert.equal(await table.locator('tbody tr').count(), 5);
+        assert.match(await table.textContent(), /Workouts completed/);
+        assert.match(await table.textContent(), /Workout timer/);
+        assert.equal(await table.getByRole('button').count(), 0);
+      }
+      await press(page.locator('.club-report summary'));
+      await press(page.getByRole('button', { name: /See Sam’s practice focus/ }));
+      await press(page.getByRole('button', { name: /Open Sam’s workout/ }));
+      await page.getByRole('table', { name: 'Workout minutes by player' }).waitFor();
+      await press(page.locator('.club-report summary'));
+      await press(page.locator('.club-steps a[href="#retest"]'));
+      const results = page.locator('.club-results');
+      assert.match(await results.innerText(), /New focus area/i);
+      const stations = results.locator('.club-station');
+      assert.deepEqual(await stations.locator('h3').allTextContents(), ['Ball Mastery', 'Technique Lab', 'Athletic Performance']);
+      assert.deepEqual(await stations.evaluateAll(nodes => nodes.map(el => el.querySelectorAll('tbody tr').length)), [8,9,4]);
+      assert.equal(await results.locator('video').count(), 3);
+      const posters = new Set();
+      for (const [i, tests] of [
+        [['Toe taps', '101'], ['Inside touches', '52'], ['Sole rolls', '35']],
+        [['Shot speed', '17.52'], ['Dribble course', '4.08'], ['Touch to pass', '0.93']],
+        [['Vertical jump', '49.7'], ['Broad jump', '2.41'], ['Sprint', '2.63'], ['Change of direction', '5.34']],
+      ].entries()) {
+        const station = stations.nth(i);
+        for (const [label, value] of tests) {
+          const others = () => stations.locator('video').evaluateAll((videos, index) =>
+            videos.filter((_, j) => j !== index).map(video => video.poster), i);
+          const before = await others();
+          await press(station.getByRole('button', { name: label, exact: true }));
+          assert.equal(await station.locator('figcaption > span').first().innerText(), label);
+          assert.equal(await station.locator('figcaption strong').evaluate(el => el.firstChild.textContent), value);
+          assert.deepEqual(await others(), before);
+          posters.add(await station.locator('video').getAttribute('poster'));
+        }
+      }
+      assert.equal(posters.size, 10);
+      assert.equal(await results.locator('tr[data-trend="declined"]').count(), 1);
+      assert.equal(await results.locator('tr[data-trend="improved"]').count(), 15);
+      assert.match(await results.innerText(), /0\.07 seconds longer/);
+      assert.ok(await stations.evaluateAll(rows => rows.every(row => row.scrollWidth <= row.clientWidth + 1)));
+      assert.ok(await page.locator('.clubs-page > section').evaluateAll(rows => rows.every(row => row.scrollWidth <= row.clientWidth + 1)));
+    });
+  }
+
+  test(`${engine} coach forms require a valid email and report only confirmed submissions`, { timeout: 20_000 }, async t => {
+    const page = await pageFor(t, engine, '/coaches/', true);
+    const forms = page.locator('.club-enquiry');
+    assert.equal(await forms.count(), 2);
+    assert.match(await forms.first().innerText(), /Opens your email app/);
+    // Model the static host's registration. Never dispatch a real submission.
+    const posts = [];
+    await page.route(origin + '/coaches/', async route => {
+      if (route.request().method() === 'GET') {
+        const response = await route.fetch();
+        const body = (await response.text()).replace(/(<form [^>]*id="club-interest"[^>]*>)/,
+          '$1<input type="hidden" name="form-name" value="club-interest">');
+        return route.fulfill({ response, body });
+      }
+      if (route.request().method() !== 'POST') return route.fallback();
+      posts.push(Object.fromEntries(new URLSearchParams(route.request().postData())));
+      return route.fulfill({ status: posts.length === 1 ? 503 : 200, body: '' });
+    });
+    await page.reload();
+    await forms.first().getByText(/Opens your email app/).waitFor({ state: 'hidden' });
+    await forms.first().getByRole('button').tap();
+    assert.equal(posts.length, 0);
+    for (const [i, form] of [forms.first(), forms.last()].entries()) {
+      await form.getByRole('textbox').fill('club+example@example.invalid');
+      await form.getByRole('button').tap();
+      if (i === 0) {
+        await form.getByText(/couldn’t confirm/).waitFor();
+        await form.getByRole('button').tap();
+      }
+      await form.getByText(/Thanks!/).waitFor();
+    }
+    assert.deepEqual(posts, Array(3).fill({ 'form-name': 'club-interest', subject: 'PoseTek club enquiry', email: 'club+example@example.invalid', 'bot-field': '' }));
+  });
+
+  test(`${engine} phone header Sign in follows one text tap`, { timeout: 20_000 }, async t => {
     const page = await pageFor(t, engine, '/', true);
-    await activateText(page, '.marketing-footer-secondary', true);
+    await activateText(page, '.pt-marketing-signin', true);
+  });
+  test('Public navigation and footer work with scripts disabled in ' + engine, { timeout: 30_000 }, async t => {
+    const page = await pageFor(t, engine, '/app/', true, 'reduce', false);
+    for (const path of ['/app/', '/coaches/', '/']) {
+      if (path !== '/app/') await page.goto(origin + path, { waitUntil: 'domcontentloaded' });
+      assert.equal(await page.locator('.marketing-header summary, .pt-marketing-menu').count(), 0);
+      assert.equal(await page.locator('.marketing-header a[href="/signin"]').count(), 1);
+      const tabs = page.locator('.pt-marketing-links a');
+      assert.deepEqual(await tabs.locator('.interaction-text-source').allTextContents(),
+        ['Players', 'Coaches/Clubs', 'App', 'Performance Tests']);
+      for (const width of [320, 390, 768, 1440]) {
+        await page.setViewportSize({ width, height: 812 });
+        const bounds = await tabs.evaluateAll(links => links.map(a => a.getBoundingClientRect().toJSON()));
+        assert.ok(bounds.every((r, i) => r.left >= 0 && r.right <= width && r.top === bounds[0].top &&
+          r.height >= 44 && (!i || r.left >= bounds[i - 1].right)), JSON.stringify({ path, width, bounds }));
+      }
+      const footer = page.locator('footer.marketing-footer');
+      assert.ok((await footer.boundingBox()).height <= 105, 'The footer fits a single brand row');
+      assert.equal(await footer.textContent(), 'POSETEK© 2026 PoseTek');
+      assert.equal(await footer.locator('a').count(), 1);
+      assert.equal(await footer.locator('a').getAttribute('href'), '/');
+      assert.equal(await footer.locator('img').getAttribute('src'), '/brand/posetek-p.svg');
+    }
   });
   test(`${engine} header Sign in preserves keyboard activation`, { timeout: 20_000 }, async t => {
     const page = await pageFor(t, engine);

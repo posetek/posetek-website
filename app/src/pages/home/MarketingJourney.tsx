@@ -39,7 +39,7 @@ function ChapterLabel({ text }: { text: string }) {
 }
 
 /** Real fragment links preserve history and work before hydration. */
-export function MarketingJourney({ audience }: { audience: MarketingAudience }) {
+export function MarketingJourney({ audience, tabsOnly = false }: { audience: MarketingAudience; tabsOnly?: boolean }) {
   const chapters = MARKETING_CHAPTERS[audience];
   const [active, setActive] = useState(0);
   const [showProgress, setShowProgress] = useState(false);
@@ -48,7 +48,7 @@ export function MarketingJourney({ audience }: { audience: MarketingAudience }) 
   useEffect(() => {
     let frame = 0;
     const tabs = audience === "players"
-      ? Array.from(document.querySelectorAll<HTMLAnchorElement>(".pt-marketing-links a, .pt-menu-pages a"))
+      ? Array.from(document.querySelectorAll<HTMLAnchorElement>(".pt-marketing-links a"))
       : [];
     const selectTab = (fragment: string) => {
       for (const tab of tabs) {
@@ -76,7 +76,10 @@ export function MarketingJourney({ audience }: { audience: MarketingAudience }) 
         // Both columns can cross the reading line. Prefer a linked chapter or its open panel.
         if (tabs.length && (!currentSection || location.hash === "#" + chapter.id)) {
           const section = node.getBoundingClientRect();
-          if (section.top <= readingLine && section.bottom >= readingLine) currentSection = chapter.id;
+          // The last chapter can be entirely visible below the reading line
+          // when a tall screen leaves no more room to scroll.
+          const testsVisible = chapter.id === "tests" && section.bottom <= window.innerHeight;
+          if ((section.top <= readingLine || testsVisible) && section.bottom >= readingLine) currentSection = chapter.id;
         }
         if (panelInView) currentSection = chapter.id;
         const media = panelInView ? panel! : node.querySelector<HTMLElement>("[data-gallery-media],.reveal-frame") || node;
@@ -107,6 +110,8 @@ export function MarketingJourney({ audience }: { audience: MarketingAudience }) 
     chapters.forEach(chapter => { const section = document.getElementById(chapter.id); if (section) observer?.observe(section); });
     return () => { selectTab(""); cancelAnimationFrame(frame); observer?.disconnect(); window.removeEventListener("scroll", schedule); window.removeEventListener("resize", schedule); document.removeEventListener("marketing-gallery-position", schedule); };
   }, [audience, chapters]);
+
+  if (tabsOnly) return null;
 
   const progress = <div className="chapter-progress" data-visible={showProgress} aria-hidden="true"><span className="chapter-progress-cross">+</span><span>CHAPTER {String(active + 1).padStart(2, "0")} / {String(chapters.length).padStart(2, "0")}</span><ChapterLabel key={active} text={chapters[active].label.toUpperCase()} /></div>;
   return <>

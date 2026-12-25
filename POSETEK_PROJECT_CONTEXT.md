@@ -1,3 +1,39 @@
+## Public website integration — source candidate
+
+The four tabs share a fixed navigation bar, one account link, an evergreen and light gray palette, and a footer with just the linked PoseTek brand and copyright. The Players story includes the training plan, workout clips, AI Coach and the paired test examples. The Performance Tests viewer keeps the six recorded results, replay controls and booking links together. The [iPhone gallery](docs/features/APP_TOUR.md) stays on its own route. The [marketing UI guide](.agents/skills/posetek-marketing-ui/SKILL.md) describes shared conventions.
+
+Publish only the public documents and their required assets over a fresh inventory. Preserve the existing application, sign-in, private reports and routing. The release records below describe earlier deployments.
+
+## Coaches and clubs page, release pending — December 24, 2026
+
+The public `/coaches` page shares `PlayersScene`, `TestReel` and `PlayersWeek`
+with Players. It shows players rotating through three stations while practice
+continues. Ball Mastery pairs three field clips with recordings of the app
+counting those drills. Technique Lab and Athletic Performance play the Players
+recordings with their measurements. The inline overview is Club Platform,
+video 1, cut 3. Performance Tests opens `/#tests`.
+
+The weekly plan uses the Players film template with coach input. First touch
+shows Monday’s passing workout and finishing opens Wednesday’s shooting drills.
+Reduced motion keeps the interactive schedule and workout reviews. The coach dashboard
+uses `CompactFollowUp` with three fictional rosters and messaging disabled.
+The detailed team report remains at `/coaches#club`. The retest report keeps all three
+stations in view with ten replays, 21 measurements and a new coaching focus.
+The comparison uses illustrative starting values and the current figures
+from the public Players recordings and Ball Mastery report.
+
+Both Learn more forms post to the same `club-interest` form on the published
+Coaches page. Netlify form detection is enabled. Local previews use a draft
+email until Netlify registers the static form. On release, run
+`node scripts/club-alerts.mjs --apply` with the authenticated Netlify CLI.
+The helper checks the production page and the registered form ID before
+adding missing notifications for Nolan and Dylan. It does not read submissions.
+Verify both recipients in Netlify and confirm any address that is pending.
+The helper is safe to repeat. No alerts should be set up for unrelated forms.
+
+Before public release, confirm clearance for the added field clips and walkthrough,
+and reconcile the drill count across Coaches (over 500) and Players (over 600).
+
 ## Guided iPhone walkthrough and Performance Tests — December 24, 2026
 
 Production `6b2dba4f34e437f4a5e8f423` adds the public [App walkthrough](https://posetek.net/app/) and the shared navigation from [PR #265](https://github.com/posetek/posetek-website/pull/265). Future preservation releases need the Players, Coaches and App documents. Keep the isolated sign-in route and application runtime `b36eea16` unchanged. The baseline protects 3,521 files with 49 local recovery mappings. [Production receipt](docs/releases/receipts/APP_TOUR_PRODUCTION.json)

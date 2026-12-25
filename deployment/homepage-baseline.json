@@ -16775,7 +16775,8 @@
     {
       "path": "/index 2.html",
       "sha": "602db7d2690a0fa5a93ef418ccf906b1603c3f50",
-      "size": 2749
+      "size": 2749,
+      "localPath": "legacy/index 2.html"
     },
     {
       "path": "/kickai-theme 2.css",
