@@ -1,3 +1,4 @@
+import { MarketingHeader } from "./MarketingHeader";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import HomePage from "./HomePage";
@@ -71,18 +72,22 @@ describe("public showcase initial document", () => {
     for (const id of ["top", "how-it-works", "technique", "retest"]) expect(html.split(`id="${id}"`).length - 1).toBe(1);
   });
 
-  it("retains the Coaches story, ordinary links and artwork before JavaScript", () => {
-    const html = renderToStaticMarkup(<CoachesPage />);
-    const chapters = ["club", "players", "development", "contact"];
-    expect(html).not.toContain('data-showcase-motion-policy="fluid"');
-    const offsets = chapters.map(id => html.indexOf(`data-showcase-chapter="${id}"`));
+  it("renders the Coaches testing story and both enquiry forms before JavaScript", () => {
+    const html = renderToStaticMarkup(<><MarketingHeader audience="coaches" /><CoachesPage /></>);
+    const offsets = ["testing", "players", "development", "retest", "contact"].map(id => html.indexOf(`id="${id}"`));
     expect(offsets.every(offset => offset > 0)).toBe(true);
     expect(offsets).toEqual([...offsets].sort((a, b) => a - b));
-    expect((html.match(/data-showcase-image=""/g) || []).length).toBe(chapters.length);
-    expect(html).toContain("Enable JavaScript to explore");
-    expect(html).not.toContain('data-demo="movement"');
-    expect(html).not.toContain('data-demo="workout"');
-    expect(html).toContain('href="/signin"');
+    expect(html).not.toMatch(/\bsample\b/i);
+    for (const name of ["One practice. Three stations.", "You run practice as usual.", "They rejoin practice", "Ball Mastery", "Technique Lab", "Athletic Performance", "over 500 drills", "Watch the club overview", "Last time", "This time", "New focus area", "Coach input"]) {
+      expect(html).toContain(name);
+    }
+    expect(html.match(/type="email"/g)).toHaveLength(2);
+    expect(html.match(/Learn more/g)).toHaveLength(2);
+    expect(html).toContain('href="/#tests"');
+    expect(html).toContain('id="team-report"');
+    expect(html).toContain('id="workout-time"');
+    expect(html.match(/href="\/signin"/g)).toHaveLength(1);
+    expect(html).toMatch(/<video[^>]*club-platform[^>]*preload="none"/);
   });
 
   it("exposes complete demo presentation only for the active retained panel", () => {

@@ -1,4 +1,4 @@
-/* Players only. The public header and footer share the marketing styles. */
+/* Players and Coaches share this page grid and type scale. The header and footer use the marketing styles. */
 .pt-home.pt-revamp .players-page {
   --players-green: #112d21;
   --players-sage: #dce4d9;
@@ -318,7 +318,7 @@
     align-self: center;
   }
   .players-week-film video { aspect-ratio: 9 / 10; }
-  .players-page #profile {
+  .players-page .players-planning {
     display: grid;
     grid-template-columns: minmax(0, 43fr) minmax(0, 52fr);
     column-gap: 4%;
@@ -335,7 +335,7 @@
   }
 }
 @media (max-width: 800px) and (prefers-reduced-motion: no-preference) {
-  .players-page #profile { grid-template-columns: minmax(0, 1fr); }
+  .players-page .players-planning { grid-template-columns: minmax(0, 1fr); }
   .players-week-film { grid-area: auto; margin-top: 22px; }
   .players-page .players-planning .players-library { max-width: 51ch; margin-top: 16px; }
 }

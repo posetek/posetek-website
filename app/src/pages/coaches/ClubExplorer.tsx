@@ -50,7 +50,7 @@ export function ClubExplorer({ teamId, onTeamChange, onPlayerSelect }: ClubExplo
   return (
     <div className="cx-club" aria-label="Illustrative club team report">
       <div className="cx-workspace-top"><span className="cx-club-crest" aria-hidden="true">N<span>FC</span></span><div><span className="cx-overline">Coach one-pager</span><h3>Northfield FC</h3></div><span className="cx-example-label">Illustrative example</span></div>
-      <div className="cx-team-options" role="group" aria-label="Choose a sample team">
+      <div className="cx-team-options" role="group" aria-label="Choose a team">
         {sampleTeams.map(item => <button type="button" key={item.id} aria-pressed={team.id === item.id} aria-controls={panelId} onClick={() => onTeamChange(item.id)}><span>{item.name}</span><span className="cx-team-option-detail">Coach {item.coach}<span aria-hidden="true">↗</span></span></button>)}
       </div>
       <div id={panelId} className="cx-report-body">
@@ -85,7 +85,7 @@ export function ClubExplorer({ teamId, onTeamChange, onPlayerSelect }: ClubExplo
           </aside>
         </div>
         <div className="cx-roster-heading"><span>Featured player profiles</span><span>Left dribble</span></div>
-        {team.players.map(player => <button className="cx-roster-row cx-profile-link" key={player.id} type="button" onClick={() => onPlayerSelect(player.id)} aria-label={`Open ${player.name}’s sample profile`}>
+        {team.players.map(player => <button className="cx-roster-row cx-profile-link" key={player.id} type="button" onClick={() => onPlayerSelect(player.id)} aria-label={`Open ${player.name}’s profile`}>
           <span className="cx-shirt-number" aria-hidden="true">{String(player.number).padStart(2, "0")}</span>
           <span className="cx-roster-player"><strong>{player.name}</strong><small>{player.position}</small></span>
           <span className="cx-focus-tag">{player.latestDribbleSeconds.toFixed(2)} s <span aria-hidden="true">↗</span></span>
