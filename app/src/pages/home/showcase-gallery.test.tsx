@@ -19,7 +19,9 @@ describe("public showcase initial document", () => {
     expect(html).toContain("Athletic tests");
     expect(html).not.toMatch(/What do I train next|What am I doing well/);
     const clips = html.match(/<video[^>]*>/g) ?? [];
-    expect(clips.length).toBeGreaterThanOrEqual(7);
+    expect(clips.length).toBeGreaterThanOrEqual(8);
+    expect(html).toContain('class="players-week-film"');
+    expect(html).toContain("A 14-year-old midfielder");
     for (const clip of clips) {
       expect(clip).toMatch(/poster="[^"]+"/);
       expect(clip).toContain("aria-label=");

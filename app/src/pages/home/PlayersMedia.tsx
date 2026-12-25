@@ -19,6 +19,8 @@ import control from "./players-media/control.mp4?url";
 import controlStill from "./players-media/control.jpg?url";
 import coach from "./players-media/coach.mp4?url";
 import coachStill from "./players-media/coach.jpg?url";
+import plan from "./players-media/plan.mp4?url";
+import planStill from "./players-media/plan.jpg?url";
 import jump from "./players-media/jump.mp4?url";
 import jumpStill from "./players-media/jump.jpg?url";
 import broadJump from "./players-media/broad-jump.mp4?url";
@@ -45,6 +47,7 @@ const clips = {
   finishingReview: [finishingReview, finishingReviewStill, "The 24-minute finishing and dribbling workout shows five drills, from a one-step laces strike to a far-post finish."],
   control: [control, controlStill, "A close view of a player moving the ball between both feet."],
   coach: [coach, coachStill, "A player asks for finishing and dribbling practice. AI Coach builds a 24-minute workout with five drills."],
+  plan: [plan, planStill, "A 14-year-old midfielder dribbles slower going left. PoseTek chooses close control, passing and finishing, fits Monday and Wednesday around practices and a Saturday match, then opens Monday’s three drills."],
   jump: [jump, jumpStill, "A vertical jump above its tracked motion and jump height."],
   broadJump: [broadJump, broadJumpStill, "A broad jump above the same jump’s tracked takeoff and landing."],
   sprint: [sprint, sprintStill, "A sprint above the runner’s tracked stride."],
@@ -82,10 +85,12 @@ export function PlayerClip({ name, onEnded, loop = true }: {
       video.muted = true;
       void video.play().catch(() => { /* Autoplay can be disabled by the device. */ });
     }
+    // Start the longer plan sequence once the player can see its inputs.
+    const threshold = name === "plan" ? 0.45 : 0;
     const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
+      visible = entry.isIntersecting && entry.intersectionRatio >= threshold;
       update();
-    });
+    }, { threshold });
     observer.observe(video);
     motion.addEventListener("change", update);
     document.addEventListener("visibilitychange", update);
@@ -97,7 +102,7 @@ export function PlayerClip({ name, onEnded, loop = true }: {
       document.removeEventListener("visibilitychange", update);
       window.removeEventListener("marketing:navigation", update);
     };
-  }, [src]);
+  }, [name, src]);
 
   return <video ref={ref} aria-label={label} poster={poster} muted playsInline loop={loop}
     preload="none" disablePictureInPicture onEnded={onEnded} />;
