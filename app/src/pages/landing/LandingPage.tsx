@@ -12,7 +12,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import firebase, { auth, cloud, db } from "../../lib/firebase";
 import { loadAccountAccess, STAFF_RECOVERY_HELP } from "../../lib/account-access";
-import { findCoach, findPlayer } from "../../lib/identity";
+import { findCoach, findPlayer, ownsPlayer } from "../../lib/identity";
 import { useThemeColor } from "../../lib/use-theme-color";
 import { refreshAdminIdentity, upsertAdminProfile } from "../admin/lib/identity";
 import { capturePlayerInvitationLink, createInvitedPlayer, forgetPlayerInvitationLink, hasPlayerCodeFormat, initialPlayerInvitationLink, readPlayerInvitationLink, unavailablePlayerInvitation } from "./player-invitation-link";
@@ -29,6 +29,7 @@ import {
 import { accountDestination, accountError } from "./account-entry";
 import type { AccountRole } from "./account-entry";
 import PlayerAppPrompt from "./PlayerAppPrompt";
+import { appliedSoccerLabsId } from "./player-app-store";
 import { rememberPlayerJourneyEntry } from "../../lib/player-journey/entry";
 import {
   coachHomeRoute,
@@ -564,6 +565,7 @@ export default function LandingPage() {
 
   // Player code signup handler
   async function handlePlayerCodeSignup() {
+    const invitation = initialPlayerInvitationLink();
     const code = playerCode.trim();
     const email = playerEmail;
     const password = playerPassword;
@@ -604,6 +606,18 @@ export default function LandingPage() {
       const signupUid = pendingPlayerSignup.current?.uid;
       pendingPlayerSignup.current = null;
       if (!signupUid || auth.currentUser?.uid !== signupUid) throw new Error("Your account was created. Sign in with that account to open your athlete profile.");
+      if (!reportDestination) {
+        const revision = authEpoch.current;
+        // A failed profile read must not undo a successful claim or block web access.
+        const player = await db.collection("players").doc(playerId).get({ source: "server" }).catch(() => null);
+        if (!loginMounted.current || authEpoch.current !== revision || auth.currentUser?.uid !== signupUid ||
+            initialPlayerInvitationLink() !== invitation) return;
+        if (ownsPlayer(player, signupUid) && player?.data()?.organizationId === appliedSoccerLabsId) {
+          rememberPlayerJourneyEntry(signupUid, "signup");
+          navigate(playerStatsRoute(playerId), { replace: true });
+          return;
+        }
+      }
       offerPlayerApp(signupUid, reportDestination || playerStatsRoute(playerId), "signup");
     } catch (error: any) {
       setPlayerCodeError(accountError(error, error?.message || "Your account could not be created. Please try again."));

@@ -1,4 +1,5 @@
 export const appStoreUrl = "https://apps.apple.com/app/id6744976472";
+export const appliedSoccerLabsId = "eBzPe2x5lCSY1iCT4o5M";
 
 export async function appStoreQrImage() {
   const { default: encoder } = await import("qrcode");

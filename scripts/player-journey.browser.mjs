@@ -39,14 +39,17 @@ const planOutcome = await vite.transformIndexHtml('/__plan-outcome.html', `<!doc
 </script></body></html>`);
 
 const firebase = `
+import { appliedSoccerLabsId } from '/src/pages/landing/player-app-store.ts';
 const playerId = ${JSON.stringify(playerId)}, uid = ${JSON.stringify(ownerUid)};
-const player = {firstName:'Synthetic', lastName:'Athlete', authenticationUID:uid, userUID:uid, organizationId:'test-club', teamId:'test-team'};
-const user = {uid,email:'journey@example.test',reload:async()=>{},getIdTokenResult:async()=>({claims:{email:'journey@example.test'}})};
+const organizationId = sessionStorage.getItem('fixture-asl') ? appliedSoccerLabsId : 'test-club';
+const player = {firstName:'Synthetic', lastName:'Athlete', authenticationUID:uid, userUID:uid, organizationId, teamId:'test-team'};
+const user = {uid,email:'journey@example.test',sendEmailVerification:async()=>{},reload:async()=>{},getIdTokenResult:async()=>({claims:{email:'journey@example.test'}})};
 const listeners = new Set();
 export const auth = {
   currentUser: sessionStorage.getItem('fixture-auth') ? user : null,
   onAuthStateChanged(fn) { listeners.add(fn); queueMicrotask(()=>{ if(listeners.has(fn)) fn(auth.currentUser); }); return ()=>listeners.delete(fn); },
   async signInWithEmailAndPassword() { sessionStorage.setItem('fixture-auth','1'); auth.currentUser=user; listeners.forEach(fn=>fn(user)); return {user}; },
+  async createUserWithEmailAndPassword() { return auth.signInWithEmailAndPassword(); },
   async signOut() { sessionStorage.removeItem('fixture-auth'); auth.currentUser=null; listeners.forEach(fn=>fn(null)); },
   async setPersistence() {},
 };
@@ -71,7 +74,9 @@ export const db = {collection,doc:path=>collection('').doc(path)};
 export const storage = {ref:()=>({listAll:async()=>({items:[],prefixes:[]})})};
 window.fixtureCalls = [];
 export const cloud = {httpsCallable:name=>async input=>{
-  if(name==='getClubContext') return {data:{role:'player',organization:{id:'test-club',name:'Synthetic Club',schemaVersion:2},organizations:[],teams:[],players:[{id:playerId}]}};
+  if(name==='validatePlayerSignupInvitation') return {data:{valid:true}};
+  if(name==='redeemPlayerSignupCode') return {data:{playerId}};
+  if(name==='getClubContext') return {data:{role:'player',organization:{id:organizationId,name:'Synthetic Club',schemaVersion:2},organizations:[],teams:[],players:[{id:playerId}]}};
   if(name==='getAthleteTestReport') return {data:{version:1,report:{
     playerId, kind:'individual', testDateMillis:1793472000000,
     metrics:[{id:'sprint',label:'Sprint',status:'measured',result:'2.07 s'}],
@@ -140,7 +145,7 @@ async function install(context) {
     if (url.pathname === '/src/pages/athlete-portal/player/stats/training-ready.ts') {
       return route.fulfill({ contentType: 'text/javascript', body: 'export function watchTraining(_id, show) { show(null); return () => {}; }' });
     }
-    if (url.pathname === '/player-signin.html') return route.fulfill({ contentType: 'text/html', body: signIn });
+    if (url.pathname === '/player-signin.html' || url.pathname === '/signin') return route.fulfill({ contentType: 'text/html', body: signIn });
     if (url.pathname === '/__focus-boundary.html') return route.fulfill({ contentType: 'text/html', body: focusBoundary });
     if (url.pathname === '/__plan-outcome.html') return route.fulfill({ contentType: 'text/html', body: planOutcome });
     return route.continue();
@@ -242,6 +247,42 @@ async function checkTechniqueRecordings(page, touch) {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
 }
 
+async function checkPlayerSignup(browser, options, asl) {
+  const page = await browser.newPage({ ...options, serviceWorkers: 'block' });
+  try {
+    await install(page.context());
+    if (asl) await page.addInitScript(() => sessionStorage.setItem('fixture-asl', '1'));
+    await page.goto(origin + '/signin#playerCode=DEMO123');
+    await page.locator('#playerEmail').fill('journey@example.test');
+    await page.locator('#playerPassword').fill('SyntheticFixturePassword');
+    await page.locator('#playerConfirmPassword').fill('SyntheticFixturePassword');
+    await page.locator('#playerCodeSubmit').click();
+    if (!asl) return await page.getByRole('region', { name: 'Get the PoseTek app' }).waitFor();
+    const lab = page.getByRole('region', { name: 'Technique Lab' });
+    await lab.waitFor();
+    assert.equal(new URL(page.url()).searchParams.get('player'), playerId);
+    assert.equal(new URL(page.url()).searchParams.get('view'), 'stats');
+    await lab.getByRole('button', { name: /Passing/ }).click();
+    const dialog = page.getByRole('dialog', { name: 'Get the PoseTek app' });
+    const dock = page.getByRole('navigation', { name: 'Player tabs' });
+    for (const name of ['Home', 'Coach', 'Workouts']) {
+      await dock.getByRole('link', { name }).click();
+      await dialog.waitFor();
+      assert.equal(await dialog.getByRole('link').getAttribute('href'), 'https://apps.apple.com/app/id6744976472');
+      assert.equal(new URL(page.url()).searchParams.get('view'), 'stats');
+      if (name === 'Workouts') await dialog.getByText('Continue on the web').click();
+      else {
+        await dialog.getByRole('button', { name: 'Close' }).click();
+        await page.getByLabel('Choose a pass').waitFor();
+      }
+    }
+    await page.getByRole('heading', { name: 'Workouts', exact: true }).waitFor();
+    await dock.getByRole('link', { name: 'Stats' }).click();
+    await page.getByRole('heading', { name: 'Stats', exact: true }).waitFor();
+    assert.equal(await dialog.count(), 0);
+  } finally { await page.close(); }
+}
+
 async function checkFocusBoundary(browser, options) {
   const context = await browser.newContext({ ...options, serviceWorkers: 'block' });
   try {
@@ -308,6 +349,8 @@ try {
     const browser = await engine.launch();
     try {
       await checkFocusBoundary(browser, options);
+      await checkPlayerSignup(browser, options, true);
+      await checkPlayerSignup(browser, options, false);
       const context = await browser.newContext({ ...options, serviceWorkers: 'block' });
       await install(context);
       const page = await context.newPage();
