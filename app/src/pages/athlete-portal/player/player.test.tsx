@@ -11,7 +11,7 @@ import { weekProgress } from './progress';
 import { capabilityEnabled, parseFrame, streamCoach, validHandoff } from './gateway';
 import { previewProgram } from './PlayerTraining';
 import { playerRoute } from './PlayerExperience';
-import { playerSearch, shownJourneyPage } from './workspace';
+import { playerSearch } from './workspace';
 import PlayerExperience from './PlayerExperience';
 import { previewData } from '../lib/preview';
 
@@ -169,19 +169,15 @@ describe('player route and preview rendering', () => {
     expect(playerRoute('?view=workouts&screen=unknown').screen).toBeNull();
     expect(playerRoute('?view=home&screen=workout').screen).toBeNull();
   });
-  it('keeps the drill report separate from ordinary Stats through attempts and the selected rep', () => {
-    const report = '?userType=player&view=stats&screen=report';
-    expect(playerRoute(report)).toMatchObject({ view: 'stats', screen: 'report' });
-    expect(shownJourneyPage(playerRoute(report), false, false)).toBe('results');
-    expect(playerRoute('?view=workouts&screen=report').screen).toBeNull();
-    expect(playerRoute('?screen=report').screen).toBeNull();
-    const attempts = playerSearch(report, 'workouts', { drill: 'jump', from: 'report' });
-    expect(playerRoute(attempts)).toMatchObject({ screen: 'test', from: 'report' });
+  it('keeps the way back to Stats through attempts and the selected rep', () => {
+    const link = '?userType=player&view=stats&screen=report';
+    expect(playerRoute(link)).toMatchObject({ view: 'stats', screen: null });
+    const attempts = playerSearch(link, 'workouts', { drill: 'jump', from: 'stats' });
+    expect(playerRoute(attempts)).toMatchObject({ screen: 'test', from: 'stats' });
     const rep = playerSearch(attempts, 'workouts', { drill: 'jump', from: playerRoute(attempts).from, session: 'session1', rep: 'r1' });
-    expect(playerRoute(rep)).toMatchObject({ screen: 'test', from: 'report', rep: 'r1' });
-    expect(playerSearch(rep, 'stats', { screen: 'report' })).toBe(report.slice(1));
+    expect(playerRoute(rep)).toMatchObject({ screen: 'test', from: 'stats', rep: 'r1' });
     expect(playerSearch(rep, 'stats')).toBe('userType=player&view=stats');
-    expect(playerRoute('?view=workouts&drill=jump&from=stats').from).toBe('stats');
+    expect(playerRoute('?view=workouts&drill=jump&from=other').from).toBeUndefined();
   });
   it('keeps links saved before the four tabs meaningful', () => {
     expect(playerRoute('?view=profile').view).toBe('stats');

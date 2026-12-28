@@ -216,7 +216,7 @@ const cases = [statsReport, '/privacy', '/support', '/profile.html', '/insights'
         await page.locator('#getStartedBtn').waitFor();
         assert.ok((await page.content()).includes('<!-- posetek-player-signin-entry -->'), 'Stats must open isolated sign-in');
         await page.goto(base + statsReport + '&preview=1');
-        await page.getByRole('heading', { name: 'Drill report', exact: true }).waitFor();
+        await page.getByRole('heading', { name: 'Stats', exact: true }).waitFor();
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'Stats overflow: ' + width);
       }
       assert.deepEqual(errors, []); assert.deepEqual(failures, []);

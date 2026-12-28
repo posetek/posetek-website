@@ -447,9 +447,6 @@ try {
 
       // The iPhone's full-results link carries no player ID or session token.
       await page.goto(`${origin}/athlete?userType=player&view=stats&screen=report`);
-      await page.getByRole('heading', { name: 'Drill report', exact: true }).waitFor();
-      await page.getByRole('button', { name: /Sprint.*2\.07/ }).waitFor();
-      await page.goto(`${origin}/athlete?userType=player&view=stats`);
       await page.getByRole('heading', { name: 'Stats', exact: true }).waitFor();
       await page.getByRole('region', { name: 'Athletic Performance' })
         .getByRole('button', { name: /Sprint.*2\.07/ }).waitFor();

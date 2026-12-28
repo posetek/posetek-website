@@ -5,7 +5,6 @@ import { reportDate } from './stats-format';
 
 type Props = {
   report: ReportState;
-  standalone?: boolean;
   embedded?: boolean;
   /** Tests pin the zone; the page uses the viewer's, as the app uses the phone's. */
   timeZone?: string;
@@ -62,7 +61,7 @@ function ScoreCard({ metric, event, timeZone, selected, onOpen }: { metric: Repo
  * The testing report in the live one-pager's order: the score cards, then "Strong today". It sits
  * under the skill radar on Stats. The drills from the saved plan are not shown here (Nolan, 2026-11-12).
  */
-export default function StatsReport({ report: state, standalone = false, timeZone, onOpenTest, selectedId = null, selectedLatest = false, detail = null, embedded }: Props) {
+export default function StatsReport({ report: state, timeZone, onOpenTest, selectedId = null, selectedLatest = false, detail = null, embedded }: Props) {
   const report = state.report;
   if (!report) return <section className="stats-report" aria-label="Your results">
     <div className="v4-card stats-report-empty">
@@ -77,9 +76,7 @@ export default function StatsReport({ report: state, standalone = false, timeZon
   const metrics = report.metrics.filter(m => m.status !== 'unavailable' || !personal.some(row => row.id === m.id));
   return <section className="stats-report" aria-label="Your results">
     <div className="stats-report-heading">
-      {standalone
-        ? report.metrics.length > 0 && <p className="stats-subheadline">Select a drill for details.</p>
-        : <h2 className="stats-section-title">{embedded ? 'Tap a drill for details' : 'Click on each drill to see more'}</h2>}
+      <h2 className="stats-section-title">{embedded ? 'Tap a drill for details' : 'Click on each drill to see more'}</h2>
       {reportCaption(report.kind, state.limitedComparison) && <p className="stats-caption">{reportCaption(report.kind, state.limitedComparison)}</p>}
     </div>
     {metrics.length

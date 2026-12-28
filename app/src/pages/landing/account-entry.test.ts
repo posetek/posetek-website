@@ -79,7 +79,7 @@ describe("account entry destinations", () => {
     expect(route("admin", target)).toBe(origin + target);
     for (const role of ["coach", "manager", "independent", "player", "pending"] as const) expect(route(role, target)).toBe(route(role));
   });
-  it("returns a signed-out player to the standalone drill report", () => {
+  it("returns a signed-out player to the app's full test results link", () => {
     const report = "/athlete?userType=player&view=stats&screen=report";
     expect(route("player", report)).toBe(origin + report);
   });

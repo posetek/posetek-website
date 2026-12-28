@@ -168,7 +168,6 @@ describe('Stats page journey: visits', () => {
   it('names each workspace place', () => {
     expect(journeyPlace({ view: 'stats', screen: null })).toBe('stats');
     expect(journeyPlace({ view: 'stats', screen: 'plan' })).toBe('plan');
-    expect(journeyPlace({ view: 'stats', screen: 'report' })).toBe('other');
     expect(journeyPlace({ view: 'stats', screen: null }, true)).toBe('other');
     expect(journeyPlace({ view: 'workouts', screen: null })).toBe('workouts');
     expect(journeyPlace({ view: 'workouts', screen: 'history' })).toBe('workouts');

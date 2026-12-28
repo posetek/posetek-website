@@ -24,7 +24,6 @@ import type { StatsJourneyHandle } from './use-stats-journey';
 import './stats.css';
 
 type Props = PlayerTabProps & {
-  reportOnly?: boolean;
   profile: ReturnType<typeof playerProfile>; dataset: Row; timeZone?: string;
   /** "Start a workout now": the workspace opens Workouts with its workout builder up. */
   onStartWorkout?: () => void;
@@ -48,11 +47,10 @@ type ResultsProps = Pick<Props, 'active' | 'athlete' | 'report' | 'reps' | 'prev
   ctx: Pick<Props['ctx'], 'access' | 'playerId'>;
   go?: Props['go'];
   children?: ReactNode;
-  standalone?: boolean;
   onStatus?: (status: ResultsStatus) => void;
 };
 
-export function PlayerResults({ ctx, active, go, athlete, report, reps, preview, timeZone, children, standalone = false, onStatus }: ResultsProps) {
+export function PlayerResults({ ctx, active, go, athlete, report, reps, preview, timeZone, children, onStatus }: ResultsProps) {
   const [picked, setPicked] = useState<{ id: string; latest: boolean }>();
   const playerId = preview || ctx.access === 'shared' || ctx.access === 'preview' ? null : ctx.playerId;
   const self = !!playerId && ctx.access === 'athlete';
@@ -92,19 +90,12 @@ export function PlayerResults({ ctx, active, go, athlete, report, reps, preview,
     if (METRIC_TESTS[metric.id]) setPicked({ id: metric.id, latest: !!report.latest?.metrics.includes(metric) });
   };
   const tested = report.report ? [report.report.teamName, `Tested ${reportDate(report.report.testDateMillis, timeZone)}`].filter(Boolean).join(' · ') : null;
-  const showReport = standalone || !playerId || !!(picked && report.report);
+  const showReport = !playerId || !!(picked && report.report);
   // The club comparison's reads start when Stats opens, not when the report arrives (staff only).
   useEffect(() => {
     if (preview || !ctx.playerId) return;
     prefetchClubComparison({ access: ctx.access, playerId: ctx.playerId, organizationId: athlete?.organizationId || null, teamId: athlete?.teamId || null, gender: athlete?.gender });
   }, [preview, ctx.access, ctx.playerId, athlete?.organizationId, athlete?.teamId, athlete?.gender]);
-  const results = showReport && <StatsReport standalone={standalone} report={report} timeZone={timeZone} onOpenTest={openTest} embedded={!go}
-    selectedId={selected?.id ?? null} selectedLatest={!!personal}
-    // The sample-data preview has no recordings to replay.
-    detail={selected && selectedReport && !preview ? <><TestPosePlayer standalone={standalone} metric={selected} report={selectedReport} reps={reps} athlete={athlete}
-      access={ctx.access} playerId={ctx.playerId} onAllAttempts={go && (() => go('workouts', { drill: METRIC_TESTS[selected.id].drill, from: standalone ? 'report' : 'stats' }))} />
-      {!personal && <ClubComparison metric={selected} access={ctx.access} playerId={ctx.playerId} athlete={athlete} reps={reps} />}</> : null} />;
-  if (standalone) return results;
   return <>
     <div className="stats-identity">
       <p className="stats-name">{fullName(athlete)}</p>
@@ -120,12 +111,17 @@ export function PlayerResults({ ctx, active, go, athlete, report, reps, preview,
       onStatus={onStatus} invitation={go && self && playerId && <TrainingInvitation playerId={playerId} />}>
       {showReport && tested && <p className="stats-caption">{tested}</p>}
       {children}
-      {results}
+      {showReport && <StatsReport report={report} timeZone={timeZone} onOpenTest={openTest} embedded={!go}
+        selectedId={selected?.id ?? null} selectedLatest={!!personal}
+        // The sample-data preview has no recordings to replay.
+        detail={selected && selectedReport && !preview ? <><TestPosePlayer metric={selected} report={selectedReport} reps={reps} athlete={athlete}
+          access={ctx.access} playerId={ctx.playerId} onAllAttempts={go && (() => go('workouts', { drill: METRIC_TESTS[selected.id].drill, from: 'stats' }))} />
+          {!personal && <ClubComparison metric={selected} access={ctx.access} playerId={ctx.playerId} athlete={athlete} reps={reps} />}</> : null} />}
     </StationStats>}
   </>;
 }
 
-export default function PlayerStats({ ctx, active, go, profile, athlete, report, reps, preview, timeZone, reportOnly = false, onStartWorkout, onOpenFeature = open => open(), journey }: Props) {
+export default function PlayerStats({ ctx, active, go, profile, athlete, report, reps, preview, timeZone, onStartWorkout, onOpenFeature = open => open(), journey }: Props) {
   const self = !preview && !!ctx.playerId && ctx.access === 'athlete';
   const estimates = activeProvisionalEstimates(ctx.provisionalEstimates, ctx.allResultReps?.() || ctx.allStatsReps());
   const showBenchmarks = !self || profile.axes.some(axis => axis.score !== null) || estimates.length > 0;
@@ -136,10 +132,6 @@ export default function PlayerStats({ ctx, active, go, profile, athlete, report,
       <strong>{step.title}</strong><small>{step.detail}</small>
       <span className="material-symbols-outlined" aria-hidden="true">chevron_right</span>
     </button>)}
-  </div>;
-  if (reportOnly) return <div className="stats-page">
-    <PlayerHeader title="Drill report" />
-    <PlayerResults standalone ctx={ctx} active={active} go={go} athlete={athlete} report={report} reps={reps} preview={preview} timeZone={timeZone} />
   </div>;
   return <div className="stats-page">
     <PlayerHeader title="Stats">{self && <TrainingAppLink />}</PlayerHeader>

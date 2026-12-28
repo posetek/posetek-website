@@ -43,12 +43,11 @@ export default function PlayerWorkouts({ ctx, route: current, go, back, active, 
   const drill = drillByKey(route.drill), drillReps = reps[drill.key] || [];
   const testInfo = MEASURED_TESTS.find(item => item.drill === drill.key);
   const { from } = route;
-  const returnLabel = from === 'report' ? 'Back to drill report' : 'Back to my profile';
   const resultsBack = route.session && !from ? () => go('workouts', { drill: drill.key, replace: true }) : back;
   return <>
     {test && active && <section className="player-drills wk-test-page">
-      <PlayerHeader title={testInfo?.title || drill.label} onBack={resultsBack} backLabel={from && !route.session ? returnLabel : 'Back'} />
-      {from && <button type="button" className="wk-back-profile" onClick={() => go('stats', { screen: from === 'report' ? 'report' : null })}><span className="material-symbols-outlined" aria-hidden="true">arrow_back</span>{returnLabel}</button>}
+      <PlayerHeader title={testInfo?.title || drill.label} onBack={resultsBack} backLabel={from && !route.session ? 'Back to my profile' : 'Back'} />
+      {from && <button type="button" className="wk-back-profile" onClick={() => go('stats')}><span className="material-symbols-outlined" aria-hidden="true">arrow_back</span>Back to my profile</button>}
       {route.session
         ? <SessionView drill={drill} folder={route.session} selectedId={route.rep} reps={drillReps} access={ctx.access} playerId={ctx.playerId} shareToken={null} onBack={resultsBack} onSelectRep={id => go('workouts', { drill: drill.key, session: route.session!, rep: String(id), from, replace: true })} />
         : <DrillDashboard drill={drill} reps={drillReps} athlete={ctx.athlete} onOpenRep={(folder, id) => go('workouts', { drill: drill.key, session: folder, rep: String(id), from })} />}
