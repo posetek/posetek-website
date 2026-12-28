@@ -25,6 +25,7 @@ if (applicationPath !== "/index.html" && !preserveApplicationEntry) throw new Er
 const entry = manifest.files.find(file => file.path === applicationPath);
 if (!entry) throw new Error("Baseline application entry is missing: " + applicationPath);
 if (manifest.files.some(file => file.path === "/coaches" || file.path.startsWith("/coaches/") ||
+    ["/app", "/app/index.html", "/performance-tests", "/performance-tests/index.html"].includes(file.path.toLowerCase()) ||
     (preserveApplicationEntry && (file.path === "/index.html" || file.path.startsWith("/marketing/assets/"))))) {
   throw new Error("Preservation baseline overlaps the marketing output");
 }
@@ -40,13 +41,31 @@ if (!preserveApplicationEntry && liveHtml.includes("<!-- posetek-marketing-entry
 }
 if (hash(current) !== entry.sha) throw new Error("Production application changed; reconcile homepage-baseline.json with its latest deployment.");
 
-function command(file, args) {
-  const result = spawnSync(process.execPath, [file, ...args], { cwd: app, stdio: "inherit", windowsHide: true, env: { ...process.env, ASTRO_TELEMETRY_DISABLED: "1" } });
+// The standalone config contains only the public browser SDK values. It
+// travels with the protected data, so later preservation builds can use it
+// without injecting any credentials into scripts or page documents.
+const posthogConfigPath = "/marketing/posthog-config.json";
+const protectedConfig = manifest.files.some(file => file.path.toLowerCase() === posthogConfigPath);
+const protectedPolicy = manifest.files.some(file => file.path.toLowerCase() === "/privacy.html");
+if (protectedConfig && !protectedPolicy) throw Error("Missing the published privacy policy for website analytics");
+const publicProjectToken = process.env.PUBLIC_POSTHOG_KEY;
+const publicIngestionHost = process.env.PUBLIC_POSTHOG_HOST;
+const seedPostHog = !protectedConfig && !!publicProjectToken && !!publicIngestionHost;
+if (seedPostHog && (!/^phc_[a-z0-9_-]+$/i.test(publicProjectToken) ||
+    !/^https:\/\/[a-z0-9.-]+$/i.test(publicIngestionHost))) {
+  throw Error("Invalid public browser configuration for the PostHog release");
+}
+function command(file, args, releaseEnv = {}) {
+  const result = spawnSync(process.execPath, [file, ...args], { cwd: app, stdio: "inherit", windowsHide: true, env: { ...process.env, ASTRO_TELEMETRY_DISABLED: "1", ...releaseEnv } });
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(`Build command failed: ${file}`);
 }
 command(join(app, "node_modules/typescript/bin/tsc"), ["-b"]);
-command(join(app, "node_modules/astro/bin/astro.mjs"), ["build"]);
+command(join(app, "node_modules/astro/bin/astro.mjs"), ["build"], {
+  PUBLIC_POSTHOG_RELEASE_CONFIG: protectedConfig || seedPostHog ? "true" : "",
+  PUBLIC_POSTHOG_KEY: "",
+  PUBLIC_POSTHOG_HOST: "",
+});
 
 // Validate the absolute target immediately before the recursive operation.
 if (relative(root, output) !== "production-dist" || isAbsolute(relative(root, output))) throw new Error("Invalid output directory");
@@ -113,10 +132,25 @@ if (!preserveApplicationEntry) {
 const marketingHtml = await readFile(join(root, "app/astro-dist/index.html"), "utf8");
 if (!marketingHtml.includes("<!-- posetek-marketing-entry -->")) throw new Error("Missing marketing entry marker");
 await writeFile(join(output, "index.html"), marketingHtml);
-const coachesHtml = await readFile(join(root, "app/astro-dist/coaches/index.html"), "utf8");
-if (!coachesHtml.includes("<!-- posetek-coaches-entry -->")) throw new Error("Missing coaches entry marker");
-await mkdir(join(output, "coaches"), { recursive: true });
-await writeFile(join(output, "coaches/index.html"), coachesHtml);
+for (const page of ["coaches", "app", "performance-tests"]) {
+  const html = await readFile(join(root, "app/astro-dist", page, "index.html"), "utf8");
+  if (!html.includes("<!-- posetek-" + page + "-entry -->")) throw new Error("Missing " + page + " entry marker");
+  await mkdir(join(output, page), { recursive: true });
+  await writeFile(join(output, page, "index.html"), html);
+}
+// Ship the standalone privacy policy with its first public release. Once it
+// is in the protected baseline, carry its reviewed bytes forward like any
+// other policy document.
+if (seedPostHog && !protectedPolicy) {
+  const policy = await readFile(join(root, "app/astro-dist/privacy.html"), "utf8");
+  if (!policy.includes("<!-- posetek-public-privacy-entry -->")) throw new Error("Missing public privacy entry marker");
+  await writeFile(join(output, "privacy.html"), policy);
+}
+if (seedPostHog) {
+  const target = contained(output, posthogConfigPath);
+  await mkdir(dirname(target), { recursive: true });
+  await writeFile(target, JSON.stringify({ token: publicProjectToken, host: publicIngestionHost }) + "\n");
+}
 await mergeAstroAssets(join(root, "app/astro-dist"), output, manifest.files);
 await mergeWebsiteIcons(join(root, "app/astro-dist"), output, manifest.files);
 await mergeStaticFiles(join(root, "app/astro-dist"), output, manifest.files, STATIC_PUBLIC_FILES, "Static public file");
@@ -127,4 +161,4 @@ for (const file of manifest.files) {
   const original = !preserveApplicationEntry && file.path === "/index.html" ? bytes.toString("utf8").replace(injected, "") : bytes;
   if (hash(original) !== file.sha || Buffer.byteLength(original) !== file.size) throw new Error("Preservation verification failed: " + file.path);
 }
-console.log(`[production] Verified ${manifest.files.length} preserved application files from ${manifest.deploymentId}; added isolated player and coaches pages.`);
+console.log(`[production] Verified ${manifest.files.length} preserved application files from ${manifest.deploymentId} and added the Players, Coaches, App and Performance Tests pages.`);

@@ -57,7 +57,8 @@
   .showcase-panel .mobile-app-preview { margin: 0; }
   .showcase-no-script { margin-top: 48px; max-width: 48ch; font-size: 14px; }
   @media (min-width: 1024px) {
-    .showcase-pair + .showcase-pair:has(> .showcase-chapter:only-of-type) {
+    .showcase-pair + .showcase-pair:has(> .showcase-chapter:only-of-type),
+    .showcase-pair:has(> .showcase-chapter:only-of-type) + .showcase-pair {
       margin-top: clamp(80px, 8vw, 144px);
     }
     .showcase-chapter:only-of-type {

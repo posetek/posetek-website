@@ -93,6 +93,10 @@ function advanceFrame(e, t, n, r, i) { let a = t + n * r / 1e3, o = Math.floor(a
 function createMovementController(e, t, n, r = !0) {
     if (!isPoseData(e))
         return null;
+    // An explicit test choice keeps replaying that rep until the visitor switches.
+    let autoAdvance = e.autoAdvance !== false;
+    const drawStation = t.drawStation;
+    let stationElapsed = 0;
     let { canvas: i, playButton: o, playIcon: d, scrubber: _, timer: y, phaseChip: T, telemetryPhase: k } = t, A = i.getContext(`2d`);
     if (!A)
         return null;
@@ -219,9 +223,14 @@ function createMovementController(e, t, n, r = !0) {
         });
         j.restore();
     }
-    function ce(e) { let n = secondsAtFrame(N.frame, F()), r = phaseForFrame(e, N.frame); y.textContent = timerText(N.frame, e, F()), T.textContent = phaseLabel(r, n), T.style.setProperty(`--phase-color`, r.color), k && k.textContent !== r.title && (k.textContent = r.title); let i = measurementForFrame(e, N.frame, F()); t.measurementLabel && (t.measurementLabel.textContent = i.label), t.measurementValue && (t.measurementValue.textContent = i.value), t.measurementUnit && (t.measurementUnit.textContent = i.unit), t.measurementCaption && (t.measurementCaption.textContent = i.caption), _.value = String(N.frame), _.style.setProperty(`--pose-progress`, `${100 * N.frame / Math.max(1, lastFrame(e))}%`), _.setAttribute(`aria-valuetext`, scrubberLabel(r, n)); }
+    function ce(e) { let n = secondsAtFrame(N.frame, F()), r = phaseForFrame(e, N.frame); y.textContent = timerText(N.frame, e, F()), T && (T.textContent = phaseLabel(r, n), T.style.setProperty(`--phase-color`, r.color)), k && k.textContent !== r.title && (k.textContent = r.title); let i = measurementForFrame(e, N.frame, F()); t.measurementLabel && (t.measurementLabel.textContent = i.label), t.measurementValue && (t.measurementValue.textContent = i.value), t.measurementUnit && (t.measurementUnit.textContent = i.unit), t.measurementCaption && (t.measurementCaption.textContent = i.caption), _.value = String(N.frame), _.style.setProperty(`--pose-progress`, `${100 * N.frame / Math.max(1, lastFrame(e))}%`), _.setAttribute(`aria-valuetext`, scrubberLabel(r, n)); }
     function U() {
         let e = P(), t = e.frames[N.frame] || e.frames[0], n = N.viewport;
+        if (drawStation) {
+            drawStation(j, N.frame, n);
+            ce(e);
+            return;
+        }
         if (j.setTransform(n.ratio, 0, 0, n.ratio, 0, 0), j.clearRect(0, 0, n.width, n.height), j.save(), j.beginPath(), j.rect(0, 0, n.width, n.height), j.clip(), B(e), e.key === `broadJump` ? V(e) : e.key === `changeOfDirection` && oe(e), se(t), e.verticalJump && H(e), e.ball) {
             let t = trailWindow(N.frame);
             z(e.ball.slice(t.start, t.end).map(e => e ? [e.x, e.y] : null), `#ffc969`, 1.5);
@@ -239,16 +248,30 @@ function createMovementController(e, t, n, r = !0) {
     function q() { !N.animationId && N.playing && N.visible && N.active && !document.hidden && (N.animationId = requestAnimationFrame(le)); }
     function J() { !N.visible || !N.active || document.hidden || (N.playing = !0, N.lastTimestamp = 0, G(), q()); }
     function Y(r, a, o = 1) { let s = wrapIndex(r, e.sequences.length); s !== N.sequenceIndex && !M.matches && (i.getAnimations?.().forEach(e => e.cancel()), i.animate?.([{ opacity: .1, transform: `translateX(${o * 28}px)`, filter: `blur(3px)` }, { opacity: 1, transform: `translateX(0)`, filter: `blur(0)` }], { duration: 380, easing: `cubic-bezier(.16,1,.3,1)` }), t.scan?.getAnimations?.().forEach(e => e.cancel()), t.scan?.animate?.([{ transform: `translateX(${o * -100}%)`, opacity: 0 }, { opacity: .7, offset: .25 }, { transform: `translateX(${o * 100}%)`, opacity: 0 }], { duration: 560, easing: `cubic-bezier(.16,1,.3,1)` })), N.sequenceIndex = s, N.accumulator = 0, N.endHold = 0; let c = P(); N.frame = restingFrame(c, M.matches, a), _.max = String(lastFrame(c)), n(N.sequenceIndex), W(), a && J(); }
-    function le(t) {
+    function le(timestamp) {
         if (N.animationId = 0, !N.playing || !N.visible || !N.active || document.hidden)
             return;
-        N.lastTimestamp ||= t;
-        let n = elapsedTime(t, N.lastTimestamp);
-        N.lastTimestamp = t;
+        N.lastTimestamp ||= timestamp;
+        let n = elapsedTime(timestamp, N.lastTimestamp);
+        N.lastTimestamp = timestamp;
         let r = P();
-        if (N.frame >= lastFrame(r))
-            N.endHold += n, N.endHold >= 650 && Y(N.sequenceIndex + (e.autoAdvance === !1 ? 0 : 1), !1);
-        else {
+        // Use the replay clock, including its end hold. Inactive, paused and
+        // offscreen time never advances the station, even after a long break.
+        const next = !M.matches && t.onAdvance;
+        if (next) stationElapsed += n;
+        if (N.frame >= lastFrame(r)) {
+            N.endHold += n;
+            if (N.endHold >= 650 && (!next || stationElapsed >= 4000)) {
+                stationElapsed = 0;
+                if (next) {
+                    // Keep the final frame visible until React switches tests.
+                    K();
+                    next();
+                    return;
+                }
+                Y(N.sequenceIndex + (autoAdvance ? 1 : 0), !1);
+            }
+        } else {
             let e = advanceFrame(N.frame, N.accumulator, n, F(), lastFrame(r));
             N.accumulator = e.accumulator, e.advanced && (N.frame = e.frame, U());
         }
@@ -272,8 +295,21 @@ function createMovementController(e, t, n, r = !0) {
                 N.userPaused = !0, K();
                 return;
             }
-            N.frame >= lastFrame(P()) && (N.frame = 0), N.userPaused = !1, N.endHold = 0, U(), J();
-        }, scrub(e) { N.userPaused = !0, K(), N.frame = clampFrame(e, lastFrame(P())), U(); }, selectDrill(t) { let n = e.sequences.findIndex(e => e.key === t); n < 0 || (K(), N.userPaused = M.matches, Y(n, !N.userPaused, n < N.sequenceIndex ? -1 : 1)); }, stepSequence(e) { K(), Y(N.sequenceIndex + e, !N.userPaused, e); }, setActive(e) { N.active = e, e ? (W(), N.userPaused || J()) : K(); }, destroy() { N.animationId && cancelAnimationFrame(N.animationId), N.animationId = 0, N.playing = !1, X.disconnect(), $.disconnect(), document.removeEventListener(`visibilitychange`, Z), M.removeEventListener?.(`change`, Q); } };
+            if (!t.onAdvance || M.matches || !N.endHold) {
+                if (N.frame >= lastFrame(P())) N.frame = 0;
+                N.endHold = 0;
+            }
+            N.userPaused = !1, U(), J();
+        }, scrub(e) { N.userPaused = !0, K(), N.endHold = 0, N.frame = clampFrame(e, lastFrame(P())), U(); },
+        selectDrill(key) {
+            const index = e.sequences.findIndex(sequence => sequence.key === key);
+            if (index < 0) return;
+            autoAdvance = false;
+            K();
+            N.userPaused = M.matches;
+            Y(index, !N.userPaused, index < N.sequenceIndex ? -1 : 1);
+        },
+        stepSequence(e) { K(), Y(N.sequenceIndex + e, !N.userPaused, e); }, setActive(e) { N.active = e, e ? (W(), N.userPaused || J()) : K(); }, destroy() { N.animationId && cancelAnimationFrame(N.animationId), N.animationId = 0, N.playing = !1, X.disconnect(), $.disconnect(), document.removeEventListener(`visibilitychange`, Z), M.removeEventListener?.(`change`, Q); } };
 }
 function useMovementPlayback(e, t, n = !0) {
     let { canvas: r, playButton: a, playIcon: o, scrubber: s, timer: c, phaseChip: l, telemetryPhase: u, measurementLabel: d, measurementValue: f, measurementUnit: p, measurementCaption: m, scan: h } = t, g = (0, React.useRef)(null), _ = (0, React.useRef)(n), [v, y] = (0, React.useState)(0);

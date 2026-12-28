@@ -10,9 +10,10 @@ const mock = vi.hoisted(() => {
     auth: vi.fn(() => auth), firestore: vi.fn(() => firestore), storage: vi.fn(() => storage),
     app: vi.fn(() => ({ functions: vi.fn(() => functions) })),
   };
-  return { firebase, auth, firestore, storage, functions, configureIssueIdentity: vi.fn() };
+  return { firebase, auth, firestore, storage, functions, connectFirestoreEmulator: vi.fn(), configureIssueIdentity: vi.fn() };
 });
 
+vi.mock('firebase/firestore', () => ({ getFirestore: () => 'modular', connectFirestoreEmulator: mock.connectFirestoreEmulator }));
 vi.mock('firebase/compat/app', () => ({ default: mock.firebase }));
 vi.mock('firebase/compat/auth', () => ({}));
 vi.mock('firebase/compat/firestore', () => ({}));
@@ -31,6 +32,7 @@ describe('Firebase client bootstrap', () => {
     vi.stubEnv('MODE', 'production'); vi.stubEnv('DEV', false);
     await import('./firebase');
     expect(mock.firebase.initializeApp).toHaveBeenCalledWith(expect.objectContaining({ projectId: 'kickai-69dd0' }));
+    expect(mock.connectFirestoreEmulator).not.toHaveBeenCalled();
     for (const client of [mock.auth, mock.firestore, mock.storage, mock.functions]) expect(client.useEmulator).not.toHaveBeenCalled();
   });
 
@@ -41,6 +43,7 @@ describe('Firebase client bootstrap', () => {
     expect(mock.firebase.initializeApp).toHaveBeenCalledWith(expect.objectContaining({ projectId: 'demo-posetek-website-e2e', apiKey: 'demo-api-key' }));
     expect(mock.auth.useEmulator).toHaveBeenCalledWith('http://127.0.0.1:19199');
     expect(mock.firestore.useEmulator).toHaveBeenCalledWith('127.0.0.1', 18189);
+    expect(mock.connectFirestoreEmulator).toHaveBeenCalledWith('modular', '127.0.0.1', 18189);
     expect(mock.storage.useEmulator).toHaveBeenCalledWith('127.0.0.1', 19399);
     expect(mock.functions.useEmulator).toHaveBeenCalledWith('127.0.0.1', 15101);
     expect(mock.configureIssueIdentity).toHaveBeenCalledOnce();

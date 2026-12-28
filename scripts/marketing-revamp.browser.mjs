@@ -200,7 +200,7 @@ for (const config of pages) {
       await noOverflow(page, `${config.name} hero ${width}`);
       const chapterLinks = page.locator('.chapter-nav a');
       assert.deepEqual(await chapterLinks.evaluateAll(links => links.map(link => link.getAttribute('href'))), config.chapters.map(id => '#' + id));
-      assert.equal(await page.locator('.pt-marketing-bar button[aria-label="Interface sound"]').getAttribute('aria-pressed'), 'false');
+      assert.equal(await page.locator('.pt-marketing-links a').count(), 4);
       await screenshot(page, `${config.name}-${width}-hero`);
       for (const id of config.chapters) {
         assert.equal(await page.locator('#' + id).count(), 1, `unique ${id} anchor`);
@@ -238,7 +238,7 @@ for (const config of pages) {
     assert.ok(entrances.every(item => item.animation === 'pt-menu-letter-enter'), 'opening animates every menu letter');
     assert.ok(new Set(entrances.map(item => item.delay)).size > 1, 'letters enter with staggered timing');
     assert.equal(await dialog.getByRole('link', { name: 'Players', exact: true }).count(), 1, 'stagger preserves complete accessible link names');
-    assert.equal(await dialog.getByRole('link', { name: 'Coaches', exact: true }).count(), 1);
+    assert.equal(await dialog.getByRole('link', { name: 'Coaches/Clubs', exact: true }).count(), 1);
     assert.equal(await dialog.getByRole('button', { name: 'Close navigation', exact: true }).evaluate(node => node === document.activeElement), true);
     assert.equal(await page.locator('main').evaluate(node => Boolean(node.closest('[inert]'))), true);
     assert.equal(await page.locator('footer').evaluate(node => Boolean(node.closest('[inert]'))), true);
@@ -254,12 +254,16 @@ for (const config of pages) {
     assert.equal(await open.evaluate(node => node === document.activeElement), true);
     assert.equal(await page.locator('main').evaluate(node => Boolean(node.closest('[inert]'))), false);
     assert.ok(Math.abs(await page.evaluate(() => scrollY) - scrollBefore) <= 2, 'opening and closing menu preserves page scroll');
-    await open.click();
-    const target = config.chapters[1];
-    await dialog.locator(`a[href="#${target}"]`).click();
-    await dialog.waitFor({ state: 'hidden' });
-    try { await page.waitForFunction(id => location.hash === '#' + id && document.activeElement === document.querySelector(`#${id} h2`), target); }
-    catch (error) { t.diagnostic(JSON.stringify(await page.evaluate(() => ({ hash: location.hash, activeTag: document.activeElement.tagName, activeId: document.activeElement.id, scroll: scrollY })))); throw error; }
+    const target = config.name === 'players' ? 'tests' : config.chapters[1];
+    if (config.name === 'players') {
+      await open.click();
+      await dialog.locator('a[href="#tests"]').click();
+      await dialog.waitFor({ state: 'hidden' });
+      await page.waitForFunction(() => location.hash === '#tests' && document.activeElement === document.querySelector('#tests h2'));
+    } else {
+      await page.locator(`.chapter-nav a[href="#${target}"]`).click();
+      await page.waitForURL(url => url.hash === '#' + target);
+    }
     await page.locator(`.chapter-nav a[href="#${config.chapters[2]}"]`).click();
     await page.waitForURL(url => url.hash === '#' + config.chapters[2]);
     const targetBeforeSettling = await page.locator('#' + config.chapters[2]).evaluate(node => node.getBoundingClientRect().top);
@@ -390,26 +394,6 @@ check('WebGL unavailable: dimensional mark falls back without interrupting links
   assert.equal(await page.locator('.marketing-footer-mark-fallback').isVisible(), true);
   assert.equal(await page.locator('.marketing-footer-next').getAttribute('href'), '/');
   await screenshot(page, 'coaches-no-webgl-footer');
-});
-
-check('sound remains opt-in and persists only within its browsing session', async t => {
-  const { page, context } = await fixture(t);
-  await context.addInitScript(() => {
-    window.__marketingAudioContexts = 0;
-    if (window.AudioContext) window.AudioContext = new Proxy(window.AudioContext, { construct(target, args) { window.__marketingAudioContexts++; return Reflect.construct(target, args); } });
-  });
-  await visit(page, '/');
-  const sound = page.getByRole('button', { name: 'Interface sound', exact: true });
-  assert.equal(await sound.getAttribute('aria-pressed'), 'false');
-  assert.equal(await page.evaluate(() => window.__marketingAudioContexts), 0);
-  await sound.click();
-  assert.equal(await sound.getAttribute('aria-pressed'), 'true');
-  assert.equal(await page.evaluate(() => sessionStorage.getItem('posetek.marketing.sound')), 'on');
-  await visit(page, '/coaches');
-  assert.equal(await sound.getAttribute('aria-pressed'), 'true');
-  await sound.click();
-  assert.equal(await sound.getAttribute('aria-pressed'), 'false');
-  assert.equal(await page.evaluate(() => sessionStorage.getItem('posetek.marketing.sound')), 'off');
 });
 
 check('Players: six recordings, real playback, pathway comparison, workout progression and coach handoff', async t => {
@@ -674,7 +658,7 @@ for (const width of [390, 1440]) check(`${width}px close-up demonstrations show 
   }
 });
 
-check('360px long test labels and expanded booking navigation remain readable', async t => {
+check('360px long test and navigation labels remain readable', async t => {
   const { page } = await fixture(t, { reducedMotion: 'reduce', viewport: { width: 360, height: 844 } });
   await visit(page, '/');
   await openShowcase(page, 'tests');
@@ -682,9 +666,6 @@ check('360px long test labels and expanded booking navigation remain readable', 
   await page.getByRole('group', { name: 'Choose a performance test' }).getByRole('button', { name: /Change of Direction/ }).click();
   await page.getByRole('button', { name: 'Open navigation', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Explore PoseTek' });
-  // Test-only text expansion exercises a long real destination label. This does
-  // not modify source, application data, or navigation behavior.
-  await dialog.locator(`.pt-menu-pages ${bookingLinks} strong`).evaluate(node => { node.textContent = 'Book a performance test'; });
-  await unclippedText(dialog.locator('.pt-menu-pages'), 'expanded booking menu label');
+  await unclippedText(dialog.locator('.pt-menu-pages'), 'four navigation labels at 360px');
   await screenshot(page, 'players-360-long-navigation-label');
 });

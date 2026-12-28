@@ -4,6 +4,8 @@ import { DEMO_REPORT } from '../report';
 import type { ReportMetric } from '../report';
 import type { Row } from '../execution';
 import TestPosePlayer from './TestPosePlayer';
+import RepStage from './RepStage';
+import { buildRepReplay } from './rep-sequence';
 import { bestRep } from './test-comparison';
 
 const day = Date.UTC(2026, 0, 1);
@@ -75,4 +77,22 @@ describe('the dribble score card and its replay', () => {
     expect(bestRep(measured, { dribbling: [{ ...matching, protocolSide: 'right' }] }, day)).toBeNull();
     expect(bestRep(measured, { dribbling: [matching, { ...rightRep, createdAtMillis: matching.createdAtMillis }] }, day)).toBeNull();
   });
+});
+
+it('opens a reviewed jump at the peak with measured height, frame controls and no invented recording', () => {
+  const pose = Array.from({ length: 33 }, () => ({ x: .5, y: .6 }));
+  const frames = Array.from({ length: 504 }, () => pose);
+  const replay = buildRepReplay({
+    drill: 'jump', frames, rep: { jumpHeight: .2616659 }, video: null, tracking: null,
+    metadata: { framesPerSecond: 120, chest_starting_loc: .5, ground_loc_y: .8 },
+    json: { 'key_frames.json': [180, 190, 214, 238],
+      'torso_midpoints.json': frames.map((_, i) => [.5, i === 238 ? .35 : i === 180 ? .6 : .5]) },
+  })!;
+  expect(replay.frameOffset).toBe(34);
+  expect(replay.anchor).toBe(180);
+  const markup = renderToStaticMarkup(<RepStage replay={replay} label="Vertical jump" pausedAtPeak />);
+  for (const label of ['10.3 in', '26.2 cm', 'Takeoff', 'Peak', 'Frame 205', 'Previous frame', 'Next frame', 'Playback speed'])
+    expect(markup).toContain(label);
+  expect(markup).toMatch(/<circle [^>]*cy="6"/);
+  expect(markup).not.toMatch(/<video|Team avg/);
 });

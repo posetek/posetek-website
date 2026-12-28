@@ -1,4 +1,5 @@
 import firebase from "firebase/compat/app";
+import { connectFirestoreEmulator, getFirestore } from "firebase/firestore";
 import "firebase/compat/auth";
 import "firebase/compat/firestore";
 import "firebase/compat/storage";
@@ -32,6 +33,8 @@ if (emulator) {
   const { auth: authEndpoint, firestore, storage: storageEndpoint, functions } = emulator.services;
   authClient.useEmulator(`http://${authEndpoint.host}:${authEndpoint.port}`);
   db.useEmulator(firestore.host, firestore.port);
+  // The modular SDK uses a separate instance for the default database.
+  connectFirestoreEmulator(getFirestore(), firestore.host, firestore.port);
   storage.useEmulator(storageEndpoint.host, storageEndpoint.port);
   functionsClient.useEmulator(functions.host, functions.port);
 }

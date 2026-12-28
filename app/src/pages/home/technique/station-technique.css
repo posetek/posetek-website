@@ -1,0 +1,88 @@
+/* Use the athlete portal's replay and controls inside the station's fixed frame. */
+.pt-home .station-technique.pt-player {
+  --v4-accent: #7cff18;
+  --v4-background: #041610;
+  --v4-secondary: #ffffffa6;
+  --v4-border: #ffffff1a;
+  color: white;
+  background: var(--v4-background);
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  padding: 6px 10px 4px;
+  box-sizing: border-box;
+}
+
+.pt-home .station-technique :is(.stats-page, .reviewed-attempt, .pass-detail, .pass-replay) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+  gap: 0;
+}
+
+.pt-home .station-technique .reviewed-attempt :is(.pass-detail, .pass-replay) {
+  grid-template-rows: minmax(0, 1fr) 44px;
+}
+
+.pt-home .station-technique .pass-sample .pass-replay .stats-stage {
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: auto;
+}
+
+.pt-home .station-technique .pass-sample .stats-stage canvas {
+  touch-action: pan-y pinch-zoom;
+}
+
+.pt-home .station-technique .pass-transport select {
+  color: white;
+  background: var(--v4-background);
+}
+
+.pt-home .station-technique .pass-breakdown {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 8px;
+}
+
+.pt-home .station-technique .pass-breakdown .pass-toggle {
+  min-height: 44px;
+  margin: 0;
+  font-size: clamp(11px, 3.65cqi, 14px);
+  gap: clamp(4px, 1.6cqi, 12px);
+  white-space: nowrap;
+}
+
+/* Keep the portal's comparison help for assistive technology. */
+.pt-home .station-technique .pass-breakdown .pass-toggle small {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@container (max-width: 380px) {
+  .pt-home .station-technique .pass-breakdown .pass-toggle input {
+    width: 38px;
+    flex-basis: 38px;
+    height: 24px;
+  }
+  .pt-home .station-technique .pass-breakdown .pass-toggle input::before { width: 20px; height: 20px; }
+  .pt-home .station-technique .pass-breakdown .pass-toggle input:checked::before { transform: translateX(14px); }
+  .pt-home .station-technique .pass-sample .pass-options { top: 5px; left: 5px; right: 5px; }
+  .pt-home .station-technique .pass-sample .pass-options > * { padding: 4px 9px; font-size: 11px; min-height: 32px; }
+}
+
+.pt-home .station-technique .pass-sample .pass-breakdown .pass-toggle { margin: 0; }
+.pt-home .station-technique .pass-sample .pass-transport input[type="range"] { min-height: 24px; }
+.pt-home .station-technique .pass-sample .pass-transport .stats-stage-time { white-space: nowrap; }
+@container (max-width: 320px) {
+  .pt-home .station-technique .pass-sample .pass-transport > button { min-width: 32px; }
+  .pt-home .station-technique .pass-sample .pass-breakdown .pass-toggle { font-size: 10px; }
+}

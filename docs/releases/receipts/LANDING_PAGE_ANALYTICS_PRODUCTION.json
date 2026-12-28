@@ -1,0 +1,52 @@
+{
+  "scope": "Consent-based PostHog website analytics and updated public privacy policy",
+  "source": {
+    "pullRequest": "https://github.com/posetek/posetek-website/pull/270",
+    "merge": "2e60c77138e12a6aab9dc467c90423de8d314dcb",
+    "head": "98ee85a3f3d71e8522e9a64936404f53e845c738",
+    "ci": "https://github.com/posetek/posetek-website/actions/runs/51810045976",
+    "eventGuide": "docs/features/LANDING_PAGE_ANALYTICS.md"
+  },
+  "deployment": {
+    "previous": "6b2dc0daa249f248cac860b6",
+    "id": "6b2e9140d7ed2d86d6126242",
+    "publishedAt": "2026-12-25T15:59:49.365Z",
+    "site": "https://posetek.net/",
+    "campaignLandingPage": "https://posetek.net/coaches/",
+    "method": "First publication of the verified draft after the GitHub merge. The source trees and deployment inventories matched."
+  },
+  "artifact": {
+    "artifactSha256": "dfc4e5b0f70bc6667c8d434953a055de6273d849b1bdbf051a2f28053a0222d5",
+    "providerInventorySha256": "2d65e4c642da10f078c0ef47c511826e0055164badf5b83ba91b8fe582a0f60d",
+    "previousProviderInventorySha256": "b929a095da06ecb207ab3bc56eade5231b29a0d3054cc96eb2421fa013c711bf",
+    "providerRecords": 3600,
+    "previousProtectedFilesPreserved": 3584,
+    "reconciledProtectedFiles": 3596,
+    "localRecoveryMappings": 50,
+    "platformConfigSha1": "39b3a972b7c8f011d87ed087e74cab970a00e25f",
+    "replacedDocuments": [
+      "/index.html",
+      "/coaches/index.html",
+      "/app/index.html"
+    ],
+    "addedDocuments": [
+      "/privacy.html",
+      "/marketing/posthog-config.json"
+    ],
+    "newHashedAssets": 10,
+    "applicationRuntime": "b36eea16 and the isolated sign-in entry"
+  },
+  "analytics": {
+    "project": 838471,
+    "organization": "Posetek Inc.",
+    "mode": "Opt-in anonymous website analytics, with campaign attribution and explicit form, booking, tour and test actions. Clarity configuration preserved.",
+    "scope": "Players, Coaches/Clubs, App and Performance Tests. The policy and protected application do not initialize the SDK.",
+    "reporting": "Browser payload and privacy checks used intercepted traffic. Live visitor ingestion depends on visitors allowing analytics."
+  },
+  "verification": {
+    "ci": "All six hosted jobs including the required aggregate gate",
+    "local": "16 lanes on Node 22.23.3 and Python 3.12, with the final tooling-only change retested",
+    "checks": "19 routes and 118 referenced assets on each of the draft and live site, plus 24 local protected application routes and 3,289 built JS/CSS assets. All protected inventory matches.",
+    "browsers": "Chromium and WebKit verified consent, withdrawal, GPC, attributed successful enquiries, tab and test interaction, App tour, and App Store clicks. No real submissions, bookings, logins, or synthetic events in PostHog."
+  }
+}

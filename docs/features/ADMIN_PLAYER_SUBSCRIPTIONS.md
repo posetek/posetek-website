@@ -56,7 +56,8 @@ from player selection and ignores the current search, organization and team.
 **Existing clients → Group plans** lists existing groups and their account counts.
 Choose a group, check its current expiry, choose **No expiry**, **Set expiry date**
 or **End now**, then **Review group → Update group**. For a club this updates
-club coverage too. The server rejects an outdated review or unresolved billing.
+club coverage too. Renewing a club whose plan ended also cancels its players’ own
+subscriptions and refunds their unused time. The server rejects an outdated review or unresolved billing.
 New club or coach joiners inherit active coverage under FT-11. Group membership
 continues to protect the account from trial cleanup even after the plan ends.
 Moving groups to Stripe is a later step outside this control.
@@ -109,8 +110,10 @@ covers server tests, release scope and Stripe configuration.
 
 ## Release order
 
-Review and integrate the [combined Backend PR](https://github.com/posetek/posetek-backend/pull/325)
-first. Qualify the individual callables, updated grant writer, `listGroupPlans`,
+Review and integrate [Backend #349](https://github.com/posetek/posetek-backend/pull/349)
+first. No backend release package covers `getAdminPlayerSubscriptions`,
+`updateAdminPlayerSubscriptions` or `listGroupPlans` yet, so add one before
+publishing these screens. Qualify the individual callables, updated grant writer, `listGroupPlans`,
 `setGroupPlan` and `planExistingClients` with the existing Stripe server
 configuration. Verify with synthetic accounts and Stripe test mode before a
 separately approved website release. Preserve the production baseline and

@@ -1,11 +1,11 @@
 /* Public marketing only. Product renderers keep their own data and color semantics. */
 .pt-home.pt-revamp {
   --paper: #f1f1f3;
-  --ink: #121714;
+  --ink: #04130e;
   --muted: #58605b;
   --line: #15251b24;
   --panel: #e8e9e9;
-  --gutter: clamp(20px, 2.5vw, 56px);
+  --gutter: clamp(16px, 2.5vw, 64px);
   position: relative;
   isolation: isolate;
   background: var(--paper);
@@ -108,7 +108,6 @@
   .chapter-links a:hover { background: var(--lime); color: #14291b; }
   .chapter-progress { position: fixed; z-index: 30; top: 73px; left: calc(3.2vw + 154px); height: 10px; display: flex; align-items: center; gap: 15px; pointer-events: none; padding: 0; font: 9px/10px "IBM Plex Mono",monospace; color: #4b544c; opacity: 0; transition: opacity 160ms; }
   .chapter-progress[data-visible="true"] { opacity: 1; }
-  html[data-marketing-navigation]:not([data-marketing-navigation="closed"]) & .chapter-progress { opacity: 0; }
   .chapter-progress-cross { display: none; }
 
   /* Media sits on the grid with sharp frames and registration marks. */
@@ -196,7 +195,7 @@
     .retest-section, .coach-club-section { padding-right: 0; }
   }
   @media (max-width: 760px) {
-    --gutter: 20px;
+    --gutter: 16px;
     &::before { background-size: 25% 100%; background-image: linear-gradient(90deg,#15251b09 1px,transparent 1px); }
     .hero, .coach-hero { grid-template-columns: 1fr; padding-top: 156px; gap: 48px; }
     .hero .editorial-title, .coach-hero .editorial-title { font-size: clamp(68px,15.8vw,116px); }

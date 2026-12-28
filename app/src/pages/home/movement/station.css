@@ -1,0 +1,22 @@
+.pt-home .athletic-replay {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  overflow: hidden;
+  background: #eaf1ed;
+}
+.pt-home .athletic-replay-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.pt-home .athletic-replay-canvas {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+.pt-home .athletic-replay-canvas canvas { display: block; }

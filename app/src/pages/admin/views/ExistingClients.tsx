@@ -29,6 +29,7 @@ function EditGroup({ group, adminUid, busy, run }: Controls & { group: GroupPlan
     {review ? <>
       <h3>{group.label} · {durationLabel(until)}</h3>
       <p>This changes Full access for all {count}{club && " and the club’s coverage"}. We’ll check linked Stripe accounts before saving.</p>
+      {club && until !== 0 && <p>If the club’s plan has ended, renewing it cancels its players’ own subscriptions and refunds their unused time.</p>}
       <div className="admin-dialog-actions">
         <button className="quiet-button" disabled={busy} onClick={() => setReview(false)}>Back</button>
         <button className="primary-cta" disabled={busy || until === null} onClick={() => {

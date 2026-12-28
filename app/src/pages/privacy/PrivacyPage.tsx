@@ -4,7 +4,6 @@
 // relied on by docs/insights/EXPANDED_INSIGHTS_HANDOFF.md; keep them in step
 // with functions/insight-usage.js retention.
 import { useEffect, type ReactNode } from "react";
-import { Link } from "react-router-dom";
 import { useThemeColor } from "../../lib/use-theme-color";
 import { injectClarity } from "./clarity";
 import {
@@ -46,8 +45,8 @@ export default function PrivacyPage() {
   return (
     <div className="pt-privacy">
       <header>
-        <Link to="/" className="logo">Pose<span>Tek</span></Link>
-        <Link to="/" className="back-btn">← Home</Link>
+        <a href="/" className="logo">Pose<span>Tek</span></a>
+        <a href="/" className="back-btn">← Home</a>
       </header>
 
       <main>
@@ -101,6 +100,7 @@ export default function PrivacyPage() {
             <li><strong>Outdoor activities and location:</strong> when you allow location access and start a run, walk, hike or bike ride, the app records precise GPS coordinates on your iPhone, including in the background. The full route stays on that device. If outdoor sharing is enabled for your organization, you can share distance, elapsed and moving time, and a simplified route drawing with your organization, team or friends in your organization. The drawing omits the areas around the start and finish and contains no latitude or longitude values, but its shape may still reveal parts of your route. Outdoor activities are private unless you choose an audience or turn on automatic sharing for future recordings on that phone.</li>
             <li><strong>Community activity:</strong> when you use the feed, we collect the comments and kudos you post, the athletes you connect with, and your sharing settings.</li>
             <li><strong>Coach and club input:</strong> feedback, comments, workout adjustments, and notes that coaches or administrators add to a player's profile.</li>
+            <li><strong>Optional website analytics:</strong> If you allow website analytics, PostHog receives page visits, traffic and campaign sources, browser and device category, and selected page actions such as choosing a test or completing a club enquiry. Website events use a random browser-session identifier and do not include account details, form contents, or session recordings.</li>
             <li><strong>Communications:</strong> information you send us when you contact support or submit an interest or booking form on our website. If you report an AI Coach response, we receive your note, the conversation and response identifiers, your account and player identifiers, and app and device information; the response report does not include a diagnostic log.</li>
           </ul>
 
@@ -202,7 +202,7 @@ export default function PrivacyPage() {
               <ul>
                 <li>Google (Firebase and Google Cloud) for authentication, databases, file and video storage, hosting, analytics, and crash reporting;</li>
                 <li>Google (Vertex AI) and Anthropic for generating coaching responses and training plans, TypeSafe (Jev) for supported voice-request routing, and OpenAI for live spoken responses (see <a href="#ai-and-automated-processing">Section {sectionNumber("ai-and-automated-processing")}</a>);</li>
-                <li>PostHog for optional app usage sharing only in explicitly enabled internal development tests, as described above;</li>
+                <li>PostHog for optional public website analytics and, in explicitly enabled internal development tests only, optional app usage sharing;</li>
                 <li>Stripe for processing payments made through our website; and</li>
                 <li>Microsoft (Clarity) for website usage analytics, such as clicks, scrolling, and page interactions, on parts of posetek.net.</li>
               </ul>
@@ -281,6 +281,7 @@ export default function PrivacyPage() {
             <li><strong>AI sharing.</strong> Allow, decline or withdraw AI sharing at any time in Account settings → AI sharing. In the AI coach you can review and delete its memories, or turn memory off.</li>
             <li><strong>App activity.</strong> On iPhone, you can choose whether to share first-party app activity for your own account in Account settings → Share app activity. This choice is separate from website usage measurement and PostHog. Parent sessions do not share a child's app activity through this setting.</li>
             <li><strong>Apple speech service.</strong> After allowing network speech recognition, use Account settings → Stop sharing audio with Apple to withdraw that choice for this account on this device.</li>
+            <li><strong>Website analytics.</strong> Use <a href="/?website_analytics=preferences">Website analytics preferences</a> to allow or decline PostHog. We remember your choice in your browser. Changes apply to future website activity.</li>
             <li><strong>App usage sharing.</strong> PostHog is disabled in App Store and TestFlight versions. During an enabled internal development test, turn sharing off in Account settings → Share app usage. Turning it off stops new events; queued or sent events may remain.</li>
             <li><strong>Community feed.</strong> On the website, open <a href="/feed?panel=settings">Community sharing settings</a> to allow or withdraw workout or video sharing. Saving your withdrawal hides previously shared workouts from other feed viewers or stops issuing them new video links. You can also narrow your audience or hide an individual activity. To withdraw an outdoor share, open its summary on the iPhone where you recorded it and choose Only me or remove it from your previous organization. An offline change takes effect when the server confirms it. If you no longer have that history, contact <ContactEmail />.</li>
             <li><strong>Diagnostic media.</strong> Sharing diagnostic videos and images for troubleshooting is off unless you turn it on in Drill Settings, and you can turn it off at any time.</li>
@@ -314,7 +315,7 @@ export default function PrivacyPage() {
       </main>
 
       <footer>
-        <p>© 2026 PoseTek · <Link to="/">Home</Link> · <Link to="/support">Support</Link> · <Link to="/privacy" onClick={() => window.scrollTo(0, 0)}>Privacy Policy</Link></p>
+        <p>© 2026 PoseTek · <a href="/">Home</a> · <a href="/support">Support</a> · <a href="/privacy">Privacy Policy</a></p>
       </footer>
     </div>
   );

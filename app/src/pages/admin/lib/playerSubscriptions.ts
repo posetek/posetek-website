@@ -133,6 +133,10 @@ export function subscriptionError(cause: unknown, selected?: { name: string; acc
     const player = selected?.find(row => row.access.playerId === details.playerId);
     return "Stripe found a subscription or open checkout for " + (player?.name || "a selected player") + ". No changes were made.";
   }
+  if (details?.reason === "stripe-customer-missing") {
+    const player = selected?.find(row => row.access.playerId === details.playerId);
+    return "The saved Stripe customer for " + (player?.name || "a selected player") + " no longer exists in Stripe. No changes were made. Correct that account’s billing link, then review again.";
+  }
   if (details?.reason === "stripe-unavailable") return "Couldn’t verify billing with Stripe. No changes were made. Try again later.";
   switch (authErrorCode(cause)) {
     case "unauthenticated": case "permission-denied": return "Sign in to PoseTek Admin again to manage subscriptions.";

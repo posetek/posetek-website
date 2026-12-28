@@ -4,6 +4,17 @@ import { staffTestPath } from "../../lib/coach-report-destination";
 
 export type AccountRole = "admin" | "leader" | "manager" | "coach" | "independent" | "player" | "pending";
 
+// Keep the opaque Stats selection in the fragment, including during sign-in.
+// The browser never sends it to the server as part of the returnTo query.
+function statsSelection(path: string, fragment: string) {
+  return path === "/athlete?view=stats" && /^#(?:review|test)=[0-9a-f]{64}$/.test(fragment) ? fragment : "";
+}
+
+export function athleteSignInUrl({ pathname, search, hash }: Pick<Location, "pathname" | "search" | "hash">) {
+  const path = pathname + search;
+  return "/signin?returnTo=" + encodeURIComponent(path) + statsSelection(path, hash);
+}
+
 /** Routing is a convenience. Destination pages and server membership checks still enforce access. */
 export function accountDestination(role: AccountRole, playerId: string | null, search: string, base: string, origin: string): string {
   if (role === "leader") return ORGANIZATION_LEADER_PATH;
@@ -27,6 +38,9 @@ export function accountDestination(role: AccountRole, playerId: string | null, s
   if (role === "pending") return path === "/join" ? target : home;
   if (["/insights", "/organization", "/roster"].includes(path) || path.endsWith("/coachesview.html")) {
     return staff ? target : home;
+  }
+  if (role === "player" && playerId && !url.hash && path === "/athlete") {
+    return target + statsSelection(path + url.search, new URL(base).hash);
   }
   return target;
 }

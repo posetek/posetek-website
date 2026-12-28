@@ -206,8 +206,10 @@ async function sourceOrder(page, config) {
   const slots = await page.locator('[data-showcase-panel]').evaluateAll(nodes => nodes.map(node => node.dataset.showcasePanel));
   assert.equal(new Set(slots).size, slots.length, 'no duplicated demo slots');
   const pairs = await page.locator('.showcase-pair').evaluateAll(nodes => nodes.map(pair => [...pair.children].map(node => node.dataset.showcaseChapter ? 'preview:' + node.dataset.showcaseChapter : 'panel:' + node.dataset.showcasePanel)));
-  const expected = [];
-  for (let index = 0; index < config.chapters.length; index += 2) expected.push(config.chapters.slice(index, index + 2).flatMap(id => slots.includes(id) ? ['preview:' + id, 'panel:' + id] : ['preview:' + id]));
+  const groups = config.name === 'players'
+    ? [['tests'], ['profile', 'training'], ['ai-coach', 'mobile-app']]
+    : [['club', 'players'], ['development', 'contact']];
+  const expected = groups.map(group => group.flatMap(id => slots.includes(id) ? ['preview:' + id, 'panel:' + id] : ['preview:' + id]));
   assert.deepEqual(pairs, expected, 'stable DOM slots preserve preview/demo order on phones and never reparent live demos');
 }
 
@@ -229,12 +231,14 @@ function assertFrames(data) {
   }
   if (data.width >= 1024) {
     for (let index = 2; index < data.chapters.length; index++) assert.ok(data.chapters[index].top >= data.chapters[index - 2].bottom + 24, 'each desktop column keeps its full preceding caption readable');
-    if (data.frames.length % 2) {
-      const frame = data.frames.at(-1), caption = data.captions.at(-1);
-      assert.ok(caption.left > frame.right + 10 && caption.right >= data.gallery.right - 2, 'the final chapter uses both columns');
-      assert.ok(caption.top < frame.bottom && caption.bottom > frame.top, 'the final caption sits beside its preview');
+    const hasTestOverview = data.frames[0].id === 'tests';
+    if (hasTestOverview) {
+      const frame = data.frames[0], caption = data.captions[0];
+      assert.ok(caption.left > frame.right + 10 && caption.right >= data.gallery.right - 2, 'the test overview uses both columns');
+      assert.ok(caption.top < frame.bottom && caption.bottom > frame.top, 'test results sit beside the sprint preview');
+      assert.ok(data.chapters[1].top > data.chapters[0].bottom + 24, 'the profile clears the complete test overview');
     }
-    for (let index = 0; index + 1 < data.frames.length; index += 2) {
+    for (let index = hasTestOverview ? 1 : 0; index + 1 < data.frames.length; index += 2) {
       const [left, right] = data.frames.slice(index, index + 2);
       assert.ok(right.left > left.right + 10, 'paired previews have distinct columns and a visible gutter');
       assert.ok(Math.abs(left.width - right.width) <= 2, 'paired 4:3 previews have consistent dimensions');

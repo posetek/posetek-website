@@ -84,7 +84,7 @@ test('footer link geometry stays stationary when focusing during an entering or 
 test('menu dismissal preserves subsequent section and demo activation', { timeout: 30_000 }, async t => {
   const page = await pageFor(t, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await page.locator('summary.pt-marketing-menu-button').tap();
-  await page.locator('.pt-menu-sections a[href="#training"]').tap();
+  await page.locator('.pt-menu-pages a[href="#tests"]').tap();
   await page.locator('.pt-marketing-menu').waitFor({ state: 'hidden' });
   await page.locator('.showcase-action[data-showcase-open="training"]').tap();
   await page.locator('#demo-panel-training').waitFor({ state: 'visible' });

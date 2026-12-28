@@ -90,6 +90,7 @@ async function snapshotFixture(run) {
       assert.equal(options.cache, "no-store");
       assert.equal(new URL(url).origin, "https://posetek.net");
       let path = new URL(url).pathname;
+      if (path === "/app") return new Response("old entry");
       if (path === "/") path = "/index.html";
       if (path === "/coaches" || path === "/coaches/") path = "/coaches/index.html";
       const bytes = original.get(path);
@@ -109,7 +110,8 @@ async function snapshotFixture(run) {
 test("marketing snapshot restores exact approved bytes, removes obsolete assets, and records provenance", async () => snapshotFixture(async ({ root, original, manifestPath, fetchImpl, calls }) => {
   const marketing = await restoreMarketingSnapshot(root, manifestPath, { fetchImpl });
   assert.deepEqual(marketing, { marketingDeploymentId: "approved-marketing" });
-  assert.equal(calls.length, original.size);
+  assert.equal(calls.length, original.size + 1);
+  assert.equal(calls.at(-1), "https://posetek.net/app");
   for (const [path, bytes] of original) assert.deepEqual(await readFile(join(root, "production-dist" + path)), Buffer.from(bytes));
   await assert.rejects(readFile(join(root, "production-dist/marketing/assets/obsolete.js")), { code: "ENOENT" });
   await assert.rejects(readFile(join(root, "production-dist/marketing/assets/nested/obsolete.js")), { code: "ENOENT" });
@@ -123,6 +125,31 @@ test("marketing snapshot restores exact approved bytes, removes obsolete assets,
   assert.equal(saved.marketingDeploymentId, "approved-marketing");
   assert.ok(!JSON.stringify(saved).includes("private-snapshot"));
 }));
+
+test("historical snapshots discard only the freshly staged tour before launch", async () => {
+  for (const state of ["fallback", "missing", "released", "unexpected"]) await snapshotFixture(async ({ root, put, manifestPath, fetchImpl, unchanged }) => {
+    const generated = "<!-- posetek-app-entry -->local tour";
+    const staged = state === "unexpected" ? "other App page" : generated;
+    await put("app/astro-dist/app/index.html", generated);
+    await put("production-dist/app/index.html", staged);
+    const verify = async (url, options) => {
+      if (!url.endsWith("/app")) return fetchImpl(url, options);
+      assert.equal(options.redirect, "error");
+      if (state === "missing") return new Response("missing", { status: 404 });
+      return new Response(state === "released" ? "<!-- posetek-app-entry -->approved tour" : "old entry");
+    };
+    const restore = restoreMarketingSnapshot(root, manifestPath, { fetchImpl: verify });
+    const target = join(root, "production-dist/app/index.html");
+    if (state === "released" || state === "unexpected") {
+      await assert.rejects(restore, state === "released" ? /cannot preserve a live App page/ : /Unexpected staged App page/);
+      await unchanged();
+      assert.equal(await readFile(target, "utf8"), staged);
+    } else {
+      await restore;
+      await assert.rejects(readFile(target), { code: "ENOENT" });
+    }
+  });
+});
 
 test("marketing snapshot validates every checksum and size before output mutation", async () => {
   for (const field of ["sha", "size"]) await snapshotFixture(async ({ root, manifest, manifestPath, save, fetchImpl, calls, unchanged }) => {

@@ -25,6 +25,26 @@ outside the approved change. The latest production receipt below identifies the 
 also use the current published deploy to carry forward the app and sign-in
 entry. Keep `[skip netlify]` on every source and receipt merge.
 
+## Performance Tests replay and email enquiries — December 25, 2026
+
+Production `6b2ea4d87b5d04cbe571ed70` serves the [scrolling Performance Tests page](https://posetek.net/performance-tests/) with Technique Lab first. Keep the shared enquiry form on Coaches and Performance Tests, preserve all four marketing documents and the protected inventory of 3,630 files with 50 recovery mappings. [Production receipt](docs/releases/receipts/PERFORMANCE_TESTS_PORTAL_PRODUCTION.json)
+
+## Public Performance Tests stations — December 25, 2026
+
+Production `6b2e9acbf8f602906cfedcc1` serves [Performance Tests](https://posetek.net/performance-tests/) separately from Players. Preserve all four marketing documents during future releases, including `/performance-tests/index.html`. The protected baseline now contains 3,611 files and all 50 recovery mappings, including the prior app runtime, isolated sign-in, privacy policy and public analytics configuration. [Production receipt](docs/releases/receipts/PERFORMANCE_TESTS_PRODUCTION.json)
+
+## Public landing-page analytics — December 25, 2026
+
+Production deploy 6b2e9140d7ed2d86d6126242 adds opt-in PostHog analytics to the four public tabs. The guarded build preserves the public privacy policy and browser SDK configuration at their pinned paths. PostHog measures campaign visits, Coaches enquiries, App Store and booking clicks, App tour starts and Performance Tests activity. [Event guide](docs/features/LANDING_PAGE_ANALYTICS.md) · [Production receipt](docs/releases/receipts/LANDING_PAGE_ANALYTICS_PRODUCTION.json)
+
+## Public website tabs — December 24, 2026
+
+Production `6b2dc0daa249f248cac860b6` combines Players, Coaches/Clubs, App and Performance Tests from [PR #267](https://github.com/posetek/posetek-website/pull/267). The [Coaches landing page](https://posetek.net/coaches/) is the public destination for coaches, trainers and clubs. The protected baseline now lists 3,584 files and 50 local recovery mappings. It carries forward all 3,521 previous protected files, including application runtime `b36eea16` and the isolated sign-in entry. [Production receipt](docs/releases/receipts/PUBLIC_WEBSITE_TABS_PRODUCTION.json)
+
+## Guided iPhone walkthrough and Performance Tests — December 24, 2026
+
+Production `6b2dba4f34e437f4a5e8f423` adds the public [App walkthrough](https://posetek.net/app/) and the shared navigation from [PR #265](https://github.com/posetek/posetek-website/pull/265). Future preservation releases need the Players, Coaches and App documents. Keep the isolated sign-in route and application runtime `b36eea16` unchanged. The baseline protects 3,521 files with 49 local recovery mappings. [Production receipt](docs/releases/receipts/APP_TOUR_PRODUCTION.json)
+
 ## MGA Camp baseline in Admin — December 19, 2026
 
 Production `6b26cd31839ae764050d0e8f` shows the December 13 G6 reference on approved MGA Camp profiles and in the focused Admin planner. The 30-yard sprint uses seconds and the best vertical jump uses inches. Preserve the separate read-only callable and keep these results out of automated plan inputs and native scores. Application runtime `b36eea16` extends `17a28e02` with the Admin changes from [PR #251](https://github.com/posetek/posetek-website/pull/251). Preserve the December 17 sign-in entry and its seven dependencies. The protected baseline contains 3,471 files and 49 local recovery mappings. [Production receipt](docs/releases/receipts/MGA_ADMIN_BASELINE_PRODUCTION.json)

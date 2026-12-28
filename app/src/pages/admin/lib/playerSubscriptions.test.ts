@@ -144,5 +144,9 @@ describe("player subscription review", () => {
     expect(subscriptionError(conflict, selected)).toContain("Sam");
     expect(subscriptionError(conflict, [])).not.toContain("p1");
     expect(subscriptionError({ details: { reason: "stripe-unavailable" } }, selected)).toContain("No changes were made");
+    const missing = { code: "functions/failed-precondition", details: { reason: "stripe-customer-missing", playerId: "p1" } };
+    expect(subscriptionError(missing, selected)).toContain("saved Stripe customer for Sam no longer exists");
+    expect(subscriptionError(missing, [])).toContain("a selected player");
+    expect(subscriptionError(missing, [])).not.toContain("p1");
   });
 });

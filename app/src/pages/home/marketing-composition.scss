@@ -1,7 +1,5 @@
 /* A continuous, media-led story. Card contents reflow in marketing-demo-cards. */
 .pt-home.pt-revamp {
-  --gutter: clamp(16px, 2.5vw, 64px);
-
   .hero, .coach-hero {
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
     grid-template-rows: auto auto auto;
@@ -91,7 +89,6 @@
     .marketing-gallery .section-heading { grid-template-columns: 1fr; gap: 18px; }
   }
   @media (max-width: 760px) {
-    --gutter: 16px;
     .hero, .coach-hero { grid-template-columns: 1fr; padding-top: 126px; gap: 26px; }
     .hero-title-block { grid-column: 1; grid-row: 1; }
     .hero-summary { grid-column: 1; grid-row: 2; max-width: none; }

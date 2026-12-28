@@ -62,7 +62,9 @@ export async function saveGroupPlan(adminUid: string, group: GroupPlan, untilMil
   const result = await request(adminUid, "setGroupPlan", {
     groupId: group.groupId, expectedCount: group.count, revision: group.revision, untilMillis,
   });
-  if (result?.updated !== group.count || result.clubUpdated !== group.groupId.startsWith("club:")) {
+  // A group can outlive its club, so a club group may save with no club to update.
+  if (result?.updated !== group.count || typeof result.clubUpdated !== "boolean"
+    || (result.clubUpdated && !group.groupId.startsWith("club:"))) {
     throw new Error("Incomplete group update.");
   }
 }
@@ -93,6 +95,7 @@ export function existingClientError(cause: unknown, saving: boolean) {
   const reason = (cause as { details?: { reason?: string } } | null)?.details?.reason;
   if (reason === "invalid-expiry") return "The expiry date has passed. Select a new date and review again.";
   if (reason === "stripe-billing") return "Check subscriptions and open checkouts in Stripe, then review again.";
+  if (reason === "stripe-customer-missing") return "An account’s saved Stripe customer no longer exists in Stripe. Correct that account’s billing link, then review again.";
   if (reason === "stripe-unavailable") return "Stripe couldn’t verify linked accounts. Review again later.";
   if (!saving) return "Couldn’t load the plan. Try again.";
   if (code === "aborted" || code === "failed-precondition") return "The plan changed. Review the latest counts before trying again.";

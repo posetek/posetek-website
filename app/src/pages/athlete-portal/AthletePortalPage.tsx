@@ -24,6 +24,7 @@ import TrainingView from "./views/TrainingView";
 import LeaderboardsView from "./views/LeaderboardsView";
 import { PortalLoading } from "./views/shared";
 import type { PortalContext } from "./views/shared";
+import { athleteSignInUrl } from "../landing/account-entry";
 import PlayerExperience from "./player/PlayerExperience";
 
 const NAV_ITEMS = [
@@ -160,9 +161,8 @@ export default function AthletePortalPage() {
     const unsubscribe = auth.onAuthStateChanged(user => {
       if (cancelled) return;
       if (!user) {
-        const returnTo = encodeURIComponent(`${window.location.pathname}${window.location.search}`);
         // A full navigation loads the isolated sign-in document and its privacy headers.
-        window.location.replace(`/signin?returnTo=${returnTo}`);
+        window.location.replace(athleteSignInUrl(window.location));
         return;
       }
       loadAuthenticated(user, params.get("player"))
@@ -358,8 +358,8 @@ export default function AthletePortalPage() {
               <p>{loadError?.message || "This profile could not be opened."}</p>
               {/* The signed-in account cannot open this profile: sign out and come back here with another one. */}
               {access !== "shared" && <button type="button" className="primary-cta" id="switchAccountButton" onClick={() => {
-                const returnTo = encodeURIComponent(`${window.location.pathname}${window.location.search}`);
-                void auth.signOut().finally(() => { window.location.href = `/signin?returnTo=${returnTo}`; });
+                const signIn = athleteSignInUrl(window.location);
+                void auth.signOut().finally(() => { window.location.href = signIn; });
               }}>Sign in with a different account</button>}
             </div>
           )}

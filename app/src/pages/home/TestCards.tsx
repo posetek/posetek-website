@@ -1,21 +1,87 @@
-import { TacticalIcon } from "./TacticalIcon";
-import { type CSSProperties } from "react";
+import { athleticTests, masteryResults, outcomes, setSeconds, type Metric } from "./station-results";
+import { useCallback, useState } from "react";
+import { LazyHomepageDemo } from "./LazyHomepageDemo";
+import { mastery, technique } from "./testing-stations";
+import { MasteryReplay } from "./MasteryReplay";
 
-const TESTS = [
-  { key: "sprint", name: "Sprint", type: "Speed", color: "#6cd8e4", copy: "Acceleration. Top speed. Every stride.", metric: "Time · velocity · acceleration" },
-  { key: "jump", name: "Vertical Jump", type: "Power", color: "#b7f34a", copy: "From takeoff to a controlled landing.", metric: "Height · takeoff · landing" },
-  { key: "broadJump", name: "Broad Jump", type: "Power", color: "#b7f34a", copy: "See how far your power carries you.", metric: "Distance · flight · landing" },
-  { key: "dribbling", name: "Dribbling", type: "Ball control", color: "#6cd8e4", copy: "Control the ball. Carry your speed.", metric: "Time · phase splits · ball distance" },
-  { key: "changeOfDirection", name: "Change of Direction", type: "Agility", color: "#ffbd59", copy: "Brake, turn, and find the next gear.", metric: "Start · turn · return" },
-  { key: "shooting", name: "Shooting", type: "Technique", color: "#ff9c8f", copy: "Explore the movement behind the strike.", metric: "Velocity · angle · mechanics" },
-];
+const loadMovement = () => import("./movement/MovementDemo").then(module => ({ default: module.MovementDemo }));
+const loadTechnique = () => import("./technique/StationTechnique");
 
-export function TestCards({ onWatch, selectedDrill }: { onWatch: (key: string) => void; selectedDrill: string }) {
-  return <div className="test-choices" role="group" aria-label="Choose a performance test">
-    {TESTS.map((test, index) => <button key={test.key} type="button" className="test-choice" aria-pressed={selectedDrill === test.key} onClick={() => onWatch(test.key)} style={{ "--test-color": test.color } as CSSProperties}>
-      <span className="test-choice-index">0{index + 1}</span>
-      <span><strong>{test.name}</strong><span className="test-choice-copy">{test.copy}</span></span>
-      <TacticalIcon kind="play" />
+function Readout({ results, caption }: { results: readonly Metric[]; caption?: string }) {
+  return <div className="test-readout" aria-live="polite" aria-atomic="true">
+    {caption && <p>{caption}</p>}
+    <dl>{results.map(([name, value, comparison]) =>
+      <div key={name}>
+        <dt>{name}</dt>
+        <dd>{value}</dd>
+        {comparison && <dd className="test-reference">D1 {comparison}</dd>}
+      </div>
+    )}</dl>
+  </div>;
+}
+
+type Choice = { key: string; title: string; result: string };
+function Choices({ items, label, index, select, athletic = false }: {
+  items: Choice[]; label: string; index: number; select: (index: number) => void; athletic?: boolean;
+}) {
+  return <div role="group" className="club-stations station-choices" aria-label={label}>
+    {items.map((item, i) => <button type="button" key={item.key} data-test-replay={athletic ? item.key : undefined}
+      data-marketing-action="performance_test_selected" data-marketing-selection={item.key}
+      aria-pressed={index === i} onClick={() => select(i)}>
+      <span>{item.title}</span>
+      <b>{item.result}</b>
     </button>)}
   </div>;
+}
+
+// Each viewer signals the end of its own recording. Selection and the
+// corresponding measurements change together, without a second timer.
+function useStationSelection(count: number) {
+  const [index, select] = useState(0);
+  const onAdvance = useCallback(() => select(i => (i + 1) % count), [count]);
+  return { index, select, onAdvance };
+}
+
+export function AthleticViewer() {
+  const { index, select, onAdvance } = useStationSelection(athleticTests.length);
+  const selected = athleticTests[index];
+  return <>
+    <Choices items={athleticTests.map(({ key, title, results }) => ({
+      key, title, result: results.find(([name]) => name === "Total time")?.[1] ?? results[0][1],
+    }))} label="Choose a performance test" athletic index={index} select={select} />
+    <div className="station-view">
+      <LazyHomepageDemo load={loadMovement} demoProps={{ requestedDrill: selected, hideChoices: true, onAdvance }}
+        kind="movement" label="Athletic replay" />
+    </div>
+    <Readout results={selected.results} />
+  </>;
+}
+
+export function MasteryViewer() {
+  const { index, select, onAdvance } = useStationSelection(mastery.length);
+  const { count, unit } = masteryResults[index];
+  return <>
+    <Choices items={mastery.map(({ field, title }, i) => ({
+      key: field, title, result: masteryResults[i].count + " " + masteryResults[i].unit,
+    }))} label="Choose a ball mastery drill" index={index} select={select} />
+    <div className="station-view"><MasteryReplay key={index} scene={mastery[index]} onAdvance={onAdvance} /></div>
+    <Readout caption="Sample set" results={[
+      ["Count", count + " " + unit], ["Set length", setSeconds + " s"],
+      ["Per second", (count / setSeconds).toFixed(2) + " " + unit],
+    ]} />
+  </>;
+}
+
+export function TechniqueViewer() {
+  const { index, select, onAdvance } = useStationSelection(technique.length);
+  const selected = technique[index];
+  return <>
+    <Choices items={technique.map(({ clip, title, metrics }) => ({
+      key: "lab_" + clip, title, result: metrics[clip === "dribbling" ? 2 : 0][1],
+    }))} label="Choose a technique test" index={index} select={select} />
+    <div className="station-view">
+      <LazyHomepageDemo load={loadTechnique} demoProps={{ test: selected.clip, onAdvance }} forceLoad kind="technique" label="3D technique replay" />
+    </div>
+    <Readout results={[...selected.metrics, outcomes[selected.clip]]} />
+  </>;
 }

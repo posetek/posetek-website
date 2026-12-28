@@ -67,7 +67,10 @@ describe("FT-11", () => {
     expect(fixture.send).toHaveBeenCalledTimes(3);
     fixture.send.mockResolvedValue({ data: { updated: 5, clubUpdated: false } });
     await expect(saveGroupPlan("admin", { ...group, count: 6 })).rejects.toThrow();
-    await expect(saveGroupPlan("admin", { ...group, groupId: "club:abc" })).rejects.toThrow();
+    await expect(saveGroupPlan("admin", { ...group, groupId: "club:abc" })).resolves.toBeUndefined();
+    fixture.send.mockResolvedValue({ data: { updated: 5, clubUpdated: true } });
+    await expect(saveGroupPlan("admin", { ...group, groupId: "club:abc" })).resolves.toBeUndefined();
+    await expect(saveGroupPlan("admin", group)).rejects.toThrow();
   });
 
   it("discards a previous administrator’s preview and hides provider details", async () => {
@@ -79,8 +82,8 @@ describe("FT-11", () => {
     await expect(launchPlan("admin", launch)).rejects.toThrow();
     await expect(saveGroupPlan("admin", group)).rejects.toThrow();
     expect(fixture.send).toHaveBeenCalledTimes(1);
-    for (const reason of ["stripe-billing", "stripe-unavailable"]) {
-      const error = existingClientError({ details: { reason, uid: "private" } }, true);
+    for (const reason of ["stripe-billing", "stripe-customer-missing", "stripe-unavailable"]) {
+      const error = existingClientError({ code: "functions/failed-precondition", details: { reason, uid: "private" } }, true);
       expect(error).toContain("Stripe");
       expect(error).not.toContain("private");
     }

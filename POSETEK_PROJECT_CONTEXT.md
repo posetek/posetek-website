@@ -1,9 +1,10 @@
 ## Parent account deletion and policy date — awaiting publication
 
 The [privacy](app/src/pages/privacy/PrivacyPage.tsx) and [support](app/src/pages/support/SupportPage.tsx)
-pages tell parents to email support to delete their own account. Restore the in-app steps only after the
-backend flag `config/accountDeletion.parentAccountDeletionQualified` is on and an app version that shows
-the option is live. Players' in-app deletion is unchanged.
+pages tell parents to email support to delete their own account. The pinned Backend has no parent account
+deletion. That work is on hold in [Backend #325](https://github.com/posetek/posetek-backend/pull/325). Restore
+the in-app steps only after it ships, the backend flag `config/accountDeletion.parentAccountDeletionQualified`
+is on and an app version that shows the option is live. Players' in-app deletion is unchanged.
 Before publishing, set `POLICY_LAST_UPDATED` in [privacy-sections.ts](app/src/pages/privacy/privacy-sections.ts)
 and its test to the actual publication date.
 
@@ -26,6 +27,77 @@ later group expiry changes. Paid billing stays in Stripe.
 PoseTek checks linked customers before saving and blocks
 the chosen action on a billing conflict or an incomplete check. Integrate the
 pinned Backend first. This candidate leaves the production baseline unchanged.
+
+## Public website tabs — December 24, 2026
+
+The four tabs share a fixed navigation bar, one account link, an evergreen and light gray palette, and a footer with just the linked PoseTek brand and copyright. The Players story includes the training plan, workout clips, AI Coach and the paired test examples. The [Performance Tests page](https://posetek.net/performance-tests/) scrolls from Technique Lab through Athletic Performance and Ball Mastery to the testing circuit. Use the athlete portal replay with the three reviewed public tracks. Preserve the six athletic recordings and three paired mastery clips. Each station fits its viewer, test choices and measurements below the site header. Advance after each complete replay and stop rotation while paused, offscreen or under reduced motion. Keep the full ball track visible on the public page, with estimates marked and the filter omitted. The [iPhone gallery](docs/features/APP_TOUR.md) stays on its own route. The [marketing UI guide](.agents/skills/posetek-marketing-ui/SKILL.md) describes shared conventions.
+
+The original four-tab release was `6b2dc0daa249f248cac860b6`. See the latest [Performance Tests receipt](docs/releases/receipts/PERFORMANCE_TESTS_PORTAL_PRODUCTION.json). Send public campaigns for coaches, trainers and clubs to [Coaches/Clubs](https://posetek.net/coaches/). For future releases, compare the live inventory and preserve the application, sign-in, private reports and routing. [Production receipt](docs/releases/receipts/PUBLIC_WEBSITE_TABS_PRODUCTION.json)
+
+## Coaches and clubs page — December 24, 2026
+
+The public `/coaches` page shares `PlayersScene`, `TestReel` and `PlayersWeek`
+with Players. It shows players rotating through three stations while practice
+continues. Ball Mastery pairs three field clips with recordings of the app
+counting those drills. Technique Lab and Athletic Performance play the Players
+recordings with their measurements. The inline overview is Club Platform,
+video 1, cut 3. Performance Tests opens `/performance-tests/`. The team circuit takes 9 minutes per player including rotations, split into 3 minutes at Athletic, 2 at Ball Mastery and 4 at Technique Lab.
+
+The weekly plan uses the Players film template with coach input. First touch
+shows Monday’s passing workout and finishing opens Wednesday’s shooting drills.
+Reduced motion keeps the interactive schedule and workout reviews. The coach dashboard
+uses `CompactFollowUp` with three fictional rosters and messaging disabled.
+The detailed team report remains at `/coaches#club`. The retest report keeps all three
+stations in view with ten replays, 21 measurements and a new coaching focus.
+The comparison uses illustrative starting values and the current figures
+from the public Players recordings and Ball Mastery report.
+
+The two Coaches forms and the Performance Tests form use the same Learn more field and post to the registered `club-interest` form at `/coaches/`. Keep the optional analytics notice in document flow so it cannot block the email field. Netlify form detection is enabled. Local previews use a draft
+email until Netlify registers the static form. Netlify has one enabled email notification for this form, addressed to Nolan. Keep this form scoped to that one recipient. Do not run the two-recipient `scripts/club-alerts.mjs --apply` command without a new authorization. Running the helper without flags makes no changes.
+
+The current Coaches copy says over 500 drills, and Players says over 600.
+
+## Guided iPhone walkthrough and Performance Tests — December 24, 2026
+
+Production `6b2dba4f34e437f4a5e8f423` adds the public [App walkthrough](https://posetek.net/app/) and the shared navigation from [PR #265](https://github.com/posetek/posetek-website/pull/265). Future preservation releases need the Players, Coaches and App documents. Keep the isolated sign-in route and application runtime `b36eea16` unchanged. The baseline protects 3,521 files with 49 local recovery mappings. [Production receipt](docs/releases/receipts/APP_TOUR_PRODUCTION.json)
+
+The shared bar and Menu use Players, Coaches/Clubs, App and Performance Tests,
+with one **Sign in / Sign up** link to `/signin`. Performance Tests opens the
+Players chapter at `/#tests`. Its six public sample results open the matching
+recorded attempts in the existing viewer. Choosing a test keeps that recording
+on repeat. Individual bookings use `/bookPerformanceTest.html` and team testing
+uses the existing enquiry address. See the [marketing UI skill](.agents/skills/posetek-marketing-ui/SKILL.md)
+for layout, source and interaction checks.
+
+The [App tour](docs/features/APP_TOUR.md) has its own public route at `/app`. Keep
+the iPhone gallery followed directly by the “Start with evidence” invitation.
+The older Players workout sample remains available through `/#mobile-app`.
+The 16 steps show a synthetic player from the iPhone 1.1 (52) simulator.
+Four separately labeled public sample replays have their own measurements.
+The separate player results source changes from #261 remain unpublished.
+
+## Player results on phones and computers — source change, December 24, 2026
+
+This builds on [the reviewed Stats work in PR #261](https://github.com/posetek/posetek-website/pull/261).
+Keep the results tabs visible on Overview and on each drill. Opening Passing,
+Dribbling or Shooting shows the newest available wireframe from that session
+above both individual scores and session averages. It plays once, or starts
+paused for reduced motion. The player can scrub, rotate and step through frames
+in place. Selecting an attempt keeps its own scores and media together. Session
+averages include every eligible measurement.
+
+Keep authenticated media checks, D1 comparisons and direct review links. When
+both views exist, Camera is optional and only fetched when selected. Camera-only
+attempts use the inline video player. Score-only attempts retain their results.
+**Start Training** in the player's Stats and Workouts headers links to the
+[iPhone app](https://apps.apple.com/app/id6744976472) for training, including
+when no plan is ready. The link contains no account or results data. Sign in
+with the same account and open Workouts. Direct native training launch stays
+disabled pending device verification.
+
+Run `node --test scripts/player-journey.browser.mjs` for synthetic desktop and
+phone coverage. This work has no production receipt or change to the protected
+release, backend, rules or native app.
 
 ## MGA Camp baseline in Admin — December 19, 2026
 

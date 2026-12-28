@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { MouseEvent, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { appStoreUrl } from '../../landing/player-app-store';
+import { AppStoreQr } from '../../landing/PlayerAppPrompt';
 import './player.css';
 
 /** The athlete workspace's four destinations, in the mobile dock's order (`WorkspaceTab`). */
@@ -97,6 +99,38 @@ function AccountMenu() {
 }
 
 type PlayerHeaderProps = { title: string; onBack?: () => void; backLabel?: string; children?: ReactNode };
+
+export function TrainingAppLink() {
+  return <a className="primary-cta training-app-link" href={appStoreUrl} target="_blank" rel="noopener noreferrer"
+    aria-label="Start Training · PoseTek on the App Store">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" />
+    </svg>
+    Start Training
+  </a>;
+}
+
+export function PlayerTabPrompt({ onClose, onContinue }: { onClose: () => void; onContinue: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useCloseOnHistoryNavigation(onClose);
+  useEffect(() => {
+    const panel = dialog.current!;
+    panel.showModal();
+    return () => panel.close();
+  }, []);
+  return <dialog ref={dialog} className="player-app-dialog" aria-labelledby="get-app-title" onCancel={onClose}
+    onClick={event => { if (event.target === dialog.current) onClose(); }}>
+    <div className="v4-confirm">
+      <button type="button" className="app-dismiss" aria-label="Close" onClick={onClose}>×</button>
+      <img src="/apple-touch-icon.png" width="56" height="56" alt="" />
+      <h2 id="get-app-title">Get the PoseTek app</h2>
+      <p>Train on your iPhone with your results and coach feedback. Sign in with the same email and password.</p>
+      <AppStoreQr />
+      <a className="primary-cta" href={appStoreUrl} target="_blank" rel="noopener noreferrer">Download on the App Store</a>
+      <button type="button" onClick={onContinue}>Continue on the web</button>
+    </div>
+  </dialog>;
+}
 
 /**
  * The title and account control each destination renders at the top of its own content, as the
