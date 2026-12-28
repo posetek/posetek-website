@@ -1,6 +1,6 @@
 .pt-player .stats-page {
   .stats-identity .stats-name { margin: 0; }
-  .results-overview { display: grid; gap: 16px; align-items: start; }
+  .results-overview { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
   .results-overview:empty { display: none; }
   .results-group, .coach-summary { padding: 16px 18px; border-radius: 22px; }
   .results-group { padding-bottom: 8px; }
@@ -43,9 +43,6 @@
   .results-tabs button { flex: 1 1 auto; padding: 8px 5px 10px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; font-size: 14px; font-weight: 600; line-height: 1.2; color: var(--v4-secondary); }
   .results-tabs button[aria-pressed="true"] { border-color: var(--v4-accent); color: var(--v4-accent); }
   @media (min-width: 1000px) {
-    .results-overview:has(> :nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .results-overview:has(> :nth-child(3)) { grid-template-rows: auto 1fr; }
-    .results-group:nth-child(3) { grid-column: 2; grid-row: 1 / 3; }
     .results-tabs button:first-child { scroll-margin-top: 72px; }
   }
   @media(max-width: 500px) {

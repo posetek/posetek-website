@@ -160,7 +160,11 @@ async function checkTechniqueRecordings(page, touch) {
   const h264 = await page.evaluate(() => document.createElement('video').canPlayType('video/mp4; codecs="avc1.64001e"'));
   const requests = [];
   await lab.waitFor();
-  assert.deepEqual(await tabs.getByRole('button').allTextContents(), ['Overview', 'Technique Lab', 'Ball Mastery', 'Athletic']);
+  assert.deepEqual(await tabs.getByRole('button').allTextContents(), ['Overview', 'Technique Lab', 'Ball Mastery']);
+  const athletic = page.getByRole('region', { name: 'Athletic Performance' });
+  assert.equal(await lab.evaluate(el => el.nextElementSibling?.getAttribute('aria-label')), 'Athletic Performance');
+  const labBox = await lab.boundingBox();
+  assert.ok((await athletic.boundingBox()).y >= labBox.y + labBox.height, 'Athletic results below Technique Lab');
   await press(tabs.getByRole('button', { name: 'Ball Mastery' }));
   await page.getByRole('heading', { name: 'Toe Taps' }).waitFor();
   await press(button('Overview'));
@@ -245,6 +249,9 @@ async function checkTechniqueRecordings(page, touch) {
   assert.equal(await slider.inputValue(), '0');
   await press(button('Overview'));
   await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await press(athletic.getByRole('button', { name: /Sprint/ }));
+  await page.locator('.stats-score-card[data-metric="sprint"][aria-pressed="true"]').waitFor();
+  await tabs.getByRole('button', { name: 'Overview', pressed: true }).waitFor();
 }
 
 async function checkPlayerSignup(browser, options, asl) {

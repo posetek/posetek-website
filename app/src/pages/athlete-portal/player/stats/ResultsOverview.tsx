@@ -12,8 +12,8 @@ type Props = {
   report?: ReportState;
   timeZone?: string;
   onAttempt: (row: TechniqueRow) => void;
-  onTest: (metric: ReportMetric) => void;
-  onBenchmarks?: () => void;
+  onTest?: (metric: ReportMetric) => void;
+  children?: ReactNode;
   summary?: string | null;
   stationsReady?: boolean;
   stationsFailed?: boolean;
@@ -70,7 +70,7 @@ export function SessionReadings({ session }: { session: TechniqueRow[] }) {
   </section>;
 }
 
-export default function ResultsOverview({ rows, report, timeZone, onAttempt, onTest, onBenchmarks, summary, stationsReady, stationsFailed, onStatus }: Props) {
+export default function ResultsOverview({ rows, report, timeZone, onAttempt, onTest, children, summary, stationsReady, stationsFailed, onStatus }: Props) {
   const sessions = latestSessions(rows);
   const technique = drills.flatMap(drill => sessions.filter(s => s.row.drill === drill));
   const mastery = sessions.filter(s => s.row.mastery);
@@ -104,7 +104,6 @@ export default function ResultsOverview({ rows, report, timeZone, onAttempt, onT
     {summary && <CoachSummary text={summary} />}
     <div className="results-overview">
       <Group title="Technique Lab" readings={technique.map(drillRow)} />
-      <Group title="Ball Mastery" readings={mastery.map(drillRow)} />
       {athletic && <Group title="Athletic Performance" readings={tests.map(metric => {
         const value = valueText(metric);
         const [number, ...unit] = value?.split(' ') ?? [];
@@ -112,12 +111,12 @@ export default function ResultsOverview({ rows, report, timeZone, onAttempt, onT
           id: metric.id, label: metric.label, date: reportDate(metric.recordedAtMillis ?? athletic.testDateMillis, timeZone),
           note: metric.status === 'estimate' ? 'Estimate' : undefined,
           value: value ? <Score number={number} unit={unit.join(' ')} /> : resultText(metric),
-          open: () => onTest(metric),
+          open: () => onTest?.(metric),
         };
       })} />}
+      {children}
+      <Group title="Ball Mastery" readings={mastery.map(drillRow)} />
     </div>
-    {onBenchmarks && !tests.length && !report?.loading &&
-      <button type="button" className="stats-text-button" onClick={onBenchmarks}>Skill benchmarks</button>}
     {stationsReady && !hasResults && !report?.loading && !report?.error &&
       <p role="status" className="stats-secondary">No results available yet.</p>}
     {report?.loading && <p className="stats-loading" role="status">Loading performance tests…</p>}

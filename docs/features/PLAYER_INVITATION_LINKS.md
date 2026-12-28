@@ -58,6 +58,9 @@ app. Closing keeps the current result open. **Continue on the web** opens the
 selected tab. Other clubs and explicit report destinations keep the existing
 flow. Both the sign-in entry and the player workspace need this change.
 
+The shared Stats overview shows Athletic Performance directly below Technique
+Lab. Selecting an athletic result opens its details within Overview.
+
 ## App download after signup (live December 17, 2026)
 
 The download choice follows successful personal-code signup, including manual
