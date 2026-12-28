@@ -81,7 +81,8 @@ const cases = ['/signin', '/privacy', '/profile.html', '/insights', '/insights?o
       assert.equal(hash(bytes), expected.sha, 'Verified file changed: ' + file.path);
     }
     // A 200 alone proves nothing: the application shell answers every unknown address.
-    for (const [route, title] of [['/billing/return', 'Return to PoseTek'], ['/terms', 'Subscription terms'], ['/refunds', 'Cancellations and refunds']]) {
+    const subscriptionsReleased = manifest.files.some(file => file.path === '/terms/index.html') || fs.existsSync(path.join(dist, 'terms/index.html'));
+    if (subscriptionsReleased) for (const [route, title] of [['/billing/return', 'Return to PoseTek'], ['/terms', 'Subscription terms'], ['/refunds', 'Cancellations and refunds']]) {
       for (const address of [route, route + '/']) {
         const response = await fetch(base + address), html = await response.text();
         assert.equal(response.status, 200, address);

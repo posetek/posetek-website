@@ -4,7 +4,7 @@ import { mkdtemp, mkdir, writeFile, readFile, readdir, rm, symlink } from "node:
 import { tmpdir } from "node:os";
 import { join, dirname, resolve, basename } from "node:path";
 import { composeAstroRelease, parseAstroReleaseArgs } from "./build-astro-release.mjs";
-import { sha1, mergeAstroAssets, STATIC_PUBLIC_FILES } from "./astro-assets.mjs";
+import { sha1, mergeAstroAssets, SMS_PUBLIC_FILES, SUBSCRIPTION_FILES } from "./astro-assets.mjs";
 
 async function fixture(run) {
   const root = await mkdtemp(join(tmpdir(), "posetek-astro-release-"));
@@ -23,7 +23,8 @@ async function fixture(run) {
   await put("app/astro-dist/coach-join.html", page("<!-- posetek-coach-enrollment-entry -->").replace('<script src="/marketing/home-navigation.js"></script>', ''));
   await put("app/astro-dist/app/index.html", page("<!-- posetek-app-entry -->"));
   await put("app/astro-dist/performance-tests/index.html", page("<!-- posetek-performance-tests-entry -->"));
-  for (const path of STATIC_PUBLIC_FILES) {
+  for (const path of SUBSCRIPTION_FILES) await put("app/astro-dist" + path, "Unpublished " + path);
+  for (const path of SMS_PUBLIC_FILES) {
     const document = "Static public file " + path;
     await put("app/astro-dist" + path, document);
     await put("production-dist" + path, document);
@@ -44,6 +45,7 @@ test("full-site Astro release changes only declared documents and preserves hist
   assert.deepEqual(receipt.added.map(file => file.path), ["/_astro/new.87654321.js"]);
   for (const [path, bytes] of files) if (path !== "/application.html") assert.equal(await readFile(join(root, "production-dist" + path), "utf8"), bytes);
   assert.match(await readFile(join(root, "production-dist/application.html"), "utf8"), /client="only"/);
+  for (const path of SUBSCRIPTION_FILES) await assert.rejects(readFile(join(root, "production-dist" + path)), { code: "ENOENT" });
 }));
 
 test("Astro composition refuses baseline drift before changing its entry", async () => fixture(async ({ root, put }) => {

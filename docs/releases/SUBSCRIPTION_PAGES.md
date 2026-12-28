@@ -12,6 +12,9 @@ Status: source only, awaiting owner approval of the wording and publication. Mer
 The billing backend accepts only `https://posetek.net/billing/return/`. The 7-day trial comes from
 `TRIAL_DAYS` in the backend's `functions/access-checkout.js`. Change the policies and that value together.
 
+Ordinary release builds leave these files out until they are in `deployment/homepage-baseline.json`, so an
+unrelated release cannot publish them first.
+
 ## Wording to check at launch
 
 - The refund page promises to cancel a player's own plan and refund its unused time when their club starts
@@ -26,7 +29,7 @@ Keep `[skip netlify]` on source and receipt merges. Follow the
 
 1. Capture the inventory of the currently published deployment. Pause if it differs from
    `deployment/homepage-baseline.json`.
-2. Start from those exact files. Add only the four files above and the matching redirects and headers
+2. Start from those exact files in `production-dist`. Copy in only the four files above and the matching redirects and headers
    from `netlify.toml`. Do not rebuild the application.
 3. Upload a draft: `netlify deploy --no-build --dir production-dist --site b1ccf990-286c-4367-bb67-ca0d9ea2a020`.
 4. On the draft, open each address with and without the trailing slash, then `/privacy`, `/signin` and `/`.
