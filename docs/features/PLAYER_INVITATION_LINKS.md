@@ -53,13 +53,15 @@ is silently replaced or given a second athlete profile.
 ## Applied Soccer Labs (local change)
 
 After personal-code signup, a confirmed Applied Soccer Labs player opens their
-own Stats overview first. Choosing Home, Coach or Workouts offers the iPhone
-app. Closing keeps the current result open. **Continue on the web** opens the
-selected tab. Other clubs and explicit report destinations keep the existing
+own Stats overview first. The first visit to Home, Coach, Workouts or a feature
+under **More on the web** offers the iPhone app once per player in that browser.
+Closing keeps the current result open. **Continue on the web** opens the
+selected feature. Other clubs and explicit report destinations keep the existing
 flow. Both the sign-in entry and the player workspace need this change.
 
-The shared Stats overview shows Athletic Performance directly below Technique
-Lab. Selecting an athletic result opens its details within Overview.
+When the player has athletic scores, the shared Stats overview shows Athletic
+Performance in the card header directly below Technique Lab. Selecting a result
+opens its details within Overview.
 
 ## App download after signup (live December 17, 2026)
 

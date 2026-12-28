@@ -78,11 +78,11 @@ export default function SkillBenchmarks({ profile, estimates = [], title = 'Skil
   };
   const current = axes.find(axis => axis.key === selected)!;
   return <section className="stats-benchmarks" aria-labelledby="stats-benchmarks-title">
-    <div className="stats-radar-heading">
-      <h2 id="stats-benchmarks-title" className="stats-section-title">{title}</h2>
-      <span className="stats-caption">{recorded.length}/{count} recorded</span>
-    </div>
     <div className="v4-card stats-radar-card">
+      <header>
+        <h2 id="stats-benchmarks-title" className="stats-section-title">{title}</h2>
+        <small>{recorded.length}/{count} recorded</small>
+      </header>
       <div className="stats-radar-legend" aria-live="polite" aria-atomic="true">
         <div><strong>{current.label}</strong>{benchmarkGap(current.score)}</div>
         <div className="stats-radar-key"><span>You</span><strong>{scoreText(current.score)}</strong></div>

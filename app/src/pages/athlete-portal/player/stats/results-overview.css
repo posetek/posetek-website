@@ -2,16 +2,16 @@
   .stats-identity .stats-name { margin: 0; }
   .results-overview { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
   .results-overview:empty { display: none; }
-  .results-group, .coach-summary { padding: 16px 18px; border-radius: 22px; }
+  .results-group, .coach-summary, .stats-radar-card { padding: 16px 18px; border-radius: 22px; }
   .results-group { padding-bottom: 8px; }
-  .results-group header, .coach-summary header, .session-readings h2 {
+  .results-group header, .coach-summary header, .stats-radar-card header, .session-readings h2 {
     display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px;
     margin: 0 0 4px; padding-bottom: 10px; border-bottom: 1px solid var(--v4-border);
   }
-  .results-group h2, .session-readings h2, .coach-summary h2 {
+  .results-group h2, .session-readings h2, .coach-summary h2, .stats-radar-card h2 {
     margin: 0; font-size: 18px; font-weight: 700; color: white; letter-spacing: -.015em;
   }
-  .results-group header small, .session-readings h2 span { font-size: 12px; color: var(--v4-secondary); font-weight: 500; letter-spacing: 0; }
+  .results-group header small, .stats-radar-card header small, .session-readings h2 span { font-size: 12px; color: var(--v4-secondary); font-weight: 500; letter-spacing: 0; }
   .results-group button {
     display: flex; align-items: center; width: 100%; gap: 12px; padding: 8px 0;
     border: 0; background: transparent; color: white; text-align: left; font-size: 15px; font-weight: 600; line-height: 1.25;
@@ -50,7 +50,7 @@
     .session-readings strong { font-size: 21px; }
   }
   @media(max-width: 360px) {
-    .results-group, .coach-summary { padding-inline: 14px; }
+    .results-group, .coach-summary, .stats-radar-card { padding-inline: 14px; }
     .results-group button { gap: 8px; }
     .result-number strong { font-size: 21px; }
   }

@@ -54,6 +54,8 @@ describe('Stats tab (V4 StatsView)', () => {
     expect(visible(render(report({ report: null })))).toContain('Your results will appear after your first assessment.');
   });
   it('labels each radar axis with its score against D1 and opens on the weakest', () => {
+    const athletic = renderToStaticMarkup(<SkillBenchmarks profile={profile} title="Athletic Performance" />);
+    expect(athletic).toMatch(/class="v4-card stats-radar-card"><header><h2[^>]*>Athletic Performance<\/h2>/);
     const axes = profile.axes.map(axis => ({ ...axis, score: axis.key === 'agility' ? 82 : 94 }));
     const html = renderToStaticMarkup(<SkillBenchmarks profile={{ ...profile, axes }} />);
     const labels = [...html.matchAll(/aria-label="([^"]+), \d+ versus D1"/g)].map(match => match[1]);

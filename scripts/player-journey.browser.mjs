@@ -77,6 +77,7 @@ export const cloud = {httpsCallable:name=>async input=>{
   if(name==='validatePlayerSignupInvitation') return {data:{valid:true}};
   if(name==='redeemPlayerSignupCode') return {data:{playerId}};
   if(name==='getClubContext') return {data:{role:'player',organization:{id:organizationId,name:'Synthetic Club',schemaVersion:2},organizations:[],teams:[],players:[{id:playerId}]}};
+  if(name==='getAthleteTestReport' && organizationId===appliedSoccerLabsId) return {data:{version:1,report:null}};
   if(name==='getAthleteTestReport') return {data:{version:1,report:{
     playerId, kind:'individual', testDateMillis:1793472000000,
     metrics:[{id:'sprint',label:'Sprint',status:'measured',result:'2.07 s'}],
@@ -162,6 +163,8 @@ async function checkTechniqueRecordings(page, touch) {
   await lab.waitFor();
   assert.deepEqual(await tabs.getByRole('button').allTextContents(), ['Overview', 'Technique Lab', 'Ball Mastery']);
   const athletic = page.getByRole('region', { name: 'Athletic Performance' });
+  assert.equal(await athletic.locator('header h2').innerText(), 'Athletic Performance');
+  assert.equal(await page.locator('.stats-benchmarks').count(), 0, 'Skip empty benchmarks even with a test score');
   assert.equal(await lab.evaluate(el => el.nextElementSibling?.getAttribute('aria-label')), 'Athletic Performance');
   const labBox = await lab.boundingBox();
   assert.ok((await athletic.boundingBox()).y >= labBox.y + labBox.height, 'Athletic results below Technique Lab');
@@ -269,23 +272,39 @@ async function checkPlayerSignup(browser, options, asl) {
     await lab.waitFor();
     assert.equal(new URL(page.url()).searchParams.get('player'), playerId);
     assert.equal(new URL(page.url()).searchParams.get('view'), 'stats');
-    await lab.getByRole('button', { name: /Passing/ }).click();
     const dialog = page.getByRole('dialog', { name: 'Get the PoseTek app' });
     const dock = page.getByRole('navigation', { name: 'Player tabs' });
-    for (const name of ['Home', 'Coach', 'Workouts']) {
-      await dock.getByRole('link', { name }).click();
-      await dialog.waitFor();
-      assert.equal(await dialog.getByRole('link').getAttribute('href'), 'https://apps.apple.com/app/id6744976472');
-      assert.equal(new URL(page.url()).searchParams.get('view'), 'stats');
-      if (name === 'Workouts') await dialog.getByText('Continue on the web').click();
-      else {
-        await dialog.getByRole('button', { name: 'Close' }).click();
-        await page.getByLabel('Choose a pass').waitFor();
-      }
+    const tab = name => dock.getByRole('link', { name, exact: true }).click();
+    assert.equal(await page.getByRole('heading', { name: 'Athletic Performance' }).count(), 0);
+    assert.equal(await page.locator('.stats-benchmarks').count(), 0);
+    if (options.hasTouch) {
+      await page.getByText('More on the web', { exact: true }).click();
+      await page.getByRole('button', { name: /Ask the AI Coach/ }).click();
+    } else {
+      await lab.getByRole('button', { name: /Passing/ }).click();
+      await page.getByLabel('Choose a pass').waitFor();
+      assert.equal(await dialog.count(), 0);
+      await tab('Home');
     }
-    await page.getByRole('heading', { name: 'Workouts', exact: true }).waitFor();
-    await dock.getByRole('link', { name: 'Stats' }).click();
-    await page.getByRole('heading', { name: 'Stats', exact: true }).waitFor();
+    await dialog.waitFor();
+    assert.equal(await dialog.getByRole('link').getAttribute('href'), 'https://apps.apple.com/app/id6744976472');
+    assert.equal(new URL(page.url()).searchParams.get('view'), 'stats');
+    if (options.hasTouch) {
+      await dialog.getByText('Continue on the web').click();
+      await page.waitForURL(/view=coach/);
+    } else {
+      await dialog.getByRole('button', { name: 'Close' }).click();
+      await page.getByLabel('Choose a pass').waitFor();
+    }
+    for (const name of ['Home', 'Coach', 'Workouts', 'Stats']) {
+      await tab(name);
+      await page.waitForURL(new RegExp('view=' + name.toLowerCase()));
+      assert.equal(await dialog.count(), 0);
+    }
+    await page.reload();
+    await lab.waitFor();
+    await tab('Coach');
+    await page.waitForURL(/view=coach/);
     assert.equal(await dialog.count(), 0);
   } finally { await page.close(); }
 }

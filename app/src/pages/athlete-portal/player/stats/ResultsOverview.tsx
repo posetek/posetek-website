@@ -76,8 +76,9 @@ export default function ResultsOverview({ rows, report, timeZone, onAttempt, onT
   const mastery = sessions.filter(s => s.row.mastery);
   const athletic = report?.report;
   const tests = athletic?.metrics.map(m => report?.latest?.metrics.find(personal => personal.id === m.id) ?? m)
-    .filter(m => valueText(m) || m.status === 'retest') ?? [];
-  const hasResults = sessions.length > 0 || tests.length > 0;
+    .filter(m => valueText(m)?.trim() || m.status === 'retest') ?? [];
+  const hasScores = tests.some(metric => metric.status !== 'retest');
+  const hasResults = sessions.length > 0 || hasScores;
   useEffect(() => {
     if (!onStatus || report?.loading || (!stationsReady && !stationsFailed)) return;
     if (stationsFailed || report?.error) onStatus(hasResults ? 'partial' : 'failed');
@@ -104,7 +105,7 @@ export default function ResultsOverview({ rows, report, timeZone, onAttempt, onT
     {summary && <CoachSummary text={summary} />}
     <div className="results-overview">
       <Group title="Technique Lab" readings={technique.map(drillRow)} />
-      {athletic && <Group title="Athletic Performance" readings={tests.map(metric => {
+      {athletic && hasScores && <Group title="Athletic Performance" readings={tests.map(metric => {
         const value = valueText(metric);
         const [number, ...unit] = value?.split(' ') ?? [];
         return {

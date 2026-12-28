@@ -164,4 +164,16 @@ it('shows an empty state only after both sources finish when every test is unava
   expect(view(true, true)).not.toContain('No results available yet');
   expect(view(false, false)).not.toContain('No results available yet');
   expect(view(true, false)).toContain('No results available yet');
+  expect(view(true, false)).not.toContain('Athletic Performance');
+});
+
+it('keeps retest notes with scored tests and hides a scoreless athletic card', () => {
+  const [first, second] = DEMO_REPORT.metrics;
+  const retest = { ...first, status: 'retest' as const, result: null };
+  const overview = (metrics: typeof DEMO_REPORT.metrics) => renderToStaticMarkup(
+    <ResultsOverview rows={passes} onAttempt={vi.fn()} report={{
+      report: { ...DEMO_REPORT, metrics }, limitedComparison: false, loading: false, error: null, reload: vi.fn(),
+    }} />);
+  expect(overview([retest, { ...second, result: ' ' }])).not.toContain('Athletic Performance');
+  expect(overview([retest, second])).toContain('Retest needed');
 });

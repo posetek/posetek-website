@@ -27,6 +27,7 @@ type Props = PlayerTabProps & {
   profile: ReturnType<typeof playerProfile>; dataset: Row; timeZone?: string;
   /** "Start a workout now": the workspace opens Workouts with its workout builder up. */
   onStartWorkout?: () => void;
+  onOpenFeature?: (open: () => void) => void;
   /** The Stats page journey: the next steps coming into view and a step pressed. */
   journey?: Pick<StatsJourneyHandle, 'nextRef' | 'clicked'>;
 };
@@ -120,12 +121,13 @@ export function PlayerResults({ ctx, active, go, athlete, report, reps, preview,
   </>;
 }
 
-export default function PlayerStats({ ctx, active, go, profile, athlete, report, reps, preview, timeZone, onStartWorkout, journey }: Props) {
+export default function PlayerStats({ ctx, active, go, profile, athlete, report, reps, preview, timeZone, onStartWorkout, onOpenFeature = open => open(), journey }: Props) {
   const self = !preview && !!ctx.playerId && ctx.access === 'athlete';
   const estimates = activeProvisionalEstimates(ctx.provisionalEstimates, ctx.allResultReps?.() || ctx.allStatsReps());
+  const showBenchmarks = !self || profile.axes.some(axis => axis.score !== null) || estimates.length > 0;
   const open = { coach: () => go('coach'), plan: () => go('stats', { screen: 'plan' }), workout: onStartWorkout ?? (() => go('workouts')) };
   const steps = <div className="stats-next-grid" ref={journey?.nextRef}>
-    {NEXT_STEPS.map(step => <button key={step.key} type="button" className="stats-next-card" data-next={step.key} data-player-journey={step.key === 'workout' ? 'start_workout' : step.key} onClick={() => { journey?.clicked(step.key); open[step.key](); }}>
+    {NEXT_STEPS.map(step => <button key={step.key} type="button" className="stats-next-card" data-next={step.key} data-player-journey={step.key === 'workout' ? 'start_workout' : step.key} onClick={() => onOpenFeature(() => { journey?.clicked(step.key); open[step.key](); })}>
       <span className="material-symbols-outlined" aria-hidden="true">{step.icon}</span>
       <strong>{step.title}</strong><small>{step.detail}</small>
       <span className="material-symbols-outlined" aria-hidden="true">chevron_right</span>
@@ -134,7 +136,7 @@ export default function PlayerStats({ ctx, active, go, profile, athlete, report,
   return <div className="stats-page">
     <PlayerHeader title="Stats">{self && <TrainingAppLink />}</PlayerHeader>
     <PlayerResults ctx={ctx} active={active} go={go} athlete={athlete} report={report} reps={reps} preview={preview} timeZone={timeZone}>
-      <SkillBenchmarks profile={profile} estimates={estimates} title={self && !report.report ? 'Athletic Performance' : undefined} />
+      {showBenchmarks && <SkillBenchmarks profile={profile} estimates={estimates} title={self && !report.report ? 'Athletic Performance' : undefined} />}
     </PlayerResults>
     {self ? <details className="stats-web-options">
       <summary>More on the web</summary>
