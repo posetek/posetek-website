@@ -4,7 +4,7 @@ import { mkdtemp, mkdir, writeFile, readFile, readdir, rm, symlink } from "node:
 import { tmpdir } from "node:os";
 import { join, dirname, resolve, basename } from "node:path";
 import { composeAstroRelease, parseAstroReleaseArgs } from "./build-astro-release.mjs";
-import { sha1, mergeAstroAssets, SMS_PUBLIC_FILES } from "./astro-assets.mjs";
+import { sha1, mergeAstroAssets, STATIC_PUBLIC_FILES } from "./astro-assets.mjs";
 
 async function fixture(run) {
   const root = await mkdtemp(join(tmpdir(), "posetek-astro-release-"));
@@ -23,8 +23,8 @@ async function fixture(run) {
   await put("app/astro-dist/coach-join.html", page("<!-- posetek-coach-enrollment-entry -->").replace('<script src="/marketing/home-navigation.js"></script>', ''));
   await put("app/astro-dist/app/index.html", page("<!-- posetek-app-entry -->"));
   await put("app/astro-dist/performance-tests/index.html", page("<!-- posetek-performance-tests-entry -->"));
-  for (const path of SMS_PUBLIC_FILES) {
-    const document = "SMS program file " + path;
+  for (const path of STATIC_PUBLIC_FILES) {
+    const document = "Static public file " + path;
     await put("app/astro-dist" + path, document);
     await put("production-dist" + path, document);
   }
