@@ -21,7 +21,7 @@ unrelated release cannot publish them first.
   paying. [Backend #348](https://github.com/posetek/posetek-backend/pull/348) automates that. Until it is
   deployed, staff must cancel and refund those players by hand in Stripe.
 - #348 does not cancel or refund a player who joins a club that is already paying, or a parent's or coach's plan.
-  The refund page tells people who join a paying club to cancel their own plan.
+  The refund page tells all of them to cancel their own plan.
 
 ## Publish
 

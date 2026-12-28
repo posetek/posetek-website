@@ -64,6 +64,7 @@ test('the published policies state the 7-day trial and current prices, with no d
   assert.match(terms, /After 7 days, Stripe charges \$19\.99 USD per month/);
   assert.match(terms, /\$203\.99 USD today, then \$203\.99 each year/);
   assert.match(refunds, /If your club starts paying for your Premium access, we cancel your own plan and refund its unused time\./);
+  assert.match(refunds, /This applies to players’ own plans\. Parents and coaches need to cancel theirs, and we don’t refund unused time\./);
   assert.match(refunds, /If you join a club that already pays, cancel your own plan yourself\. We don’t refund its unused time\./);
 });
 
