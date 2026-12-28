@@ -20,8 +20,7 @@
 
   /* Skill benchmarks: V4Card(padding 16, spacing 8) holding the legend and the 258 px radar. */
   .stats-benchmarks { display: grid; gap: 16px; }
-  .stats-radar-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; flex-wrap: wrap; }
-  .stats-radar-card { display: grid; gap: 8px; padding: 16px; }
+  .stats-radar-card { display: grid; gap: 8px; }
   .stats-radar-legend { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px;
     font-size: 12px; color: var(--v4-secondary); font-variant-numeric: tabular-nums; }
   .stats-radar-legend strong { display: block; font-size: 17px; color: white; }

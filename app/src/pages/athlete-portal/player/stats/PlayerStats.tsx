@@ -27,6 +27,7 @@ type Props = PlayerTabProps & {
   profile: ReturnType<typeof playerProfile>; dataset: Row; timeZone?: string;
   /** "Start a workout now": the workspace opens Workouts with its workout builder up. */
   onStartWorkout?: () => void;
+  onOpenFeature?: (open: () => void) => void;
   /** The Stats page journey: the next steps coming into view and a step pressed. */
   journey?: Pick<StatsJourneyHandle, 'nextRef' | 'clicked'>;
 };
@@ -89,6 +90,7 @@ export function PlayerResults({ ctx, active, go, athlete, report, reps, preview,
     if (METRIC_TESTS[metric.id]) setPicked({ id: metric.id, latest: !!report.latest?.metrics.includes(metric) });
   };
   const tested = report.report ? [report.report.teamName, `Tested ${reportDate(report.report.testDateMillis, timeZone)}`].filter(Boolean).join(' · ') : null;
+  const showReport = !playerId || !!(picked && report.report);
   // The club comparison's reads start when Stats opens, not when the report arrives (staff only).
   useEffect(() => {
     if (preview || !ctx.playerId) return;
@@ -105,26 +107,27 @@ export function PlayerResults({ ctx, active, go, athlete, report, reps, preview,
       <button type="button" className="stats-text-button" onClick={() => navigate({ pathname, search }, { replace: true })}>View my results</button>
     </div> :
     <StationStats key={ctx.access + ':' + ctx.playerId} active={active} timeZone={timeZone} playerId={playerId}
-      report={report} selectTest={metric => { focusTest.current = metric.id; openTest(metric); }} initialStation={picked ? 'athletic' : undefined} showSummary={self}
-      onStatus={onStatus} showBenchmarks={!!go} invitation={go && self && playerId && <TrainingInvitation playerId={playerId} />}>
-      {tested && <p className="stats-caption">{tested}</p>}
+      report={report} selectTest={metric => { focusTest.current = metric.id; openTest(metric); }} testSelected={!!picked} showSummary={self}
+      onStatus={onStatus} invitation={go && self && playerId && <TrainingInvitation playerId={playerId} />}>
+      {showReport && tested && <p className="stats-caption">{tested}</p>}
       {children}
-      <StatsReport report={report} timeZone={timeZone} onOpenTest={openTest} embedded={!go}
+      {showReport && <StatsReport report={report} timeZone={timeZone} onOpenTest={openTest} embedded={!go}
         selectedId={selected?.id ?? null} selectedLatest={!!personal}
         // The sample-data preview has no recordings to replay.
         detail={selected && selectedReport && !preview ? <><TestPosePlayer metric={selected} report={selectedReport} reps={reps} athlete={athlete}
           access={ctx.access} playerId={ctx.playerId} onAllAttempts={go && (() => go('workouts', { drill: METRIC_TESTS[selected.id].drill, from: 'stats' }))} />
-          {!personal && <ClubComparison metric={selected} access={ctx.access} playerId={ctx.playerId} athlete={athlete} reps={reps} />}</> : null} />
+          {!personal && <ClubComparison metric={selected} access={ctx.access} playerId={ctx.playerId} athlete={athlete} reps={reps} />}</> : null} />}
     </StationStats>}
   </>;
 }
 
-export default function PlayerStats({ ctx, active, go, profile, athlete, report, reps, preview, timeZone, onStartWorkout, journey }: Props) {
+export default function PlayerStats({ ctx, active, go, profile, athlete, report, reps, preview, timeZone, onStartWorkout, onOpenFeature = open => open(), journey }: Props) {
   const self = !preview && !!ctx.playerId && ctx.access === 'athlete';
   const estimates = activeProvisionalEstimates(ctx.provisionalEstimates, ctx.allResultReps?.() || ctx.allStatsReps());
+  const showBenchmarks = !self || profile.axes.some(axis => axis.score !== null) || estimates.length > 0;
   const open = { coach: () => go('coach'), plan: () => go('stats', { screen: 'plan' }), workout: onStartWorkout ?? (() => go('workouts')) };
   const steps = <div className="stats-next-grid" ref={journey?.nextRef}>
-    {NEXT_STEPS.map(step => <button key={step.key} type="button" className="stats-next-card" data-next={step.key} data-player-journey={step.key === 'workout' ? 'start_workout' : step.key} onClick={() => { journey?.clicked(step.key); open[step.key](); }}>
+    {NEXT_STEPS.map(step => <button key={step.key} type="button" className="stats-next-card" data-next={step.key} data-player-journey={step.key === 'workout' ? 'start_workout' : step.key} onClick={() => onOpenFeature(() => { journey?.clicked(step.key); open[step.key](); })}>
       <span className="material-symbols-outlined" aria-hidden="true">{step.icon}</span>
       <strong>{step.title}</strong><small>{step.detail}</small>
       <span className="material-symbols-outlined" aria-hidden="true">chevron_right</span>
@@ -133,7 +136,7 @@ export default function PlayerStats({ ctx, active, go, profile, athlete, report,
   return <div className="stats-page">
     <PlayerHeader title="Stats">{self && <TrainingAppLink />}</PlayerHeader>
     <PlayerResults ctx={ctx} active={active} go={go} athlete={athlete} report={report} reps={reps} preview={preview} timeZone={timeZone}>
-      <SkillBenchmarks profile={profile} estimates={estimates} />
+      {showBenchmarks && <SkillBenchmarks profile={profile} estimates={estimates} title={self && !report.report ? 'Athletic Performance' : undefined} />}
     </PlayerResults>
     {self ? <details className="stats-web-options">
       <summary>More on the web</summary>

@@ -12,7 +12,7 @@ import { reportDate } from './stats-format';
 import MovementDetails from './MovementDetails';
 import PassReplay, { RunSplits } from './PassReplay';
 
-type Station = 'overview' | 'technique' | 'mastery' | 'athletic';
+type Station = 'overview' | 'technique' | 'mastery';
 const attempts = { passing: 'pass', dribbling: 'run', shooting: 'shot', mastery: 'set' };
 
 type Props = {
@@ -20,9 +20,8 @@ type Props = {
   active: boolean;
   report?: ReportState;
   selectTest?: (metric: ReportMetric) => void;
-  initialStation?: Station;
+  testSelected?: boolean;
   showSummary?: boolean;
-  showBenchmarks?: boolean;
   invitation?: ReactNode;
   onStatus?: (status: ResultsStatus) => void;
   timeZone?: string;
@@ -31,10 +30,10 @@ type Props = {
   initialDrill?: TechniqueRow['drill'];
 };
 
-export default function StationStats({ playerId, children, active, report, selectTest, initialStation, showSummary, showBenchmarks, invitation, timeZone, demo, initialDrill, onStatus }: Props) {
+export default function StationStats({ playerId, children, active, report, selectTest, testSelected, showSummary, invitation, timeZone, demo, initialDrill, onStatus }: Props) {
   const [loaded, setLoaded] = useState<{ source: StationSource; rows: TechniqueRow[]; revision: number }>();
   const [failed, setFailed] = useState(false), [retry, setRetry] = useState(0);
-  const [pick, selectStation] = useState<Station>(initialStation ?? (initialDrill === 'mastery' ? 'mastery' : initialDrill ? 'technique' : 'overview'));
+  const [pick, selectStation] = useState<Station>(initialDrill === 'mastery' ? 'mastery' : initialDrill ? 'technique' : 'overview');
   const [summary, setSummary] = useState<string | null>();
   const waitingForNotes = active && !!playerId && showSummary && summary === undefined;
   const overviewButton = useRef<HTMLButtonElement>(null);
@@ -140,18 +139,15 @@ export default function StationStats({ playerId, children, active, report, selec
     <button type="button" ref={overviewButton} aria-pressed={station === 'overview'} onClick={() => selectStation('overview')}>Overview</button>
     {technique.length > 0 && <button type="button" aria-pressed={station === 'technique'} onClick={() => selectStation('technique')}>Technique Lab</button>}
     {mastery.length > 0 && <button type="button" aria-pressed={station === 'mastery'} onClick={() => selectStation('mastery')}>Ball Mastery</button>}
-    <button type="button" aria-label="Athletic Performance" aria-pressed={station === 'athletic'} onClick={() => selectStation('athletic')}>Athletic</button>
   </div>;
   const status = failed ? <div className="stats-caption" role="status">Couldn’t load reviewed results.{' '}
     <button type="button" className="stats-text-button" onClick={() => { setFailed(false); setRetry(n => n + 1); }}>Retry</button>
   </div> : (!loaded || waitingForNotes) && <p className="stats-loading" role="status">Loading reviewed results…</p>;
-  if (station === 'overview' && waitingForNotes) return <>{navigation}{status}</>;
-  if (station === 'athletic') return <>{navigation}{status}{children}</>;
+  if (station === 'overview' && waitingForNotes && !testSelected) return <>{navigation}{status}</>;
   if (station === 'overview' || !loaded) return <>
     {navigation}
     {status}
     <ResultsOverview stationsReady={!!loaded} stationsFailed={failed} onStatus={onStatus}
-      onBenchmarks={showBenchmarks ? () => openFromOverview('athletic') : undefined}
       rows={rows} report={report} timeZone={timeZone} summary={showSummary && loaded ? summary : null}
       onAttempt={item => {
         setSelection(item.id);
@@ -159,7 +155,9 @@ export default function StationStats({ playerId, children, active, report, selec
         else if (item.drill !== 'mastery') setDrill(item.drill);
         openFromOverview(item.mastery ? 'mastery' : 'technique');
       }}
-      onTest={metric => { selectTest?.(metric); openFromOverview('athletic'); }} />
+      onTest={selectTest}>
+      {children}
+    </ResultsOverview>
     {!reviewing && invitation}
   </>;
 

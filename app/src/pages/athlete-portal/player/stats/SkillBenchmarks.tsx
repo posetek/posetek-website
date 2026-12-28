@@ -36,7 +36,7 @@ function benchmarkGap(score: number | null) {
   return points + (points === 1 ? ' pt ' : ' pts ') + (difference < 0 ? 'below D1' : 'above D1');
 }
 
-export default function SkillBenchmarks({ profile, estimates = [] }: { profile: PlayerProfile; estimates?: ProvisionalEstimate[] }) {
+export default function SkillBenchmarks({ profile, estimates = [], title = 'Skill benchmarks' }: { profile: PlayerProfile; estimates?: ProvisionalEstimate[]; title?: string }) {
   const axes = radarAxes(profile), count = axes.length;
   const [selected, setSelected] = useState(() => defaultRadarAxis(axes));
   const [width, setWidth] = useState(DEFAULT_WIDTH);
@@ -78,11 +78,11 @@ export default function SkillBenchmarks({ profile, estimates = [] }: { profile: 
   };
   const current = axes.find(axis => axis.key === selected)!;
   return <section className="stats-benchmarks" aria-labelledby="stats-benchmarks-title">
-    <div className="stats-radar-heading">
-      <h2 id="stats-benchmarks-title" className="stats-section-title">Skill benchmarks</h2>
-      <span className="stats-caption">{recorded.length}/{count} recorded</span>
-    </div>
     <div className="v4-card stats-radar-card">
+      <header>
+        <h2 id="stats-benchmarks-title" className="stats-section-title">{title}</h2>
+        <small>{recorded.length}/{count} recorded</small>
+      </header>
       <div className="stats-radar-legend" aria-live="polite" aria-atomic="true">
         <div><strong>{current.label}</strong>{benchmarkGap(current.score)}</div>
         <div className="stats-radar-key"><span>You</span><strong>{scoreText(current.score)}</strong></div>

@@ -13,7 +13,8 @@ import { useCoachConfig } from './gateway';
 import { personalDraftLink } from './personal-conversation';
 import { defaultDataset, intakeSnapshot, playerProfile } from './scoring';
 import type { Row } from './execution';
-import PlayerShell, { PlayerHeader, playerInitials } from './PlayerShell';
+import PlayerShell, { PlayerHeader, playerInitials, PlayerTabPrompt } from './PlayerShell';
+import { appliedSoccerLabsId, continuedOnWebKey } from '../../landing/player-app-store';
 import type { PlayerView } from './PlayerShell';
 import { playerRoute, playerSearch, shownJourneyPage } from './workspace';
 import type { PlayerDestination, PlayerTabProps } from './workspace';
@@ -43,6 +44,8 @@ export default function PlayerExperience({ ctx, initialReps }: { ctx: PortalCont
   const [provisionalEstimates, setProvisionalEstimates] = useState(ctx.provisionalEstimates || []);
   const [visited, setVisited] = useState(new Set<PlayerView>([route.view])), [request, setRequest] = useState<Row | null>(null), [refreshError, setRefreshError] = useState('');
   const [feedbackInvitation, setFeedbackInvitation] = useState(false), [accountSettings, setAccountSettings] = useState(false), [guided, setGuided] = useState(false);
+  const [continueOnWeb, setContinueOnWeb] = useState<() => void>();
+  const offeredApp = useRef(false);
   const [feedbackOwner] = useState(() => ({ uid: auth.currentUser?.uid, playerId: ctx.playerId }));
   const reminderInfo = usePlayerGuardianInfo(ctx.access === 'athlete' ? feedbackOwner.uid : undefined, ctx.playerId || undefined);
   // My workout plan opened from Stats is the Workouts tab's own page shown over Stats, as in the
@@ -121,6 +124,26 @@ export default function PlayerExperience({ ctx, initialReps }: { ctx: PortalCont
   };
   // "Start a workout now" on Stats: Workouts opens with the builder its Build Workout card opens.
   const startWorkout = () => { setRequest({ destination: BUILD_WORKOUT }); go('workouts'); };
+  const openFeature = (open: () => void) => {
+    if (!offeredApp.current && ctx.access === 'athlete' && ctx.playerId && athlete.organizationId === appliedSoccerLabsId) {
+      offeredApp.current = true;
+      const key = 'posetek:app-offer:' + ctx.playerId;
+      let seen = false;
+      try {
+        seen = localStorage.getItem(key) === '1';
+        if (!seen) localStorage.setItem(key, '1');
+      } catch { /* The ref still limits the offer to once during this visit. */ }
+      try {
+        if (auth.currentUser && sessionStorage.getItem(continuedOnWebKey) === auth.currentUser.uid) seen = true;
+      } catch { /* The browser may block session storage independently. */ }
+      if (!seen) return setContinueOnWeb(() => open);
+    }
+    open();
+  };
+  const selectTab = (view: PlayerView) => {
+    if (view === 'stats' || view === route.view) go(view);
+    else openFeature(() => go(view));
+  };
   const back = () => {
     const previous = trail.current[trail.current.length - 2];
     // A test opened from a Stats score card goes back to Stats, the page it was opened from.
@@ -139,8 +162,8 @@ export default function PlayerExperience({ ctx, initialReps }: { ctx: PortalCont
   }, [location.key, navigationType, route.view]);
   // A sheet over the workspace pauses the tab under it, as the app's `isActive` does.
   const tab = (view: PlayerView): PlayerTabProps => ({ ctx: playerCtx, route, go, back, active: route.view === view && !accountSettings, preview, athlete, reps, personal, report });
-  return <PlayerShell activeView={route.view} search={location.search} pathname={location.pathname} initials={playerInitials(athlete?.name)} onNavigate={view => { journey.tabs(); go(view as PlayerView); }} hideDock={guided && workoutsShown}
-    onAccountSettings={() => setAccountSettings(true)} onPlayerAction={playerJourney.onClick} onReturnHome={() => go('home')}
+  return <PlayerShell activeView={route.view} search={location.search} pathname={location.pathname} initials={playerInitials(athlete?.name)} onNavigate={view => { journey.tabs(); selectTab(view as PlayerView); }} hideDock={guided && workoutsShown}
+    onAccountSettings={() => setAccountSettings(true)} onPlayerAction={playerJourney.onClick} onReturnHome={() => selectTab('home')}
     onSignOut={preview ? undefined : () => { playerJourney.signOut(); void auth.signOut(); }}>
       {preview && <p className="player-preview-note">Local preview · sample data · no account changes</p>}
       {reminderInfo && !reminderInfo.dismissed && !guided && !accountSettings && <PlayerGuardianInfo onDismiss={reminderInfo.dismiss} />}
@@ -149,7 +172,8 @@ export default function PlayerExperience({ ctx, initialReps }: { ctx: PortalCont
       {visited.has('coach') && <div hidden={route.view !== 'coach'}><PlayerHeader title="Coach" /><CoachChat playerId={ctx.playerId!} preview={preview} personalStore={personal} athlete={athlete} active={route.view === 'coach' && !accountSettings}
         technique={{ reps: all, onReplay: rep => go('workouts', { drill: 'shooting', session: rep.sessionFolder || `session${rep.sessionNumber}`, rep: rep.id }) }} onHandoff={r => { setRequest(r); if (r.conversationId) navigate({ pathname: location.pathname, search: personalDraftLink(location.search, r.conversationId) }); else go('workouts'); }} /></div>}
       {(visited.has('workouts') || statsPlan) && <div hidden={!workoutsShown}><PlayerWorkouts {...tab('workouts')} active={workoutsShown && !accountSettings} statsProfile={intakeSnapshot(profile)} request={route.view === 'workouts' ? request : null} onAcknowledge={() => setRequest(null)} onCompleted={completedWorkout} feedbackInvitation={feedbackInvitation} onDismissFeedback={() => setFeedbackInvitation(false)} onGuidedChange={setGuided} /></div>}
-      {visited.has('stats') && <div hidden={route.view !== 'stats' || statsPlan}><PlayerStats {...tab('stats')} active={route.view === 'stats' && !statsPlan && !accountSettings} profile={profile} dataset={dataset} onStartWorkout={startWorkout} journey={journey} /></div>}
+      {visited.has('stats') && <div hidden={route.view !== 'stats' || statsPlan}><PlayerStats {...tab('stats')} active={route.view === 'stats' && !statsPlan && !accountSettings} profile={profile} dataset={dataset} onOpenFeature={openFeature} onStartWorkout={startWorkout} journey={journey} /></div>}
       {accountSettings && <AccountSettings ctx={playerCtx} showReminderInfo={!!reminderInfo} onClose={() => setAccountSettings(false)} />}
+      {continueOnWeb && <PlayerTabPrompt onClose={() => setContinueOnWeb(undefined)} onContinue={() => { setContinueOnWeb(undefined); continueOnWeb(); }} />}
   </PlayerShell>;
 }

@@ -1,19 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { appStoreQrImage, appStoreUrl } from "./player-app-store";
 
-export default function PlayerAppPrompt({ accountCreated, onContinue }: {
-  accountCreated: boolean;
-  onContinue: () => void;
-}) {
-  const heading = useRef<HTMLHeadingElement>(null);
+export function AppStoreQr() {
   const [qr, setQr] = useState("");
-
-  useEffect(() => {
-    const previousTitle = document.title;
-    document.title = "Get the PoseTek app";
-    heading.current?.focus();
-    return () => { document.title = previousTitle; };
-  }, []);
 
   useEffect(() => {
     // A computer can hand off to a phone without a third-party QR service.
@@ -22,6 +11,24 @@ export default function PlayerAppPrompt({ accountCreated, onContinue }: {
     void appStoreQrImage().then(image => { if (active) setQr(image); })
       .catch(() => { /* The direct link and web account remain available. */ });
     return () => { active = false; };
+  }, []);
+
+  return qr ? <figure>
+    <img src={qr} width="148" height="148" alt="PoseTek on the App Store" />
+    <figcaption>Scan with your iPhone camera</figcaption>
+  </figure> : null;
+}
+
+export default function PlayerAppPrompt({ accountCreated, onContinue }: {
+  accountCreated: boolean;
+  onContinue: () => void;
+}) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    const previousTitle = document.title;
+    document.title = "Get the PoseTek app";
+    heading.current?.focus();
+    return () => { document.title = previousTitle; };
   }, []);
 
   return (
@@ -34,10 +41,7 @@ export default function PlayerAppPrompt({ accountCreated, onContinue }: {
           On your iPhone, log in with the same email and password you used here.
           {accountCreated && " You won’t need your player code again."}
         </p>
-        {qr && <figure>
-          <img src={qr} width="148" height="148" alt="PoseTek on the App Store" />
-          <figcaption>Scan with your iPhone camera</figcaption>
-        </figure>}
+        <AppStoreQr />
         <div className="existing-session">
           <a className="submit-btn" href={appStoreUrl} target="_blank" rel="noopener noreferrer">Download on the App Store</a>
           <button className="secondary-action" type="button" onClick={onContinue}>Continue on the web</button>
