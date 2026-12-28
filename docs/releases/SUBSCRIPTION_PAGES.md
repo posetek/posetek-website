@@ -1,6 +1,6 @@
 # Subscription return, terms and refund pages
 
-Status: source only, awaiting owner approval of the wording and publication. Merging does not publish.
+Status: source only. Allen approved the wording on December 28, 2026. Publication needs separate approval. Merging does not publish.
 
 | File under `app/astro/public/` | Address | Opened by |
 | --- | --- | --- |
@@ -21,6 +21,7 @@ unrelated release cannot publish them first.
   paying. [Backend #348](https://github.com/posetek/posetek-backend/pull/348) automates that. Until it is
   deployed, staff must cancel and refund those players by hand in Stripe.
 - #348 does not cancel or refund a player who joins a club that is already paying, or a parent's or coach's plan.
+  The refund page tells people who join a paying club to cancel their own plan.
 
 ## Publish
 
