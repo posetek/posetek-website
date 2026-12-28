@@ -62,7 +62,11 @@ function collection(path) {
     onSnapshot(){return ()=>{}},
     doc(id) {
       const snapshot = path==='players' && id===playerId ? playerDoc : {id,exists:false,data:()=>undefined};
-      return {id,get:async()=>snapshot,update:async()=>{},collection:name=>collection(path+'/'+id+'/'+name),onSnapshot(listener){
+      return {id,get:async options=>{
+        if (path==='players' && options?.source==='server' && location.pathname==='/signin' && sessionStorage.getItem('fixture-asl')==='fallback')
+          throw new Error('Temporary post-signup read failure');
+        return snapshot;
+      },update:async()=>{},collection:name=>collection(path+'/'+id+'/'+name),onSnapshot(listener){
         if(path==='llmJobs') { window.fixtureResolvePlan=job=>listener({data:()=>job}); return ()=>{window.fixtureResolvePlan=undefined}; }
         return ()=>{};
       }};
@@ -261,13 +265,14 @@ async function checkPlayerSignup(browser, options, asl) {
   const page = await browser.newPage({ ...options, serviceWorkers: 'block' });
   try {
     await install(page.context());
-    if (asl) await page.addInitScript(() => sessionStorage.setItem('fixture-asl', '1'));
+    if (asl) await page.addInitScript(mode => sessionStorage.setItem('fixture-asl', mode), asl);
     await page.goto(origin + '/signin#playerCode=DEMO123');
     await page.locator('#playerEmail').fill('journey@example.test');
     await page.locator('#playerPassword').fill('SyntheticFixturePassword');
     await page.locator('#playerConfirmPassword').fill('SyntheticFixturePassword');
     await page.locator('#playerCodeSubmit').click();
     if (!asl) return await page.getByRole('region', { name: 'Get the PoseTek app' }).waitFor();
+    if (asl === 'fallback') await page.getByRole('button', { name: 'Continue on the web' }).click();
     const lab = page.getByRole('region', { name: 'Technique Lab' });
     await lab.waitFor();
     assert.equal(new URL(page.url()).searchParams.get('player'), playerId);
@@ -277,6 +282,11 @@ async function checkPlayerSignup(browser, options, asl) {
     const tab = name => dock.getByRole('link', { name, exact: true }).click();
     assert.equal(await page.getByRole('heading', { name: 'Athletic Performance' }).count(), 0);
     assert.equal(await page.locator('.stats-benchmarks').count(), 0);
+    if (asl === 'fallback') {
+      await tab('Coach');
+      assert.equal(await dialog.count(), 0, 'The sign-in offer already ran for this player');
+      return await page.waitForURL(/view=coach/);
+    }
     if (options.hasTouch) {
       await page.getByText('More on the web', { exact: true }).click();
       await page.getByRole('button', { name: /Ask the AI Coach/ }).click();
@@ -375,7 +385,8 @@ try {
     const browser = await engine.launch();
     try {
       await checkFocusBoundary(browser, options);
-      await checkPlayerSignup(browser, options, true);
+      await checkPlayerSignup(browser, options, 'results');
+      await checkPlayerSignup(browser, options, 'fallback');
       await checkPlayerSignup(browser, options, false);
       const context = await browser.newContext({ ...options, serviceWorkers: 'block' });
       await install(context);

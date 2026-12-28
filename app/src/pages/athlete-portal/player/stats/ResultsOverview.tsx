@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { Children, useEffect, type ReactNode } from 'react';
 import { resultText, valueText, type ReportMetric, type ReportState } from '../report';
 import type { TechniqueRow } from './reviewed-technique';
 import { drills, latestSessions, openingAttempt, sessionScores, titles } from './session-results';
@@ -78,7 +78,8 @@ export default function ResultsOverview({ rows, report, timeZone, onAttempt, onT
   const tests = athletic?.metrics.map(m => report?.latest?.metrics.find(personal => personal.id === m.id) ?? m)
     .filter(m => valueText(m)?.trim() || m.status === 'retest') ?? [];
   const hasScores = tests.some(metric => metric.status !== 'retest');
-  const hasResults = sessions.length > 0 || hasScores;
+  // A scored benchmark can exist on its own. Skip the empty report slots.
+  const hasResults = sessions.length > 0 || hasScores || Children.toArray(children).length > 0;
   useEffect(() => {
     if (!onStatus || report?.loading || (!stationsReady && !stationsFailed)) return;
     if (stationsFailed || report?.error) onStatus(hasResults ? 'partial' : 'failed');

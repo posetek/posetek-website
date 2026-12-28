@@ -50,14 +50,16 @@ for a retry in the same open page; it is not deleted blindly. Account switches
 are checked before claiming and before navigation. No existing signed-in account
 is silently replaced or given a second athlete profile.
 
-## Applied Soccer Labs (local change)
+## Applied Soccer Labs (pending release)
 
 After personal-code signup, a confirmed Applied Soccer Labs player opens their
 own Stats overview first. The first visit to Home, Coach, Workouts or a feature
 under **More on the web** offers the iPhone app once per player in that browser.
 Closing keeps the current result open. **Continue on the web** opens the
-selected feature. Other clubs and explicit report destinations keep the existing
-flow. Both the sign-in entry and the player workspace need this change.
+selected feature. A player who already chose **Continue on the web** on the
+sign-in page skips the feature prompt in that tab. Other clubs and explicit
+report destinations keep the existing flow. Release the sign-in entry and
+the player workspace together.
 
 When the player has athletic scores, the shared Stats overview shows Athletic
 Performance in the card header directly below Technique Lab. Selecting a result

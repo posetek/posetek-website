@@ -167,6 +167,16 @@ it('shows an empty state only after both sources finish when every test is unava
   expect(view(true, false)).not.toContain('Athletic Performance');
 });
 
+it('counts a visible benchmark as a result without counting empty report slots', () => {
+  const view = (scored: boolean) => renderToStaticMarkup(<ResultsOverview rows={[]} stationsReady onAttempt={vi.fn()}>
+    {false}
+    {scored && <section>Striking 89</section>}
+    {null}
+  </ResultsOverview>);
+  expect(view(false)).toContain('No results available yet');
+  expect(view(true)).not.toContain('No results available yet');
+});
+
 it('keeps retest notes with scored tests and hides a scoreless athletic card', () => {
   const [first, second] = DEMO_REPORT.metrics;
   const retest = { ...first, status: 'retest' as const, result: null };

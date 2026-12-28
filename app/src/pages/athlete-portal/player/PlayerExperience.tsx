@@ -14,7 +14,7 @@ import { personalDraftLink } from './personal-conversation';
 import { defaultDataset, intakeSnapshot, playerProfile } from './scoring';
 import type { Row } from './execution';
 import PlayerShell, { PlayerHeader, playerInitials, PlayerTabPrompt } from './PlayerShell';
-import { appliedSoccerLabsId } from '../../landing/player-app-store';
+import { appliedSoccerLabsId, continuedOnWebKey } from '../../landing/player-app-store';
 import type { PlayerView } from './PlayerShell';
 import { playerRoute, playerSearch, shownJourneyPage } from './workspace';
 import type { PlayerDestination, PlayerTabProps } from './workspace';
@@ -133,6 +133,9 @@ export default function PlayerExperience({ ctx, initialReps }: { ctx: PortalCont
         seen = localStorage.getItem(key) === '1';
         if (!seen) localStorage.setItem(key, '1');
       } catch { /* The ref still limits the offer to once during this visit. */ }
+      try {
+        if (auth.currentUser && sessionStorage.getItem(continuedOnWebKey) === auth.currentUser.uid) seen = true;
+      } catch { /* The browser may block session storage independently. */ }
       if (!seen) return setContinueOnWeb(() => open);
     }
     open();

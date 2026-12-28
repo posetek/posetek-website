@@ -29,7 +29,7 @@ import {
 import { accountDestination, accountError } from "./account-entry";
 import type { AccountRole } from "./account-entry";
 import PlayerAppPrompt from "./PlayerAppPrompt";
-import { appliedSoccerLabsId } from "./player-app-store";
+import { appliedSoccerLabsId, continuedOnWebKey } from "./player-app-store";
 import { rememberPlayerJourneyEntry } from "../../lib/player-journey/entry";
 import {
   coachHomeRoute,
@@ -671,6 +671,7 @@ export default function LandingPage() {
     return <PlayerAppPrompt accountCreated={appPrompt.entry === "signup"} onContinue={() => {
       // The player may have switched accounts while away at the App Store.
       if (auth.currentUser?.uid !== appPrompt.uid) { setAppPrompt(undefined); return; }
+      try { sessionStorage.setItem(continuedOnWebKey, appPrompt.uid); } catch { /* Storage is optional. */ }
       rememberPlayerJourneyEntry(appPrompt.uid, appPrompt.entry);
       openDestination(appPrompt.destination);
     }} />;
