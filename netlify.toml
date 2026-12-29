@@ -99,6 +99,37 @@
   to = "/staff-sms-privacy.html"
   status = 200
 
+# Stripe and the iPhone app open these pages, so they must never fall through to the SPA.
+[[redirects]]
+  from = "/billing/return"
+  to = "/billing/return/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/billing/return/"
+  to = "/billing/return/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/terms"
+  to = "/terms/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/terms/"
+  to = "/terms/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/refunds"
+  to = "/refunds/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/refunds/"
+  to = "/refunds/index.html"
+  status = 200
+
 # The public pages are isolated entries. Existing app routes use application.html.
 [[redirects]]
   from = "/coach-join"
@@ -160,6 +191,15 @@
   from = "/*"
   to = "/application.html"
   status = 200
+
+[[headers]]
+  for = "/billing/return*"
+  [headers.values]
+    Cache-Control = "no-store"
+    Referrer-Policy = "no-referrer"
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Content-Security-Policy = "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 
 [[headers]]
   for = "/coach-join*"

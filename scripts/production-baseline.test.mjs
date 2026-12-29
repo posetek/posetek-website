@@ -6,10 +6,12 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { SMS_PUBLIC_FILES } from './astro-assets.mjs';
+import { SMS_PUBLIC_FILES, SUBSCRIPTION_FILES } from './astro-assets.mjs';
 import { ICON_ASSETS, mergeWebsiteIcons } from './website-icons.mjs';
 
 const source = fileURLToPath(new URL('./', import.meta.url));
+const staticContent = path => SUBSCRIPTION_FILES.includes(path)
+  ? readFile(join(source, '../app/astro/public', path), 'utf8') : 'Static public file ' + path;
 const app = '<!doctype html><html><head><script type="module" crossorigin src="/assets/current.js"></script></head><body>Current application</body></html>';
 const bridgeBlock = '\n<!-- homepage-navigation:start -->\n<script src="/marketing/home-navigation.js" defer></script>\n<!-- homepage-navigation:end -->\n';
 const applicationWithBridge = app.replace('</body>', bridgeBlock + '</body>');
@@ -35,6 +37,7 @@ async function fixture(mode, options, run) {
       files.set('/marketing/posthog-config.json', JSON.stringify(initialConfig) + '\n');
     }
     if (modern) files.set('/marketing/home-navigation.js', '// current published bridge\n');
+    if (options.publishedSubscriptions) for (const path of SUBSCRIPTION_FILES) files.set(path, await staticContent(path));
     if (options.lineEndings) files.set('/bookperformancetest.html', '<!doctype html>\n<form id="bookingForm"></form>\n'.replace(/\n/g, options.lineEndings.pinned));
     if (options.localAlias) files.set('/booking-copy.html', files.get('/bookperformancetest.html'));
     if (options.marketingAlias) {
@@ -64,7 +67,7 @@ async function fixture(mode, options, run) {
       '<!doctype html><!-- posetek-performance-tests-entry --><script type="module" src="/_astro/new.12345678.js"></script>');
     await put('app/astro-dist/_astro/new.12345678.js', '/* new isolated homepage */');
     await put('app/astro-dist/_astro/coaches.12345678.js', '/* new isolated coaches page */');
-    for (const path of SMS_PUBLIC_FILES) await put('app/astro-dist' + path, 'SMS program file ' + path);
+    for (const path of [...SMS_PUBLIC_FILES, ...SUBSCRIPTION_FILES]) await put('app/astro-dist' + path, await staticContent(path));
     for (const path of ICON_ASSETS) {
       const bytes = 'fixture icon bytes ' + path;
       await put('app/astro/public' + path, bytes);
@@ -114,9 +117,32 @@ test('modern baseline preserves the complete app and bridge without reinjection'
     assert.equal(await readFile(join(directory, 'production-dist/index.html'), 'utf8'), marketing);
     assert.equal(await readFile(join(directory, 'production-dist/app/index.html'), 'utf8'), tour);
     assert.equal(await readFile(join(directory, 'production-dist/coaches/index.html'), 'utf8'), coaches);
-    for (const path of SMS_PUBLIC_FILES) assert.equal(await readFile(join(directory, 'production-dist' + path), 'utf8'), 'SMS program file ' + path);
+    for (const path of SUBSCRIPTION_FILES) await assert.rejects(readFile(join(directory, 'production-dist' + path)), { code: 'ENOENT' });
+    for (const path of SMS_PUBLIC_FILES) assert.equal(await readFile(join(directory, 'production-dist' + path), 'utf8'), await staticContent(path));
     const checks = execute('test-production-entry.cjs', ['--http-only']);
     assert.equal(checks.status, 0, checks.stderr);
+  });
+});
+
+test('published subscription pages are preserved and pass the release check', async () => {
+  await fixture('modern', { publishedSubscriptions: true }, async ({ directory, execute, build }) => {
+    assert.equal(build.status, 0, build.stderr);
+    for (const path of SUBSCRIPTION_FILES) assert.equal(await readFile(join(directory, 'production-dist' + path), 'utf8'), await staticContent(path));
+    const checks = execute('test-production-entry.cjs', ['--http-only']);
+    assert.equal(checks.status, 0, checks.stderr);
+  });
+});
+
+test('release check rejects a subscription release whose return address shows the app', async () => {
+  await fixture('modern', {}, async ({ directory, execute, build }) => {
+    assert.equal(build.status, 0, build.stderr);
+    for (const path of ['/terms/index.html', '/refunds/index.html']) {
+      await mkdir(dirname(join(directory, 'production-dist', path)), { recursive: true });
+      await writeFile(join(directory, 'production-dist', path), await staticContent(path));
+    }
+    const checks = execute('test-production-entry.cjs', ['--http-only']);
+    assert.notEqual(checks.status, 0);
+    assert.match(checks.stderr, /Subscription page missing: \/billing\/return/);
   });
 });
 

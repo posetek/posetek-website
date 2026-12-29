@@ -17,6 +17,7 @@ return createServer(async (req, res) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); res.end(); return; }
     const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
     const marketingPage = /^\/(coaches|app|performance-tests)(?:\/index\.html|\/)?$/.exec(pathname);
+    const subscriptionPage = /^\/(billing\/return|terms|refunds)(?:\/index\.html|\/)?$/.exec(pathname);
     let root = referenceRoot;
     let filePath = pathname;
     if (pathname === '/' || pathname === '/index.html' || pathname === '/marketing/' || pathname === '/marketing/index.html') {
@@ -34,10 +35,13 @@ return createServer(async (req, res) => {
     } else if (/^\/staff-sms-(terms|privacy)(?:\.html|\/)?$/.test(pathname)) {
       root = marketingRoot;
       filePath = pathname.replace(/(?:\.html|\/)?$/, '.html');
+    } else if (subscriptionPage) {
+      root = marketingRoot;
+      filePath = '/' + subscriptionPage[1] + '/index.html';
     } else if (pathname.startsWith('/marketing/assets/')) {
       root = marketingRoot;
       filePath = resolve(marketingRoot) === resolve(referenceRoot) ? pathname : pathname.slice('/marketing'.length);
-    } else if (ICON_ASSETS.includes(pathname)) {
+    } else if (ICON_ASSETS.includes(pathname) || pathname === '/billing/policy.css') {
       root = marketingRoot;
     } else if (pathname.startsWith('/_astro/')) {
       root = marketingRoot;
@@ -50,7 +54,7 @@ return createServer(async (req, res) => {
     let details;
     try { details = await stat(target); if (!details.isFile()) throw new Error('not file'); }
     catch {
-      if ((extname(pathname) && extname(pathname) !== '.html') || pathname.startsWith('/_astro/') || pathname.startsWith('/marketing/assets/') || pathname === '/' || marketingPage) { res.writeHead(404); res.end(); return; }
+      if ((extname(pathname) && extname(pathname) !== '.html') || pathname.startsWith('/_astro/') || pathname.startsWith('/marketing/assets/') || pathname === '/' || marketingPage || subscriptionPage) { res.writeHead(404); res.end(); return; }
       target = resolve(referenceRoot, 'application.html');
       details = await stat(target);
     }

@@ -5,7 +5,7 @@ import { resolve, dirname, relative, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { mergeAstroAssets, mergeStaticFiles, SMS_PUBLIC_FILES } from "./astro-assets.mjs";
+import { mergeAstroAssets, mergeStaticFiles, releasedStaticFiles } from "./astro-assets.mjs";
 import { mergeWebsiteIcons } from "./website-icons.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -153,7 +153,7 @@ if (seedPostHog) {
 }
 await mergeAstroAssets(join(root, "app/astro-dist"), output, manifest.files);
 await mergeWebsiteIcons(join(root, "app/astro-dist"), output, manifest.files);
-await mergeStaticFiles(join(root, "app/astro-dist"), output, manifest.files, SMS_PUBLIC_FILES, "SMS program file");
+await mergeStaticFiles(join(root, "app/astro-dist"), output, manifest.files, releasedStaticFiles(manifest.files), "Static public file");
 if (!preserveApplicationEntry) await cp(join(root, "deployment/home-navigation.js"), join(output, "marketing/home-navigation.js"));
 
 for (const file of manifest.files) {

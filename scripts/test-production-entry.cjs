@@ -32,7 +32,7 @@ const cases = ['/signin', '/privacy', '/profile.html', '/insights', '/insights?o
     if (!base) {
       server = http.createServer((req, res) => {
         const pathname = new URL(req.url, 'http://local').pathname;
-        const route = privacyRoutes.includes(pathname) ? '/privacy.html' : /^\/(coaches|app|performance-tests)\/?$/.test(pathname) ? pathname.replace(/\/?$/, '/index.html') : pathname === '/' ? '/index.html' : pathname;
+        const route = privacyRoutes.includes(pathname) ? '/privacy.html' : /^\/(coaches|app|performance-tests|billing\/return|terms|refunds)\/?$/.test(pathname) ? pathname.replace(/\/?$/, '/index.html') : pathname === '/' ? '/index.html' : pathname;
         let file = path.resolve(dist, '.' + route);
         if (!file.startsWith(dist + path.sep) && file !== dist) { res.writeHead(400); res.end(); return; }
         if (!fs.existsSync(file) || !fs.statSync(file).isFile()) file = path.join(dist, 'application.html');
@@ -79,6 +79,15 @@ const cases = ['/signin', '/privacy', '/profile.html', '/insights', '/insights?o
       if (!preserveApplicationEntry && file.path === '/index.html') bytes = bytes.toString('utf8').replace(/\n<!-- homepage-navigation:start -->[\s\S]*?<!-- homepage-navigation:end -->\n/g, '');
       assert.equal(typeof bytes === 'string' ? Buffer.byteLength(bytes) : bytes.length, expected.size, 'Verified file size changed: ' + file.path);
       assert.equal(hash(bytes), expected.sha, 'Verified file changed: ' + file.path);
+    }
+    // A 200 alone proves nothing: the application shell answers every unknown address.
+    const subscriptionsReleased = manifest.files.some(file => file.path === '/terms/index.html') || fs.existsSync(path.join(dist, 'terms/index.html'));
+    if (subscriptionsReleased) for (const [route, title] of [['/billing/return', 'Return to PoseTek'], ['/terms', 'Subscription terms'], ['/refunds', 'Cancellations and refunds']]) {
+      for (const address of [route, route + '/']) {
+        const response = await fetch(base + address), html = await response.text();
+        assert.equal(response.status, 200, address);
+        assert.ok(html.includes('<title>' + title), 'Subscription page missing: ' + address);
+      }
     }
     const marketingPages = [
       { routes: ['/', '/index.html'], marker: '<!-- posetek-marketing-entry -->' },
