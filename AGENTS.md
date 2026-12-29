@@ -25,6 +25,12 @@ outside the approved change. The latest production receipt below identifies the 
 also use the current published deploy to carry forward the app and sign-in
 entry. Keep `[skip netlify]` on every source and receipt merge.
 
+## Coaches page Safari click fix — December 29, 2026
+
+Production `6b3406f48b41be0ba8235477` restores clicks on the [Coaches page](https://posetek.net/coaches/) in Safari, from [PR #279](https://github.com/posetek/posetek-website/pull/279). Only `/coaches/index.html` changed, with three hashed assets added; the other three marketing documents, routing and application runtime `b36eea16` are the December 25 deploy's. The baseline protects 3,633 files with 50 recovery mappings. Roll back by restoring `6b2ea4d87b5d04cbe571ed70`. [Production receipt](docs/releases/receipts/COACHES_SAFARI_CLICK_FIX_PRODUCTION.json)
+
+Safari computes `position: static` for table rows, on macOS 18.6 and on iOS 26.1. Never position anything against a `tr`, `thead`, `tbody` or `tfoot`: an `inset: 0` layer there is placed against the page and takes every click. Chromium and Playwright's WebKit honor the row, so `scripts/marketing-link-activation.browser.mjs` applies Safari's rule before it clicks. Main also holds unreleased #276 and #277, so this release was built from the previous deploy's source plus the fix.
+
 ## Performance Tests replay and email enquiries — December 25, 2026
 
 Production `6b2ea4d87b5d04cbe571ed70` serves the [scrolling Performance Tests page](https://posetek.net/performance-tests/) with Technique Lab first. Keep the shared enquiry form on Coaches and Performance Tests, preserve all four marketing documents and the protected inventory of 3,630 files with 50 recovery mappings. [Production receipt](docs/releases/receipts/PERFORMANCE_TESTS_PORTAL_PRODUCTION.json)
