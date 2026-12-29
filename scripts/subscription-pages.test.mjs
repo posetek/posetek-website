@@ -55,13 +55,19 @@ test('the payment return page only opens the app and carries no payment details'
   assert.doesNotMatch(html, /<(?:script|form|iframe)\b|http-equiv="refresh"/i);
 });
 
+test('the $0 trial offer highlights the immediate charge for a previously used card', () => {
+  const terms = page('/terms/index.html');
+  const trial = terms.match(/<dt>7-day free trial<\/dt>\s*<dd>(.*?)<\/dd>/s)?.[1] ?? '';
+  assert.match(trial, /\$0 today[^.]*\.\s*<strong>If anyone has used this card for a PoseTek trial, Stripe may charge \$19\.99 USD immediately for the first month\.<\/strong>/);
+});
+
 test('the published policies state the 7-day trial and current prices, with no draft wording', () => {
   const terms = text(page('/terms/index.html')), refunds = text(page('/refunds/index.html'));
   for (const policy of [terms, refunds]) {
     assert.match(policy, /7-day (?:free )?trial/);
     assert.doesNotMatch(policy, /\b14\b|draft|not in effect/i);
   }
-  assert.match(terms, /After 7 days, Stripe charges \$19\.99 USD per month/);
+  assert.match(terms, /When the 7-day trial ends, Stripe charges \$19\.99 USD per month/);
   assert.match(terms, /\$203\.99 USD today, then \$203\.99 each year/);
   assert.match(refunds, /If your club starts paying for your Premium access, we cancel your own plan and refund its unused time\./);
   assert.match(refunds, /This applies to players’ own plans\. Parents and coaches need to cancel theirs, and we don’t refund unused time\./);

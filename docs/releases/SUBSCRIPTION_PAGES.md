@@ -17,6 +17,8 @@ unrelated release cannot publish them first.
 
 ## Wording to check at launch
 
+- Keep the repeat-card warning in bold directly after the $0 trial offer. A card used for a trial on any
+  account may be charged $19.99 USD immediately for the first month.
 - The refund page promises to cancel a player's own plan and refund its unused time when their club starts
   paying. [Backend #348](https://github.com/posetek/posetek-backend/pull/348) automates that. Until it is
   deployed, staff must cancel and refund those players by hand in Stripe.
