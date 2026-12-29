@@ -143,19 +143,26 @@
 .club-replay-index { display: flex; gap: 1.2cqw; margin-top: 5cqw; }
 .club-replay-index i { background: #ffffff36; width: 7cqw; height: 2px; }
 .club-replay-index [data-current=true] { background: var(--lime); }
-.club-station table { border-spacing: 0; width: 100%; height: clamp(334px, 25vw, 396px); margin-top: 2cqw; font-size: clamp(13px, 3.92cqw, 19px); line-height: 1.15; letter-spacing: -.018em; }
+.club-station table { position: relative; border-spacing: 0; width: 100%; height: clamp(334px, 25vw, 396px); margin-top: 2cqw; font-size: clamp(13px, 3.92cqw, 19px); line-height: 1.15; letter-spacing: -.018em; }
 .club-station table :is(th, td) { font-weight: 400; text-align: right; padding: 0; border-bottom: 1px solid var(--report-line); white-space: nowrap; }
 .club-station th:first-child { text-align: left; }
 .club-station thead th { height: 9cqw; font-size: .86em; color: var(--report-muted); }
-.club-station tbody tr { position: relative; height: 8.5cqw; }
+/* Safari gives position: relative on a table row no effect, so nothing may be
+   positioned against a row: a row-sized inset: 0 layer once covered the whole page
+   and took every click. The row handles its own click (Retesting.tsx) and the
+   comparison bars measure against the table instead. */
+.club-station tbody { --club-row-tap: 44px; --club-row-rule: 1px; }
+.club-station tbody tr { height: 8.5cqw; }
+.club-station tbody tr:has(button) { cursor: pointer; }
+.club-station tbody tr:last-child { --club-row-rule: 0px; }
 .club-station tbody tr:last-child > * { border: 0; }
 .club-station tbody button { display: flex; align-items: center; gap: .48em; padding: 0; letter-spacing: inherit; text-align: left; }
 @media (min-width: 961px) and (pointer: fine) {
-  .pt-home.pt-revamp .club-station tbody button { min-height: 30px; }
+  .club-station tbody { --club-row-tap: 30px; }
 }
-.club-station tbody button::after { content: ""; position: absolute; inset: 0; }
+.pt-home.pt-revamp .club-station tbody button { min-height: var(--club-row-tap); }
 .club-station tbody button svg { color: #7f9f8d; flex-shrink: 0; }
-.club-station tbody tr[data-current=true] button, .club-station tbody tr[data-current=true] svg, .club-station button:hover { color: var(--lime); }
+.club-station tbody tr[data-current=true] button, .club-station tbody tr[data-current=true] svg, .club-station tbody tr:hover button { color: var(--lime); }
 .club-station td:nth-child(2), .club-station td:last-child { color: var(--report-muted); }
 .club-station td:nth-child(3) { font-weight: 600; }
 .club-station td small { font-size: .78em; margin-left: .18em; font-weight: 400; }
@@ -163,9 +170,15 @@
 .club-replay span[data-trend=declined], .club-station tr[data-trend=declined] td:last-child { color: #ffbd80; }
 .club-station[data-station=mastery] tbody th:not(:has(button)) { padding-left: calc(7px + .48em); }
 .club-station[data-station=athletic] tbody :is(th,td) { padding-bottom: 17px; }
-.club-distance { position: absolute; inset: calc(50% + 9px) 0 auto 0; display: grid; gap: 3px; pointer-events: none; }
-.club-distance i { height: 3px; background: #8fa79a; }
-.club-distance i + i { background: var(--lime); }
+/* The bars start 9px below the middle of the row and span the table. Their widths
+   and left edge come from the table. Their place down the row comes from where
+   they sit in the first cell, straight after the row's button. */
+.club-distance { display: block; height: 0; pointer-events: none; }
+.club-distance i {
+  position: absolute; left: 0; height: 3px; background: #8fa79a;
+  margin-top: calc(17.5px + var(--club-row-rule) / 2 - var(--club-row-tap) / 2);
+}
+.club-distance i + i { margin-top: calc(23.5px + var(--club-row-rule) / 2 - var(--club-row-tap) / 2); background: var(--lime); }
 .club-focus { background: var(--players-sage); color: var(--players-green); justify-content: flex-start; padding-block: 1.4em; gap: 3%; }
 .club-focus h3 { color: inherit; flex-shrink: 0; }
 .club-focus p { font-size: clamp(16px, 1.23vw, 20px); line-height: 1.45; letter-spacing: -.02em; }

@@ -58,6 +58,50 @@ async function pageFor(t, engine, route = '/', touch = false, reducedMotion = 'n
   return page;
 }
 
+// Shipping Safari (18.6) gives position: relative on a table row no effect, so a
+// layer positioned against a row is placed against the page and can cover it.
+// Chromium and Playwright's WebKit honor the row. Apply Safari's rule before
+// asking what takes a click, or these checks cannot fail where Safari does.
+const SAFARI_TABLE_ROWS = 'tr, thead, tbody, tfoot { position: static !important; }';
+
+// Rows and row groups that still lay out as table parts but ask to be positioned.
+function positionedTableRows(page) {
+  return page.evaluate(() => [...document.querySelectorAll('tr, thead, tbody, tfoot, col, colgroup')].filter(el => {
+    const style = getComputedStyle(el);
+    return style.display.startsWith('table-') && style.position !== 'static';
+  }).map(el => el.outerHTML.slice(0, 90)));
+}
+
+// Sample every screen of the page. A control that takes a point more than a few
+// pixels outside its own box is drawing an invisible layer over something else.
+function strayControls(page) {
+  return page.evaluate(async () => {
+    const controls = 'a, button, input, select, textarea, summary, label, [role=button], [tabindex]';
+    const outside = (el, x, y) => Math.min(...[...el.getClientRects()].map(r =>
+      Math.max(r.left - x, x - r.right, r.top - y, y - r.bottom, 0)));
+    const strays = new Map();
+    const height = document.documentElement.scrollHeight;
+    for (let top = 0; top < height; top += innerHeight) {
+      scrollTo(0, top);
+      await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+      for (let i = 0; i < 24; i++) for (let j = 0; j < 24; j++) {
+        const x = (i + .5) * innerWidth / 24, y = (j + .5) * innerHeight / 24;
+        const control = document.elementFromPoint(x, y)?.closest(controls);
+        if (!control?.getClientRects().length) continue;
+        const distance = Math.round(outside(control, x, y));
+        if (distance <= 4) continue;
+        const label = control.tagName.toLowerCase() + ' "' + (control.getAttribute('aria-label') || control.textContent || '').trim().slice(0, 32) + '"';
+        const entry = strays.get(control) ?? { control: label, points: 0, farthest: 0 };
+        entry.points++;
+        entry.farthest = Math.max(entry.farthest, distance);
+        strays.set(control, entry);
+      }
+    }
+    scrollTo(0, 0);
+    return [...strays.values()];
+  });
+}
+
 async function activateText(page, selector, touch = false, labelSelector = '.interaction-text-visual') {
   const link = page.locator(selector);
   const destination = new URL(await link.getAttribute('href'), page.url()).href;
@@ -540,6 +584,94 @@ for (const engine of ['chromium', 'webkit']) {
       assert.match(await results.innerText(), /0\.07 seconds longer/);
       assert.ok(await stations.evaluateAll(rows => rows.every(row => row.scrollWidth <= row.clientWidth + 1)));
       assert.ok(await page.locator('.clubs-page > section').evaluateAll(rows => rows.every(row => row.scrollWidth <= row.clientWidth + 1)));
+    });
+  }
+
+  for (const touch of [false, true]) {
+    const size = touch ? 'phone' : 'desktop';
+    test(`${engine} ${size} Coaches email boxes take one real click and typing under Safari's table rules`, { timeout: 25_000 }, async t => {
+      const page = await pageFor(t, engine, '/coaches/', touch);
+      await page.addStyleTag({ content: SAFARI_TABLE_ROWS });
+      const inputs = page.locator('.club-enquiry input[type=email]');
+      assert.equal(await inputs.count(), 2);
+      for (const [i, input] of (await inputs.all()).entries()) {
+        await input.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+        const box = await input.boundingBox();
+        const x = box.x + box.width / 2, y = box.y + box.height / 2;
+        // fill() and locator actions hide a covering layer. Ask the page what is
+        // under the pointer, then send one physical activation and real key presses.
+        const under = await page.evaluate(([x, y]) => {
+          const el = document.elementFromPoint(x, y);
+          return [el?.tagName, el?.getAttribute('name'), el && getComputedStyle(el).cursor !== 'pointer'];
+        }, [x, y]);
+        assert.deepEqual(under, ['INPUT', 'email', true], 'email box ' + (i + 1) + ' must be what the pointer reaches');
+        if (touch) await page.touchscreen.tap(x, y);
+        else await page.mouse.click(x, y, { delay: 70 });
+        const address = 'coach' + i + '@example.invalid';
+        await page.keyboard.type(address);
+        assert.equal(await input.inputValue(), address);
+        assert.ok(await input.evaluate(el => document.activeElement === el));
+      }
+    });
+    test(`${engine} ${size} public pages have no control taking clicks away from its own box`, { timeout: 45_000 }, async t => {
+      const page = await pageFor(t, engine, '/coaches/', touch, 'reduce');
+      for (const path of ['/coaches/', '/', '/app/', '/performance-tests/']) {
+        if (path !== '/coaches/') {
+          await page.goto(origin + path, { waitUntil: 'domcontentloaded' });
+          await page.locator('[data-marketing-header][data-polished="true"]').waitFor();
+        }
+        assert.deepEqual(await positionedTableRows(page), [],
+          path + ': Safari ignores position on a table row; position against the table or a cell');
+        await page.addStyleTag({ content: SAFARI_TABLE_ROWS });
+        assert.deepEqual(await strayControls(page), [], path + ' ' + size);
+      }
+    });
+    test(`${engine} ${size} Coaches result rows select from any cell and keep their bars in the row`, { timeout: 25_000 }, async t => {
+      const page = await pageFor(t, engine, '/coaches/', touch, 'reduce');
+      await page.addStyleTag({ content: SAFARI_TABLE_ROWS });
+      const athletic = page.locator('.club-station[data-station=athletic]');
+      const sprint = athletic.locator('tbody tr').filter({ hasText: 'Sprint' });
+      const button = sprint.getByRole('button', { name: 'Sprint', exact: true });
+      const activate = async (cell, pointer) => {
+        await cell.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+        const box = await cell.boundingBox();
+        const x = box.x + box.width / 2, y = box.y + box.height / 2;
+        assert.equal(await page.evaluate(([x, y]) => getComputedStyle(document.elementFromPoint(x, y)).cursor === 'pointer', [x, y]), pointer);
+        if (touch) await page.touchscreen.tap(x, y);
+        else await page.mouse.click(x, y, { delay: 70 });
+      };
+      // The number under "This time", not the label, selects and pins the row.
+      await activate(sprint.locator('td').nth(1), true);
+      await athletic.locator('tbody tr[data-current=true]').filter({ hasText: 'Sprint' }).waitFor();
+      assert.equal(await button.getAttribute('aria-pressed'), 'true');
+      assert.equal(await athletic.locator('figcaption > span').first().innerText(), 'Sprint');
+      await activate(sprint.locator('td').nth(2), true);
+      assert.equal(await button.getAttribute('aria-pressed'), 'false');
+      await button.press('Enter');
+      assert.equal(await button.getAttribute('aria-pressed'), 'true');
+      // A row with no recording is not a control.
+      const mastery = page.locator('.club-station[data-station=mastery]');
+      const selected = await mastery.locator('tbody tr[data-current=true]').innerText();
+      await activate(mastery.locator('tbody tr').filter({ hasText: 'Overall score' }).locator('td').nth(1), false);
+      assert.equal(await mastery.locator('tbody tr[data-current=true]').innerText(), selected);
+      // Each pair of bars starts 9px below the middle of its own row and spans the table.
+      const bars = await athletic.locator('tbody tr').evaluateAll(rows => rows.map(row => {
+        const r = row.getBoundingClientRect(), table = row.closest('table').getBoundingClientRect();
+        return [...row.querySelectorAll('.club-distance i')].map(bar => {
+          const b = bar.getBoundingClientRect();
+          return { left: b.left - table.left, belowMiddle: b.top - (r.top + r.height / 2), share: b.width / table.width, height: b.height };
+        });
+      }));
+      assert.equal(bars.length, 4);
+      for (const pair of bars) {
+        assert.equal(pair.length, 2);
+        const [before, now] = pair;
+        assert.ok(Math.abs(before.left) < 1 && Math.abs(now.left) < 1 && Math.abs(before.belowMiddle - 9) < 1 &&
+          Math.abs(now.belowMiddle - 15) < 1 && before.height === 3 && now.height === 3 &&
+          Math.max(before.share, now.share) > .995 && Math.max(before.share, now.share) < 1.005 &&
+          Math.min(before.share, now.share) > .85, JSON.stringify(pair));
+      }
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     });
   }
 
