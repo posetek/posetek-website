@@ -109,22 +109,24 @@ function StationReport({ station, paused }: { station: typeof stations[number]; 
         <th scope="col">Last time</th><th scope="col">This time</th><th scope="col">Change</th>
       </tr></thead>
       <tbody>{station.rows.map(row =>
-        <tr key={row.label} data-current={selected === row} data-trend={row.trend}>
+        // The whole row selects its replay. The button's own click, from a pointer
+        // or the keyboard, bubbles here; no stretched layer sits over the row.
+        <tr key={row.label} data-current={selected === row} data-trend={row.trend}
+          onClick={hasClip(row) ? () => select(row) : undefined}>
           <th scope="row">{hasClip(row)
-            ? <button type="button" aria-pressed={pinned && selected === row} onClick={() => select(row)}>
+            ? <button type="button" aria-pressed={pinned && selected === row}>
               <svg width="7" height="9" viewBox="0 0 7 9" fill="currentColor" aria-hidden="true"><path d="M0 0v9l7-4.5Z"/></svg>
               <span>{row.label}</span>
             </button>
             : row.label}
-          </th>
-          <td>{row.before}</td>
-          <td>{row.now}{row.unit && <small>{row.unit}</small>}</td>
-          <td>{row.change}
             {station.kind === "athletic" && <span className="club-distance" aria-hidden="true">
               <i style={{ width: Number(row.before) / Math.max(+row.before, +row.now) * 100 + "%" }} />
               <i style={{ width: Number(row.now) / Math.max(+row.before, +row.now) * 100 + "%" }} />
             </span>}
-          </td>
+          </th>
+          <td>{row.before}</td>
+          <td>{row.now}{row.unit && <small>{row.unit}</small>}</td>
+          <td>{row.change}</td>
         </tr>
       )}</tbody>
     </table>
