@@ -28,6 +28,11 @@ release keeps the old policy. It needs two built files:
 
 Every other script and style `privacy.html` loads must already be in the baseline with the same bytes. Pause if one isn't.
 
+- Before publishing, confirm the backend's
+  [account deletion functions](https://github.com/posetek/posetek-backend/blob/main/deployments/account-deletion-functions/README.md)
+  are live. The policy says deleting an account cancels its plan, and the earlier functions don't do that.
+- Do not make a full application release (`build-astro-release.mjs`) from this source until these pages are live. It would
+  publish the new policy inside the application, with links to missing terms and refund pages.
 - The application has its own copy of the policy, which this release does not change. The privacy links on `/support` open
   that older copy until the next application release. Reloading the page, or opening `/privacy` directly, shows the new one.
 - The policy promises notice in the app or by email before a material change takes effect. Decide whether this needs notice

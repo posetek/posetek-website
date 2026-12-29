@@ -121,13 +121,13 @@ describe("privacy policy page", () => {
     expect(html).not.toContain("does not offer in-app purchases");
     expect(html).not.toContain("payments made through our website");
     for (const text of ["PoseTek Premium plan in the iPhone app", "pay on Stripe&#x27;s website", "a parent&#x27;s permission to subscribe",
-      "account email address, an account ID and the plan you choose", "last four digits", "one-way code",
+      "account email address, an account ID and the plan you choose", "last four digits", "one-way code", "when you pay for a service on our website",
       "full payment card numbers or card security codes"]) expect(section("information-we-collect")).toContain(text);
     expect(section("how-we-share-information")).toContain('href="https://stripe.com/privacy"');
     expect(section("data-retention")).toContain("even after a PoseTek account is deleted");
     expect(section("data-retention")).toContain("We keep the free-trial card code after an account is deleted");
     const choices = section("your-choices-and-rights");
-    for (const text of ["choose Manage subscription", "cancels a plan you chose in the app",
+    for (const text of ["choose Manage subscription", "cancels a plan bought in the app with that same account", "a parent&#x27;s plan when a child&#x27;s account is deleted",
       "does not cancel Apple subscriptions or older PoseTek subscriptions", 'href="/terms"', 'href="/refunds"']) expect(choices).toContain(text);
   });
 
