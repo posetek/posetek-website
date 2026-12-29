@@ -153,7 +153,7 @@
    comparison bars measure against the table instead. */
 .club-station tbody { --club-row-tap: 44px; --club-row-rule: 1px; }
 .club-station tbody tr { height: 8.5cqw; }
-.club-station tbody tr:has(button) { cursor: pointer; }
+.club-station tbody tr:has(button) { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .club-station tbody tr:last-child { --club-row-rule: 0px; }
 .club-station tbody tr:last-child > * { border: 0; }
 .club-station tbody button { display: flex; align-items: center; gap: .48em; padding: 0; letter-spacing: inherit; text-align: left; }
