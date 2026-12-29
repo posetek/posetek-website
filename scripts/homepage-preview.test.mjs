@@ -4,7 +4,6 @@ import { mkdtemp, mkdir, readFile, writeFile, rm } from 'node:fs/promises';
 import { dirname, resolve, join, basename } from 'node:path';
 import { tmpdir } from 'node:os';
 import { once } from 'node:events';
-import { STATIC_PUBLIC_FILES } from './astro-assets.mjs';
 import { fileURLToPath } from 'node:url';
 import { createHomepagePreviewServer } from './serve-homepage-preview.mjs';
 
@@ -92,7 +91,6 @@ test('marketing preview keeps the app tour and coaches separate from the applica
 });
 
 test('Stripe returns serve one static page with a fixed manual link into PoseTek', async t => {
-  assert.ok(STATIC_PUBLIC_FILES.includes('/billing/return/index.html'));
   const marketingRoot = fileURLToPath(new URL('../app/astro/public/', import.meta.url));
   const server = createHomepagePreviewServer({ marketingRoot });
   server.listen(0, '127.0.0.1');

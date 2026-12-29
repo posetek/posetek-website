@@ -17,7 +17,6 @@ header, footer, .brand { display: flex; align-items: center; flex-wrap: wrap; ga
 header, footer { justify-content: space-between; }
 header { border-bottom: 1px solid var(--line); padding-bottom: 1.4rem; }
 .brand { font-size: 1.15rem; font-weight: 750; letter-spacing: -.035em; color: var(--heading); gap: .45rem; }
-.status { color: var(--accent); font-size: .875rem; }
 h1, h2, dt, strong { color: var(--heading); }
 h1 { font-size: clamp(2.1rem, 7vw, 3.3rem); line-height: 1.06; letter-spacing: -.045em; margin: 1em 0 .6em; }
 h2 { font-size: 1.35rem; letter-spacing: -.025em; line-height: 1.2; margin: 1.8em 0 .65em; }

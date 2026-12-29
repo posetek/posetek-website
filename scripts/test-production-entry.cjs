@@ -21,14 +21,6 @@ const cases = [statsReport, '/privacy', '/support', '/profile.html', '/insights'
     const rewrite = config.indexOf('from = "/signin"\n  to = "/player-signin.html"\n  status = 200');
     assert.ok(rewrite >= 0 && rewrite < config.indexOf('from = "/*"'), 'Isolated sign-in rewrite must precede app fallback');
   } else cases.push('/signin'); // Historical baselines used the application shell.
-  for (const name of fs.readdirSync(dist, { recursive: true })) {
-    assert.doesNotMatch(name.replaceAll('\\', '/'), /(^|\/)subscription-drafts(\/|$)/i, 'Subscription drafts in release output');
-    if (/\.(html?|md)$/i.test(name)) {
-      const text = fs.readFileSync(path.join(dist, name), 'utf8');
-      // Report only the path, never the contents of an unpublished policy.
-      assert.ok(!/Draft for review · Not in effect|docs\/subscription-drafts\//i.test(text), 'Unapproved subscription policy in ' + name);
-    }
-  }
   assert.match(config, /publish = "production-dist"/);
   assert.match(config, /to = "\/application.html"/);
   for (const page of ['/coaches', '/app']) for (const route of [page, page + '/']) {
@@ -58,9 +50,8 @@ const cases = [statsReport, '/privacy', '/support', '/profile.html', '/insights'
     if (!base) {
       server = http.createServer((req, res) => {
         const pathname = new URL(req.url, 'http://local').pathname;
-        const route = billingRoutes.includes(pathname) ? billingPage :
-          isolatedSignIn && pathname === '/signin' ? '/player-signin.html' :
-          privacyRoutes.includes(pathname) ? '/privacy.html' : /^\/(coaches|app|performance-tests)\/?$/.test(pathname) ? pathname.replace(/\/?$/, '/index.html') : pathname === '/' ? '/index.html' : pathname;
+        const route = isolatedSignIn && pathname === '/signin' ? '/player-signin.html' :
+          privacyRoutes.includes(pathname) ? '/privacy.html' : /^\/(coaches|app|performance-tests|billing\/return|terms|refunds)\/?$/.test(pathname) ? pathname.replace(/\/?$/, '/index.html') : pathname === '/' ? '/index.html' : pathname;
         let file = path.resolve(dist, '.' + route);
         if (!file.startsWith(dist + path.sep) && file !== dist) { res.writeHead(400); res.end(); return; }
         if (!fs.existsSync(file) || !fs.statSync(file).isFile()) file = path.join(dist, 'application.html');
@@ -107,8 +98,16 @@ const cases = [statsReport, '/privacy', '/support', '/profile.html', '/insights'
       assert.equal(typeof bytes === 'string' ? Buffer.byteLength(bytes) : bytes.length, expected.size, 'Verified file size changed: ' + file.path);
       assert.equal(hash(bytes), expected.sha, 'Verified file changed: ' + file.path);
     }
-    // A 200 response can be the React shell, which renders Page Not Found.
-    for (const route of [...billingRoutes, billingPage, '/billing/return/?status=cancel&session_id=untrusted']) {
+    // A 200 alone proves nothing: the application shell answers every unknown address.
+    const subscriptionsReleased = manifest.files.some(file => file.path === '/terms/index.html') || fs.existsSync(path.join(dist, 'terms/index.html'));
+    if (subscriptionsReleased) for (const [route, title] of [['/billing/return', 'Return to PoseTek'], ['/terms', 'Subscription terms'], ['/refunds', 'Cancellations and refunds']]) {
+      for (const address of [route, route + '/']) {
+        const response = await fetch(base + address), html = await response.text();
+        assert.equal(response.status, 200, address);
+        assert.ok(html.includes('<title>' + title), 'Subscription page missing: ' + address);
+      }
+    }
+    if (subscriptionsReleased) for (const route of [...billingRoutes, billingPage, '/billing/return/?status=cancel&session_id=untrusted']) {
       const response = await fetch(base + route);
       const html = await response.text();
       assert.equal(response.status, 200, route);

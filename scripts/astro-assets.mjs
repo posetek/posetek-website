@@ -66,7 +66,15 @@ export const SMS_PUBLIC_FILES = [
   "/team-reminders/style.css", "/team-reminders/consent.png", "/team-reminders/parent-verification.png",
 ];
 
-export const STATIC_PUBLIC_FILES = [...SMS_PUBLIC_FILES, "/billing/return/index.html"];
+export const SUBSCRIPTION_PAGES = ["/billing/return/index.html", "/terms/index.html", "/refunds/index.html"];
+
+export const SUBSCRIPTION_FILES = [...SUBSCRIPTION_PAGES, "/billing/policy.css"];
+
+// The policies need the owner's approval, so an unrelated release must not publish them first.
+export function releasedStaticFiles(protectedFiles) {
+  const published = new Set(protectedFiles.map(file => file.path.toLowerCase()));
+  return [...SMS_PUBLIC_FILES, ...SUBSCRIPTION_FILES.filter(path => published.has(path))];
+}
 
 // Stable public paths may be added or preserved byte for byte by an ordinary release.
 export async function mergeStaticFiles(source, output, protectedFiles, paths, label) {
