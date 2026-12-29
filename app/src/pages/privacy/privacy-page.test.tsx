@@ -41,7 +41,7 @@ describe("privacy policy page", () => {
   });
 
   it("discloses prospective account attribution, anonymous shared visits and unchanged historical anonymity", () => {
-    expect(POLICY_LAST_UPDATED).toBe("December 25, 2026");
+    expect(POLICY_LAST_UPDATED).toBe("December 29, 2026");
     const section = html.match(/<section id="app-feedback"[\s\S]*?<\/section>/)?.[0] ?? "";
     expect(section).toContain("before you answer");
     expect(section).toContain("requires a signed-in account");
@@ -114,6 +114,21 @@ describe("privacy policy page", () => {
     expect(ai).toContain("temporarily unavailable to coaches, club administrators, PoseTek staff and linked parents or guardians");
     expect(ai).toContain("ordinary authorized access to saved workouts and results remains available");
     expect(html).not.toContain("with their own AI-sharing permission");
+  });
+
+  it("discloses app subscriptions, the data Stripe and PoseTek hold, and what outlives account deletion", () => {
+    const section = (id: string) => html.match(new RegExp(`<section id="${id}"[\\s\\S]*?</section>`))?.[0] ?? "";
+    expect(html).not.toContain("does not offer in-app purchases");
+    expect(html).not.toContain("payments made through our website");
+    for (const text of ["PoseTek Premium plan in the iPhone app", "pay on Stripe&#x27;s website", "a parent&#x27;s permission to subscribe",
+      "account email address, an account ID and the plan you choose", "last four digits", "one-way code",
+      "full payment card numbers or card security codes"]) expect(section("information-we-collect")).toContain(text);
+    expect(section("how-we-share-information")).toContain('href="https://stripe.com/privacy"');
+    expect(section("data-retention")).toContain("even after a PoseTek account is deleted");
+    expect(section("data-retention")).toContain("We keep the free-trial card code after an account is deleted");
+    const choices = section("your-choices-and-rights");
+    for (const text of ["choose Manage subscription", "cancels a plan you chose in the app",
+      "does not cancel Apple subscriptions or older PoseTek subscriptions", 'href="/terms"', 'href="/refunds"']) expect(choices).toContain(text);
   });
 
   it("discloses voice mode, camera uses and the community feed", () => {
