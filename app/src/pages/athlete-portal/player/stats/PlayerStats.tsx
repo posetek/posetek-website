@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { PlayerHeader, TrainingAppLink } from '../PlayerShell';
+import { PlayerHeader } from '../PlayerShell';
+import { appliedSoccerLabsId } from '../../../landing/player-app-store';
 import { PlayerResultsFeedbackLink } from '../PlayerFeedbackInvitation';
 import { showResultsFeedback } from '../feedback-invitation';
 import { fullName } from '../../lib/metrics';
@@ -108,6 +109,7 @@ export function PlayerResults({ ctx, active, go, athlete, report, reps, preview,
     </div> :
     <StationStats key={ctx.access + ':' + ctx.playerId} active={active} timeZone={timeZone} playerId={playerId}
       report={report} selectTest={metric => { focusTest.current = metric.id; openTest(metric); }} testSelected={!!picked} showSummary={self}
+      showTrials={self && athlete?.organizationId === appliedSoccerLabsId}
       onStatus={onStatus} invitation={go && self && playerId && <TrainingInvitation playerId={playerId} />}>
       {showReport && tested && <p className="stats-caption">{tested}</p>}
       {children}
@@ -134,7 +136,7 @@ export default function PlayerStats({ ctx, active, go, profile, athlete, report,
     </button>)}
   </div>;
   return <div className="stats-page">
-    <PlayerHeader title="Stats">{self && <TrainingAppLink />}</PlayerHeader>
+    <PlayerHeader title="Stats" />
     <PlayerResults ctx={ctx} active={active} go={go} athlete={athlete} report={report} reps={reps} preview={preview} timeZone={timeZone}>
       {showBenchmarks && <SkillBenchmarks profile={profile} estimates={estimates} title={self && !report.report ? 'Athletic Performance' : undefined} />}
     </PlayerResults>

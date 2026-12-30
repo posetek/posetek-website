@@ -5,6 +5,7 @@ import type { TechniqueRow } from './reviewed-technique';
 import type { ReportMetric, ReportState } from '../report';
 import { drills, openingAttempt, titles, sessionFor } from './session-results';
 import ResultsOverview, { SessionReadings, type ResultsStatus } from './ResultsOverview';
+import { loadTrialComparisons, type TrialComparison } from './trial-comparison';
 import { linkedReview } from './review-link';
 import { liveCount, liveSpeed, value, splits, type PassSampleData } from './pass-scene';
 import { practiceFocus } from './practice-focus';
@@ -22,6 +23,7 @@ type Props = {
   selectTest?: (metric: ReportMetric) => void;
   testSelected?: boolean;
   showSummary?: boolean;
+  showTrials?: boolean;
   invitation?: ReactNode;
   onStatus?: (status: ResultsStatus) => void;
   timeZone?: string;
@@ -30,10 +32,11 @@ type Props = {
   initialDrill?: TechniqueRow['drill'];
 };
 
-export default function StationStats({ playerId, children, active, report, selectTest, testSelected, showSummary, invitation, timeZone, demo, initialDrill, onStatus }: Props) {
+export default function StationStats({ playerId, children, active, report, selectTest, testSelected, showSummary, showTrials, invitation, timeZone, demo, initialDrill, onStatus }: Props) {
   const [loaded, setLoaded] = useState<{ source: StationSource; rows: TechniqueRow[]; revision: number }>();
   const [failed, setFailed] = useState(false), [retry, setRetry] = useState(0);
   const [pick, selectStation] = useState<Station>(initialDrill === 'mastery' ? 'mastery' : initialDrill ? 'technique' : 'overview');
+  const [trials, setTrials] = useState<TrialComparison[]>([]);
   const [summary, setSummary] = useState<string | null>();
   const waitingForNotes = active && !!playerId && showSummary && summary === undefined;
   const overviewButton = useRef<HTMLButtonElement>(null);
@@ -54,6 +57,7 @@ export default function StationStats({ playerId, children, active, report, selec
       if (!current) return;
       ++version;
       setLoaded(undefined);
+      setTrials([]);
       setSummary(null);
       setFailed(true);
     }
@@ -74,6 +78,10 @@ export default function StationStats({ playerId, children, active, report, selec
         setSummary(previous => previous === undefined && rows.length && source.watchSummary ? undefined : null);
         setFailed(false);
         setLoaded({ source, rows, revision });
+        setTrials([]);
+        if (showTrials) void loadTrialComparisons(source, rows, result => {
+          if (current && revision === version) setTrials(prior => [...prior, result]);
+        });
         if (!fragment.startsWith('#review=') || window.location.hash !== fragment) return;
         linkedReview(rows, fragment).then(match => {
           if (!current || revision !== version || window.location.hash !== fragment) return;
@@ -95,10 +103,11 @@ export default function StationStats({ playerId, children, active, report, selec
       stopAuth?.();
       stopResults?.();
       setLoaded(undefined);
+      setTrials([]);
       setSummary(undefined);
       setMissing(false);
     };
-  }, [playerId, active, retry, demo]);
+  }, [playerId, active, retry, demo, showTrials]);
 
   useEffect(() => {
     if (!waitingForNotes) return;
@@ -148,7 +157,7 @@ export default function StationStats({ playerId, children, active, report, selec
     {navigation}
     {status}
     <ResultsOverview stationsReady={!!loaded} stationsFailed={failed} onStatus={onStatus}
-      rows={rows} report={report} timeZone={timeZone} summary={showSummary && loaded ? summary : null}
+      rows={rows} trials={showTrials ? trials : undefined} report={report} timeZone={timeZone} summary={showSummary && loaded ? summary : null}
       onAttempt={item => {
         setSelection(item.id);
         if (item.mastery) setCode(item.mastery.code);

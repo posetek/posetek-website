@@ -163,6 +163,7 @@ export default function PlayerExperience({ ctx, initialReps }: { ctx: PortalCont
   // A sheet over the workspace pauses the tab under it, as the app's `isActive` does.
   const tab = (view: PlayerView): PlayerTabProps => ({ ctx: playerCtx, route, go, back, active: route.view === view && !accountSettings, preview, athlete, reps, personal, report });
   return <PlayerShell activeView={route.view} search={location.search} pathname={location.pathname} initials={playerInitials(athlete?.name)} onNavigate={view => { journey.tabs(); selectTab(view as PlayerView); }} hideDock={guided && workoutsShown}
+    showTrainingLink={ctx.access === 'athlete' && !!ctx.playerId}
     onAccountSettings={() => setAccountSettings(true)} onPlayerAction={playerJourney.onClick} onReturnHome={() => selectTab('home')}
     onSignOut={preview ? undefined : () => { playerJourney.signOut(); void auth.signOut(); }}>
       {preview && <p className="player-preview-note">Local preview · sample data · no account changes</p>}

@@ -13,6 +13,7 @@ import { previewProgram } from './PlayerTraining';
 import { playerRoute } from './PlayerExperience';
 import { playerSearch } from './workspace';
 import PlayerExperience from './PlayerExperience';
+import PlayerShell from './PlayerShell';
 import { previewData } from '../lib/preview';
 
 const plan = (): Row => ({ ...previewProgram(), id: 'p', startDate: '2026-09-07', timezone: 'America/Los_Angeles' });
@@ -155,6 +156,31 @@ describe('gateway terminal state and feature gates', () => {
 });
 
 describe('player route and preview rendering', () => {
+  function workspace(view: string, access: 'athlete' | 'coach' | 'manager' | 'admin') {
+    const data = previewData();
+    const ctx = { ...data, access, notify: () => {}, allStatsReps: () => Object.values(data.reps).flat() };
+    return renderToStaticMarkup(<MemoryRouter initialEntries={[`/athlete?view=${view}`]}><PlayerExperience ctx={ctx} initialReps={data.reps} /></MemoryRouter>);
+  }
+  it.each(['home', 'coach', 'workouts', 'stats'])('keeps one public training link separate from the four tabs on %s', view => {
+    const html = workspace(view, 'athlete');
+    const nav = html.match(/<nav class="player-bottom-nav"[\s\S]*?<\/nav>/)?.[0] || '';
+    expect(nav.match(/<a /g)).toHaveLength(4);
+    expect(nav.match(/aria-current="page"/g)).toHaveLength(1);
+    expect(nav).not.toContain('Start Training');
+    expect(html.match(/href="https:\/\/apps\.apple\.com\/app\/id6744976472"/g)).toHaveLength(1);
+    expect(html).toContain('target="_blank" rel="noopener noreferrer" aria-label="Start Training · PoseTek on the App Store"');
+    expect(html).not.toContain('Get the PoseTek app');
+  });
+  it.each(['admin', 'manager', 'coach'] as const)('keeps the training link off the %s player view', access => {
+    expect(workspace('stats', access)).not.toContain('Start Training');
+  });
+  it('hides the training link with the dock during a guided workout', () => {
+    const html = renderToStaticMarkup(<MemoryRouter>
+      <PlayerShell activeView="workouts" showTrainingLink hideDock>Training</PlayerShell>
+    </MemoryRouter>);
+    expect(html).not.toContain('Start Training');
+    expect(html).not.toContain('Player tabs');
+  });
   it('opens the four workspace destinations and their pages', () => {
     // A player lands on the profile: the testing report on Stats.
     expect(playerRoute('')).toMatchObject({ view: 'stats', screen: null });
@@ -191,6 +217,7 @@ describe('player route and preview rendering', () => {
     const ctx = { ...data, notify: () => {}, allStatsReps: () => Object.values(data.reps).flat() };
     const html = renderToStaticMarkup(<MemoryRouter initialEntries={[`/athlete?preview=1&view=${view}`]}><PlayerExperience ctx={ctx} initialReps={data.reps} /></MemoryRouter>);
     expect(html).toContain('Player tabs'); expect(html).not.toContain('Coach view'); expect(html).toContain('no account changes');
+    expect(html).not.toContain('Start Training');
     const navigation = html.match(/<nav class="player-bottom-nav"[\s\S]*?<\/nav>/)?.[0] || '';
     expect((navigation.match(/<a /g) || []).length).toBe(4);
     for (const label of ['Home', 'Coach', 'Workouts', 'Stats']) expect(navigation).toContain(`>${label}</span>`);

@@ -23,7 +23,7 @@ import { personalDraftLink } from './personal-conversation';
 import { playerRoute } from './workspace';
 import type { PlayerGo } from './workspace';
 import type { SourceWorkout } from './personal-workouts';
-import { PlayerHeader, TrainingAppLink } from './PlayerShell';
+import { PlayerHeader } from './PlayerShell';
 import { findResume, planCardModel, planPagePlan, resumeBannerText, savedEntries, savedWorkouts } from './workouts/hub';
 import { BUILD_WORKOUT, STATS_PLAN_WEEKS, buildWorkoutOpens, needsAllLogs, overlayScroll, planPageBuilds, resumeAction } from './workouts/navigation';
 import type { HubPage } from './workouts/navigation';
@@ -396,7 +396,7 @@ export default function PlayerTraining({ ctx, statsProfile, personal, request, o
     </>;
     else content = <>{banners}<PlanInvitationCard onCreate={openPlan} />{actions}{links}</>;
     return <section className="wk-root">
-      <PlayerHeader title="Workouts">{ctx.access === 'athlete' && ctx.playerId && <TrainingAppLink />}</PlayerHeader>
+      <PlayerHeader title="Workouts" />
       {notices}{content}{sheet}
     </section>;
   }

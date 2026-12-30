@@ -1,5 +1,6 @@
 import { Children, useEffect, type ReactNode } from 'react';
 import { resultText, valueText, type ReportMetric, type ReportState } from '../report';
+import type { TrialComparison } from './trial-comparison';
 import type { TechniqueRow } from './reviewed-technique';
 import { drills, latestSessions, openingAttempt, sessionScores, titles } from './session-results';
 import { reportDate } from './stats-format';
@@ -9,6 +10,7 @@ export type ResultsStatus = 'ready' | 'partial' | 'empty' | 'failed';
 
 type Props = {
   rows: TechniqueRow[];
+  trials?: TrialComparison[];
   report?: ReportState;
   timeZone?: string;
   onAttempt: (row: TechniqueRow) => void;
@@ -47,6 +49,27 @@ function Score({ number, unit }: { number: string; unit: string }) {
   return <strong>{number}<span>{unit.startsWith('/') || unit === '%' ? '' : ' '}{unit}</span></strong>;
 }
 
+function TrialReadings({ trials, timeZone, onAttempt }: Required<Pick<Props, 'trials' | 'onAttempt'>> & Pick<Props, 'timeZone'>) {
+  const ordered = drills.flatMap(drill => trials.filter(item => item.row.drill === drill));
+  return <section className="v4-card trial-readings" aria-label="You vs. D1">
+    <h2>You vs. D1</h2>
+    <p>Each drill uses one recorded Division I trial.</p>
+    <table aria-label="Technique comparison">
+      <thead><tr><th scope="col">Measurement</th><th scope="col">You</th><th scope="col">D1 trial</th></tr></thead>
+      <tbody>{ordered.map(({ row, label, unit, player, trial }) =>
+        <tr key={row.id}>
+          <th scope="row">
+            <button type="button" onClick={() => onAttempt(row)}>
+              {label}<small>Attempt {row.number} · {reportDate(row.recordedAt, timeZone)}</small>
+            </button>
+          </th>
+          <td><Score number={player.toFixed(2)} unit={unit} /></td>
+          <td><Score number={trial.toFixed(2)} unit={unit} /></td>
+        </tr>)}</tbody>
+    </table>
+  </section>;
+}
+
 function CoachSummary({ text }: { text: string }) {
   // The coaching import stores one line. Only an explicit leading bullet marks a list.
   const notes = text.startsWith('• ') ? text.slice(2).split(' • ') : null;
@@ -70,7 +93,7 @@ export function SessionReadings({ session }: { session: TechniqueRow[] }) {
   </section>;
 }
 
-export default function ResultsOverview({ rows, report, timeZone, onAttempt, onTest, children, summary, stationsReady, stationsFailed, onStatus }: Props) {
+export default function ResultsOverview({ rows, trials, report, timeZone, onAttempt, onTest, children, summary, stationsReady, stationsFailed, onStatus }: Props) {
   const sessions = latestSessions(rows);
   const technique = drills.flatMap(drill => sessions.filter(s => s.row.drill === drill));
   const mastery = sessions.filter(s => s.row.mastery);
@@ -103,6 +126,7 @@ export default function ResultsOverview({ rows, report, timeZone, onAttempt, onT
     };
   }
   return <>
+    {!!trials?.length && <TrialReadings trials={trials} onAttempt={onAttempt} timeZone={timeZone} />}
     {summary && <CoachSummary text={summary} />}
     <div className="results-overview">
       <Group title="Technique Lab" readings={technique.map(drillRow)} />

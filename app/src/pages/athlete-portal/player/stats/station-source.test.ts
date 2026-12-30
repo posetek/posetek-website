@@ -1,6 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { techniqueRow, replayHash, type TechniqueRow } from './reviewed-technique';
 import { loadAttempt, stationSource } from './station-source';
+import { loadTrialComparisons, type TrialComparison } from './trial-comparison';
 import { profileForAttempt } from './peer-medians';
 
 const sdk = vi.hoisted(() => ({
@@ -239,4 +240,62 @@ it('loads a passing ghost from the same verified profile as peer medians without
   for (const patch of [{ pose: [[2, [[]], 0]] }, { result: null }, { result: 'Unclear' }, { gateX: 1.64 }]) {
     expect((await read({}, patch)).rep?.title).toBe('Solo replay');
   }
+});
+
+it('pairs reviewed speeds with their own D1 trials from one verified download even without replay sync', async () => {
+  const pass = { ...attempt, ref: 10002, mark: 'Approximate entry', noSync: true };
+  const shot = { rep: 27, slot: athlete.slot, drill: 'Shot', sourceTakeId: 'strike', ref: 10018, inferred: true };
+  const source = stationSource('player');
+  async function read(passTrial: unknown, shotTrial: unknown, patch = {}, metadata = {}) {
+    const bundle = { ...profile, roster: [{ ...athlete, ids: [19, 27] }],
+      reps: [{ ...trials[2], speed: shotTrial }, shot, { ...pass, ...patch }, trials[1], { ...trials[0], speed: passTrial }] };
+    const bytes = new TextEncoder().encode(JSON.stringify(bundle));
+    const profileSha256 = await replayHash(bytes);
+    const data = { ...record, ...binding, profileSha256 };
+    snapshot({ docs: [{ id: 'pass', metadata: {}, data: () => data },
+      { id: 'shot', metadata: {}, data: () => ({ ...data, drillType: 'finishPass', profileRepNumber: 27,
+        sessionId: 'testing_session_technique_finishPass', sourceTakeId: 'strike', shotSpeedMps: 18.23 }) }] });
+    sdk.metadata.mockResolvedValue({ fullPath: profilePath, generation: '7', contentType: 'application/json', size: bytes.length,
+      customMetadata: { posetekLocalProcessed: 'true', playerDocId: 'player', testingEventId: 'session',
+        profileSlot: 'P01', profileSha256, ...metadata } });
+    sdk.blob.mockResolvedValue(new Blob([bytes]));
+    const results: TrialComparison[] = [];
+    await loadTrialComparisons(source, await readResults(source), result => results.push(result));
+    return results;
+  }
+  expect(await read(12.34, 21.71)).toMatchObject([
+    { row: { id: 'pass' }, label: 'Pass speed', unit: 'm/s', player: 10, trial: 12.34 },
+    { row: { id: 'shot' }, label: 'Shot speed', unit: 'm/s', player: 18.23, trial: 21.71 },
+  ]);
+  expect(sdk.metadata).toHaveBeenCalledTimes(2);
+  expect(sdk.blob).toHaveBeenCalledOnce();
+  expect(sdk.blob.mock.calls[0][0]).toBe(profilePath);
+  expect(await read(16, null)).toMatchObject([{ label: 'Pass speed', trial: 16 }]);
+  expect(await read('12', 20)).toMatchObject([{ label: 'Shot speed', trial: 20 }]);
+  expect(await read(-1, undefined)).toEqual([]);
+  for (const patch of [{ ref: 10018 }, { sourceTakeId: 'other' }, { videoUrl: 'private' }]) {
+    expect(await read(16, 20, patch)).toEqual([]);
+  }
+  for (const metadata of [{ testingEventId: 'other' }, { playerDocId: 'other' }, { profileSlot: 'P02' },
+    { posetekLocalProcessed: 'false' }, { firebaseStorageDownloadTokens: 'unexpected' }]) {
+    expect(await read(16, 20, {}, metadata)).toEqual([]);
+  }
+});
+
+it('discards a late profile if a new authoritative snapshot has already replaced the reviewed rows', async () => {
+  const source = stationSource('player');
+  const bytes = new TextEncoder().encode(JSON.stringify(profile));
+  const profileSha256 = await replayHash(bytes);
+  const data = { ...record, ...binding, profileSha256 };
+  snapshot({ docs: [{ id: 'rep', metadata: {}, data: () => data }] });
+  sdk.metadata.mockResolvedValue({ fullPath: profilePath, generation: '7', contentType: 'application/json', size: bytes.length,
+    customMetadata: { posetekLocalProcessed: 'true', playerDocId: 'player', testingEventId: 'session', profileSlot: 'P01', profileSha256 } });
+  sdk.blob.mockResolvedValue(new Blob([bytes]));
+  const [old] = await readResults(source);
+  const late = source.profile!(old);
+  const [current] = await readResults(source);
+  const fresh = source.profile!(current);
+  await expect(late).resolves.toBeUndefined();
+  await expect(fresh).resolves.toMatchObject({ attempt, trial: trials[0] });
+  expect(sdk.blob).toHaveBeenCalledTimes(2);
 });

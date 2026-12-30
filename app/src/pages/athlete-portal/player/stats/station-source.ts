@@ -80,6 +80,20 @@ export function stationSource(player: string, app: FirebaseApp = getApp()): Stat
     return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   }
 
+  // One event bundle holds all three trials. Share only concurrent reads from this
+  // snapshot, and validate every requested attempt independently against the full roster.
+  const profiles = new Map<string, Promise<unknown>>();
+  async function readProfile(row: TechniqueRow, file: NonNullable<TechniqueRow['profile']>): Promise<unknown> {
+    return JSON.parse(await text(row, file), (key, value: unknown) => {
+      if (['__proto__', 'constructor', 'prototype', 'rawA', 'rawB', 'videoUrl', 'storagePath', 'videoStoragePath'].includes(key) ||
+          (typeof value === 'number' && !Number.isFinite(value)) ||
+          (typeof value === 'string' && /[<>]|(?:https?|gs|file|blob|data|javascript):|[\\/]|\.(?:mov|mp4)\b/i.test(value))) {
+        throw new Error('Unexpected profile data.');
+      }
+      return value;
+    });
+  }
+
   return {
     onSessionEnd: clear => onAuthStateChanged(auth, user => {
       if (!user || user.isAnonymous || user !== actor) clear();
@@ -92,6 +106,7 @@ export function stationSource(player: string, app: FirebaseApp = getApp()): Stat
       return onSnapshot(stations, { includeMetadataChanges: true }, snapshot => {
         if (!received && snapshot.metadata.fromCache && actor === auth.currentUser) return;
         received = true;
+        profiles.clear();
         records.clear();
         rows = [];
         // Wait for the server on first load. Never average an offline or pending partial session.
@@ -120,14 +135,18 @@ export function stationSource(player: string, app: FirebaseApp = getApp()): Stat
     },
     async profile(row) {
       if (!row.profile || !rows.includes(row)) return;
-      const bundle: unknown = JSON.parse(await text(row, row.profile), (key, value: unknown) => {
-        if (['__proto__', 'constructor', 'prototype', 'rawA', 'rawB', 'videoUrl', 'storagePath', 'videoStoragePath'].includes(key) ||
-            (typeof value === 'number' && !Number.isFinite(value)) ||
-            (typeof value === 'string' && /[<>]|(?:https?|gs|file|blob|data|javascript):|[\\/]|\.(?:mov|mp4)\b/i.test(value))) {
-          throw new Error('Unexpected profile data.');
-        }
-        return value;
-      });
+      const file = row.profile;
+      const key = JSON.stringify([file.path, file.generation, file.sha256, file.slot]);
+      let pending = profiles.get(key);
+      if (!pending) {
+        pending = readProfile(row, file).finally(() => {
+          if (profiles.get(key) === pending) profiles.delete(key);
+        });
+        profiles.set(key, pending);
+      }
+      const bundle = await pending;
+      checkSession();
+      if (!rows.includes(row)) return;
       return profileForAttempt(bundle, row, rows);
     },
     replay: row => text(row, row.replay),

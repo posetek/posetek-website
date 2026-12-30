@@ -4,6 +4,8 @@ import { DEMO_REPORT, parseReportResponse } from '../report';
 import StatsReport from './StatsReport';
 import { publishedSummary } from './coach-summary';
 import { techniqueRow, type TechniqueRow } from './reviewed-technique';
+import { loadTrialComparisons, type TrialComparison } from './trial-comparison';
+import type { StationSource } from './station-source';
 import { latestSessions, openingAttempt, sessionFor, sessionScores } from './session-results';
 import ResultsOverview, { SessionReadings } from './ResultsOverview';
 
@@ -186,4 +188,65 @@ it('keeps retest notes with scored tests and hides a scoreless athletic card', (
     }} />);
   expect(overview([retest, { ...second, result: ' ' }])).not.toContain('Athletic Performance');
   expect(overview([retest, second])).toContain('Retest needed');
+});
+
+const pointer = { path: 'profile', sha256: 'a'.repeat(64), generation: '1', slot: 'P01', number: 4 };
+async function compare(rows: TechniqueRow[], profile: StationSource['profile']) {
+  const trials: TrialComparison[] = [];
+  const source = { watchResults: vi.fn(), profile, replay: vi.fn(), camera: vi.fn() };
+  await loadTrialComparisons(source, rows, result => trials.push(result));
+  expect(source.replay).not.toHaveBeenCalled();
+  expect(source.camera).not.toHaveBeenCalled();
+  return trials;
+}
+
+it('shows the latest measured attempts before coach notes without averaging or substituting a prior event', async () => {
+  const pass = { ...passes[1], profile: pointer };
+  const recent = { ...passes[2], profile: pointer, speed: null };
+  const prior = { ...pass, number: 8, event: 'prior', recordedAt: when - 1, speed: 33 };
+  const shotRow = { ...shot, speed: 17.25, profile: pointer };
+  const rows = [shotRow, prior, pass, recent, set];
+  const read = vi.fn(async (row: TechniqueRow) => ({
+    attempt: { noSync: true }, trial: { speed: row === pass ? 13.21 : 22.47 }, peers: [],
+  }));
+  const trials = await compare(rows, read);
+  expect(read.mock.calls.map(([row]) => row)).toEqual([shotRow, pass]);
+  const view = (pairs: TrialComparison[]) => renderToStaticMarkup(
+    <ResultsOverview rows={rows} trials={pairs} timeZone="UTC" onAttempt={vi.fn()} summary="Check your target." />
+  ).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const text = view(trials);
+  expect(text).toMatch(/^You vs\. D1 Each drill uses one recorded Division I trial\. Measurement You D1 trial/);
+  expect(text).toContain('Pass speed Attempt 2 · Dec 19, 2026 11.00 m/s 13.21 m/s');
+  expect(text).toContain('Shot speed Attempt 1 · Nov 4, 2026 17.25 m/s 22.47 m/s From your coach');
+  expect(text).not.toMatch(/NCAA|D1 average|33\.00/);
+
+  const partial = await compare(rows, async row => {
+    if (row === shotRow) throw new Error('Profile unavailable');
+    return read(row);
+  });
+  expect(view(partial)).toContain('11.00 m/s 13.21 m/s');
+  expect(view(partial)).not.toContain('22.47');
+  expect(view(partial)).toContain('Technique Lab');
+  expect(await compare([prior, recent, set], read)).toEqual([]);
+  expect(await compare(rows, undefined)).toEqual([]);
+  expect(await compare(rows, async () => undefined)).toEqual([]);
+  expect(view([])).not.toContain('D1');
+});
+
+it('only compares confirmed dribbling times from complete, compatible courses', async () => {
+  const run: TechniqueRow = { ...base, drill: 'dribbling', profile: pointer, courseTime: 6, dribbleStart: 'fed' };
+  const complete = { courseOK: true, mark: 'Entry' };
+  const times = (row: TechniqueRow, attempt = {}, trial = {}) => compare([row], async () => ({
+    attempt: { ...complete, lap: 6, ...attempt }, trial: { ...complete, lap: 5.25, ...trial }, peers: [],
+  }));
+  expect(await times(run)).toMatchObject([{ label: 'Dribble time', player: 6, trial: 5.25, unit: 's' }]);
+  expect(await times({ ...run, courseTime: null })).toEqual([]);
+  expect(await times({ ...run, dribbleStart: 'standing' })).toEqual([]);
+  expect(await times({ ...run, dribbleStart: undefined })).toEqual([]);
+  expect(await times(run, { lap: 7 })).toEqual([]);
+  for (const patch of [{ courseOK: false }, { courseOK: undefined }, { mark: 'First motion' }, { standing: true },
+    { lap: 0 }, { lap: NaN }, { lap: null }]) {
+    expect(await times(run, patch)).toEqual([]);
+    expect(await times(run, {}, patch)).toEqual([]);
+  }
 });

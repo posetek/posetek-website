@@ -97,7 +97,7 @@ function AccountMenu() {
 
 type PlayerHeaderProps = { title: string; onBack?: () => void; backLabel?: string; children?: ReactNode };
 
-export function TrainingAppLink() {
+function TrainingAppLink() {
   return <a className="primary-cta training-app-link" href={appStoreUrl} target="_blank" rel="noopener noreferrer"
     aria-label="Start Training · PoseTek on the App Store">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -155,6 +155,8 @@ type PlayerShellProps = PlayerChrome & {
   pathname?: string;
   onNavigate?: (view: string) => void;
   navigationDisabled?: boolean;
+  /** Only for an athlete in their own workspace, never staff, samples or the shared feed. */
+  showTrainingLink?: boolean;
   /** A full-screen page inside a tab (a running workout) hides the dock, as the app does. */
   hideDock?: boolean;
   className?: string;
@@ -183,7 +185,7 @@ function SignOutConfirmation({ onSignOut, onCancel }: { onSignOut: () => void; o
   </div>;
 }
 
-export default function PlayerShell({ activeView, children, title, search = '', pathname = '/athlete', onNavigate, onSignOut, onAccountSettings, onReturnHome, initials, navigationDisabled = false, hideDock = false, className = '', mainClassName = '', onPlayerAction }: PlayerShellProps) {
+export default function PlayerShell({ activeView, children, title, search = '', pathname = '/athlete', onNavigate, onSignOut, onAccountSettings, onReturnHome, initials, navigationDisabled = false, showTrainingLink = false, hideDock = false, className = '', mainClassName = '', onPlayerAction }: PlayerShellProps) {
   const active = canonicalPlayerView(activeView);
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
   const askToSignOut = onSignOut ? () => setConfirmingSignOut(true) : undefined;
@@ -199,11 +201,14 @@ export default function PlayerShell({ activeView, children, title, search = '', 
         {title && <PlayerHeader title={title} />}
         {children}
       </main>
-      {!hideDock && <nav className="player-bottom-nav" aria-label="Player tabs">
-        {PLAYER_TABS.map(tab => <Link key={tab.view} to={playerTabPath(tab.view, search, pathname)} data-player-journey={tab.view} aria-current={active === tab.view ? 'page' : undefined} aria-disabled={navigationDisabled || undefined} onClick={event => navigate(event, tab.view)}>
-          <span className="material-symbols-outlined" aria-hidden="true">{tab.icon}</span><span>{tab.label}</span>
-        </Link>)}
-      </nav>}
+      {!hideDock && <div className="player-dock">
+        <nav className="player-bottom-nav" aria-label="Player tabs">
+          {PLAYER_TABS.map(tab => <Link key={tab.view} to={playerTabPath(tab.view, search, pathname)} data-player-journey={tab.view} aria-current={active === tab.view ? 'page' : undefined} aria-disabled={navigationDisabled || undefined} onClick={event => navigate(event, tab.view)}>
+            <span className="material-symbols-outlined" aria-hidden="true">{tab.icon}</span><span>{tab.label}</span>
+          </Link>)}
+        </nav>
+        {showTrainingLink && <TrainingAppLink />}
+      </div>}
       {confirmingSignOut && onSignOut && <SignOutConfirmation onSignOut={() => { setConfirmingSignOut(false); onSignOut(); }} onCancel={() => setConfirmingSignOut(false)} />}
     </div>
   </PlayerChromeContext.Provider>;
