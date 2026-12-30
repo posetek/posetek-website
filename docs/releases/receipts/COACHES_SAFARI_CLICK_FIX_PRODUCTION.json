@@ -1,0 +1,74 @@
+{
+  "scope": "Coaches page only: the results table no longer covers the page in Safari, so both email boxes and every other control take clicks again",
+  "source": {
+    "pullRequest": "https://github.com/posetek/posetek-website/pull/279",
+    "merge": "d5a7603ed2dd9e9c73e7b4c671f455e20389f2c9",
+    "head": "e91298e67adb6c4775c9d5d10f556751cc37797b",
+    "commits": ["c5bab684057596dee599b522899600133021495a", "e91298e67adb6c4775c9d5d10f556751cc37797b"],
+    "ci": "https://github.com/posetek/posetek-website/actions/runs/52593774592",
+    "earlierCi": "https://github.com/posetek/posetek-website/actions/runs/52590710014 on c5bab684",
+    "releaseBranch": "runtime/coaches-safari-click-20261229 at d3f2a16c: d9f62aaf (the source of the previous deploy) plus the same two commits. Its diff from d9f62aaf is identical to the pull request's diff from main.",
+    "excludedFromMain": "Pull requests 276 and 277 are merged but not released, so the artifact was not built from main."
+  },
+  "deployment": {
+    "previous": "6b2ea4d87b5d04cbe571ed70",
+    "id": "6b3406f48b41be0ba8235477",
+    "publishedAt": "2026-12-29T19:22:37.914Z",
+    "site": "https://posetek.net/coaches/",
+    "method": "File-digest draft made from the published inventory of the previous deploy, with one document replaced and three hashed assets added. That draft was verified, then published after the GitHub merge.",
+    "rollback": "Restore deploy 6b2ea4d87b5d04cbe571ed70."
+  },
+  "cause": {
+    "introduced": "7a336de2, December 24, 2026",
+    "fault": "Each results-table row had position: relative and its button a stretched ::after layer (position: absolute; inset: 0). Safari computes position: static for table rows, so every layer was placed against the page. The last row's layer, Change of direction, covered the whole page.",
+    "affected": "Safari 18.6 on macOS (system WebKit 20621.3.11.11.3) and Safari on iOS 26.1 in the simulator. Chromium and Playwright's WebKit 26.6 honor position: relative on a row, which is why the hosted browser suite passed."
+  },
+  "artifact": {
+    "builder": "node scripts/build-production.mjs on the release branch, Node 22.19.0. It verified all 3,630 preserved files of the previous baseline.",
+    "providerRecords": 3638,
+    "previousProviderRecords": 3635,
+    "providerInventorySha256": "5219ff661ec833ba01890025b3e2e890e417331aefe73f5078722839652c5af6",
+    "previousProviderInventorySha256": "655577e72fa65df1e20ec3a1fea8998ce7c3eaa2f2b273e7e7a18bbbb9981941",
+    "providerInventoryMethod": "SHA-256 of the compact JSON array of [path, sha1, size] for every provider record, sorted by path",
+    "replacedDocuments": [
+      { "path": "/coaches/index.html", "sha1": "184bf64e0523405b2fc34e2a8409f307afef33e0", "size": 38868, "previousSha1": "e29552d54a97a6be9d2db37d3f42386528830202" }
+    ],
+    "newHashedAssets": [
+      { "path": "/_astro/CoachesPage.CBRucvP_.js", "sha1": "0a44a9cf69dcd31a0ad9139d853676b18c1e4036", "size": 50372 },
+      { "path": "/_astro/clubs.DPOrlPV3.css", "sha1": "8bd8b0e68e7f00a1c61aac911097b0245f780845", "size": 14173 },
+      { "path": "/_astro/clubs.Dv5q0z_t.js", "sha1": "4170b8c06f6eaadc47d57acbf79c627c4841bc67", "size": 3232 }
+    ],
+    "unchangedDocuments": ["/index.html", "/app/index.html", "/performance-tests/index.html"],
+    "notShipped": "The builder also rebuilt the other three marketing documents and wrote 121 hashed assets that no live page refers to. None of them was sent.",
+    "documentDifferences": "The new Coaches document differs from the previous one in the two asset names, the server-rendered results rows, the per-build island id, and two empty attributes (data-project-key, data-ingestion-host) that this builder writes on macOS. The page script treats empty and absent values alike.",
+    "platformConfigSha1": "39b3a972b7c8f011d87ed087e74cab970a00e25f",
+    "previousProtectedFilesPreserved": 3630,
+    "reconciledProtectedFiles": 3633,
+    "localRecoveryMappings": 50,
+    "applicationRuntime": "b36eea16 and the isolated sign-in entry, unchanged"
+  },
+  "verification": {
+    "ci": "All six hosted jobs including the required aggregate gate, on the merged head",
+    "local": "All 16 website lanes on c5bab684 (3,577 unit tests, 191 tooling tests, 66 link-activation tests, the other browser suites, policy, dependency audit). Lint, both builds, smoke and link activation ran again on e91298e6.",
+    "regression": "New tests in scripts/marketing-link-activation.browser.mjs apply Safari's table-row rule in WebKit and Chromium at desktop and phone size. They click or tap both email boxes and type with the keyboard, sweep the four public pages for controls that take clicks outside their own box, and select results rows. 12 of 12 fail on the previous build and pass on this one.",
+    "review": "One independent read-only review of c5bab684, advisory: approve. Its user-visible finding, a tap highlight on the row, is fixed in e91298e6.",
+    "draft": {
+      "preservedFilesChecked": 3633,
+      "exactToInventory": 3573,
+      "servedIdenticalToPreviousDeploy": 60,
+      "fileFailures": 0,
+      "routesCompared": 46,
+      "routeStatusOrHeaderDifferences": 0,
+      "routeBodiesDiffering": ["/coaches/", "/coaches/index.html"],
+      "formProcessing": "Netlify rewrites the club-interest form and adds the hidden form-name input in the new document exactly as it did in the previous one."
+    },
+    "safariEngine": "The Mac's own WebKit, the build Safari 18.6 uses, driven with real mouse and key events. Before: both email boxes covered on the live page at 1440x900 and 390x844, typing left them empty. Draft and live after: a click and typing fills both boxes at desktop, tablet and phone widths; no control is covered on Coaches (also with the team report opened), Players, App or Performance Tests.",
+    "iphoneSimulator": "iPhone 17 Pro Max, Safari on iOS 26.1. Before: rows computed position: static and 37 of 46 controls, including both email boxes, were covered on the live page. Draft and live after: none covered, both boxes reached, comparison bars at the row middle plus 9px and 15px. The check asks the simulator's Safari which element is at each control's centre.",
+    "appearance": "Results-table geometry is unchanged to 0.00px in Chromium and Playwright WebKit at 1440, 900 and 390 wide, and the table screenshots are byte-identical there."
+  },
+  "notVerified": [
+    "A click in the Safari application itself. Its remote automation is off on the release Mac.",
+    "A real tap in the simulator or on a phone, and the tap highlight there.",
+    "That an enquiry reaches a mailbox. No enquiry was submitted in this release."
+  ]
+}

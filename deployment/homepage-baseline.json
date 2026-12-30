@@ -1,7 +1,7 @@
 {
-  "deploymentId": "6b2ea4d87b5d04cbe571ed70",
+  "deploymentId": "6b3406f48b41be0ba8235477",
   "sourceCommit": null,
-  "url": "https://6b2ea4d87b5d04cbe571ed70--posetek.netlify.app",
+  "url": "https://6b3406f48b41be0ba8235477--posetek.netlify.app",
   "applicationPath": "/application.html",
   "platformConfig": {
     "path": "/netlify.toml",
@@ -3046,6 +3046,16 @@
       "size": 3232
     },
     {
+      "path": "/_astro/clubs.dporlpv3.css",
+      "sha": "8bd8b0e68e7f00a1c61aac911097b0245f780845",
+      "size": 14173
+    },
+    {
+      "path": "/_astro/clubs.dv5q0z_t.js",
+      "sha": "4170b8c06f6eaadc47d57acbf79c627c4841bc67",
+      "size": 3232
+    },
+    {
       "path": "/_astro/coach-navigation.c97g-wgo.js",
       "sha": "8d74b6716b62c0d46796af593790077a5d2c0a52",
       "size": 968
@@ -3609,6 +3619,11 @@
       "path": "/_astro/coachespage.caytpf4y.js",
       "sha": "0647f2745f1a3dab524f423753947df95ba6e92c",
       "size": 24802
+    },
+    {
+      "path": "/_astro/coachespage.cbrucvp_.js",
+      "sha": "0a44a9cf69dcd31a0ad9139d853676b18c1e4036",
+      "size": 50372
     },
     {
       "path": "/_astro/coachespage.cqi1kw46.js",
