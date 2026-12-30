@@ -82,6 +82,7 @@ export default function PrivacyPage() {
             <li>AI coaching, workout generation and voice assistance send information to AI providers only after the athlete gives explicit permission for their own profile in Account settings → AI sharing. Permission can be withdrawn at any time. AI requests by staff or linked parents and guardians for another athlete are temporarily unavailable.</li>
             <li>The camera is used for drill recording, warm-up tracking and the hands-free Watch mode. Warm-up tracking and Watch mode analyze the camera image on the phone and do not save or upload video.</li>
             <li>We do not sell personal information. We do not show third-party ads. We do not track users across other companies' apps or websites.</li>
+            <li>If you buy a PoseTek plan, Stripe handles the payment. We never receive your full card number or security code.</li>
             <li>Many of our players are minors. We require a parent or guardian's consent for players under 13, and parents can review or delete their child's information at any time.</li>
             <li>You can request permanent deletion in the player workspace under Account menu (the initials button) → Account settings → Delete account. No support email is required.</li>
           </ul>
@@ -101,6 +102,9 @@ export default function PrivacyPage() {
             <li><strong>Community activity:</strong> when you use the feed, we collect the comments and kudos you post, the athletes you connect with, and your sharing settings.</li>
             <li><strong>Coach and club input:</strong> feedback, comments, workout adjustments, and notes that coaches or administrators add to a player's profile.</li>
             <li><strong>Optional website analytics:</strong> If you allow website analytics, PostHog receives page visits, traffic and campaign sources, browser and device category, and selected page actions such as choosing a test or completing a club enquiry. Website events use a random browser-session identifier and do not include account details, form contents, or session recordings.</li>
+            <li><strong>Subscriptions and payments:</strong> you can choose a PoseTek Premium plan in the iPhone app and pay on Stripe's website in your browser. These plans don't use Apple's In-App Purchase. If you're under 18, you need a parent's permission to subscribe. We send Stripe your account email address, an account ID and the plan you choose. You give your payment details directly to Stripe. Our Stripe account shows us limited details, such as the card type, last four digits, expiration date, billing details you enter, and your payment and refund history. In your PoseTek account records, we keep Stripe's reference numbers, your subscription status, whether you pay monthly or yearly, your trial, renewal and cancellation dates, and whether you have had a trial or paid before.</li>
+            <li><strong>Website payments:</strong> when you pay for a service on our website, you also give your payment details directly to Stripe. We keep a record of the purchase, including your email address, the amount, the date and Stripe's reference number. For a performance test booking, we also keep the name and appointment you enter.</li>
+            <li><strong>Free-trial card check:</strong> each card can be used for one free trial. When a trial starts, we turn an identifier Stripe gives us for the card into a one-way code. We store that code with the date, and without your name, account ID or card number, so we can recognize a card that has already been used.</li>
             <li><strong>Communications:</strong> information you send us when you contact support or submit an interest or booking form on our website.</li>
           </ul>
 
@@ -130,7 +134,7 @@ export default function PrivacyPage() {
           <p>You can change these permissions at any time in your device settings.</p>
 
           <h3>Information we do not collect</h3>
-          <p>We do not collect contacts, advertising identifiers (IDFA), or payment card details. Precise outdoor routes remain on your device; shared route drawings and activity summaries are described above. The app does not offer in-app purchases. Where paid services are offered through our website, payments are processed by Stripe; we receive confirmation of payment and subscription status, not your card number or banking details.</p>
+          <p>We do not collect contacts, advertising identifiers (IDFA), or full payment card numbers or card security codes. Precise outdoor routes remain on your device; shared route drawings and activity summaries are described above. Stripe processes payments for plans chosen in the app and for paid services on our website. The limited payment information we receive is described above under "Subscriptions and payments" and "Website payments."</p>
         </PolicySection>
 
         <PolicySection id="how-we-use-information">
@@ -143,6 +147,7 @@ export default function PrivacyPage() {
             <li>show testing coverage, workout participation, and estimated active use to PoseTek administrators and the player's currently authorized club managers and coaches;</li>
             <li>provide AI coaching, workout generation and voice assistance, with the athlete's AI-sharing permission;</li>
             <li>show eligible workout and drill activity to authorized viewers according to the player's feed settings;</li>
+            <li>start and manage subscriptions and free trials, give you access to paid features, handle cancellations and refunds, and prevent repeat free trials;</li>
             <li>provide customer support and respond to requests;</li>
             <li>monitor, debug, secure, and improve the Services;</li>
             <li>develop and improve our analysis, benchmarks, and recommendations, using de-identified or aggregated data wherever practical; and</li>
@@ -204,7 +209,7 @@ export default function PrivacyPage() {
                 <li>Google (Firebase and Google Cloud) for authentication, databases, file and video storage, hosting, analytics, and crash reporting;</li>
                 <li>Google (Vertex AI) and Anthropic for generating coaching responses and training plans, TypeSafe (Jev) for supported voice-request routing, and OpenAI for live spoken responses (see <a href="#ai-and-automated-processing">Section {sectionNumber("ai-and-automated-processing")}</a>);</li>
                 <li>PostHog for optional public website analytics and, in explicitly enabled internal development tests only, optional app usage sharing;</li>
-                <li>Stripe for processing payments made through our website; and</li>
+                <li>Stripe for processing payments, free trials, renewals, cancellations and refunds for plans chosen in the app and paid services on our website. Stripe also handles your information under its own <a href="https://stripe.com/privacy">privacy policy</a>; and</li>
                 <li>Microsoft (Clarity) for website usage analytics, such as clicks, scrolling, and page interactions, on parts of posetek.net.</li>
               </ul>
             </li>
@@ -258,7 +263,8 @@ export default function PrivacyPage() {
             <li>Accounts that are inactive for 24 months may be deleted after notice to the email address on file.</li>
             <li>Detailed active-use records are retained for 90 days and daily usage summaries for 24 months. Older app builds and dates before collection began may have no usage measurements.</li>
             <li>Restricted deletion-job and receipt records are kept for up to 90 days after completion to verify the request and prevent deleted data from being restored. Removing a player from a team keeps their account and recordings; it is not account deletion.</li>
-            <li>Payment records are retained as required for financial and legal compliance purposes.</li>
+            <li>Payment records, including those in our Stripe account, are retained as required for financial and legal compliance purposes, even after a PoseTek account is deleted.</li>
+            <li>We keep the free-trial card code after an account is deleted so the same card can't be used for another free trial. The code is not linked to the deleted account.</li>
             <li>De-identified and aggregated data that can no longer be linked to an individual may be retained.</li>
           </ul>
         </PolicySection>
@@ -278,6 +284,7 @@ export default function PrivacyPage() {
               </ul>
               Deletion normally completes about a day after you confirm, and always within 30 days (see <a href="#data-retention">Data retention</a>). You can check completion using the deletion receipt on the sign-in screen. De-identified or aggregated statistics that can no longer be linked to you may remain. You may also contact <ContactEmail /> for help; email is not required to use in-app deletion, and requests by email remain available. Deletion is permanent. Deleting a coach's account does not delete their players' accounts or recordings, and removing a player from a team is not account deletion.
             </li>
+            <li><strong>Subscription.</strong> In Account settings, open PoseTek Premium and choose Manage subscription to change your plan, update your payment method or cancel. Deleting a PoseTek account also cancels a plan bought in the app with that same account. It does not cancel a plan bought with another account, such as a parent's plan when a child's account is deleted. It also does not cancel Apple subscriptions or older PoseTek subscriptions. Cancel those separately. See our <a href="/terms">subscription terms</a> and <a href="/refunds">cancellations and refunds</a>.</li>
             <li><strong>AI sharing.</strong> Allow, decline or withdraw AI sharing at any time in Account settings → AI sharing. In the AI coach you can review and delete its memories, or turn memory off.</li>
             <li><strong>Website analytics.</strong> Use <a href="/?website_analytics=preferences">Website analytics preferences</a> to allow or decline PostHog. We remember your choice in your browser. Changes apply to future website activity.</li>
             <li><strong>App usage sharing.</strong> PostHog is disabled in App Store and TestFlight versions. During an enabled internal development test, turn sharing off in Account settings → Share app usage. Turning it off stops new events; queued or sent events may remain.</li>
