@@ -58,11 +58,19 @@ describe("admin directory presentation", () => {
   it("renders the workspace and tabs before organizations or unrelated accounts finish loading", () => {
     const html = renderToStaticMarkup(<MemoryRouter><MonitorAccounts /></MemoryRouter>);
     expect(html).toContain("People &amp; organizations"); expect(html).toContain("Loading organizations…");
-    for (const label of ["Players", "Staff", "Manage teams", "Organization settings"]) expect(html).toContain(label);
+    for (const label of ["Players", "Subscriptions", "Staff", "Manage teams", "Organization settings"]) expect(html).toContain(label);
     expect(html).not.toContain("Loading accounts…");
     expect(html).not.toContain('type="search"');
     expect(html).not.toContain("Jump to people");
     expect(html).not.toContain("directory-player-table");
+  });
+  it("keeps subscription reads and edits out of preview, including direct links", () => {
+    const html = renderToStaticMarkup(<MemoryRouter initialEntries={["/admin/accounts?directoryTab=subscriptions"]}>
+      <MonitorAccounts preview />
+    </MemoryRouter>);
+    expect(html).toContain('aria-labelledby="directory-tab-subscriptions"');
+    expect(html).toContain("Subscriptions are unavailable in preview.");
+    expect(html).not.toContain("Give Full access");
   });
   it("has one selected keyboard tab and associates each tab with its panel", () => {
     const html = renderToStaticMarkup(<DirectoryTabs active="staff" onChange={() => {}} />);

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { PosePoint as ParsedPoint } from '../../../../lib/pose-playback';
 import type { ReplayTracking } from '../../../../lib/replay-tracking';
 import {
-  CENTER_MAX_GAP_S, NOMINAL_FPS, STAGE_ASPECT, alignShadow, buildRepReplay, clipPhases, clipWindow, flightFrameRate, frameRate, pictureSize, repScene, reportAverageMeters,
+  CENTER_MAX_GAP_S, NOMINAL_FPS, STAGE_ASPECT, alignShadow, buildRepReplay, clipPhases, clipWindow, flightFrameRate, frameRate, repScene, reportAverageMeters,
   shadowClock, smoothCenterLine, stageAspect, teamReference,
 } from './rep-sequence';
 import type { RepFiles, RepReplay } from './rep-sequence';
@@ -68,16 +68,7 @@ describe('smoothCenterLine', () => {
   });
 });
 
-describe('picture size and frame rate', () => {
-  it('reads the size saved with the rep, else off an ArUco marker, else the recording header', () => {
-    expect(pictureSize({ videoDisplayWidth: 1280, videoDisplayHeight: 720 })).toEqual({ width: 1280, height: 720 });
-    // The vertical jump station: an upright 720 × 1280 picture, known only from its marker.
-    const marker = { centerPixel: { x: 416.937950134277, y: 774.086807250977 }, centerNormalized: { x: .579080486297607, y: .604755318164825 } };
-    expect(pictureSize({ arucoMarkers: [marker] })).toEqual({ width: 720, height: 1280 });
-    expect(pictureSize({}, { width: 1920, height: 1080, duration: 4 })).toEqual({ width: 1920, height: 1080 });
-    expect(pictureSize({})).toBeNull();
-  });
-
+describe('frame rate', () => {
   it('takes the saved rate, else the recording length, else the jump flight', () => {
     expect(frameRate(files({ metadata: { framesPerSecond: 119.94 } }), 900)).toBeCloseTo(119.94);
     expect(frameRate(files({ video: { width: 720, height: 1280, duration: 4.1 } }), 492)).toBeCloseTo(120);

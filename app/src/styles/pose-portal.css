@@ -5,3 +5,13 @@ body.drawer-open{overflow:hidden}.pt-pose .portal-menu-button{position:relative;
 
 @media(max-width:900px){.pt-pose .body-profile-grid,.pt-pose .training-grid{grid-template-columns:1fr}.pt-pose .ai-coach-layout{grid-template-columns:1fr;height:auto}.pt-pose .conversation-panel{display:none}.pt-pose .chat-panel{min-height:620px}.pt-pose .body-scan-card{min-height:560px}.pt-pose .body-canvas-wrap{height:440px}}
 @media(max-width:620px){.pt-pose .portal-current-view{font-size:11px;padding-left:10px}.pt-pose .portal-wordmark{display:none}.pt-pose .mobile-page-hero{padding:18px}.pt-pose .mobile-page-hero .hero-icon{display:none}.pt-pose .body-scan-card{min-height:480px}.pt-pose .body-canvas-wrap{height:365px}.pt-pose .chat-panel{min-height:calc(100vh - 160px)}.pt-pose .chat-suggestions{grid-template-columns:1fr}.pt-pose .chat-message{max-width:92%}.pt-pose .training-targets{grid-template-columns:1fr}.pt-pose .training-summary{align-items:flex-start}.pt-pose .week-ring{width:64px;height:64px}.pt-pose .goal-options{grid-template-columns:1fr}.pt-pose .leaderboard-summary{grid-template-columns:1fr 1fr}.pt-pose .leaderboard-summary article:last-child{grid-column:1/-1}.pt-pose .standing-row{grid-template-columns:28px 38px 1fr auto;padding:9px}.pt-pose .standing-row .athlete-avatar{width:38px;height:38px}.pt-pose .body-profile-details .portal-card,.pt-pose .body-scan-card{padding:14px}}
+
+/* Keep the selector outside the image so it never covers a moving player. */
+.pt-pose .replay-view { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 6px; gap: 4px; background: var(--card); }
+.pt-pose .replay-view button {
+  display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 6px;
+  border: 1px solid transparent; border-radius: 14px; background: transparent; color: var(--muted);
+  font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.pt-pose .replay-view button[aria-pressed="true"] { color: var(--lime); border-color: #b7f34a55; background: #b7f34a15; }
+.pt-pose .replay-view .material-symbols-outlined { font-size: 20px; }

@@ -146,9 +146,11 @@ export default function PlayerExperience({ ctx, initialReps }: { ctx: PortalCont
   };
   const back = () => {
     const previous = trail.current[trail.current.length - 2];
-    // A test opened from a Stats score card goes back to Stats, the page it was opened from.
-    if (previous && (previous.view === route.view || (route.fromStats && previous.view === 'stats'))) navigate(-1);
-    else if (route.fromStats) go('stats', { replace: true });
+    // Pop back to attempts when possible. A direct link to one rep has no attempts entry yet.
+    if (route.from && route.session && previous?.view !== 'workouts') {
+      go('workouts', { drill: route.drill, from: route.from, replace: true });
+    } else if (previous && (previous.view === route.view || (route.from && previous.view === 'stats'))) navigate(-1);
+    else if (route.from) go('stats', { replace: true });
     else go(route.view, { replace: true });
   };
   useEffect(() => {

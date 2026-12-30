@@ -4,7 +4,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import "../../styles/pose-portal.css";
 import { auth, cloud } from "../../lib/firebase";
 import type { ProvisionalEstimate } from "../../lib/provisional-estimates";
@@ -54,7 +54,6 @@ function allowedViews(access: Access | null): string[] {
 }
 
 export default function AthletePortalPage() {
-  const navigate = useNavigate();
   // Legacy captured URLSearchParams once at script start.
   const [params] = useState(() => new URLSearchParams(window.location.search));
   const shareToken = params.get("share");
@@ -160,8 +159,10 @@ export default function AthletePortalPage() {
       return () => { cancelled = true; };
     }
     const unsubscribe = auth.onAuthStateChanged(user => {
+      if (cancelled) return;
       if (!user) {
-        navigate(athleteSignInUrl(window.location), { replace: true });
+        // A full navigation loads the isolated sign-in document and its privacy headers.
+        window.location.replace(athleteSignInUrl(window.location));
         return;
       }
       loadAuthenticated(user, params.get("player"))

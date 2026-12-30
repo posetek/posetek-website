@@ -1,3 +1,33 @@
+## Parent account deletion and policy date — awaiting publication
+
+The [privacy](app/src/pages/privacy/PrivacyPage.tsx) and [support](app/src/pages/support/SupportPage.tsx)
+pages tell parents to email support to delete their own account. The pinned Backend has no parent account
+deletion. That work is on hold in [Backend #325](https://github.com/posetek/posetek-backend/pull/325). Restore
+the in-app steps only after it ships, the backend flag `config/accountDeletion.parentAccountDeletionQualified`
+is on and an app version that shows the option is live. Players' in-app deletion is unchanged.
+Before publishing, set `POLICY_LAST_UPDATED` in [privacy-sections.ts](app/src/pages/privacy/privacy-sections.ts)
+and its test to the actual publication date.
+
+## Stripe Checkout return — awaiting publication
+
+The [static return page](app/astro/public/billing/return/index.html) handles both completed and canceled checkouts.
+Once the page is published and verified, set the Stripe Checkout success and cancellation URLs
+and the Customer Portal return URL to [the same page](https://posetek.net/billing/return/).
+Leave out session IDs and query parameters. When the player taps **Open PoseTek**, the page
+opens `posetek://billing/return` and the signed-in app checks subscription access with the backend.
+
+## Admin player subscriptions source candidate — December 22, 2026
+
+The [Admin subscriptions handoff](docs/features/ADMIN_PLAYER_SUBSCRIPTIONS.md)
+covers individual complimentary Full access for selected players. Review shows
+plans, expiry dates and affected counts. New grants default to no expiry or can
+last through a chosen local date. **Existing clients** uses POS-120 / FT-11
+for separate counts-only launch review, no-charge indefinite group grants and
+later group expiry changes. Paid billing stays in Stripe.
+PoseTek checks linked customers before saving and blocks
+the chosen action on a billing conflict or an incomplete check. Integrate the
+pinned Backend first. This candidate leaves the production baseline unchanged.
+
 ## Public website tabs — December 24, 2026
 
 The four tabs share a fixed navigation bar, one account link, an evergreen and light gray palette, and a footer with just the linked PoseTek brand and copyright. The Players story includes the training plan, workout clips, AI Coach and the paired test examples. The [Performance Tests page](https://posetek.net/performance-tests/) scrolls from Technique Lab through Athletic Performance and Ball Mastery to the testing circuit. Use the athlete portal replay with the three reviewed public tracks. Preserve the six athletic recordings and three paired mastery clips. Each station fits its viewer, test choices and measurements below the site header. Advance after each complete replay and stop rotation while paused, offscreen or under reduced motion. Keep the full ball track visible on the public page, with estimates marked and the filter omitted. The [iPhone gallery](docs/features/APP_TOUR.md) stays on its own route. The [marketing UI guide](.agents/skills/posetek-marketing-ui/SKILL.md) describes shared conventions.

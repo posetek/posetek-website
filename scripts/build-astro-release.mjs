@@ -42,6 +42,7 @@ export async function composeAstroRelease(root, { marketingSnapshot, preserveIso
   if (preserveIsolatedEntries && preservedIsolated.size !== isolatedEntries.size) throw new Error("Both isolated entries require verified baseline records");
   const marketing = marketingSnapshot ? await readAstroMarketingSnapshot(root, marketingSnapshot, protectedFiles, { fetchImpl }) : null;
   const prepared = [], staticFiles = releasedStaticFiles([...protectedFiles.values()]);
+  const pendingStatic = new Set(staticFiles);
   async function inspect(directory, prefix = "") {
     await assertPlainPath(source, directory);
     for (const item of await readdir(directory, { withFileTypes: true })) {
@@ -55,8 +56,10 @@ export async function composeAstroRelease(root, { marketingSnapshot, preserveIso
       }
       if (item.isFile() && (ICON_ASSETS.includes(path) || staticFiles.includes(path))) {
         const expected = await readFile(containedPath(source, path));
+        await assertPlainPath(output, containedPath(output, path));
         const actual = await readFile(containedPath(output, path));
         if (sha1(expected) !== sha1(actual) || expected.length !== actual.length) throw Error("Public file not verified: " + path);
+        pendingStatic.delete(path);
         continue;
       }
       if (item.isFile() && SUBSCRIPTION_FILES.includes(path)) continue;
@@ -72,6 +75,7 @@ export async function composeAstroRelease(root, { marketingSnapshot, preserveIso
     }
   }
   await inspect(source);
+  if (pendingStatic.size) throw new Error("Missing required public files: " + [...pendingStatic].join(", "));
   if (prepared.length !== entries.size) throw new Error("All declared Astro documents are required");
   // Pre-launch snapshots cannot publish a newly introduced marketing route.
   // Remove only the exact document that build-production staged.

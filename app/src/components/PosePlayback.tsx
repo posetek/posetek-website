@@ -1,11 +1,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { contentRect, frameAtTime, poseTimeline, type PosePoint } from "../lib/pose-playback";
+import { athleteRect, contentRect, frameAtTime, pictureSize, poseTimeline, visiblePoint, type AthleteFraming, type PosePoint } from "../lib/pose-playback";
 
 export const edges17 = [[0,1],[0,2],[1,3],[2,4],[5,6],[5,7],[7,9],[6,8],[8,10],[5,11],[6,12],[11,12],[11,13],[13,15],[12,14],[14,16]];
 export const edges33 = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[27,29],[29,31],[24,26],[26,28],[28,30],[30,32]];
 export interface PosePlaybackProps {
   frames: PosePoint[][];
+  /** The session owns the selected view so it survives switching reps. */
+  focus?: { framing: AthleteFraming; following: boolean; onChange: (following: boolean) => void } | null;
   metadata: Record<string, any>;
   mediaUrl?: string | null;
   mediaSource?: string;
@@ -19,12 +21,15 @@ export interface PosePlaybackProps {
   frameCount?: number;
 }
 
-export default function PosePlayback({ frames, metadata, mediaUrl, mediaSource, markers = [], title, initialSpeed = 1, onSpeedChange, onFrameChange, overlay, frameCount }: PosePlaybackProps) {
+export default function PosePlayback({ frames, focus, metadata, mediaUrl, mediaSource, markers = [], title, initialSpeed = 1, onSpeedChange, onFrameChange, overlay, frameCount }: PosePlaybackProps) {
   const count = frames.length || Math.max(0, Math.floor(frameCount ?? 0)), source = frames.length ? "pose" : "tracking";
   const stageRef = useRef<HTMLDivElement>(null), canvasRef = useRef<HTMLCanvasElement>(null), videoRef = useRef<HTMLVideoElement>(null);
   const [frame, setFrame] = useState(0), [playing, setPlaying] = useState(false), [speed, setSpeed] = useState(initialSpeed);
   const [videoError, setVideoError] = useState(false), [playError, setPlayError] = useState(false);
   const [showVideo, setShowVideo] = useState(true);
+  const [canZoom, setCanZoom] = useState(true);
+  const framing = focus?.framing, following = focus?.following;
+  const size = useMemo(() => pictureSize(metadata), [metadata]);
   const timeline = useMemo(() => poseTimeline(metadata, count), [metadata, count]);
   const timed = timeline.times.length > 0, hasVideo = Boolean(mediaUrl) && !videoError && showVideo;
   const frameRef = useRef(0);
@@ -89,33 +94,58 @@ export default function PosePlayback({ frames, metadata, mediaUrl, mediaSource, 
       const width = stage.clientWidth, height = stage.clientHeight, ratio = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.max(1, Math.round(width * ratio)); canvas.height = Math.max(1, Math.round(height * ratio));
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0); ctx.clearRect(0, 0, width, height);
-      // An untimed pose must not be presented as synchronized with a moving video.
-      if (hasVideo && !timed) return;
       const video = videoRef.current;
-      const rect = contentRect(width, height, video?.videoWidth || metadata.videoDisplayWidth || metadata.videoWidth || metadata.imageWidth || metadata.frameWidth, video?.videoHeight || metadata.videoDisplayHeight || metadata.videoHeight || metadata.imageHeight || metadata.frameHeight);
+      // Native video controls and untimed recordings need the complete original frame.
+      if (hasVideo && !timed) {
+        if (video) video.style.transform = "";
+        return;
+      }
+      const base = contentRect(width, height, video?.videoWidth || size?.width || 16, video?.videoHeight || size?.height || 9);
+      const fitted = framing ? athleteRect(width, height, base, framing, frame) : base;
+      const zoomAvailable = fitted !== base;
+      if (framing && zoomAvailable !== canZoom) setCanZoom(zoomAvailable);
+      const rect = following ? fitted : base;
+      // Apply the same source rectangle to the video and its overlay, including any letterboxing.
+      if (video) {
+        const zoom = rect === base ? 1 : rect.width / base.width;
+        video.style.transform = zoom === 1 ? "" :
+          `translate(${rect.x - base.x * zoom}px, ${rect.y - base.y * zoom}px) scale(${zoom})`;
+      }
       ctx.save(); ctx.beginPath(); ctx.rect(rect.x, rect.y, rect.width, rect.height); ctx.clip(); ctx.translate(rect.x, rect.y);
       overlay?.(ctx, rect.width, rect.height, frame);
-      const points = frames[frame] || [], valid = (p?: PosePoint) => p && p.x !== null && p.y !== null && p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1 && (p.visibility == null || p.visibility >= .1);
-      ctx.lineWidth = 2.5; ctx.strokeStyle = "#b7f34a";
+      const points = frames[frame] || [];
+      // Keep the joints distinct when a full field recording is scaled down to a phone.
+      const scale = Math.min(1, Math.max(0.5, rect.width / 720));
+      ctx.lineWidth = 2.5 * scale; ctx.strokeStyle = "#b7f34a";
       for (const [a,b] of points.length <= 20 ? edges17 : edges33) {
-        const p = points[a], q = points[b]; if (!valid(p) || !valid(q)) continue;
-        ctx.beginPath(); ctx.moveTo(p.x! * rect.width, p.y! * rect.height); ctx.lineTo(q.x! * rect.width, q.y! * rect.height); ctx.stroke();
+        const p = points[a], q = points[b]; if (!visiblePoint(p) || !visiblePoint(q)) continue;
+        ctx.beginPath(); ctx.moveTo(p.x * rect.width, p.y * rect.height); ctx.lineTo(q.x * rect.width, q.y * rect.height); ctx.stroke();
       }
       ctx.fillStyle = "#f7fbf9";
-      for (const p of points) if (valid(p)) { ctx.beginPath(); ctx.arc(p.x! * rect.width, p.y! * rect.height, 3, 0, Math.PI * 2); ctx.fill(); }
+      for (const p of points) if (visiblePoint(p)) { ctx.beginPath(); ctx.arc(p.x * rect.width, p.y * rect.height, 3 * scale, 0, Math.PI * 2); ctx.fill(); }
       ctx.restore();
     };
     draw(); const observer = new ResizeObserver(draw); observer.observe(stage);
     videoRef.current?.addEventListener("loadedmetadata", draw);
     const video = videoRef.current;
     return () => { observer.disconnect(); video?.removeEventListener("loadedmetadata", draw); };
-  }, [frame, frames, metadata, hasVideo, timed, overlay]);
+  }, [frame, frames, framing, following, canZoom, size, hasVideo, timed, overlay]);
 
-  return <section className="pose-card">
-    <div ref={stageRef} className="pose-stage" style={{ position: "relative", width: "100%", minHeight: 280, aspectRatio: "16 / 9", background: "#03100b", overflow: "hidden" }}>
-      <span className="viewer-badge">{title}</span>
+  return <section className="pose-card" aria-label={title}>
+    {focus && canZoom && (!hasVideo || timed) && (
+      <div className="replay-view" role="group" aria-label="Replay view">
+        <button type="button" aria-pressed={following} onClick={() => focus.onChange(true)}>
+          <span className="material-symbols-outlined" aria-hidden="true">center_focus_strong</span>Follow player
+        </button>
+        <button type="button" aria-pressed={!following} onClick={() => focus.onChange(false)}>
+          <span className="material-symbols-outlined" aria-hidden="true">fit_screen</span>Full view
+        </button>
+      </div>
+    )}
+    <div ref={stageRef} className="pose-stage" style={{ position: "relative", width: "100%", minHeight: "var(--pose-min-height, 280px)", aspectRatio: "16 / 9", background: "#03100b", overflow: "hidden" }}>
+      {!focus && <span className="viewer-badge">{title}</span>}
       {hasVideo ? <video ref={videoRef} playsInline preload="metadata" src={mediaUrl!} controls={!count || !timed}
-        style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain" }}
+        style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", transformOrigin: "0 0" }}
         onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} onError={() => { setVideoError(true); setPlaying(false); }} /> : null}
       <canvas ref={canvasRef} aria-label="Pose playback" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }} />
     </div>

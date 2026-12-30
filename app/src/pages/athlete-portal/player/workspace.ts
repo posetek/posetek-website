@@ -20,8 +20,8 @@ export type PlayerRoute = {
   drill: string;
   session: string | null;
   rep: string | null;
-  /** A test's results opened from a Stats score card: Back and "Back to my profile" return there. */
-  fromStats: boolean;
+  /** Return to the score cards that opened All attempts, even after a reload. */
+  from?: 'stats';
 };
 
 const WORKOUT_SCREENS = ['plan', 'saved', 'history', 'tests'];
@@ -47,7 +47,7 @@ export function playerRoute(search: string): PlayerRoute {
     view, screen,
     drill: DRILLS.some(item => item.key === drill) ? drill! : 'shooting',
     session: params.get('session'), rep: params.get('rep'),
-    fromStats: screen === 'test' && params.get('from') === 'stats',
+    from: screen === 'test' && params.get('from') === 'stats' ? 'stats' : undefined,
   };
 }
 
@@ -57,7 +57,7 @@ export type PlayerDestination = {
   session?: string;
   rep?: string;
   /** Set on a test opened from a Stats score card, and kept while moving inside that test. */
-  from?: 'stats';
+  from?: PlayerRoute['from'];
   /** Replace the current history entry, for a correction that Back should not return to. */
   replace?: boolean;
 };

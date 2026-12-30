@@ -46,6 +46,8 @@ export default function DrillDashboard({ drill, reps: rawReps, athlete, onOpenRe
     const data = sessions.slice().reverse().map(session =>
       mean(session.items.map(rep => displayValue(metricRaw(rep, drill), drill)).filter((v): v is number => v !== null)),
     );
+    // Chart values are already in display units. Timed drills use the same hundredths as the rep list.
+    const timed = drill.unit === "s";
     const chart = new Chart(canvas, {
       type: "line",
       data: {
@@ -66,11 +68,22 @@ export default function DrillDashboard({ drill, reps: rawReps, athlete, onOpenRe
         maintainAspectRatio: false,
         plugins: {
           legend: { display: false },
-          tooltip: { callbacks: { label: (item: any) => `${item.formattedValue} ${drill.unit}` } },
+          tooltip: {
+            callbacks: {
+              label: item => timed ? formatValue(item.parsed.y, drill) : `${item.formattedValue} ${drill.unit}`,
+            },
+          },
         },
         scales: {
           x: { ticks: { color: "#9fb8ae" }, grid: { color: "rgba(255,255,255,.05)" } },
-          y: { ticks: { color: "#9fb8ae", callback: (value: any) => `${value} ${drill.unit}` }, grid: { color: "rgba(255,255,255,.07)" } },
+          y: {
+            ticks: {
+              color: "#9fb8ae",
+              precision: timed ? 2 : undefined,
+              callback: value => timed ? formatValue(Number(value), drill) : `${value} ${drill.unit}`,
+            },
+            grid: { color: "rgba(255,255,255,.07)" },
+          },
         },
       },
     });

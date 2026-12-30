@@ -281,6 +281,21 @@
 
   /* A measured test's results page */
   .wk-test-page { display: grid; gap: 14px; }
+  /* Keep the replay's aspect ratio and the metric tiles from widening either grid. */
+  .wk-test-page, .wk-test-page .session-view { grid-template-columns: minmax(0, 1fr); }
+  .wk-test-page .rep-segments { flex-wrap: wrap; }
+  .wk-test-page .pose-card { min-height: 0; }
+  .wk-test-page .pose-stage { --pose-min-height: min(55vw, 280px, 50svh); max-height: 50svh; }
+  .wk-test-page .pose-card > p { margin: 0; padding: 10px 14px; font-size: 13px; color: var(--wk-muted); }
+  .wk-test-page .playback-bar { grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 10px; padding: 10px 12px; }
+  .wk-test-page .play-button { width: 44px; height: 44px; padding: 0; }
+  .wk-test-page .playback-bar input[type="range"] { min-width: 0; margin: 0; padding: 0; }
+  .wk-test-page .speed-button { grid-column: auto; min-width: 48px; min-height: 44px; }
+  .wk-test-page .playback-bar > span { grid-column: 1 / -1; text-align: center; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--wk-muted); }
+  .wk-test-page .frame-markers:not(:empty) { padding: 0 12px 12px; }
+  .wk-test-page .frame-marker { flex: 1; min-height: 44px; }
+  .wk-test-page .rep-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 112px), 1fr)); margin-top: 12px; }
+  .wk-test-page .rep-metric { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; padding: 10px; overflow-wrap: anywhere; }
   /* Shown on a test opened from a Stats score card: one tap back to the profile. */
   .wk-back-profile { justify-self: start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 12px; border: 1px solid #7cff1866; border-radius: 999px; background: #7cff181f; color: var(--v4-accent); font-size: 15px; font-weight: 600; }
   .wk-back-profile .material-symbols-outlined { font-size: 20px; }

@@ -29,10 +29,12 @@ export default function DirectoryNavigator({ organizations, state, choose, conte
     return () => media.removeEventListener("change", changed);
   }, []);
   const organization = organizations.find(org => org.id === state.orgId), team = context?.teams.find(row => row.id === state.teamId);
-  const level = directoryLevelOf(state), people = state.directoryTab === "players" && level === "people", unassigned = state.directoryLookup === "unassigned";
+  const subscriptions = state.directoryTab === "subscriptions";
+  const level = subscriptions ? organization ? "people" : "organizations" : directoryLevelOf(state);
+  const people = (subscriptions || state.directoryTab === "players") && level === "people", unassigned = state.directoryLookup === "unassigned";
   const current = organization ? people && state.teamId ? team?.name || "Team unavailable" : people ? unassigned ? "Unassigned / unavailable team" : "All teams" : organization.name : level === "people" ? "Player lookup" : "Organizations";
   const selectOrganization = (orgId?: string) => { choose(directoryOrganizationPatch(state, orgId)); if (window.innerWidth <= 760) setOpen(false); };
-  const selectTeam = (teamId?: string) => { choose({ orgId: organization?.id, teamId, coachId: undefined, directoryLevel: "people", directoryTab: "players" }); if (window.innerWidth <= 760) setOpen(false); };
+  const selectTeam = (teamId?: string) => { choose({ orgId: organization?.id, teamId, coachId: undefined, directoryLevel: "people", directoryTab: state.directoryTab }); if (window.innerWidth <= 760) setOpen(false); };
   return <aside className="directory-navigator" aria-label="Organization and team navigation"><details open={open} onToggle={event => setOpen(event.currentTarget.open)}>
     <summary><span><small>Browse</small><strong>{current}</strong></span><Icon name="expand_more" /></summary>
     <nav aria-label="Organization hierarchy"><button type="button" className={`directory-nav-root${!state.orgId && level === "organizations" ? " selected" : ""}`} aria-current={!state.orgId && level === "organizations" ? "page" : undefined} onClick={() => selectOrganization()}>All organizations</button>
@@ -40,14 +42,14 @@ export default function DirectoryNavigator({ organizations, state, choose, conte
       {error && <><p className="admin-note" role="alert">{error}</p>{retry && <button type="button" className="quiet-button" onClick={retry}>Retry organizations</button>}</>}
       <ul className="directory-nav-organizations">{organizations.map(org => <li key={org.id}>
         <button type="button" className={`directory-nav-org${state.orgId === org.id ? " selected" : ""}`} aria-current={state.orgId === org.id && !people ? "page" : undefined} onClick={() => selectOrganization(org.id)}>{org.logoUrl ? <img src={org.logoUrl} alt="" /> : <Icon name="domain" />}<span>{org.name}{org.schemaVersion !== 2 && <small>Legacy organization</small>}</span></button>
-        {state.orgId === org.id && state.directoryTab === "players" && <ul className="directory-nav-teams"><li><button type="button" className={!state.teamId && !unassigned && people ? "selected" : ""} aria-current={!state.teamId && !unassigned && people ? "page" : undefined} onClick={() => selectTeam()}>{org.schemaVersion === 2 ? "All teams · people" : "Legacy roster · people"}</button></li>
-          {org.schemaVersion === 2 && <li><button type="button" className={!state.teamId && unassigned && people ? "selected" : ""} aria-current={!state.teamId && unassigned && people ? "page" : undefined} onClick={() => { choose({ orgId: organization?.id, teamId: undefined, coachId: undefined, directoryLevel: "people", directoryLookup: "unassigned", directoryTab: "players" }); if (window.innerWidth <= 760) setOpen(false); }}>Unassigned / unavailable team</button></li>}
+        {state.orgId === org.id && (state.directoryTab === "players" || subscriptions) && <ul className="directory-nav-teams"><li><button type="button" className={!state.teamId && !unassigned && people ? "selected" : ""} aria-current={!state.teamId && !unassigned && people ? "page" : undefined} onClick={() => selectTeam()}>{org.schemaVersion === 2 ? "All teams · people" : "Legacy roster · people"}</button></li>
+          {org.schemaVersion === 2 && <li><button type="button" className={!state.teamId && unassigned && people ? "selected" : ""} aria-current={!state.teamId && unassigned && people ? "page" : undefined} onClick={() => { choose({ orgId: organization?.id, teamId: undefined, coachId: undefined, directoryLevel: "people", directoryLookup: "unassigned", directoryTab: state.directoryTab }); if (window.innerWidth <= 760) setOpen(false); }}>Unassigned / unavailable team</button></li>}
           {context?.teams.filter(row => row.organizationId === org.id).map(row => <li key={row.id}><button type="button" className={state.teamId === row.id && people ? "selected" : ""} aria-current={state.teamId === row.id && people ? "page" : undefined} onClick={() => selectTeam(row.id)}><Icon name="groups" />{row.name}</button></li>)}
           {pending && <li><p role="status">Loading teams…</p></li>}
         </ul>}
       </li>)}</ul>
       {!organizations.length && !pending && !error && <p className="admin-note">No organizations yet. Add one in Organization settings.</p>}
-      <button type="button" className={`directory-nav-lookup${!state.orgId && level === "people" ? " selected" : ""}`} aria-current={!state.orgId && level === "people" ? "page" : undefined} onClick={() => { choose({ orgId: undefined, teamId: undefined, coachId: undefined, directoryLevel: "people", directoryTab: "players" }); if (window.innerWidth <= 760) setOpen(false); }}>Player lookup & unassigned accounts</button>
+      {!subscriptions && <button type="button" className={`directory-nav-lookup${!state.orgId && level === "people" ? " selected" : ""}`} aria-current={!state.orgId && level === "people" ? "page" : undefined} onClick={() => { choose({ orgId: undefined, teamId: undefined, coachId: undefined, directoryLevel: "people", directoryTab: "players" }); if (window.innerWidth <= 760) setOpen(false); }}>Player lookup & unassigned accounts</button>}
     </nav>
   </details></aside>;
 }

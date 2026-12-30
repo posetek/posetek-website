@@ -10,6 +10,8 @@ import { SMS_PUBLIC_FILES, SUBSCRIPTION_FILES } from './astro-assets.mjs';
 import { ICON_ASSETS, mergeWebsiteIcons } from './website-icons.mjs';
 
 const source = fileURLToPath(new URL('./', import.meta.url));
+const billingPage = '/billing/return/index.html';
+const billingHTML = await readFile(join(source, '../app/astro/public', billingPage), 'utf8');
 const staticContent = path => SUBSCRIPTION_FILES.includes(path)
   ? readFile(join(source, '../app/astro/public', path), 'utf8') : 'Static public file ' + path;
 const app = '<!doctype html><html><head><script type="module" crossorigin src="/assets/current.js"></script></head><body>Current application</body></html>';
@@ -36,7 +38,12 @@ async function fixture(mode, options, run) {
       files.set('/privacy.html', websitePrivacy);
       files.set('/marketing/posthog-config.json', JSON.stringify(initialConfig) + '\n');
     }
-    if (modern) files.set('/marketing/home-navigation.js', '// current published bridge\n');
+    if (modern) {
+      files.set('/marketing/home-navigation.js', '// current published bridge\n');
+      files.set('/player-signin.html', options.signInFallback ? applicationWithBridge :
+        '<!-- posetek-player-signin-entry --><astro-island component-url="/_astro/PlayerSignInRoot.12345678.js"></astro-island>');
+      files.set('/_astro/PlayerSignInRoot.12345678.js', '/* preserved sign-in */');
+    }
     if (options.publishedSubscriptions) for (const path of SUBSCRIPTION_FILES) files.set(path, await staticContent(path));
     if (options.lineEndings) files.set('/bookperformancetest.html', '<!doctype html>\n<form id="bookingForm"></form>\n'.replace(/\n/g, options.lineEndings.pinned));
     if (options.localAlias) files.set('/booking-copy.html', files.get('/bookperformancetest.html'));
@@ -124,6 +131,58 @@ test('modern baseline preserves the complete app and bridge without reinjection'
   });
 });
 
+test('the release check rejects a preserved sign-in document that renders the app instead', async () => {
+  await fixture('modern', { signInFallback: true }, async ({ execute, build }) => {
+    assert.equal(build.status, 0, build.stderr);
+    const checks = execute('test-production-entry.cjs', ['--http-only']);
+    assert.notEqual(checks.status, 0);
+    assert.match(checks.stderr, /Isolated player sign-in missing/);
+  });
+});
+
+async function stageSubscriptionPages(directory, paths) {
+  for (const path of paths) {
+    const target = join(directory, 'production-dist', path);
+    await mkdir(dirname(target), { recursive: true });
+    await writeFile(target, await staticContent(path));
+  }
+}
+
+test('release check rejects outdated manual refresh instructions even with a valid app link', async () => {
+  await fixture('modern', {}, async ({ directory, execute, build }) => {
+    assert.equal(build.status, 0, build.stderr);
+    await stageSubscriptionPages(directory, SUBSCRIPTION_FILES);
+    const stale = billingHTML.replace(/<p class="help">.*?<\/p>/, '<p class="help">Tap <strong>Refresh access</strong>.</p>');
+    await writeFile(join(directory, 'production-dist', billingPage), stale);
+    const checks = execute('test-production-entry.cjs', ['--http-only']);
+    assert.notEqual(checks.status, 0);
+    assert.match(checks.stderr, /Outdated billing instructions/);
+  });
+});
+
+test('release check rejects a billing URL served by the SPA or shadowed by its fallback', async () => {
+  await fixture('modern', {}, async ({ directory, execute, build }) => {
+    assert.equal(build.status, 0, build.stderr);
+    await stageSubscriptionPages(directory, SUBSCRIPTION_FILES);
+    const landing = join(directory, 'production-dist', billingPage);
+    await writeFile(landing, app);
+    const fallback = execute('test-production-entry.cjs', ['--http-only']);
+    assert.notEqual(fallback.status, 0);
+    assert.match(fallback.stderr, /Subscription page missing: \/billing\/return/);
+    await writeFile(landing, billingHTML);
+    const config = join(directory, 'netlify.toml');
+    const toml = await readFile(config, 'utf8');
+    await writeFile(config, toml.replace('from = "/billing/return/"', 'from = "/missing/"'));
+    const missing = execute('test-production-entry.cjs', ['--http-only']);
+    assert.notEqual(missing.status, 0);
+    assert.match(missing.stderr, /Billing rewrite/);
+    await writeFile(config, toml.replace('for = "/billing/return*"', 'for = "/missing*"'));
+    const unprotected = execute('test-production-entry.cjs', ['--http-only']);
+    assert.notEqual(unprotected.status, 0);
+    assert.match(unprotected.stderr, /Missing billing protection/);
+  });
+});
+
 test('published subscription pages are preserved and pass the release check', async () => {
   await fixture('modern', { publishedSubscriptions: true }, async ({ directory, execute, build }) => {
     assert.equal(build.status, 0, build.stderr);
@@ -136,10 +195,7 @@ test('published subscription pages are preserved and pass the release check', as
 test('release check rejects a subscription release whose return address shows the app', async () => {
   await fixture('modern', {}, async ({ directory, execute, build }) => {
     assert.equal(build.status, 0, build.stderr);
-    for (const path of ['/terms/index.html', '/refunds/index.html']) {
-      await mkdir(dirname(join(directory, 'production-dist', path)), { recursive: true });
-      await writeFile(join(directory, 'production-dist', path), await staticContent(path));
-    }
+    await stageSubscriptionPages(directory, ['/terms/index.html', '/refunds/index.html']);
     const checks = execute('test-production-entry.cjs', ['--http-only']);
     assert.notEqual(checks.status, 0);
     assert.match(checks.stderr, /Subscription page missing: \/billing\/return/);

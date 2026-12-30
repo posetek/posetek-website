@@ -12,6 +12,17 @@ shared-results access continue through their existing surfaces. Identity remains
 in `lib/identity.ts` and the portal loader: a player document ID is not assumed to
 be an authentication UID.
 
+## Full test results from iOS
+
+Players viewing their own results can tap **View full test results** below the
+skill radar in iOS Stats. The default browser opens
+`/athlete?userType=player&view=stats&screen=report`, which shows the full Stats
+page. The website uses its own signed-in account. The link carries no player ID
+or credentials.
+
+In an individual pose replay, switching between **Follow player** and
+**Full view** preserves the selected frame.
+
 ## Responsibilities
 
 | Area | Implementation | Shared behavior |

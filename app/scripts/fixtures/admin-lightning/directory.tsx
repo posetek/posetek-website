@@ -24,9 +24,14 @@ const players=all.map(p=>({id:p.id,name:`${p.firstName} ${p.lastName}`,email:`${
 const context=(id)=>({role:'admin',organizations:organizations.map(o=>({...o,status:'active'})),organization:{...organizations.find(o=>o.id===id),status:'active'},teams:choices.find(o=>o.id===id).teams.map(t=>({...t,organizationId:id,status:'active'})),staff:[],invitations:[],players:players.filter(p=>p.organizationId===id).map(p=>({id:p.id,firstName:p.raw.firstName,lastName:p.raw.lastName,organizationId:id,teamId:p.teamId,canIssueSignupCode:false}))});
 const source={organizations:async()=>{if(window.fixtureState==='loading')return new Promise(()=>{});if(window.fixtureState==='error')throw Error('Synthetic directory unavailable. Retry this read.');return window.fixtureState==='empty'?[]:organizations},roster:async org=>({players:players.filter(p=>p.organizationId===org.id),context:context(org.id),notices:['Synthetic fixture. No real people or accounts.']}),context:async id=>context(id),coaches:async()=>[],teams:async()=>choices.flatMap(o=>o.teams.map(t=>({...t,organizationId:o.id,playerIds:[],coachUIDs:[]}))),lookup:async()=>({players,limited:false})};
 function Destination(){const location=useLocation();const q=new URLSearchParams(location.search);return <section><h1>Synthetic record destination</h1><p>URL assertions only; this fixture does not establish a populated player record.</p><Link id="fixture-return" to={q.get('returnTo')||'/admin/accounts'}>Back to directory</Link></section>}
-export function mountDirectoryFixture(){
+export async function mountDirectoryFixture(){
+ const trackNotes=Boolean(window.fixtureSubscriptions);
+ if(trackNotes) {
+  await import('/src/pages/admin/admin-track-notes-styles');
+  source.lookup=cursor=>window.fixtureSubscriptions.lookup(players,cursor);
+ }
  const root=document.createElement('div');document.body.append(root);
- createRoot(root).render(<BrowserRouter><AdminWorkspace ready uid="synthetic-fixture-admin" email="admin@example.test" preview onSignOut={()=>{}}><Routes><Route path="/admin/accounts" element={<MonitorAccounts source={source}/>}/>{window.fixtureRecord && <><Route path="/admin/accounts/player/:playerId" element={<PlayerDetail/>}/><Route path="/admin/accounts/player/:playerId/results/:drillKey" element={<PlayerDetail/>}/></>}<Route path="*" element={<Destination/>}/></Routes></AdminWorkspace></BrowserRouter>);
+ createRoot(root).render(<BrowserRouter><AdminWorkspace ready trackNotes={trackNotes} uid="synthetic-fixture-admin" email="admin@example.test" preview onSignOut={()=>{}}><Routes><Route path="/admin/accounts" element={<MonitorAccounts source={source}/>}/>{window.fixtureRecord && <><Route path="/admin/accounts/player/:playerId" element={<PlayerDetail/>}/><Route path="/admin/accounts/player/:playerId/results/:drillKey" element={<PlayerDetail/>}/></>}<Route path="*" element={<Destination/>}/></Routes></AdminWorkspace></BrowserRouter>);
 }
 
 

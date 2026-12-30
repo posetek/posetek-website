@@ -48,6 +48,12 @@ test("full-site Astro release changes only declared documents and preserves hist
   for (const path of SUBSCRIPTION_FILES) await assert.rejects(readFile(join(root, "production-dist" + path)), { code: "ENOENT" });
 }));
 
+test("Astro composition refuses a missing public file before changing its entry", async () => fixture(async ({ root }) => {
+  for (const output of ["app/astro-dist", "production-dist"]) await rm(join(root, output, SMS_PUBLIC_FILES[0]));
+  await assert.rejects(composeAstroRelease(root), { message: "Missing required public files: " + SMS_PUBLIC_FILES[0] });
+  assert.equal(await readFile(join(root, "production-dist/application.html"), "utf8"), "original app");
+}));
+
 test("Astro composition refuses baseline drift before changing its entry", async () => fixture(async ({ root, put }) => {
   await put("production-dist/booking.html", "unexpected edit");
   await assert.rejects(composeAstroRelease(root), /Baseline not verified/);

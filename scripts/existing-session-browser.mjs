@@ -7,7 +7,7 @@
  * POSETEK_APP_DIR to that copy. Set FIREBASE_BIN to an absolute local
  * firebase-tools CLI entry when `firebase` is not on PATH. This
  * harness uses real Firebase Auth and Firestore emulators, a synthetic player,
- * and a loopback-stubbed getClubContext callable. No hosted service is called.
+ * and loopback stubs for club and leader access. No hosted service is called.
  */
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -33,6 +33,7 @@ if (cli !== 'firebase' && !isAbsolute(cli)) throw new Error('FIREBASE_BIN must b
 const email = 'synthetic-existing-session@example.test';
 const password = 'SyntheticOnly123!';
 const playerId = 'synthetic-existing-session-player';
+const playerStatsURL = `${origin}/athlete?player=${playerId}&userType=player&view=stats`;
 
 async function freePorts() {
   for (const port of Object.values(ports)) {
@@ -104,6 +105,9 @@ try {
   await context.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.origin === `http://${host}:${ports.auth}` && url.pathname.includes('accounts:signInWithPassword')) passwordAuthRequests++;
+    if (url.origin === `http://${host}:${ports.functions}` && url.pathname === `/${project}/us-central1/getOrganizationLeaderAccess`) {
+      return route.fulfill({ json: { result: { role: 'none' } } });
+    }
     if (url.origin === `http://${host}:${ports.functions}` && url.pathname.endsWith('/getClubContext')) {
       if (callableMode === 'fail') {
         callableMode = 'normal';
@@ -177,10 +181,10 @@ try {
     await page.waitForURL('**/feedback?source=workout');
     assert.equal(new URL(page.url()).searchParams.has('extra'), false);
 
-    // A cross-origin return is rejected; the player gets their own route.
+    // A cross-origin return is rejected and the player lands on their own Stats.
     await page.goto(origin + '/signin?returnTo=' + encodeURIComponent('https://outside.example/athlete'));
     await continuation.click();
-    await page.waitForURL(`**/feed?player=${playerId}&userType=player`);
+    await page.waitForURL(playerStatsURL);
     assert.equal(passwordAuthRequests, 0, 'Continue never submitted a password sign-in request');
     const profileAfterContinue = await page.evaluate(async playerId => {
       const { db } = await import('/src/lib/firebase.ts');
@@ -214,7 +218,7 @@ try {
     await page.locator('#email').fill(email);
     await page.locator('#password').fill(password);
     await page.locator('#loginSubmit').click();
-    await page.waitForURL(`**/feed?player=${playerId}&userType=player`);
+    await page.waitForURL(playerStatsURL);
     assert.equal(await page.evaluate(async () => (await import('/src/lib/firebase.ts')).auth.currentUser?.uid), uid);
     console.log('AFTER passed: continuation, retry, safe/unsafe return, reload, stale switch, signed-out password flow.');
   }
