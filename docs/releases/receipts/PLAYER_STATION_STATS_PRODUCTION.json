@@ -1,0 +1,56 @@
+{
+  "status": "Published. Signed-in player acceptance and media readiness remain open.",
+  "deploymentId": "6b3548fbee1adaed93dae2b7",
+  "publishedAt": "2026-12-30T18:31:12.273Z",
+  "previousDeploymentId": "6b3406f48b41be0ba8235477",
+  "source": {
+    "websitePr": 281,
+    "merge": "122ed65744538498d438955f3af173070513d2eb",
+    "reviewedHead": "25a504e0513a5cb99e697e2027fe37327b565d7c",
+    "backendPr": 354,
+    "backendMerge": "20d49c0749440f4f93e9d5ba818d4a179c7638de",
+    "applicationBase": "b36eea16",
+    "applicationCandidate": "02fee9c1ce6d928430f46384b046822f5d014ed2",
+    "scope": "The player changes, including the Stats entry flow from #276, were applied to the serving application and isolated player sign-in builds. Unrelated changes on main were excluded.",
+    "ci": "The owner approved proceeding past the queued GitHub checks. Review and regression tests ran locally."
+  },
+  "publication": {
+    "method": "Published the reviewed Netlify draft after matching the deployed inventory and verifying the media reader release.",
+    "previousFiles": 3638,
+    "files": 3718,
+    "inventorySha256": "57814f24a7e5b98841dd563f51854bc28264cbc79ae40cb5528ee9255bce539f",
+    "changed": {
+      "/application.html": {
+        "previousSha": "3f534de86d03c746878a6a926145727abbcf5ed7",
+        "publishedSha": "46b427a63aa9b2fca569dd6624528083b9910a76"
+      },
+      "/player-signin.html": {
+        "previousSha": "5a4e48a6edc93c014c7a099cdc4ad792ca366157",
+        "publishedSha": "324113e599ccf2ba8ca88df0372dcde02e132541"
+      }
+    },
+    "newHashedAssets": 80,
+    "removedFiles": 0,
+    "preservedFilesInBaseline": 3713,
+    "localRecoveryMappings": 50,
+    "platformConfigUnchanged": true
+  },
+  "verification": {
+    "checkedAt": "2026-12-30T18:31:59.838188+00:00",
+    "productionHttpChecks": 86,
+    "websiteTests": 3613,
+    "applicationOverlayTests": 320,
+    "isolatedSignInTests": 147,
+    "checks": [
+      "The production deploy matched every expected file and size. Sign-in retained its noindex, nofollow, noarchive and nosnippet directives. Netlify adds a bare noindex header on immutable preview hosts.",
+      "Safari private browsing redirected /athlete?view=stats to sign-in with the return destination intact. The separate existing session did not resolve to an athlete.",
+      "Both application builds passed type checks. The production preservation build verified 3,713 files."
+    ],
+    "pending": [
+      "End-to-end sign-in and private media playback with an authorized player test account",
+      "Physical iPhone replay checks"
+    ]
+  },
+  "distribution": "No invitations issued or sent. Complete private media verification before distribution.",
+  "recovery": "For a correction, use a reviewed forward release of the application and sign-in builds together, preserving unrelated files and routes. Keep the supporting media reader until clients no longer depend on it."
+}
