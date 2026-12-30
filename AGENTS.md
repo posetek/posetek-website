@@ -25,6 +25,10 @@ outside the approved change. The latest production receipt below identifies the 
 also use the current published deploy to carry forward the app and sign-in
 entry. Keep `[skip netlify]` on every source and receipt merge.
 
+## Player Stats and sign-in — December 30, 2026
+
+Production `6b3548fbee1adaed93dae2b7` serves the [player update](https://github.com/posetek/posetek-website/pull/281) and its isolated sign-in entry with [backend #354](https://github.com/posetek/posetek-backend/pull/354). The [release receipt](docs/releases/receipts/PLAYER_STATION_STATS_PRODUCTION.json) records the scoped build, preserved routes and remaining signed-in checks. Keep the 3,713 baseline files and 50 local recovery mappings. The runtime includes selected changes from #276 and #281. Other merged work still needs its own release check.
+
 ## Coaches page Safari click fix — December 29, 2026
 
 Production `6b3406f48b41be0ba8235477` restores clicks on the [Coaches page](https://posetek.net/coaches/) in Safari, from [PR #279](https://github.com/posetek/posetek-website/pull/279). Only `/coaches/index.html` changed, with three hashed assets added; the other three marketing documents, routing and application runtime `b36eea16` are the December 25 deploy's. The baseline protects 3,633 files with 50 recovery mappings. Roll back by restoring `6b2ea4d87b5d04cbe571ed70`. [Production receipt](docs/releases/receipts/COACHES_SAFARI_CLICK_FIX_PRODUCTION.json)
