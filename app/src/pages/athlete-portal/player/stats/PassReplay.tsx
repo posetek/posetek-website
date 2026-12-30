@@ -109,7 +109,12 @@ export default function PassReplay({ rep, track, summary, metrics, progress, mov
     return () => observer.disconnect();
   }, []);
   useLayoutEffect(() => {
-    if (advancing || !playing || !active) paint(playhead.current ?? time);
+    if (advancing || !playing || !active) {
+      // A fractional playback time may sit in a gap between recorded poses.
+      // Rest and resume on the same sample as the scrubber and measurements.
+      playhead.current = null;
+      paint(time);
+    }
   }, [track, time, camera, size, displayGhost, rep.lap, filter, advancing, playing, active, cameraOn]);
 
   function orbit(dx: number, dy: number) {
