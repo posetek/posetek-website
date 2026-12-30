@@ -108,7 +108,7 @@ export function PlayerResults({ ctx, active, go, athlete, report, reps, preview,
       <button type="button" className="stats-text-button" onClick={() => navigate({ pathname, search }, { replace: true })}>View my results</button>
     </div> :
     <StationStats key={ctx.access + ':' + ctx.playerId} active={active} timeZone={timeZone} playerId={playerId}
-      report={report} selectTest={metric => { focusTest.current = metric.id; openTest(metric); }} testSelected={!!picked} showSummary={self}
+      report={report} selectTest={metric => { focusTest.current = metric.id; openTest(metric); }} testSelected={!!picked} showSummary={self} allowMedia={self}
       showTrials={self && athlete?.organizationId === appliedSoccerLabsId}
       onStatus={onStatus} invitation={go && self && playerId && <TrainingInvitation playerId={playerId} />}>
       {showReport && tested && <p className="stats-caption">{tested}</p>}
