@@ -1,7 +1,8 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { frameDelta } from '../../../home/pose-demo';
 import { ReplayControls } from './ReplayControls';
-import { drawPass, follow, splits, hipGap, passFrame, type PassSampleData, type PassTrack, type Lap, value } from './pass-scene';
+import { prepareReplayTrack } from './replay-motion';
+import { comparisonFrame, drawPassAtTime, follow, splits, hipGap, passFrame, type PassSampleData, type PassTrack, type Lap, value } from './pass-scene';
 import './pass-sample.css';
 
 type Reference = PassSampleData['reference'];
@@ -30,36 +31,50 @@ export default function PassReplay({ rep, track, summary, metrics, progress, mov
   const [showGhost, setShowGhost] = useState(true);
   const d1 = showGhost && !cameraOn ? rep.reference : undefined;
   const [observedOnly, setObservedOnly] = useState(false);
+  const reference = rep.reference ?? rep.ghostPreview;
+  const overlay = showGhost && !cameraOn ? reference?.track : undefined;
   const canFilter = !cameraOn && !track.run &&
-    (track.ball.some(p => p.observed === false) || d1?.track.ball.some(p => p.observed === false));
+    (track.ball.some(p => p.observed === false) || overlay?.ball.some(p => p.observed === false));
   const filter = !!canFilter && observedOnly;
   const canvas = useRef<HTMLCanvasElement>(null);
   const drag = useRef<{ id: number; x: number; y: number } | null>(null);
   const [playing, setPlaying] = useState(() => !document.hidden && !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const [frame, setFrame] = useState(playing ? 0 : track.audit);
+  const advancing = !!onAdvance;
+  const sharedFrame = useMemo(() => reference && !advancing ? comparisonFrame(track, reference.track) : -1,
+    [track, reference, advancing]);
+  const [frame, setFrame] = useState(playing ? 0 : sharedFrame >= 0 ? sharedFrame : track.audit);
   const ended = useRef(false);
   const [restart, setRestart] = useState(0);
   const [size, setSize] = useState<DOMRectReadOnly>();
   const [rate, setRate] = useState(0.5), [camera, setCamera] = useState(follow);
   const last = track.times.length - 1, duration = track.times[last] - track.times[0];
   const time = track.times[frame];
-  const advancing = !!onAdvance;
+  const displayTrack = useMemo(() => advancing ? track : prepareReplayTrack(track), [advancing, track]);
+  const displayGhost = useMemo(() => !overlay || advancing ? overlay : prepareReplayTrack(overlay), [advancing, overlay]);
+  // Draw between recorded samples without changing the slider, event marks or measured values.
+  const playhead = useRef<number | null>(null);
+  const paint = useEffectEvent((t: number) => {
+    if (canvas.current && !cameraOn) {
+      drawPassAtTime(canvas.current, displayTrack, t, camera, displayGhost, rep.lap, filter, !advancing);
+    }
+  });
   const advance = useEffectEvent(() => {
     if (active && playing && !document.hidden) onAdvance?.();
   });
-  function jump(index: number) { ended.current = false; setPlaying(false); setFrame(index); }
+  function seek(index: number) { playhead.current = null; ended.current = false; setFrame(index); }
+  function jump(index: number) { setPlaying(false); seek(index); }
   useLayoutEffect(() => {
     if (cameraOn && video.current) video.current.currentTime = time;
   }, [cameraOn, time]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!playing || !active) return;
     const motion = advancing ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
     const hold = (endHoldSeconds?.(duration, rate) ?? 0) * rate;
     ended.current = false;
-    let previous = performance.now(), clock = time, request: number;
+    let previous = performance.now(), clock = playhead.current ?? time, request: number;
     let current = frame;
     function tick(now: number) {
-      clock += frameDelta(now, previous) * rate / 1000;
+      clock += Math.max(0, frameDelta(now, previous)) * rate / 1000;
       previous = now;
       while (current < last && track.times[current + 1] <= clock) current++;
       // Leave the last tracked frame on the same playback clock during the
@@ -67,11 +82,16 @@ export default function PassReplay({ rep, track, summary, metrics, progress, mov
       if (current === last && (!motion || motion.matches || clock >= track.times[last] + hold)) {
         // The D1 comparison can outlast the player's pose. Rest on a tracked frame.
         ended.current = true;
+        playhead.current = null;
         const tracked = passFrame(track, last).joints ? last : track.times.findLastIndex(t => t <= track.pose.at(-1)!.t);
         setFrame(tracked < 0 ? track.audit : tracked);
         setPlaying(false);
         if (motion && !motion.matches) advance();
         return;
+      }
+      if (!advancing && !cameraOn) {
+        playhead.current = clock;
+        paint(clock);
       }
       setFrame(current);
       request = requestAnimationFrame(tick);
@@ -82,31 +102,36 @@ export default function PassReplay({ rep, track, summary, metrics, progress, mov
     return () => { cancelAnimationFrame(request); document.removeEventListener('visibilitychange', pause); };
     // The animation advances its own frame until a scrub, pause or rate change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playing, rate, last, track, restart, active, advancing, duration, endHoldSeconds]);
+  }, [playing, rate, last, track, restart, active, advancing, duration, endHoldSeconds, cameraOn]);
   useEffect(() => {
     const observer = new ResizeObserver(([entry]) => setSize(entry.contentRect));
     observer.observe(canvas.current!);
     return () => observer.disconnect();
   }, []);
   useLayoutEffect(() => {
-    drawPass(canvas.current!, track, frame, camera, d1?.track, rep.lap, filter);
-  }, [track, frame, camera, size, d1, rep.lap, filter]);
+    if (advancing || !playing || !active) paint(playhead.current ?? time);
+  }, [track, time, camera, size, displayGhost, rep.lap, filter, advancing, playing, active, cameraOn]);
 
   function orbit(dx: number, dy: number) {
     setCamera(c => ({ ...c, yaw: c.yaw - dx/150,
       pitch: c.free ? Math.max(.06, Math.min(Math.PI/2, c.pitch + dy/150)) : follow.pitch }));
   }
   const player = passFrame(track, frame, filter);
-  const ghost = d1 && passFrame(d1.track, frame, filter);
-  let ballNote = player.position ? null : 'Ball tracking unavailable';
+  const ghost = overlay && passFrame(overlay, frame, filter);
+  // A sparse run can alternate between tracked and missing on consecutive frames.
+  // Explain the gaps once during playback. Pausing still reports the selected frame.
+  const partialRun = useMemo(() => track.run && !advancing &&
+    track.ball.some(b => b.observed) && track.ball.some(b => b.observed === false), [track, advancing]);
+  let ballNote = playing && partialRun ? 'Limited ball tracking' : player.position ? null : 'Ball tracking unavailable';
   if (canFilter && (player.estimated || ghost?.estimated && player.position)) {
     const subject = player.estimated && ghost?.estimated ? 'Both balls' : player.estimated ? 'Ball' : 'D1 ball';
     ballNote = subject + (filter ? ' hidden' : ' estimated');
   }
-  const toggle = rep.reference && !cameraOn && <label className="pass-toggle">
-    <span>Show D1 ghost<small>{track.shooting
-      ? rep.reference.mirrored ? 'Mirrored · Estimated impact' : 'Estimated impact'
-      : rep.reference.mirrored ? 'Mirrored to match this gate' : 'Aligned at box entry'}</small></span>
+  const hint = rep.ghostPreview
+    ? { entry: 'Estimated entry', strike: 'Estimated impact', start: 'Approximate start', timing: 'Approximate timing' }[rep.ghostPreview.alignment]
+    : track.shooting ? 'Estimated impact' : 'Aligned at box entry';
+  const toggle = reference && !cameraOn && <label className="pass-toggle">
+    <span>Show D1 ghost<small>{reference.mirrored && 'Mirrored · '}{hint}</small></span>
     <input type="checkbox" checked={showGhost} onChange={e => setShowGhost(e.target.checked)} />
   </label>;
   const view = <div className="pass-options">
@@ -116,6 +141,7 @@ export default function PassReplay({ rep, track, summary, metrics, progress, mov
         setReady(undefined);
         const next = event.target.value === 'camera';
         if (next && !movie) requestCamera();
+        playhead.current = null;
         setWatching(next);
       }}>
       <option value="wireframe">Wireframe</option>
@@ -134,7 +160,7 @@ export default function PassReplay({ rep, track, summary, metrics, progress, mov
   </label>;
   const controls = <ReplayControls frame={frame} last={last} playing={playing}
     time={(track.times[frame] - track.times[0]).toFixed(2) + ' / ' + duration.toFixed(2) + ' s'}
-    onToggle={() => { if ((ended.current || frame === last) && !(advancing && playing)) setFrame(0); setPlaying(!playing); }}
+    onToggle={() => { if ((ended.current || frame === last) && !(advancing && playing)) seek(0); setPlaying(!playing); }}
     onScrub={value => jump(Number(value))} />;
   return <div className="pass-detail">
     <div className="pass-replay">
@@ -172,6 +198,8 @@ export default function PassReplay({ rep, track, summary, metrics, progress, mov
         {watching && movie === null ? <button type="button" className="run-gap" onClick={requestCamera}>Camera unavailable · Retry</button>
           : watching && unsynced ? <span className="run-gap" role="status">Camera sync unavailable</span>
           : loadingCamera ? <span className="run-gap" role="status">Loading camera…</span>
+          : !playing && overlay && sharedFrame >= 0 && (!player.joints || !ghost?.joints)
+            ? <button type="button" className="run-gap" onClick={() => jump(sharedFrame)}>View both poses</button>
           : !cameraOn && ballNote && <span className="run-gap">{ballNote}</span>}
       </div>
       <div className="pass-transport">
@@ -185,7 +213,7 @@ export default function PassReplay({ rep, track, summary, metrics, progress, mov
         {speed}
       </div>
       {rep.strike && <div className="run-splits shot-controls" role="group" aria-label="Shot playback">
-        <button type="button" onClick={() => { setFrame(0); setPlaying(true); setRestart(n => n + 1); }}>Replay approach</button>
+        <button type="button" onClick={() => { seek(0); setPlaying(true); setRestart(n => n + 1); }}>Replay approach</button>
         <button type="button" aria-current={frame === track.audit} onClick={() => jump(track.audit)}>Impact</button>
         {goalFrame >= 0 && <button type="button" aria-current={frame === goalFrame} onClick={() => jump(goalFrame)}>Goal line</button>}
       </div>}
@@ -197,7 +225,7 @@ export default function PassReplay({ rep, track, summary, metrics, progress, mov
     <div className="pass-breakdown">
       {toggle}
       {summary?.(d1)}
-      {metrics(d1, ghost && hipGap(player.joints, ghost.joints), observed)}
+      {metrics(d1, d1 && ghost && hipGap(player.joints, ghost.joints), observed)}
     </div>
   </div>;
 }

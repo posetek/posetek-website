@@ -67,7 +67,16 @@ measurement to open that attempt. The comparison uses the existing verified
 event profile for that player and drill. Pass and shot speeds can appear
 without a synchronized replay. Dribbling requires two confirmed courses
 timed from box entry. Missing pairs stay out of the comparison and the
-other results remain available. Replay alignment keeps its separate checks.
+other results remain available.
+
+In Technique Lab, **Show D1 ghost** starts on for wireframe attempts with
+a compatible trial. Purple shows the Division I player. Estimated alignments
+are for visual comparison only. They do not add timing differences, scores
+or coaching cues. If a recording starts late or ends early, pause and
+choose **View both poses** to find a frame they share. The camera recording
+shows only the recorded player.
+Playback draws between adjacent samples in the same segment while frame
+stepping uses the original timeline. Missing tracking intervals stay empty.
 
 Signed-in players across clubs have one **Start Training** App Store link
 beside the four tabs. It follows the dock when the keyboard or a guided
