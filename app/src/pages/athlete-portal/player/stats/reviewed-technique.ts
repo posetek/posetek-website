@@ -1,4 +1,4 @@
-import type { AttemptProfile } from './peer-medians';
+import { linkedTrial, type AttemptProfile } from './peer-medians';
 import { hipGap, passFrame, point, value, type PassSampleData, type PassTrack, type Shot, type Strike } from './pass-scene';
 import { loadMovement, validPhase, type Phase, type Quality, type Touch } from './movement';
 
@@ -156,16 +156,21 @@ function readTrack(input: string | Replay, take: string, drill: TechniqueRow['dr
   return r;
 }
 
-function supportedStrike({ touches, window, pose, points }: Replay): Strike | undefined {
+function trackedImpact({ touches, window, pose, points }: Replay) {
   const shots = touches.filter(p => p.kind === 'shot' || p.kind === 'strike');
   if (shots.length !== 1) return;
   const { t, side, ball, uncertain } = shots[0];
-  if ((uncertain != null && uncertain !== false) || (side !== 'left' && side !== 'right') || !point(ball) ||
+  if ((uncertain != null && uncertain !== false) || !point(ball) ||
       t < window[0] || t > window[1] || !pose.some(p => Math.abs(p.t - t) < .018)) return;
   const center = ballAt(points, t);
   // The reviewed contact and tracked center can differ by a millimeter from rounding.
   if (!center || Math.hypot(...center.map((v, k) => v - ball[k])) > .001) return;
   return { t, side, ball: center };
+}
+
+function supportedStrike(replay: Replay): Strike | undefined {
+  const impact = trackedImpact(replay);
+  if (impact && (impact.side === 'left' || impact.side === 'right')) return { ...impact, side: impact.side };
 }
 
 function ballAt(points: Replay['points'], t: number) {
@@ -282,30 +287,36 @@ function profileRun(r: AttemptProfile['attempt'], replay: Replay, entry: number,
     finish: r.finish, outerX: r.outerX, replaySha256, touchCount: replay.touches.length };
 }
 
-function profileComparison(row: TechniqueRow, player: Replay, { attempt, trial }: AttemptProfile) {
+function verifiedTrial(row: TechniqueRow, player: Replay, { attempt, trial }: AttemptProfile) {
   if (!row.profile || !row.replay || attempt.slot !== row.profile.slot || attempt.rep !== row.profile.number ||
-      attempt.sourceTakeId !== row.take || attempt.noSync || attempt.weak || attempt.releaseSync ||
+      attempt.sourceTakeId !== row.take || attempt.noSync || attempt.weak ||
       trial.noSync || trial.weak || !Array.isArray(attempt.window) || attempt.window.length !== 2 ||
       attempt.window[0] !== player.window[0] || attempt.window[1] !== player.window[1]) return;
-  const track = profileTrial(trial, row, player.drillType);
-  if (!track) return;
+  return profileTrial(trial, row, player.drillType);
+}
+
+function trialStrike(trial: AttemptProfile['trial'], track: Replay): Strike | undefined {
+  const t = trial.anchor, side = trial.strikeLeg, touch = track.touches.at(-1);
+  if (trial.inferred || (trial.mark != null && trial.mark !== 'Strike') || !finite(t) ||
+      (side !== 'left' && side !== 'right') || t < track.window[0] || t > track.window[1] ||
+      !touch || Math.abs(touch.t - t) > .018 || !track.pose.some(p => Math.abs(p.t - t) < .018)) return;
+  const ball = ballAt(track.points, t);
+  if (ball) return { t, side, ball };
+}
+
+function profileComparison(row: TechniqueRow, player: Replay, { attempt, trial }: AttemptProfile, track: Replay) {
+  if (!row.profile || !row.replay || attempt.releaseSync) return;
   const marks: Review = {}, review: Review = {};
   let mirrored = false, x: number | null = null, score: number | null = null;
   let speed = measurement(trial.speed);
   if (row.drill === 'shooting') {
-    const t = trial.anchor, side = trial.strikeLeg;
-    const strike = supportedStrike(player);
-    const touch = track.touches.at(-1);
-    if (!strike || attempt.inferred || trial.inferred || attempt.strikeLeg !== strike.side ||
-        (attempt.mark != null && attempt.mark !== 'Strike') || (trial.mark != null && trial.mark !== 'Strike') ||
-        !finite(attempt.anchor) || Math.abs(attempt.anchor - strike.t) > .018 ||
-        !finite(t) || (side !== 'left' && side !== 'right') || t < track.window[0] || t > track.window[1] ||
-        !touch || Math.abs(touch.t - t) > .018 || !track.pose.some(p => Math.abs(p.t - t) < .018)) return;
-    const ball = ballAt(track.points, t);
-    if (!ball) return;
+    const strike = supportedStrike(player), other = trialStrike(trial, track);
+    if (!strike || !other || attempt.inferred || attempt.strikeLeg !== strike.side ||
+        (attempt.mark != null && attempt.mark !== 'Strike') ||
+        !finite(attempt.anchor) || Math.abs(attempt.anchor - strike.t) > .018) return;
     marks.strike = strike;
-    review.strike = { t, side, ball };
-    mirrored = side !== strike.side;
+    review.strike = other;
+    mirrored = other.side !== strike.side;
     score = percentage(trial.accuracy);
     if (point(trial.cross) && Array.isArray(trial.goal) && trial.goal.length === 4 && trial.goal.every(point)) {
       review.shot = { sourceTakeId: track.sourceTakeId, replaySha256: row.profile.sha256,
@@ -352,6 +363,105 @@ function profileComparison(row: TechniqueRow, player: Replay, { attempt, trial }
   return { marks, d1: { track, review, x, score, speed, mirrored } };
 }
 
+type PreviewAlignment = {
+  alignment: NonNullable<PassSampleData['ghostPreview']>['alignment'];
+  mirrored: boolean; anchor: number; offset: number;
+  impact?: { player: Point; trial: Point };
+};
+
+// The review bundle can explicitly pair a take with a D1 recording even when
+// the entry is approximate, the course is incomplete or contact was inferred.
+// These anchors only move a drawing. They never become Review marks or scores.
+function previewAlignment(row: TechniqueRow, player: Replay, profile: AttemptProfile, track: Replay): PreviewAlignment | undefined {
+  const { attempt, trial } = profile;
+  const anchor = attempt.anchor;
+  if (!linkedTrial(row.drill, profile) || trial.result !== 'Reference' || trial.clean !== true ||
+      trial.inferred || trial.releaseSync || attempt.clean === false || !finite(anchor) ||
+      anchor < player.window[0] || anchor >= player.window[1]) return;
+  if (row.drill === 'shooting') {
+    const hits = player.touches.filter(p => p.kind === 'shot' || p.kind === 'strike');
+    const other = trialStrike(trial, track), leg = attempt.strikeLeg;
+    if (!other || attempt.releaseSync || trial.mark !== 'Strike' || hits.length !== 1 ||
+        (attempt.mark !== 'Ball + strike' && attempt.mark !== 'Ball + strike ~' && attempt.mark !== 'Strike') ||
+        Math.abs(anchor - hits[0].t) > .018 || (leg != null && leg !== 'left' && leg !== 'right') ||
+        (leg != null && hits[0].side != null && hits[0].side !== leg)) return;
+    const contact = trackedImpact(player);
+    // Without a supported ball position or known foot, retain the two
+    // reviewed clocks only. Do not shift the ball or reflect the skeleton.
+    if (!contact || !leg || attempt.mark === 'Ball + strike ~') {
+      return { alignment: 'timing', anchor, offset: anchor - other.t, mirrored: false };
+    }
+    return { alignment: 'strike', anchor: contact.t, offset: contact.t - other.t, mirrored: leg !== other.side,
+      impact: { player: contact.ball, trial: other.ball } };
+  }
+
+  const entry = profileEntry(trial, track);
+  if (entry == null || attempt.standing || row.dribbleStart === 'standing') return;
+  if (row.drill === 'passing' && row.crossingX != null && attempt.gateX != null && attempt.gateX !== row.crossingX) return;
+  // The review viewer pairs a pass marked for release with the trial's
+  // strike, never the trial entry. Keep that distinct from a measured pass.
+  if (attempt.releaseSync) {
+    const strike = trial.strike;
+    if (row.drill !== 'passing' || attempt.releaseSync !== true || attempt.mark !== '~Strike' ||
+        !finite(strike) || strike <= entry || strike > track.window[1] ||
+        !player.touches.some(p => Math.abs(p.t - anchor) <= .018) ||
+        !track.touches.some(p => Math.abs(p.t - strike) <= .018)) return;
+    return { alignment: 'timing', anchor, offset: anchor - strike, mirrored: false };
+  }
+  // Some passing reviews store first control and the sync anchor separately.
+  // Respect the sync clock only when both events have recording support.
+  if (row.drill === 'passing' && attempt.mark === 'Entry' && attempt.entry !== anchor) {
+    const control = attempt.entry;
+    if (!finite(control) || control < player.window[0] || control >= player.window[1] ||
+        !player.points.some(p => Math.abs(p.t - control) <= .018) ||
+        !player.pose.some(p => Math.abs(p.t - control) <= .055) ||
+        !player.pose.some(p => Math.abs(p.t - anchor) <= .055)) return;
+    return { alignment: 'timing', anchor, offset: anchor - entry, mirrored: false };
+  }
+  if (attempt.mark !== 'Entry ~' && attempt.mark !== '~Entry' && profileEntry(attempt, player) == null) return;
+  const side = (x: unknown) => finite(x) && Math.abs(x) > .75 && Math.abs(x) < 1.75 ? Math.sign(x) : undefined;
+  let a: unknown, b: unknown;
+  if (row.drill === 'passing') {
+    a = row.crossingX != null ? side(attempt.gateX) : undefined;
+    b = side(trial.gateX);
+  } else {
+    a = side(attempt.outerX) ?? attempt.side;
+    b = side(trial.outerX) ?? trial.side;
+    if (trial.courseOK === false || (attempt.side != null && attempt.side !== a) ||
+        (trial.side != null && trial.side !== b) || (attempt.lap != null &&
+          (!finite(attempt.lap) || !row.courseTime || Math.abs(attempt.lap - row.courseTime) > .001))) return;
+  }
+  // A clipped run may begin before the first pose. Preserve the missing
+  // frames and only show a timing comparison in the recorded orientation.
+  if (!player.pose.some(p => Math.abs(p.t - anchor) <= .055)) {
+    return { alignment: anchor === player.window[0] ? 'start' : 'timing', anchor, offset: anchor - entry, mirrored: false };
+  }
+  // With no reliable turn or gate side, keep the original orientation.
+  return { alignment: 'entry', anchor, offset: anchor - entry,
+    mirrored: (a === 1 || a === -1) && (b === 1 || b === -1) && a !== b };
+}
+
+// Require the two source recordings to have actual pose data in common.
+// Check the ordered samples without filling gaps or allocating extra frames.
+function posesOverlap(player: Replay, trial: Replay, offset: number) {
+  let i = 0;
+  return player.pose.some(({ t }) => {
+    if (t < player.window[0] || t > player.window[1]) return false;
+    while (i < trial.pose.length && trial.pose[i].t + offset < t - .018) i++;
+    return i < trial.pose.length && trial.pose[i].t + offset <= t + .018;
+  });
+}
+
+// Only protect recorded contacts from display smoothing. In a clipped take
+// these can be a subset of the touches and must never replace a count.
+function contactTimes({ touches, window }: Replay, offset: number) {
+  if (!touches.length || !touches.every(({ t }, i) => !i || touches[i - 1].t < t)) return;
+  const contacts = touches.filter(({ kind, t, uncertain }) =>
+    (uncertain == null || uncertain === false) && t >= window[0] && t <= window[1] &&
+    ['receive', 'touch', 'pass', 'strike', 'shot'].includes(kind));
+  if (contacts.length) return contacts.map(({ t }) => t + offset);
+}
+
 export async function techniqueSample(row: TechniqueRow, replay: string,
   review?: { context: string; reference: string; movement?: string }, profile?: AttemptProfile): Promise<PassSampleData | null> {
   // The storage reader has already verified the athlete's bytes and generation.
@@ -361,7 +471,8 @@ export async function techniqueSample(row: TechniqueRow, replay: string,
   if (review) {
     try { context = JSON.parse(review.context); } catch { /* The verified recording can still play solo. */ }
   }
-  const pair = profile && profileComparison(row, player, profile);
+  const trial = profile && verifiedTrial(row, player, profile);
+  const pair = profile && trial && profileComparison(row, player, profile, trial);
   const marks = pair?.marks ?? checked(context?.player, player, row.replay?.sha256, row.touchCount);
   const x = marks.run?.outerX ?? row.crossingX;
   const d1 = pair?.d1 ?? (context?.reference && review ? await readReference(review.reference, context.reference, row, marks) : undefined);
@@ -385,32 +496,36 @@ export async function techniqueSample(row: TechniqueRow, replay: string,
     times.push(t);
   }
 
+  const dribbling = row.drill === 'dribbling';
+  function project(r: Replay, offset: number, mirrored: boolean, gateX: number | null, impact?: PreviewAlignment['impact']) {
+    const flip = (x: number) => mirrored ? -x : x;
+    const [dx, dy, dz] = impact ? [
+      impact.player[0] - flip(impact.trial[0]), impact.player[1] - impact.trial[1], impact.player[2] - impact.trial[2],
+    ] : [0, 0, 0];
+    const transform = ([x, y, z]: Point): Point => [flip(x) + dx, y + dy, z + dz];
+    const order = [0,2,1,4,3,6,5,8,7,10,9,12,11,14,13,16,15];
+    const track: PassTrack = {
+      times, audit: times.indexOf(focus), trial: true, gate: gateX !== null ? transform([gateX, 4, .11]) : null,
+      contactTimes: contactTimes(r, offset),
+      pose: r.pose.map(({ t, segment, joints }) => ({ t: t + offset, segment, planted: [],
+        joints: mirrored ? order.map(i => transform(joints[i])) : impact ? joints.map(transform) : joints })),
+      ball: r.points.map(({ t, segment, position, observed }, i) => ({ t: t + offset, segment, point: transform(position), observed,
+        gap: i > 0 && (t - r.points[i-1].t > .06 || (dribbling && (!observed || !r.points[i-1].observed))) })),
+    };
+    if (row.drill === 'shooting') track.shooting = true;
+    return track;
+  }
+
   function sample(r: Replay, notes: Review, x: number | null, speed: number | null, accuracy: number | null, mirrored = false) {
     const { pass, run, shot, strike, release, entry, lapTime } = notes;
     const reference = r !== player;
     const offset = reference ? offsetD1 : 0, runStart = (entry ?? r.window[0]) + offset;
     const finish = run ? run.finish + offset : lapTime ? runStart + lapTime : r.window[1] + offset;
-    const flip = (x: number) => mirrored ? -x : x;
-    const target = reference && marks.strike?.ball;
-    const [dx, dy, dz] = target && strike ? [
-      target[0] - flip(strike.ball[0]), target[1] - strike.ball[1], target[2] - strike.ball[2],
-    ] : [0, 0, 0];
-    const transform = ([x, y, z]: Point): Point => [flip(x) + dx, y + dy, z + dz];
-    const order = [0,2,1,4,3,6,5,8,7,10,9,12,11,14,13,16,15];
-    const dribbling = row.drill === 'dribbling';
-    const track: PassTrack = {
-      times, audit: times.indexOf(focus), trial: true, gate: (pass || run || entry != null) && x !== null ? transform([x, 4, .11]) : null,
-      pose: r.pose.map(({ t, segment, joints }) => ({ t: t + offset, segment, planted: [],
-        joints: mirrored ? order.map(i => transform(joints[i])) : target ? joints.map(transform) : joints })),
-      ball: r.points.map(({ t, segment, position, observed }, i) => ({ t: t + offset, segment, point: transform(position), observed,
-        gap: i > 0 && (t - r.points[i-1].t > .06 || (dribbling && (!observed || !r.points[i-1].observed))) })),
-    };
-    if (row.drill === 'shooting') {
-      track.shooting = true;
-      if (shot && !reference) {
-        track.gate = shot.cross;
-        track.goal = shot.goal;
-      }
+    const track = project(r, offset, mirrored, pass || run || entry != null ? x : null,
+      reference && marks.strike && strike ? { player: marks.strike.ball, trial: strike.ball } : undefined);
+    if (shot && !reference) {
+      track.gate = shot.cross;
+      track.goal = shot.goal;
     }
     if (dribbling) {
       const motion = r.motion.every(({ t }, i) => !i || r.motion[i-1].t < t)
@@ -442,6 +557,17 @@ export async function techniqueSample(row: TechniqueRow, replay: string,
       const a = { ...rep.track, times: aroundEntry }, b = { ...ghost.track, times: aroundEntry };
       const gaps = aroundEntry.map((_, i) => hipGap(passFrame(a, i).joints, passFrame(b, i).joints)).filter(finite);
       if (gaps.length >= 30) result.reference.mean = gaps.reduce((sum, x) => sum + x, 0) / gaps.length;
+    }
+  } else if (profile && trial) {
+    const preview = previewAlignment(row, player, profile, trial);
+    if (preview && posesOverlap(player, trial, preview.offset)) {
+      const { offset, mirrored, alignment, impact, anchor } = preview;
+      const track = project(trial, offset, mirrored, null, impact);
+      // Keep the same observed-only dribble rule without fabricating a lap.
+      // project() has already marked the next observed point after each gap.
+      if (dribbling) track.ball = track.ball.filter(p => p.observed);
+      track.audit = times.reduce((i, t, j) => Math.abs(t - anchor) < Math.abs(times[i] - anchor) ? j : i, 0);
+      result.ghostPreview = { track, mirrored, alignment };
     }
   }
   return result;

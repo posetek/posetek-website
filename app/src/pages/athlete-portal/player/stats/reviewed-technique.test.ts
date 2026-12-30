@@ -427,6 +427,136 @@ describe('signed-in event comparisons', () => {
 
   const binding = { rep: 10, slot: 'P01', sourceTakeId: 'take' };
 
+  const passAttempt = { ...binding, drill: 'Pass', ref: 10002, mark: 'Entry ~', anchor: 1.031,
+    entry: 1, gateX: -1.25, window: rep.window };
+  const passTrial = { rep: 10002, drill: 'Pass', result: 'Reference', clean: true, mark: 'Entry',
+    anchor: 2, window: [2, 3], gateX: 1, speed: 15, release: .7,
+    touchTimes: [2, 2.25], touchCount: 2,
+    pose: [[2, rep.pose[0].joints, 0], [2.3, rep.pose[0].joints, 1]],
+    points: [[2, 0, .2, 0, .11, 0], [2.3, 1, .4, 0, .11, 1]] };
+
+  it('pairs an approximate entry visually without changing the player clock, measured comparison or gaps', async () => {
+    const row = read(pointer)!;
+    const sample = (await techniqueSample(row, replay, undefined, { attempt: passAttempt, trial: passTrial, peers: [] }))!;
+    const { ghostPreview, ...playerOnly } = sample;
+    expect(playerOnly).toEqual(await techniqueSample(row, replay));
+    expect(ghostPreview).toMatchObject({ alignment: 'entry', mirrored: true, track: { gate: null, audit: 1 } });
+    const ghost = ghostPreview!.track;
+    expect(ghost.times).toBe(sample.track!.times);
+    expect(ghost.contactTimes).toEqual([1.031, 1.281]);
+    expect(ghost.ball[0]).toMatchObject({ t: 1.031, point: [-.2, 0, .11] });
+    expect(ghost.pose[0].joints[1]).toEqual([-.2, 2, 1]);
+    expect(ghost.ball[1]).toMatchObject({ segment: 1, observed: false, gap: true });
+    expect(passFrame(ghost, 2)).toMatchObject({ joints: null, position: null });
+    const edge = await techniqueSample(read({ ...pointer, gateCrossingXM: undefined })!, replay, undefined,
+      { attempt: { ...passAttempt, mark: '~Entry' }, trial: passTrial, peers: [] });
+    expect(edge?.ghostPreview?.mirrored).toBe(false);
+  });
+
+  it('uses release timing only when the player and trial both have the marked touch', async () => {
+    const get = (touches: object[], strike = 2.25) => techniqueSample(read(pointer)!, JSON.stringify({ ...rep, touches }),
+      undefined, { peers: [], attempt: { ...passAttempt, mark: '~Strike', releaseSync: true, anchor: 1.031 },
+        trial: { ...passTrial, strike, pose: [[2, rep.pose[0].joints, 0], [2.25, rep.pose[0].joints, 0]] } });
+    const touches = [{ t: 1.03, kind: 'pass' }];
+    const sample = (await get(touches))!;
+    expect(sample.reference).toBeUndefined();
+    expect(sample.ghostPreview).toMatchObject({ alignment: 'timing', mirrored: false });
+    expect(sample.ghostPreview?.track.pose[1].t).toBeCloseTo(1.031);
+    expect((await get([]))?.ghostPreview).toBeUndefined();
+    expect((await get(touches, 2.5))?.ghostPreview).toBeUndefined();
+  });
+
+  it('keeps a distinct first control and entry anchor as timing only when the recording supports both', async () => {
+    const get = (entry: number) => techniqueSample(read(pointer)!, replay, undefined, {
+      peers: [], attempt: { ...passAttempt, mark: 'Entry', entry, anchor: 1.083 }, trial: passTrial });
+    const sample = (await get(1))!;
+    expect(sample.reference).toBeUndefined();
+    expect(sample.ghostPreview).toMatchObject({ alignment: 'timing', mirrored: false });
+    expect(sample.ghostPreview?.track.pose[0].t).toBeCloseTo(1.083);
+    expect((await get(1.04))?.ghostPreview).toBeUndefined();
+    expect((await get(.9))?.ghostPreview).toBeUndefined();
+  });
+
+  it('protects only ordered, in-window contacts from display smoothing on each track', async () => {
+    const touches = [{ t: .9, kind: 'touch' }, { t: 1, kind: 'receive' }, { t: 1.1, kind: 'plant' },
+      { t: 1.2, kind: 'touch', uncertain: true }, { t: 1.3, kind: 'pass' }, { t: 1.6, kind: 'touch' }];
+    const get = (list: object[]) => techniqueSample(read(pointer)!, JSON.stringify({ ...rep, touches: list }), undefined,
+      { attempt: passAttempt, trial: { ...passTrial, touchCount: 3 }, peers: [] });
+    const sample = (await get(touches))!;
+    expect(sample.track?.contactTimes).toEqual([1, 1.3]);
+    expect(sample.ghostPreview?.track.contactTimes).toBeUndefined();
+    expect((await get(touches.reverse()))?.track?.contactTimes).toBeUndefined();
+  });
+
+  it('does not use the visual path to bypass binding, track, timing or sync checks', async () => {
+    const get = (patch = {}, trial = {}) => techniqueSample(read(pointer)!, replay, undefined, {
+      peers: [], attempt: { ...passAttempt, ...patch }, trial: { ...passTrial, ...trial } });
+    for (const patch of [{ slot: 'P99' }, { rep: 11 }, { ref: null }, { ref: 10018 }, { sourceTakeId: 'other' },
+      { drill: 'Dribble' }, { gateX: 1.25 }, { weak: true }, { releaseSync: true }, { noSync: true },
+      { anchor: NaN }, { anchor: 20 }, { mark: 'Unknown' }, { window: [1, 3] }]) {
+      expect((await get(patch))?.ghostPreview).toBeUndefined();
+    }
+    expect((await get({ anchor: 1.4 }))?.ghostPreview).toBeUndefined();
+    for (const patch of [{ rep: 10010 }, { sourceTakeId: 'take' }, { slot: 'P02' }, { drill: 'Shot' },
+      { result: 'Unclear' }, { clean: false }, { anchor: 1 }, { noSync: true }, { weak: true },
+      { pose: [[2, [[]], 0]] }, { points: [] }, { window: [2, 1] }]) {
+      expect((await get({}, patch))?.ghostPreview).toBeUndefined();
+    }
+  });
+
+  it('keeps a clipped dribble visible without supplying missing direction, lap or touch measurements', async () => {
+    const data = run(1, 'take', 2.5).data;
+    const clipped = JSON.stringify({ ...data, pose: data.pose.map(p => ({ ...p, t: p.t + .25 })) });
+    const attempt = { ...binding, drill: 'Dribble', ref: 10010, mark: 'Entry ~', anchor: 1,
+      window: data.window, result: 'Cut short', lap: null, outerX: null };
+    const trial = { ...passTrial, drill: 'Dribble', rep: 10010, outerX: -1 };
+    const get = (patch = {}) => techniqueSample(runRow(pointer), clipped, undefined, {
+      peers: [], attempt: { ...attempt, ...patch }, trial });
+    const sample = (await get())!;
+    expect(sample.ghostPreview).toMatchObject({ alignment: 'start', mirrored: false });
+    expect(sample.ghostPreview?.track.run).toBeUndefined();
+    expect(sample.ghostPreview?.track.ball).toHaveLength(1);
+    expect((await get({ mark: '~Entry' }))?.ghostPreview?.alignment).toBe('start');
+    expect(sample.metrics.time).toBeUndefined();
+    expect(sample.reference).toBeUndefined();
+    expect(passFrame(sample.track!, 0).joints).toBeNull();
+    expect((await get({ standing: true }))?.ghostPreview).toBeUndefined();
+    expect((await get({ side: -1, outerX: 1 }))?.ghostPreview).toBeUndefined();
+    expect((await get({ lap: 2 }))?.ghostPreview).toBeUndefined();
+  });
+
+  it('uses one corroborated impact for a visual shot comparison without inventing a measured strike', async () => {
+    const athlete = await recordedShot('take', [{ kind: 'strike', side: undefined }]);
+    const attempt = { ...binding, drill: 'Shot', ref: 10018, window: [.75, 1.5], strikeLeg: 'right',
+      mark: 'Ball + strike', inferred: true, anchor: 1 };
+    const trial = { ...passTrial, drill: 'Shot', rep: 10018, mark: 'Strike', window: [1.75, 2.5], touchCount: 1,
+      strikeLeg: 'left', touchTimes: [2] };
+    const get = (json = athlete.json, changes = {}, patch = {}) => techniqueSample(shotRow(pointer), json, undefined,
+      { peers: [], attempt: { ...attempt, ...changes }, trial: { ...trial, ...patch } });
+    const sample = (await get())!;
+    expect(sample.ghostPreview).toMatchObject({ alignment: 'strike', mirrored: true });
+    expect(sample.strike).toBeUndefined();
+    expect(sample.reference).toBeUndefined();
+    const ghost = sample.ghostPreview!.track;
+    expect(ghost.contactTimes).toEqual([1]);
+    expect(sample.track?.contactTimes).toEqual([1]);
+    expect(ghost.ball[0]).toMatchObject({ t: 1, point: [.25, -1, .125] });
+    expect(ghost.pose[0].joints[1][0]).toBeCloseTo(.25);
+    for (const contacts of [[], [{ side: 'left' }], [{}, {}]]) {
+      expect((await get((await recordedShot('take', contacts)).json))?.ghostPreview).toBeUndefined();
+    }
+    for (const changes of [{ uncertain: true }, { ball: [2, 3, 4] }, { ball: undefined }]) {
+      const soft = (await get((await recordedShot('take', [changes])).json))!;
+      expect(soft.reference).toBeUndefined();
+      expect(soft.ghostPreview).toMatchObject({ alignment: 'timing', mirrored: false });
+      expect(soft.ghostPreview?.track.ball[0].point).toEqual([.2, 0, .11]);
+    }
+    expect((await get(undefined, { mark: 'Ball + strike ~' }))?.ghostPreview?.alignment).toBe('timing');
+    expect((await get(undefined, { strikeLeg: null }))?.ghostPreview?.alignment).toBe('timing');
+    expect((await get(undefined, { anchor: 1.2 }))?.ghostPreview).toBeUndefined();
+    expect((await get(undefined, {}, { touchTimes: [2.4] }))?.ghostPreview).toBeUndefined();
+  });
+
   it('accepts only confirmed start types for a measured course', () => {
     expect(runRow({ dribbleStart: 'standing' }).dribbleStart).toBeUndefined();
     expect(runRow({ courseTimeS: 3, dribbleStart: 'unsupported' }).dribbleStart).toBeUndefined();
@@ -445,6 +575,7 @@ describe('signed-in event comparisons', () => {
     const get = (dribbleStart: string, changes = {}) => techniqueSample(runRow({ ...pointer, dribbleStart, courseTimeS: 3 }),
       JSON.stringify(player), undefined, { peers: [], attempt, trial: { ...trial, ...changes } });
     const sample = (await get('fed'))!;
+    expect(sample.ghostPreview).toBeUndefined();
     expect(sample.reference).toMatchObject({ mirrored: true, metrics: { speed: 3, time: 2.75 },
       lap: { start: 1, finish: 3.75, touches: [1.5, 3] } });
     expect(sample.lap?.finish).toBe(4);
@@ -464,6 +595,7 @@ describe('signed-in event comparisons', () => {
       peers: [], attempt: { ...attempt, ...patch }, trial: { ...trial, ...ref } });
     const sample = (await get())!;
     expect(sample.reference).toMatchObject({ mirrored: true, metrics: { speed: 21, accuracy: 80 }, shot: { isGoal: true } });
+    expect(sample.ghostPreview).toBeUndefined();
     expect(passFrame(sample.reference!.track, sample.track!.audit).position).toEqual(sample.strike?.ball);
     expect((await get({ strikeLeg: 'left' }))?.reference).toBeUndefined();
     expect((await get({}, { points: [] }))?.reference).toBeUndefined();

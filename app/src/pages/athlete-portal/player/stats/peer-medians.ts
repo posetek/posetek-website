@@ -18,6 +18,14 @@ const object = (x: unknown): x is Record<string, unknown> => !!x && typeof x ===
 type ProfileRep = Record<string, unknown>;
 export type AttemptProfile = { attempt: ProfileRep; trial: ProfileRep; peers: Peer[] };
 
+// A visual preview requires an explicit link to the approved trial. An
+// unlinked drill-level benchmark alone is not enough to pair two recordings.
+export function linkedTrial(drill: TechniqueRow['drill'], { attempt, trial }: AttemptProfile) {
+  return drill !== 'mastery' && attempt.drill === names[drill] && trial.drill === attempt.drill &&
+    typeof trial.rep === 'number' && trials.get(trial.rep) === trial.drill && attempt.ref === trial.rep &&
+    trial.slot == null && !('sourceTakeId' in trial) && !('playerDocId' in trial) && !('name' in trial);
+}
+
 // Each private event bundle must contain exactly the selected player's reviewed takes and the three trials.
 export function profileForAttempt(raw: unknown, row: TechniqueRow, rows: TechniqueRow[]): AttemptProfile | undefined {
   const pointer = row.profile;

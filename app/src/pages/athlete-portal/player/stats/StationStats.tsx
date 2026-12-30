@@ -5,6 +5,7 @@ import type { TechniqueRow } from './reviewed-technique';
 import type { ReportMetric, ReportState } from '../report';
 import { drills, openingAttempt, titles, sessionFor } from './session-results';
 import ResultsOverview, { SessionReadings, type ResultsStatus } from './ResultsOverview';
+import { loadTrialComparisons, type TrialComparison } from './trial-comparison';
 import { linkedReview } from './review-link';
 import { liveCount, liveSpeed, value, splits, type PassSampleData } from './pass-scene';
 import { practiceFocus } from './practice-focus';
@@ -22,6 +23,8 @@ type Props = {
   selectTest?: (metric: ReportMetric) => void;
   testSelected?: boolean;
   showSummary?: boolean;
+  allowMedia?: boolean;
+  showTrials?: boolean;
   invitation?: ReactNode;
   onStatus?: (status: ResultsStatus) => void;
   timeZone?: string;
@@ -30,10 +33,11 @@ type Props = {
   initialDrill?: TechniqueRow['drill'];
 };
 
-export default function StationStats({ playerId, children, active, report, selectTest, testSelected, showSummary, invitation, timeZone, demo, initialDrill, onStatus }: Props) {
+export default function StationStats({ playerId, children, active, report, selectTest, testSelected, showSummary, allowMedia, showTrials, invitation, timeZone, demo, initialDrill, onStatus }: Props) {
   const [loaded, setLoaded] = useState<{ source: StationSource; rows: TechniqueRow[]; revision: number }>();
   const [failed, setFailed] = useState(false), [retry, setRetry] = useState(0);
   const [pick, selectStation] = useState<Station>(initialDrill === 'mastery' ? 'mastery' : initialDrill ? 'technique' : 'overview');
+  const [trials, setTrials] = useState<TrialComparison[]>([]);
   const [summary, setSummary] = useState<string | null>();
   const waitingForNotes = active && !!playerId && showSummary && summary === undefined;
   const overviewButton = useRef<HTMLButtonElement>(null);
@@ -54,6 +58,7 @@ export default function StationStats({ playerId, children, active, report, selec
       if (!current) return;
       ++version;
       setLoaded(undefined);
+      setTrials([]);
       setSummary(null);
       setFailed(true);
     }
@@ -74,6 +79,10 @@ export default function StationStats({ playerId, children, active, report, selec
         setSummary(previous => previous === undefined && rows.length && source.watchSummary ? undefined : null);
         setFailed(false);
         setLoaded({ source, rows, revision });
+        setTrials([]);
+        if (showTrials) void loadTrialComparisons(source, rows, result => {
+          if (current && revision === version) setTrials(prior => [...prior, result]);
+        });
         if (!fragment.startsWith('#review=') || window.location.hash !== fragment) return;
         linkedReview(rows, fragment).then(match => {
           if (!current || revision !== version || window.location.hash !== fragment) return;
@@ -95,10 +104,11 @@ export default function StationStats({ playerId, children, active, report, selec
       stopAuth?.();
       stopResults?.();
       setLoaded(undefined);
+      setTrials([]);
       setSummary(undefined);
       setMissing(false);
     };
-  }, [playerId, active, retry, demo]);
+  }, [playerId, active, retry, demo, showTrials]);
 
   useEffect(() => {
     if (!waitingForNotes) return;
@@ -148,7 +158,7 @@ export default function StationStats({ playerId, children, active, report, selec
     {navigation}
     {status}
     <ResultsOverview stationsReady={!!loaded} stationsFailed={failed} onStatus={onStatus}
-      rows={rows} report={report} timeZone={timeZone} summary={showSummary && loaded ? summary : null}
+      rows={rows} trials={showTrials ? trials : undefined} report={report} timeZone={timeZone} summary={showSummary && loaded ? summary : null}
       onAttempt={item => {
         setSelection(item.id);
         if (item.mastery) setCode(item.mastery.code);
@@ -199,7 +209,7 @@ export default function StationStats({ playerId, children, active, report, selec
         </>}
       </div>
       <Attempt key={loaded.revision + ':' + row.id}
-        source={loaded.source} row={row} gateCount={gateCount} />
+        source={allowMedia || demo ? loaded.source : undefined} row={row} gateCount={gateCount} />
     </section>
     {!row.mastery && session.length > 1 && <SessionReadings session={session} />}
   </>;
@@ -212,14 +222,14 @@ function attemptLabel(row: TechniqueRow) {
   return (row.drill === 'shooting' ? 'Shot ' : row.drill === 'dribbling' ? 'Run ' : 'Pass ') + row.number;
 }
 
-function Attempt({ source, row, gateCount }: {
-  source: StationSource; row: TechniqueRow; gateCount?: string;
+export function Attempt({ source, row, gateCount }: {
+  source?: StationSource; row: TechniqueRow; gateCount?: string;
 }) {
   const [retry, setRetry] = useState(0);
   const [peers, setPeers] = useState<Peer[]>([]);
   const [rep, setRep] = useState<PassSampleData | null>();
   useEffect(() => {
-    if (!row.replay && !row.profile) return;
+    if (!source || (!row.replay && !row.profile)) return;
     let current = true;
     loadAttempt(source, row).then(result => {
       if (!current) return;
@@ -229,14 +239,14 @@ function Attempt({ source, row, gateCount }: {
     return () => { current = false; };
   }, [source, row, retry]);
   const track = rep?.track;
-  const loading = row.replay && rep === undefined;
-  const cameraOnly = !!row.video && !track && !loading;
+  const loading = source && row.replay && rep === undefined;
+  const cameraOnly = !!source && !!row.video && !track && !loading;
   const recording = useRef<HTMLVideoElement>(null);
   const [movie, setMovie] = useState<string | null>();
   const [cameraRequest, setCameraRequest] = useState(0);
   const loadCamera = cameraOnly || cameraRequest > 0;
   useEffect(() => {
-    if (!loadCamera) return;
+    if (!source || !loadCamera) return;
     let current = true, url: string | undefined;
     // Skip a discarded mount before starting a potentially large download.
     queueMicrotask(async () => {
@@ -297,6 +307,8 @@ function Attempt({ source, row, gateCount }: {
         </div>
         {rep.lap && <RunSplits lap={rep.lap} time={time} jump={jump} />}
       </> : undefined} /> : <>
+      {!source && (row.replay || row.video) &&
+        <p className="stats-caption">Replays are available in the player’s own account.</p>}
       {cameraOnly && <div className="attempt-video">{clip}</div>}
       {rep === null && <button type="button" className="stats-text-button"
         onClick={() => {

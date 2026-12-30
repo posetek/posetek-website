@@ -1,18 +1,34 @@
-import { beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { techniqueRow, replayHash, type TechniqueRow } from './reviewed-technique';
 import { loadAttempt, stationSource } from './station-source';
+import { loadTrialComparisons, type TrialComparison } from './trial-comparison';
 import { profileForAttempt } from './peer-medians';
 
 const sdk = vi.hoisted(() => ({
   auth: { currentUser: { uid: 'staff', isAnonymous: false } },
   watch: vi.fn(), collection: vi.fn(), where: vi.fn(), read: vi.fn(), metadata: vi.fn(), blob: vi.fn(),
 }));
-vi.mock('firebase/app', () => ({ getApp: () => ({}) }));
+vi.mock('firebase/app', () => ({ getApp: () => ({ options: { storageBucket: 'test-bucket' } }) }));
 vi.mock('firebase/auth', () => ({ getAuth: () => sdk.auth, onAuthStateChanged: sdk.watch }));
 vi.mock('firebase/firestore', () => ({ getFirestore: () => ({}), collection: sdk.collection, doc: vi.fn(),
   where: sdk.where, query: vi.fn(), onSnapshot: sdk.read }));
-vi.mock('firebase/storage', () => ({ getStorage: () => ({}), ref: (_: unknown, path: string) => path,
-  getMetadata: sdk.metadata, getBlob: sdk.blob }));
+vi.mock('firebase/functions', () => ({
+  getFunctions: vi.fn(),
+  httpsCallable: (_: unknown, name: string) => async (request: { repId: string; stationAsset: string }) => {
+    expect(name).toBe('getAthleteRepMedia');
+    const expected = request.stationAsset === 'profile' ? profilePath : folder +
+      (request.stationAsset === 'replay' ? 'replay.v1.json' : 'video.mp4');
+    const meta = await sdk.metadata(expected, request);
+    return { data: { url: signed(expected, meta.generation), ...meta } };
+  },
+}));
+
+function signed(path: string, generation: string) {
+  return 'https://storage.googleapis.com/test-bucket/' + path +
+    '?X-Goog-Signature=synthetic&X-Goog-Expires=60&generation=' + generation;
+}
+
+afterEach(() => vi.unstubAllGlobals());
 
 const folder = 'player/station-results/testing_session_technique_receivePass/rep/';
 const record = {
@@ -29,6 +45,15 @@ beforeEach(() => {
   vi.resetAllMocks();
   sdk.auth.currentUser = { uid: 'staff', isAnonymous: false };
   sdk.blob.mockResolvedValue(new Blob(['{}']));
+  vi.stubGlobal('fetch', vi.fn(async (url: string, options: RequestInit) => {
+    expect(options).toMatchObject({ credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error', cache: 'no-store' });
+    const path = new URL(url).pathname.slice('/test-bucket/'.length);
+    const body = await sdk.blob(path);
+    return new Response(body, { headers: {
+      'content-type': path.endsWith('mp4') ? 'video/mp4' : 'application/json',
+      'content-length': String(body.size),
+    } });
+  }));
 });
 
 function readResults(source = stationSource('player')) {
@@ -143,11 +168,11 @@ it('rejects wrong owners and mismatched takes before fetching the movie', async 
   expect(sdk.blob).not.toHaveBeenCalled();
 });
 
-it('checks movie generation again after download before returning a typed blob', async () => {
+it('requires a generation-pinned movie grant before returning a typed blob', async () => {
   const source = stationSource('player');
   sdk.metadata.mockResolvedValue(video);
   await expect(source.camera(row)).resolves.toMatchObject({ size: 2, type: 'video/mp4' });
-  sdk.metadata.mockResolvedValueOnce(video).mockResolvedValueOnce({ ...video, generation: '4' });
+  sdk.metadata.mockResolvedValueOnce({ ...video, generation: '4' });
   await expect(source.camera(row)).rejects.toThrow(/metadata/);
 });
 
@@ -180,10 +205,10 @@ it('downloads only the selected athlete’s verified profile and checks generati
     { label: 'Accuracy', team: undefined, band: 0, bandCount: 3 },
   ] });
   expect(sdk.read).toHaveBeenCalledOnce();
-  expect(sdk.blob).toHaveBeenCalledWith(profilePath, bytes.length);
+  expect(sdk.blob).toHaveBeenCalledWith(profilePath);
   sdk.metadata.mockResolvedValueOnce({ ...meta, customMetadata: { ...meta.customMetadata, profileSlot: 'P02' } });
   await expect(source.profile!(item)).rejects.toThrow(/metadata/);
-  sdk.metadata.mockResolvedValueOnce(meta).mockResolvedValueOnce({ ...meta, generation: '8' });
+  sdk.metadata.mockResolvedValueOnce({ ...meta, generation: '8' });
   await expect(source.profile!(item)).rejects.toThrow(/metadata/);
   sdk.blob.mockResolvedValue(new Blob([new Uint8Array(bytes.length)]));
   await expect(source.profile!(item)).rejects.toThrow(/checksum/);
@@ -239,4 +264,90 @@ it('loads a passing ghost from the same verified profile as peer medians without
   for (const patch of [{ pose: [[2, [[]], 0]] }, { result: null }, { result: 'Unclear' }, { gateX: 1.64 }]) {
     expect((await read({}, patch)).rep?.title).toBe('Solo replay');
   }
+});
+
+it('pairs reviewed speeds with their own D1 trials from one verified download even without replay sync', async () => {
+  const pass = { ...attempt, ref: 10002, mark: 'Approximate entry', noSync: true };
+  const shot = { rep: 27, slot: athlete.slot, drill: 'Shot', sourceTakeId: 'strike', ref: 10018, inferred: true };
+  const source = stationSource('player');
+  async function read(passTrial: unknown, shotTrial: unknown, patch = {}, metadata = {}) {
+    const bundle = { ...profile, roster: [{ ...athlete, ids: [19, 27] }],
+      reps: [{ ...trials[2], speed: shotTrial }, shot, { ...pass, ...patch }, trials[1], { ...trials[0], speed: passTrial }] };
+    const bytes = new TextEncoder().encode(JSON.stringify(bundle));
+    const profileSha256 = await replayHash(bytes);
+    const data = { ...record, ...binding, profileSha256 };
+    snapshot({ docs: [{ id: 'pass', metadata: {}, data: () => data },
+      { id: 'shot', metadata: {}, data: () => ({ ...data, drillType: 'finishPass', profileRepNumber: 27,
+        sessionId: 'testing_session_technique_finishPass', sourceTakeId: 'strike', shotSpeedMps: 18.23 }) }] });
+    sdk.metadata.mockResolvedValue({ fullPath: profilePath, generation: '7', contentType: 'application/json', size: bytes.length,
+      customMetadata: { posetekLocalProcessed: 'true', playerDocId: 'player', testingEventId: 'session',
+        profileSlot: 'P01', profileSha256, ...metadata } });
+    sdk.blob.mockResolvedValue(new Blob([bytes]));
+    const results: TrialComparison[] = [];
+    await loadTrialComparisons(source, await readResults(source), result => results.push(result));
+    return results;
+  }
+  expect(await read(12.34, 21.71)).toMatchObject([
+    { row: { id: 'pass' }, label: 'Pass speed', unit: 'm/s', player: 10, trial: 12.34 },
+    { row: { id: 'shot' }, label: 'Shot speed', unit: 'm/s', player: 18.23, trial: 21.71 },
+  ]);
+  expect(sdk.metadata).toHaveBeenCalledOnce();
+  expect(sdk.blob).toHaveBeenCalledOnce();
+  expect(sdk.blob.mock.calls[0][0]).toBe(profilePath);
+  expect(await read(16, null)).toMatchObject([{ label: 'Pass speed', trial: 16 }]);
+  expect(await read('12', 20)).toMatchObject([{ label: 'Shot speed', trial: 20 }]);
+  expect(await read(-1, undefined)).toEqual([]);
+  for (const patch of [{ ref: 10018 }, { sourceTakeId: 'other' }, { videoUrl: 'private' }]) {
+    expect(await read(16, 20, patch)).toEqual([]);
+  }
+  for (const metadata of [{ testingEventId: 'other' }, { playerDocId: 'other' }, { profileSlot: 'P02' },
+    { posetekLocalProcessed: 'false' }, { firebaseStorageDownloadTokens: 'unexpected' }]) {
+    expect(await read(16, 20, {}, metadata)).toEqual([]);
+  }
+});
+
+it('discards a late profile if a new authoritative snapshot has already replaced the reviewed rows', async () => {
+  const source = stationSource('player');
+  const bytes = new TextEncoder().encode(JSON.stringify(profile));
+  const profileSha256 = await replayHash(bytes);
+  const data = { ...record, ...binding, profileSha256 };
+  snapshot({ docs: [{ id: 'rep', metadata: {}, data: () => data }] });
+  sdk.metadata.mockResolvedValue({ fullPath: profilePath, generation: '7', contentType: 'application/json', size: bytes.length,
+    customMetadata: { posetekLocalProcessed: 'true', playerDocId: 'player', testingEventId: 'session', profileSlot: 'P01', profileSha256 } });
+  sdk.blob.mockResolvedValue(new Blob([bytes]));
+  const [old] = await readResults(source);
+  const late = source.profile!(old);
+  const [current] = await readResults(source);
+  const fresh = source.profile!(current);
+  await expect(late).resolves.toBeUndefined();
+  await expect(fresh).resolves.toMatchObject({ attempt, trial: trials[0] });
+  expect(sdk.blob).toHaveBeenCalledTimes(2);
+});
+
+
+it('requests only a rep and kind, rejects mismatched grants and never follows redirects', async () => {
+  const source = stationSource('player');
+  const url = signed(video.fullPath, '2');
+  for (const bad of [url.replace('test-bucket', 'other'), url.replace('storage.googleapis.com', 'example.org'),
+      url.replace('/player/', '/other/'), url.replace('generation=2', 'generation=3'), url + '&generation=4',
+      url.replace('Expires=60', 'Expires=900'), url + '&token=test']) {
+    sdk.metadata.mockResolvedValueOnce({ ...video, url: bad });
+    await expect(source.camera(row)).rejects.toThrow(/metadata/);
+  }
+  sdk.metadata.mockResolvedValueOnce({ ...video, downloadTokens: ['unexpected'] });
+  await expect(source.camera(row)).rejects.toThrow(/metadata/);
+  expect(sdk.metadata).toHaveBeenCalledWith(video.fullPath, { playerId: 'player', repId: 'rep', stationAsset: 'video' });
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+it('rejects size changes or sign-out between authorization and playback', async () => {
+  const source = stationSource('player');
+  sdk.metadata.mockResolvedValue(video);
+  sdk.blob.mockResolvedValueOnce(new Blob(['too long']));
+  await expect(source.camera(row)).rejects.toThrow(/response/);
+  sdk.blob.mockImplementationOnce(() => {
+    sdk.auth.currentUser = { uid: 'another', isAnonymous: false };
+    return new Blob(['{}']);
+  });
+  await expect(source.camera(row)).rejects.toThrow(/session/);
 });

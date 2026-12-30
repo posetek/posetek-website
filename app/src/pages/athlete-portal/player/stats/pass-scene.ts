@@ -1,3 +1,4 @@
+import { cameraFraming } from './replay-motion';
 import type { Movement } from './movement';
 
 // Both sample formats use camera A’s clock. Normalize to meters before drawing.
@@ -6,6 +7,7 @@ type Pose = { t: number; joints: Point[]; segment: number; planted: number[] };
 type Ball = { t: number; point: Point; segment: number; gap: boolean; observed?: boolean };
 export type PassTrack = {
   times: number[]; audit: number; pose: Pose[]; ball: Ball[]; gate: Point | null; trial?: boolean;
+  contactTimes?: number[];
   run?: { start: number; finish: number; motion: { t: number; speed?: number }[]; touches?: number[] };
   shooting?: boolean; goal?: Point[];
 };
@@ -24,6 +26,8 @@ type Result = {
   movement?: Movement;
 };
 export type PassSampleData = Result & {
+  // A visual alignment is never evidence for a measured gap, split or coaching cue.
+  ghostPreview?: { track: PassTrack; mirrored: boolean; alignment: 'entry' | 'strike' | 'start' | 'timing' };
   title: string; time: string; reference?: Result & { track: PassTrack; mirrored: boolean; mean: number | null };
 };
 
@@ -211,19 +215,36 @@ const mix = (a: Point, b: Point, f: number): Point =>
 const linked = (a: Ball, b: Ball) => a.segment === b.segment && !b.gap && b.t > a.t && b.t - a.t < 0.15;
 
 export function passFrame(track: PassTrack, frame: number, observedOnly = false) {
-  const t = track.times[frame], { pose, ball } = track;
+  return passFrameAt(track, track.times[frame], observedOnly);
+}
+
+// Long, dense D1 clips are sampled at display refresh rate. Locate adjacent
+// samples without scanning the rest of the recording on every redraw.
+function atOrBefore(samples: { t: number }[], t: number) {
+  let lo = 0, hi = samples.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (samples[mid].t <= t) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo - 1;
+}
+
+// Sample on the display clock during playback, keeping original frame indices for scrubbing.
+export function passFrameAt(track: PassTrack, t: number, observedOnly = false) {
+  const { pose, ball } = track;
   const near = <T extends { t: number }>(a?: T, b?: T) => {
     const sample = !a || (b && b.t - t <= t - a.t) ? b : a;
     return sample && Math.abs(sample.t - t) < .018 ? sample : null;
   };
-  const i = pose.findLastIndex(p => p.t <= t + (track.trial ? 0 : .001));
+  const i = atOrBefore(pose, t + (track.trial ? 0 : .001));
   const p = pose[i], q = pose[i+1];
   let joints: Point[] | null = track.trial ? near(p,q)?.joints ?? null : p && t - p.t <= 0.0105 ? p.joints : null;
   if (p && q && p.segment === q.segment && q.t > p.t && (track.trial ? q.t - p.t <= .055 : q.t - p.t < .13 && t - p.t < .11)) {
     const f = Math.max(0, (t-p.t)/(q.t-p.t));
     joints = p.joints.map((v, k) => mix(v, q.joints[k], f));
   }
-  const j = ball.findLastIndex(b => b.t <= t), a = ball[j], b = ball[j+1];
+  const j = atOrBefore(ball, t), a = ball[j], b = ball[j+1];
   const nearest = a?.t === t ? a : track.trial ? near(a,b) : null;
   // In observed-only mode use the closest recorded sample, never interpolate around a fit.
   const blend = !observedOnly && a && b && t > a.t && linked(a,b);
@@ -233,13 +254,29 @@ export function passFrame(track: PassTrack, frame: number, observedOnly = false)
   return { joints, position, estimated, planted: p?.planted ?? [], lastBall: j };
 }
 
+// A reference can end before the player does. Offer a way back to a
+// shared frame instead of freezing the last known D1 pose over later play.
+export function comparisonFrame(track: PassTrack, reference: PassTrack) {
+  const paired = (i: number) => {
+    const t = track.times[i];
+    return passFrameAt(track, t).joints && passFrameAt(reference, t).joints;
+  };
+  const start = reference.audit;
+  if (paired(start)) return start;
+  for (let d = 1; d < track.times.length; d++) {
+    if (start + d < track.times.length && paired(start + d)) return start + d;
+    if (start >= d && paired(start - d)) return start - d;
+  }
+  return -1;
+}
+
 export const edges = [[1,2],[1,3],[3,5],[2,4],[4,6],[1,7],[2,8],[7,8],[7,9],[8,10],[9,11],[10,12],
   [11,13],[12,14],[13,15],[14,16],[11,15],[12,16]];
 const field: Point[] = [[-4.8,-3.6,0],[4.8,-3.6,0],[4.8,10,0],[-4.8,10,0]];
 export const follow = { free: false, yaw: 26 * Math.PI / 180, pitch: Math.PI / 6 };
 
-export function drawPass(canvas: HTMLCanvasElement, track: PassTrack, frame: number, camera: typeof follow,
-  reference?: PassTrack, lap?: Lap, observedOnly = false) {
+export function drawPassAtTime(canvas: HTMLCanvasElement, track: PassTrack, time: number, camera: typeof follow,
+  reference?: PassTrack, lap?: Lap, observedOnly = false, smoothFollow = true) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const w = canvas.clientWidth, h = canvas.clientHeight, ratio = Math.min(devicePixelRatio, 2);
@@ -249,8 +286,8 @@ export function drawPass(canvas: HTMLCanvasElement, track: PassTrack, frame: num
   ctx.setTransform(ratio,0,0,ratio,0,0);
   ctx.clearRect(0,0,w,h);
   ctx.lineCap = 'round';
-  const player = passFrame(track, frame, observedOnly);
-  const ghost = reference && passFrame(reference, frame, observedOnly);
+  const player = passFrameAt(track, time, observedOnly);
+  const ghost = reference && passFrameAt(reference, time, observedOnly);
   const c = Math.cos(camera.yaw), s = Math.sin(camera.yaw);
   const plane = ([x,y,z]: Point) => [c*x+s*y, (c*y-s*x)*Math.sin(camera.pitch)+z*Math.cos(camera.pitch)];
   const focus = player.joints ?? track.pose[0].joints;
@@ -260,7 +297,10 @@ export function drawPass(canvas: HTMLCanvasElement, track: PassTrack, frame: num
     cx = (Math.min(...xs)+Math.max(...xs))/2;
     cy = (Math.min(...ys)+Math.max(...ys))/2;
     scale = Math.min((w-26)/(Math.max(...xs)-Math.min(...xs)), (h-28)/(Math.max(...ys)-Math.min(...ys)));
+  } else if (smoothFollow) {
+    ({ cx, cy, scale } = cameraFraming(track, time, plane, w, h, observedOnly, reference));
   } else {
+    // The public station reel has its own approved framing and 60 Hz edit.
     for (const p of [player.position, ghost?.position, ...(ghost?.joints ?? [])]) {
       if (!p) continue;
       const [x,y] = plane(p);
@@ -286,7 +326,6 @@ export function drawPass(canvas: HTMLCanvasElement, track: PassTrack, frame: num
   polygon(field, '#173c35', '#568f79');
   for (let x = -4; x <= 4; x++) line([x,-3.6,0],[x,10,0],'#3564547f');
   for (let y = -3; y <= 10; y++) line([-4.8,y,0],[4.8,y,0],'#3564547f');
-  const time = track.times[frame];
   if (!track.shooting) polygon([[-.75,-.75,0],[.75,-.75,0],[.75,.75,0],[-.75,.75,0]], lap && time >= lap.finish ? '#29efae5c' : '#29efae20', '#39dbad');
   ctx.setLineDash([4,5]);
   line([0,-3.6,0],[0,10,0],'#86bfa0'); line([-4.8,4,0],[4.8,4,0],'#97ccbb');
@@ -346,7 +385,7 @@ export function drawPass(canvas: HTMLCanvasElement, track: PassTrack, frame: num
   };
   if (ghost && reference) {
     ctx.save();
-    ctx.globalAlpha = .45;
+    ctx.globalAlpha = smoothFollow ? .69 : .45;
     draw(reference, ghost, '#c5a2ff');
     ctx.restore();
   }

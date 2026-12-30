@@ -1,5 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import PlayerShell from '../PlayerShell';
 import { TrainingInvitationView } from './TrainingInvitation';
 import { personalPlanReady, watchTraining } from './training-ready';
 
@@ -36,11 +38,13 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers(); });
 
 it.each([['team', 'Follow your team program'], ['personal', 'Follow your training plan']] as const)(
-  'links %s players to the fixed App Store URL without any report or account parameters', (kind, heading) => {
-    const html = renderToStaticMarkup(<TrainingInvitationView kind={kind} />);
+  'keeps one public App Store link when a %s plan is ready', (kind, heading) => {
+    const html = renderToStaticMarkup(<MemoryRouter>
+      <PlayerShell activeView="stats" showTrainingLink><TrainingInvitationView kind={kind} /></PlayerShell>
+    </MemoryRouter>);
     expect(html).toContain(heading);
     expect(html).toContain('same email and password');
-    expect(html).toContain('>Start Training</a>');
+    expect(html.match(/>Start Training<\/a>/g)).toHaveLength(1);
     expect(html).toContain('href="https://apps.apple.com/app/id6744976472"');
     expect(html).toContain('rel="noopener noreferrer"');
   });

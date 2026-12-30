@@ -2,7 +2,7 @@ import { getApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, onAuthStateChanged } from 'firebase/auth';
 import { publishedSummary } from './coach-summary';
 import { collection, doc, onSnapshot, getFirestore, query, where } from 'firebase/firestore';
-import { getBlob, getMetadata, getStorage, ref } from 'firebase/storage';
+import { readStationFile, stationFile } from './station-file';
 import { techniqueRow, techniqueSample, replayHash, type TechniqueRow } from './reviewed-technique';
 import { profileForAttempt, type AttemptProfile, type Peer } from './peer-medians';
 
@@ -46,30 +46,26 @@ export function stationSource(player: string, app: FirebaseApp = getApp()): Stat
       throw new Error('Recording unavailable for this player.');
     }
     const { path, generation } = file;
-    const object = ref(getStorage(app), path);
     const movie = 'mime' in file;
     const profile = 'slot' in file;
     const mime = movie ? file.mime : 'application/json';
     const tag = movie ? 'sourceTakeId' : profile ? 'profileSha256' : 'stationReplaySha256';
     const expected = movie ? row.take : file.sha256;
-    async function checkedSize() {
-      const meta = await getMetadata(object);
-      checkSession();
-      const tags = meta.customMetadata;
-      if (meta.fullPath !== path || meta.generation !== generation || meta.contentType !== mime ||
-          !Number.isSafeInteger(meta.size) || meta.size <= 0 || meta.size > (movie ? 512 : profile ? 16 : 8) * 1024 * 1024 ||
-          tags?.posetekLocalProcessed !== 'true' || tags.firebaseStorageDownloadTokens != null || meta.downloadTokens?.length ||
-          (profile && (tags.playerDocId !== player || tags.testingEventId !== row.event || tags.profileSlot !== file.slot)) ||
-          tags[tag] !== expected) {
-        throw new Error('Recording metadata mismatch.');
-      }
-      return meta.size;
-    }
-    const size = await checkedSize();
-    const blob = await getBlob(object, size);
+    const meta = await stationFile(app, {
+      playerId: player, repId: row.id, stationAsset: movie ? 'video' : profile ? 'profile' : 'replay',
+    }, path, generation);
     checkSession();
-    if (blob.size !== size || await checkedSize() !== size) throw new Error('Recording changed during playback.');
-    return blob.slice(0, size, mime);
+    const tags = meta.customMetadata;
+    if (meta.contentType !== mime || !Number.isSafeInteger(meta.size) || meta.size <= 0 ||
+        meta.size > (movie ? 512 : profile ? 16 : 8) * 1024 * 1024 ||
+        tags?.posetekLocalProcessed !== 'true' ||
+        (profile && (tags.playerDocId !== player || tags.testingEventId !== row.event || tags.profileSlot !== file.slot)) ||
+        tags[tag] !== expected) {
+      throw new Error('Recording metadata mismatch.');
+    }
+    const blob = await readStationFile(meta);
+    checkSession();
+    return blob;
   }
 
   async function text(row: TechniqueRow, file: TechniqueRow['replay' | 'profile']) {
@@ -78,6 +74,20 @@ export function stationSource(player: string, app: FirebaseApp = getApp()): Stat
     if (await replayHash(bytes) !== file?.sha256) throw new Error('Recording checksum mismatch.');
     checkSession();
     return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  }
+
+  // One event bundle holds all three trials. Share only concurrent reads from this
+  // snapshot, and validate every requested attempt independently against the full roster.
+  const profiles = new Map<string, Promise<unknown>>();
+  async function readProfile(row: TechniqueRow, file: NonNullable<TechniqueRow['profile']>): Promise<unknown> {
+    return JSON.parse(await text(row, file), (key, value: unknown) => {
+      if (['__proto__', 'constructor', 'prototype', 'rawA', 'rawB', 'videoUrl', 'storagePath', 'videoStoragePath'].includes(key) ||
+          (typeof value === 'number' && !Number.isFinite(value)) ||
+          (typeof value === 'string' && /[<>]|(?:https?|gs|file|blob|data|javascript):|[\\/]|\.(?:mov|mp4)\b/i.test(value))) {
+        throw new Error('Unexpected profile data.');
+      }
+      return value;
+    });
   }
 
   return {
@@ -92,6 +102,7 @@ export function stationSource(player: string, app: FirebaseApp = getApp()): Stat
       return onSnapshot(stations, { includeMetadataChanges: true }, snapshot => {
         if (!received && snapshot.metadata.fromCache && actor === auth.currentUser) return;
         received = true;
+        profiles.clear();
         records.clear();
         rows = [];
         // Wait for the server on first load. Never average an offline or pending partial session.
@@ -120,14 +131,18 @@ export function stationSource(player: string, app: FirebaseApp = getApp()): Stat
     },
     async profile(row) {
       if (!row.profile || !rows.includes(row)) return;
-      const bundle: unknown = JSON.parse(await text(row, row.profile), (key, value: unknown) => {
-        if (['__proto__', 'constructor', 'prototype', 'rawA', 'rawB', 'videoUrl', 'storagePath', 'videoStoragePath'].includes(key) ||
-            (typeof value === 'number' && !Number.isFinite(value)) ||
-            (typeof value === 'string' && /[<>]|(?:https?|gs|file|blob|data|javascript):|[\\/]|\.(?:mov|mp4)\b/i.test(value))) {
-          throw new Error('Unexpected profile data.');
-        }
-        return value;
-      });
+      const file = row.profile;
+      const key = JSON.stringify([file.path, file.generation, file.sha256, file.slot]);
+      let pending = profiles.get(key);
+      if (!pending) {
+        pending = readProfile(row, file).finally(() => {
+          if (profiles.get(key) === pending) profiles.delete(key);
+        });
+        profiles.set(key, pending);
+      }
+      const bundle = await pending;
+      checkSession();
+      if (!rows.includes(row)) return;
       return profileForAttempt(bundle, row, rows);
     },
     replay: row => text(row, row.replay),
